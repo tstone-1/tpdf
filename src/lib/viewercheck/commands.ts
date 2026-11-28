@@ -992,9 +992,12 @@ export async function appCommandChecks(
     {
       id: "view.zoomTo",
       argument: "175",
-      from: () => viewer.setZoomFixed(1),
-      read: zoom,
-      moved: (b, a) => b !== "1.750" && a === "1.750",
+      from: () => {
+        viewer.setZoomFixed(1);
+        viewer.setSpread({ ...SINGLE, continuous: false, wheelPages: true });
+      },
+      read: () => `${zoom()} ${layout()}`,
+      moved: (b, a) => b === "1.000 single wheel paging" && a === "1.750 single one at a time",
     },
     {
       id: "view.fitWidth",

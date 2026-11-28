@@ -3281,7 +3281,20 @@ export class Viewer {
     // off for a keypress that changed nothing would silently stop the zoom
     // following the next resize.
     if (next === null) return;
-    this.setZoomFixed(next);
+    this.chooseZoom(next);
+  }
+
+  /** A reader's zoom command returns the wheel to scrolling within the current page or pair. */
+  chooseZoom(level: number | Fitted, settle = false): void {
+    const previous = this.zoom;
+    const newFit = typeof level !== "number" && level !== this.fit;
+    if (typeof level === "number") this.setZoomFixed(level, settle);
+    else this.setFit(level);
+    // A new fit may finish measuring content after the command returns.
+    if (this.spread.wheelPages && (previous !== this.zoom || newFit)) {
+      this.scroller.setSpread({ ...this.spread, wheelPages: false });
+      this.overscroll = 0;
+    }
   }
 
   /** Sets a zoom that stays put: the fit stops following the window. */
@@ -3982,7 +3995,7 @@ export class Viewer {
     // A trackpad pinch arrives as a wheel event with `ctrlKey` set --- there is
     // no separate gesture event here --- and Cmd-wheel is the mouse equivalent.
     if (event.ctrlKey || event.metaKey) {
-      this.setZoomFixed(this.zoom * Math.exp(-event.deltaY / 300), true);
+      this.chooseZoom(this.zoom * Math.exp(-event.deltaY / 300), true);
       return;
     }
 
@@ -4062,11 +4075,11 @@ export class Viewer {
     } else if (matches("view.zoomOut", event)) {
       this.zoomStep(-1);
     } else if (matches("view.fitWidth", event)) {
-      this.setFit("width");
+      this.chooseZoom("width");
     } else if (matches("view.fitPage", event)) {
-      this.setFit("page");
+      this.chooseZoom("page");
     } else if (matches("view.actualSize", event)) {
-      this.setZoomFixed(1);
+      this.chooseZoom(1);
     } else if (matches("view.rotateClockwise", event)) {
       // Preview's bindings. Acrobat puts these on Shift-Cmd-+/-, which on this
       // keyboard is the same `key` as Cmd-+ and would collide with zoom.

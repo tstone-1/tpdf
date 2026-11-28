@@ -1793,20 +1793,20 @@ export function registerAppCommands(
       title: TEXT(locale).fitWidth,
       keys: label("view.fitWidth"),
       enabled: withDocument,
-      run: () => actions.viewer()?.setFit("width"),
+      run: () => actions.viewer()?.chooseZoom("width"),
     },
     {
       id: "view.fitPage",
       title: TEXT(locale).fitPage,
       keys: label("view.fitPage"),
       enabled: withDocument,
-      run: () => actions.viewer()?.setFit("page"),
+      run: () => actions.viewer()?.chooseZoom("page"),
     },
     {
       id: "view.fitHeight",
       title: TEXT(locale).fitHeight,
       enabled: withDocument,
-      run: () => actions.viewer()?.setFit("height"),
+      run: () => actions.viewer()?.chooseZoom("height"),
     },
     {
       // SumatraPDF's Fit Content: the page's content without its blank
@@ -1814,7 +1814,7 @@ export function registerAppCommands(
       id: "view.fitContent",
       title: TEXT(locale).fitContent,
       enabled: withDocument,
-      run: () => actions.viewer()?.setFit("content"),
+      run: () => actions.viewer()?.chooseZoom("content"),
     },
     {
       // 100% means one CSS pixel per PDF point, which is not the same as one
@@ -1825,7 +1825,7 @@ export function registerAppCommands(
       title: TEXT(locale).actualSize,
       keys: label("view.actualSize"),
       enabled: withDocument,
-      run: () => actions.viewer()?.setZoomFixed(1),
+      run: () => actions.viewer()?.chooseZoom(1),
     },
     {
       // The second command that takes a value. The zoom ladder is deliberately
@@ -1850,7 +1850,7 @@ export function registerAppCommands(
           TEXT(locale).zoomPreview(percentOf(parseZoomPercent(raw) ?? 1)),
         run: (raw: string) => {
           const zoom = parseZoomPercent(raw);
-          if (zoom !== null) actions.viewer()?.setZoomFixed(zoom);
+          if (zoom !== null) actions.viewer()?.chooseZoom(zoom);
         },
       },
     },

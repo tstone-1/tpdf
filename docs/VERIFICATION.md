@@ -130,6 +130,12 @@ successive discrete wheel events from the tail of a trackpad gesture. The macOS
 window check ran the command through the palette. The session tests cover changing
 the wheel preference without moving the page and reading the layout back.
 
+On 2026-11-28 the macOS window check started with wheel paging enabled at 100%.
+Choosing 175% in the command palette turned wheel paging off and kept the single-page
+layout. Viewer regression tests check that the next wheel notch scrolls within the
+zoomed page after a pinch, and that restoring a view or resizing its window keeps
+wheel paging available.
+
 A separate macOS check moved the actual window to (125, 141), resized it to
 780 x 560 points, closed it, and read its frame through Accessibility on relaunch.
 It then invoked the native Zoom action, closed again, and reopened maximized at

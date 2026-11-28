@@ -1312,27 +1312,26 @@ export class Scroller {
   }
 
   /**
-   * Lays the pages out one to a row or two, answering whether anything moved.
+   * Applies the spread settings and reports whether any changed. Wheel paging alone leaves the geometry in place.
    *
    * The caller keeps the reader on their page: the document changes length
    * under the scroll offset, as it does when the view is rotated.
    */
   setSpread(spread: Spread): boolean {
     const now = this.opts.spread ?? SINGLE;
-    if (
+    const sameLayout =
       now.columns === spread.columns &&
       now.coverAlone === spread.coverAlone &&
       now.rightToLeft === spread.rightToLeft &&
-      now.continuous === spread.continuous &&
-      !!now.wheelPages === !!spread.wheelPages
-    ) {
-      return false;
-    }
+      now.continuous === spread.continuous;
+    if (sameLayout && !!now.wheelPages === !!spread.wheelPages) return false;
     // Nothing is dropped: every page keeps its size, so every tile and
     // placeholder is still the right picture and only has to move.
     this.opts.spread = { ...spread };
-    this.computeGeometry();
-    this.relayout();
+    if (!sameLayout) {
+      this.computeGeometry();
+      this.relayout();
+    }
     return true;
   }
 

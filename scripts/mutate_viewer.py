@@ -607,8 +607,8 @@ MUTATIONS = [
     Mutation(
         "Zoom to ignores what was typed",
         "src/lib/appcommands.ts",
-        "          if (zoom !== null) actions.viewer()?.setZoomFixed(zoom);",
-        "          if (zoom !== null) actions.viewer()?.setZoomFixed(1);",
+        "          if (zoom !== null) actions.viewer()?.chooseZoom(zoom);",
+        "          if (zoom !== null) actions.viewer()?.chooseZoom(1);",
         "view.zoomTo runs from the palette",
     ),
     Mutation(

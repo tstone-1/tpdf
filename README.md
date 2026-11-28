@@ -306,7 +306,9 @@ project conventions.
   two, and each document remembers its layout. *Pages: one page or pair at a time* shows one
   page, or one pair, and nothing else: the wheel, Space and the arrows scroll inside it and
   go on to the next at its end. Choose *Scroll wheel turns pages* in the View menu
-  to jump straight to the next or previous page or pair at any zoom. *Pages: scroll continuously* goes back.
+  to jump straight to the next or previous page or pair. Changing the zoom or choosing
+  a different fit turns this option off, so the wheel scrolls within the page again.
+  *Pages: scroll continuously* goes back.
   <!-- built: view.singlePage view.facing view.book view.rightToLeft view.continuous view.pageAtATime view.wheelPages -->
 - **Full screen and presentation.** *Full screen* (F11) shows the document and nothing else.
   *Present one page at a time* shows one page at a time on black, fitted to the screen; a

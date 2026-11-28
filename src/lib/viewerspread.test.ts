@@ -224,17 +224,49 @@ describe("One page at a time in the viewer", () => {
     expect(viewer.position.page).toBe(4);
   });
 
-  it("keeps sideways and modified wheel gestures available when paging", () => {
+  it("keeps wheel paging for sideways gestures and scrolls within the page after a pinch", () => {
     const viewer = build();
     viewer.setSpread({ ...ONE_AT_A_TIME, wheelPages: true });
     wheel(3, 1000, 1, { shiftKey: true });
     wheel(3, 1100, 1, { deltaX: 20 });
+    expect(viewer.spread.wheelPages).toBe(true);
     const before = viewer.currentZoom;
     wheel(-3, 1200, 1, { ctrlKey: true });
     expect(viewer.currentZoom).toBeGreaterThan(before);
     expect(viewer.position.page).toBe(0);
+    const top = viewer.offset;
     wheel(3, 1300, 1);
+    expect(viewer.position.page).toBe(0);
+    expect(viewer.offset).toBeGreaterThan(top);
+    expect(viewer.spread).toEqual({ ...ONE_AT_A_TIME, wheelPages: false });
+    viewer.setSpread({ ...viewer.spread, wheelPages: true });
+    wheel(3, 1400, 1);
     expect(viewer.position.page).toBe(1);
+  });
+
+  it("keeps the saved wheel mode through a refit and stops paging when the reader zooms a pair", () => {
+    const viewer = build();
+    const spread = { ...FACING, continuous: false, rightToLeft: true, wheelPages: true };
+    viewer.restore({ page: 4, top_pt: 0, zoom: 1, fit: "width", turns: 0, spread });
+    const before = viewer.currentZoom;
+    dom.root.clientWidth += 200;
+    (viewer as unknown as { onResize(): void }).onResize();
+    expect(viewer.currentZoom).toBeGreaterThan(before);
+    expect(viewer.spread).toEqual(spread);
+    viewer.zoomStep(1);
+    expect(viewer.position.page).toBe(4);
+    expect(viewer.spread).toEqual({ ...spread, wheelPages: false });
+  });
+
+  it("keeps paging at the same zoom and turns it off when a different fit is chosen", () => {
+    const viewer = build();
+    viewer.setSpread({ ...ONE_AT_A_TIME, wheelPages: true });
+    viewer.chooseZoom("width");
+    expect(viewer.spread.wheelPages).toBe(true);
+    viewer.chooseZoom(viewer.currentZoom);
+    expect(viewer.spread.wheelPages).toBe(true);
+    viewer.chooseZoom("page");
+    expect(viewer.spread.wheelPages).toBe(false);
   });
 
   it("keeps the wheel inside the page, and turns it only after a push past the end", () => {
