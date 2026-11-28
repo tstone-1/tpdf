@@ -13466,11 +13466,11 @@ Packages whose code is compiled into `dist/`. This list is read from the build's
 | @tauri-apps/plugin-dialog | 2.8.4 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
-| svelte | 5.59.1 | MIT |
+| svelte | 5.59.2 | MIT |
 
 ### Copyright notices
 
-- Copyright (c) 2016-2025 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
+- Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
 - Copyright (c) 2017 - Present Tauri Apps Contributors
 - copyright license to reproduce, prepare Derivative Works of,
 - copyright notice that is included in or attached to the work
