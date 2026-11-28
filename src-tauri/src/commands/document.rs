@@ -356,6 +356,7 @@ pub async fn open_document(
     path: String,
     password: Option<String>,
 ) -> Result<DocumentInfo, progressive::Refusal> {
+    let generation = edits.webview_generation();
     let wanted = PathBuf::from(&path);
     // The receiver comes out of the lock before anything is awaited, and it has
     // to: the guard is not `Send`, so holding one across the wait below would
@@ -385,6 +386,7 @@ pub async fn open_document(
         begin_open(&service, wanted, password)
     };
     let info = await_reply("open_document", opening.reply).await?;
+    let held = imports::Held::new(info.id, |id| release_sources(&service, vec![id]));
     let pages = u32::try_from(info.page_count).map_err(|_| {
         said!(
             "a document of {count} pages is past what tpdf can edit",
@@ -401,7 +403,9 @@ pub async fn open_document(
     // The document opens and can be read; what it cannot do is be saved over,
     // because a save with no fingerprint is refused. Fail closed, and lose the
     // smaller thing: Save a copy still works, and the original is not at risk.
-    edits.open(info.id, pages, opening.fingerprint);
+    if !edits.register_webview_open(generation, held, pages, opening.fingerprint) {
+        return Err(said!("The window reloaded while this document was opening.").into());
+    }
 
     // After the open succeeded, so a file that failed to parse is not filed as a
     // document the reader had. Every route in reaches here -- a drop on the
@@ -580,7 +584,7 @@ pub(crate) fn release_sources(service: &RenderService, handles: Vec<u32>) {
             Box::new(move |result| {
                 if let Err(why) = result {
                     crate::diag::note(&format!(
-                        "[open] could not release imported file {handle}: {why}"
+                        "[open] could not release document {handle}: {why}"
                     ));
                 }
             }),
@@ -588,43 +592,18 @@ pub(crate) fn release_sources(service: &RenderService, handles: Vec<u32>) {
     }
 }
 
-/// Releases every document the backend still holds, for a webview that has just
-/// started.
+/// Releases the documents owned by the previous webview on a single-window reload.
 ///
-/// ## The leak this closes
+/// The new page waits for this handover before opening a document. Each open
+/// records its generation before starting the worker. On completion, either
+/// it registers in that same generation or its owner closes the late worker.
+/// Already registered handles, including imported sources, are detached in the
+/// same critical section that advances the generation. This leaves native
+/// startup and temporary operation handles with their respective owners.
 ///
-/// `close_document` has exactly one caller in the application: `App.svelte`,
-/// when a *successful* subsequent open replaces the current document. So the
-/// backend's document table is owned entirely by webview state --- and a webview
-/// reload resets that state to nothing while the backend keeps everything.
-/// Every document opened before the reload is then unreachable, with its worker
-/// pool alive, for the life of the process. `App.svelte`'s own comment names the
-/// stake: *"without it a session that opens a dozen files holds a dozen sandboxed
-/// children"*, and that reasoning holds only while the webview remembers.
+/// If the application grows a second window, these generations must be per window.
 ///
-/// Nothing else reclaims them. There is no timer, no backend-side owner and no
-/// reference count; a document lives until somebody names its id.
-///
-/// ## Why "the webview started" means "nothing is referenced"
-///
-/// A freshly loaded page holds no document id, by construction --- ids come back
-/// from `open_document`, and it has not called it yet. So every id the backend
-/// holds at that moment is one nobody can name.
-///
-/// **That depends on there being one window, and it is worth stating rather than
-/// assuming.** tpdf is single-window: a second launch is forwarded by
-/// `tauri-plugin-single-instance` to the running process, which opens the file in
-/// the window it already has. If tpdf ever grows a second window, this becomes
-/// wrong in the worst way --- one window's startup would close the other's
-/// document out from under a reader --- and the fix is a per-window table rather
-/// than a guard here.
-///
-/// ## Why it is not silent
-///
-/// It answers with a count, and a non-zero one is logged. Zero is the ordinary
-/// case and means the reader started the application; anything else means a
-/// webview reloaded, which is a thing that happened to somebody and which nothing
-/// else in the running system reports.
+/// A nonzero return reports how many document handles the old page left behind.
 ///
 /// ## What it adds to the webview's reach: nothing
 ///
@@ -651,16 +630,26 @@ pub async fn release_documents(
     // journal held under ids nothing will close again. Not because an id could
     // name another file --- neither backend reuses one (`render.rs`'s
     // `release_all` says why it leaves holes).
-    let models = edits.release_all();
+    let (models, handles) = edits.release_webview();
     // The same argument over the web addresses: a list that outlived its
     // document would still answer a late click on an id that is gone. Not
     // counted into the line below --- a scan is not a
     // document, and two numbers that mean different things in one sentence read
     // as one number.
     web.forget_all();
-    let (reply, rx) = reply_channel();
-    service.release_all(reply);
-    let held = await_reply("release_documents", rx).await?;
+    let replies: Vec<_> = handles
+        .into_iter()
+        .map(|doc| {
+            let (reply, rx) = reply_channel();
+            service.close(doc, reply);
+            rx
+        })
+        .collect();
+    let mut held = 0;
+    for reply in replies {
+        await_reply("release_documents", reply).await?;
+        held += 1;
+    }
     if held > 0 || models > 0 {
         // Not `[render]`: this is not a render failing, and the tag is what a
         // reader greps for. A line here means a webview reloaded and the backend

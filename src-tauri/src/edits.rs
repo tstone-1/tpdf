@@ -813,6 +813,7 @@ type ReleaseSource = Box<dyn Fn(u32) + Send + Sync>;
 #[derive(Clone, Default)]
 pub struct Edits {
     docs: Arc<Mutex<HashMap<u32, Open>>>,
+    webview_generation: Arc<Mutex<u64>>,
     release_source: Arc<OnceLock<ReleaseSource>>,
     /// The last id [`Edits::prepare_import`] issued, across every document.
     ///
@@ -1211,16 +1212,47 @@ impl Edits {
         held
     }
 
-    /// Drops every document's model, returning how many there were.
-    ///
-    /// For a webview that has just started and therefore holds no document id.
-    /// See `lib.rs`'s `release_documents`, which is the only caller and which
-    /// carries the argument for why that is sound.
-    pub fn release_all(&self) -> usize {
+    pub(crate) fn webview_generation(&self) -> u64 {
+        *self.webview_generation.lock().expect("webview generation")
+    }
+
+    /// Check and publish under the same lock as the reload sweep. A late open
+    /// from an old page drops its guard, closing the worker.
+    pub(crate) fn register_webview_open(
+        &self,
+        generation: u64,
+        held: crate::imports::Held<impl FnOnce(u32)>,
+        pages: u32,
+        source: Option<Opened>,
+    ) -> bool {
+        let current = self.webview_generation.lock().expect("webview generation");
+        if *current != generation {
+            return false;
+        }
+        self.open(held.id(), pages, source);
+        let _ = held.keep();
+        true
+    }
+
+    /// Detach exactly the previous webview's handles, including pending imports.
+    /// Closes can finish asynchronously without sweeping a newer view's workers.
+    pub(crate) fn release_webview(&self) -> (usize, Vec<u32>) {
+        let mut generation = self.webview_generation.lock().expect("webview generation");
+        *generation += 1;
         let mut docs = self.docs.lock().expect("edits lock");
-        let held = docs.len();
-        docs.clear();
-        held
+        let count = docs.len();
+        let mut handles = Vec::new();
+        for (doc, open) in docs.drain() {
+            handles.push(doc);
+            handles.extend(open.sources.into_values());
+            handles.extend(open.pending.map(|pending| pending.handle));
+        }
+        (count, handles)
+    }
+
+    /// Clear every open edit model and return the count.
+    pub fn release_all(&self) -> usize {
+        self.release_webview().0
     }
 
     /// Whether `doc` names an open document.
@@ -4559,6 +4591,25 @@ mod tests {
     }
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn late_webview_opens_are_discarded_and_new_handles_survive_cleanup() {
+        let edits = Edits::default();
+        let closed = std::cell::RefCell::new(Vec::new());
+        let hold = |id| crate::imports::Held::new(id, |id| closed.borrow_mut().push(id));
+        let old = edits.webview_generation();
+        let late = hold(2);
+        assert!(edits.register_webview_open(old, hold(1), 1, None));
+        edits.import(1, None, other_file(2), vec![0], 40).unwrap();
+        edits.prepare_import(1, another_file(2), 41).unwrap();
+        let (released, mut handles) = edits.release_webview();
+        handles.sort_unstable();
+        assert_eq!((released, handles), (1, vec![1, 40, 41]));
+        assert!(edits.register_webview_open(edits.webview_generation(), hold(3), 1, None));
+        assert!(!edits.register_webview_open(old, late, 1, None));
+        assert_eq!(closed.into_inner(), [2]);
+        assert!(!edits.is_open(1) && !edits.is_open(2) && edits.is_open(3));
+    }
 
     /// A three-page document with a model, and its handle.
     fn opened() -> Edits {

@@ -37,15 +37,8 @@
 //!
 //! ## Where the document is actually parsed
 //!
-//! Two backends sit behind this one interface, chosen by [`Backend`]. The
-//! default on both platforms that have a boundary --- macOS and Windows --- is
-//! [`Backend::Worker`]: every document is parsed in a contained child process,
-//! because `docs/THREAT-MODEL.md` requires it and `AGENTS.md` records why it
-//! cannot be a later hardening pass. Anywhere else the default is the
-//! in-process path *with a warning it records*, for the reason
-//! [`Backend::default_here`] gives at length. That path is kept, and not out of
-//! sentiment --- it is the control the worker is compared against, and
-//! `examples/backend_probe.rs` is that comparison.
+//! macOS, Windows and Linux default to contained workers. The in-process backend
+//! is the comparison used by `examples/backend_probe.rs`. See [`Backend::default_here`].
 //!
 //! Almost nothing above this module changes with the switch. What does:
 //!
@@ -1314,12 +1307,8 @@ impl RenderService {
     /// in-flight request rather than the most recent one; it did not, and the
     /// note in `queue.rs` records what that silently cost.
     ///
-    /// Broadcast rather than addressed, because a `rid` is unique for the life
-    /// of the process and a worker that has never seen one ignores it --- which
-    /// is `Queue::withdraw`'s documented behaviour rather than an accident to
-    /// lean on. The alternative is a rid-to-document table in the parent, which
-    /// is a second thing to keep in step with the queue for no benefit at the
-    /// one or two documents a reader has open.
+    /// The worker pool sends the withdrawal directly to a known holder. It
+    /// broadcasts when the request has not yet been assigned.
     pub fn cancel(&self, rid: u64) {
         self.queue.with(|queue| queue.withdraw(rid));
 
@@ -3205,33 +3194,13 @@ pub(crate) fn run_codes(
     document: &OpenDocument,
     page: u32,
 ) -> Result<crate::codes::Page2dCodes, String> {
-    let (width_pt, height_pt) = {
-        let at = document.page(page)?;
-        (at.width_pt(), at.height_pt())
-    };
-    let scale = crate::codes::scale_for(width_pt, height_pt);
-    let side = crate::codes::PAGE_SIDE;
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let (width, height) = (
-        (width_pt * scale).floor().clamp(1.0, side) as u16,
-        (height_pt * scale).floor().clamp(1.0, side) as u16,
-    );
-    let request = TileRequest {
-        annotations: true,
-        printing: false,
-        rid: 0,
-        doc: 0,
+    let (request, _) = sample_request(
+        document,
         page,
-        scale,
-        turns: 0,
-        invert: false,
-        x: 0,
-        y: 0,
-        width,
-        height,
-        format: TileFormat::Raw,
-        crop: None,
-    };
+        crate::codes::PAGE_SIDE,
+        crate::codes::MAX_SCALE,
+    )?;
+    let (width, height) = (request.width, request.height);
     let pixels = match render_tile(bindings, document, &request, &CancelToken::default())? {
         TileOutcome::Rendered(tile) => tile.bytes,
         TileOutcome::Abandoned => return Err(said!("the drawing was abandoned")),
@@ -3241,6 +3210,51 @@ pub(crate) fn run_codes(
         u32::from(width),
         u32::from(height),
     )
+}
+
+/// A bounded whole-page raster and its magnification in pixels per physical point.
+fn sample_request(
+    document: &OpenDocument,
+    page: u32,
+    side: f32,
+    density: f32,
+) -> Result<(TileRequest, f32), String> {
+    let unit = document.page_units(&[page])?[0];
+    let raw = document.page(page)?;
+    let (width, height) = (raw.width_pt(), raw.height_pt());
+    let (width, height, scale) = sample_geometry(width, height, unit, side, density);
+    Ok((
+        TileRequest {
+            annotations: true,
+            printing: false,
+            rid: 0,
+            doc: 0,
+            page,
+            scale: scale * unit,
+            turns: 0,
+            invert: false,
+            x: 0,
+            y: 0,
+            width,
+            height,
+            format: TileFormat::Raw,
+            crop: None,
+        },
+        scale,
+    ))
+}
+
+pub(crate) fn physical_raster_scale(width: f32, height: f32, side: f32, density: f32) -> f32 {
+    density.min(side / width.max(height).max(1.0))
+}
+
+fn sample_geometry(width: f32, height: f32, unit: f32, side: f32, density: f32) -> (u16, u16, f32) {
+    let width = width * unit;
+    let height = height * unit;
+    let scale = physical_raster_scale(width, height, side, density);
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let pixels = |points: f32| (points * scale).floor().clamp(1.0, side) as u16;
+    (pixels(width), pixels(height), scale)
 }
 
 /// The most pixels a page is drawn at, on its longer side, for a sample.
@@ -3254,34 +3268,13 @@ fn page_sample(
     copy: &OpenDocument,
     focus: crate::compress::Focus,
 ) -> Result<Option<crate::compress::Sample>, String> {
-    let (width_pt, height_pt) = {
-        let page = document.page(focus.page)?;
-        (page.width_pt(), page.height_pt())
-    };
-    // Enlarged, unless the page is so large that the drawing would be huge.
-    let longer = width_pt.max(height_pt).max(1.0);
-    let scale = crate::compress::SAMPLE_ZOOM.min(SAMPLE_PAGE_SIDE / longer);
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    let (width, height) = (
-        (width_pt * scale).floor().clamp(1.0, SAMPLE_PAGE_SIDE) as u16,
-        (height_pt * scale).floor().clamp(1.0, SAMPLE_PAGE_SIDE) as u16,
-    );
-    let request = TileRequest {
-        annotations: true,
-        printing: false,
-        rid: 0,
-        doc: 0,
-        page: focus.page,
-        scale,
-        turns: 0,
-        invert: false,
-        x: 0,
-        y: 0,
-        width,
-        height,
-        format: TileFormat::Raw,
-        crop: None,
-    };
+    let (request, scale) = sample_request(
+        document,
+        focus.page,
+        SAMPLE_PAGE_SIDE,
+        crate::compress::SAMPLE_ZOOM,
+    )?;
+    let (width, height) = (request.width, request.height);
     let drawn = |of: &OpenDocument| -> Result<Vec<u8>, String> {
         match render_tile(bindings, of, &request, &CancelToken::default())? {
             TileOutcome::Rendered(tile) => Ok(tile.bytes),
@@ -3303,6 +3296,25 @@ fn page_sample(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn whole_page_samples_use_physical_points_for_dimensions_and_zoom() {
+        for (side, density) in [
+            (crate::codes::PAGE_SIDE, crate::codes::MAX_SCALE),
+            (super::SAMPLE_PAGE_SIDE, crate::compress::SAMPLE_ZOOM),
+        ] {
+            let normal = super::sample_geometry(400., 600., 1., side, density);
+            assert_eq!(
+                normal,
+                super::sample_geometry(200., 300., 2., side, density)
+            );
+            assert_eq!(normal.2, density);
+            assert_eq!(
+                f32::from(super::sample_geometry(2000., 4000., 3., side, density).1),
+                side
+            );
+        }
+    }
+
     use super::{crop_from_display, packed, place_crop, search_run, weight_of, Backend};
     use crate::search::{Options, Prepared};
     use std::sync::Arc;

@@ -399,6 +399,11 @@ handle and model, which `openPath` then mounts again. The answers about the file
 comments, outline, form) are read by each view for itself.
 `scripts/tabs_check.py <checks-binary> testdata/text-heavy.pdf --phase views` drives it.
 
+A webview reload starts a new generation before reopening any tabs. The backend
+detaches the previous generation's document and import handles. If an older open
+finishes after that handover, its completion closes the worker it just acquired.
+A speculative native launch open stays with the launcher until a webview collects it.
+
 Tab selection and single-file output protection use native file identity for differently spelled paths.
 A Windows directory can be case-sensitive. Retained session paths preserve case until the filesystem confirms an alias.
 Presentation keeps the ordinary spread, fit and zoom for each mounted viewer. A tab parked or reopened during presentation records those ordinary settings with its reading position.

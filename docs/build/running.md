@@ -288,7 +288,8 @@ thing to protect is the call, not the number.
 
 macOS only. Three rungs, each a re-exec'd child that renders a page **before** the profile
 comes down — the parser worker maps PDFium first too, and sandboxing earlier would measure a
-different program.
+different program. Each child has two minutes for rendering and both recognition modes.
+A timeout fails that rung, reaps its child and releases its temporary home.
 
 ```
 cargo run --release --manifest-path src-tauri/Cargo.toml --example ocr-sandbox-probe -- \

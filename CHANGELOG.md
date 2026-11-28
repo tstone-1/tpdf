@@ -19,6 +19,10 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- A form preview that cannot draw a pending field change keeps displaying the original page. Reloading the window releases documents that were still opening.
+- Editing tagged table text respects column boundaries, including when the next cell is empty.
+- Compression previews and 2D code checks use the page's physical size on PDFs with custom page units.
+
 - After in-place redaction, tpdf checks that the reopened PDF matches the verified output. Undo removes all regions from one text selection or search action together.
 - Pending page links keep their destination when pages move or are extracted. Saving explains when a link points outside the output.
 

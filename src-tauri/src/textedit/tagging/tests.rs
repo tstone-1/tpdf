@@ -995,11 +995,37 @@ fn textedit_inline_separators_retain_tagged_paragraph_ownership() {
         original
     );
     assert_eq!(textedit::scan(&doc, 0).unwrap().runs.len(), 2);
-    // Preserving an inline separator must not let text escape its parent paragraph.
-    let source = source
-        .replace("/Standard << /MCID 0 >> BDC", "")
-        .replacen("ET EMC", "ET", 1);
-    assert!(textedit::scan(&fixture(source.as_bytes()).0, 0).is_err());
+    let unmarked = format!("BT /F1 12 Tf 10 10 Td (SIDE) Tj {span} ET");
+    let (mut doc, ids) = fixture(format!("{source} {unmarked}").as_bytes());
+    let runs = textedit::scan(&doc, 0).unwrap();
+    assert_eq!(
+        runs.runs
+            .iter()
+            .map(|r| r.text.as_str())
+            .collect::<Vec<_>>(),
+        ["FIRST", "SECOND"]
+    );
+    assert!(textedit::inspect(&doc, 0)
+        .unwrap()
+        .preserved
+        .iter()
+        .any(|r| r.text == "SIDE"));
+    textedit::write(
+        &mut doc,
+        &[Change {
+            layout: None,
+            page: 0,
+            revision: runs.revision,
+            operator: runs.runs[0].operator,
+            original: "FIRST".into(),
+            replacement: "FI".into(),
+        }],
+    )
+    .unwrap();
+    assert!(String::from_utf8(doc.get_page_content(ids[0]))
+        .unwrap()
+        .trim_end()
+        .ends_with(&unmarked));
 }
 
 #[test]

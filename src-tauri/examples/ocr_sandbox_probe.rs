@@ -5,17 +5,9 @@
 //!     testdata/text-base14.pdf --lib vendor/pdfium/lib
 //! ```
 //!
-//! `ocr.rs` carries a three-row table measured by hand on 2026-07-31: under the parser
-//! worker's profile Vision is killed by SIGTRAP, with `/System/Library` readable it fails
-//! with `nilError`, and with reads allowed entirely it works. That table is the argument for
-//! `OCR_SANDBOX_PROFILE` being a separate constant rather than a relaxation flag, and for the
-//! engine getting a process of its own --- and nothing has re-run it since, in a repository
-//! whose own index says a safety net that has never fired looks exactly like one that keeps
-//! passing.
-//!
-//! It also does not measure the constant that shipped. The rung that worked allowed reads and
-//! said nothing about writes; `OCR_SANDBOX_PROFILE` denies `file-write*` and `network*`, and
-//! whether Vision runs under *that* has never been established.
+//! The original comparison on 2026-07-31 motivated a separate OCR profile. This
+//! probe measures the shipped profiles, including file writes and network access.
+//! See `docs/build/running.md` for subsequent measurements on macOS.
 //!
 //! Three rungs, each in a re-exec'd child that renders a page **before** the profile comes
 //! down --- the parser worker maps PDFium first too, and sandboxing before the render would

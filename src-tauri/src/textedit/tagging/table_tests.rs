@@ -424,6 +424,50 @@ fn stated(bounds: [i64; 4]) -> Dictionary {
     dictionary! { "O" => "Layout", "BBox" => bounds.map(Object::from).to_vec() }
 }
 
+#[test]
+fn edits_in_a_borderless_row_stay_in_the_original_column() {
+    let (mut doc, ids) = table();
+    let [page, _, _, left, right, _, table, row, _] = ids;
+    doc.get_dictionary_mut(row)
+        .unwrap()
+        .set("K", vec![Object::Reference(left), right.into()]);
+    doc.get_dictionary_mut(table)
+        .unwrap()
+        .set("K", vec![2.into(), Object::Reference(row)]);
+    doc.get_dictionary_mut(table)
+        .unwrap()
+        .set("A", stated([40, 120, 240, 200]));
+    doc.get_dictionary_mut(right).unwrap().set("P", row);
+    for (cell, width) in [(left, 60), (right, 140)] {
+        doc.get_dictionary_mut(cell).unwrap().set(
+            "A",
+            dictionary! { "O" => "Layout", "Width" => width, "Height" => 80 },
+        );
+    }
+    // Move the second cell's word into that column and remove the painted rule.
+    let content = String::from_utf8(doc.get_page_content(page))
+        .unwrap()
+        .replace("40 120 100 1 re f", "")
+        .replace("40 140 Td", "115 140 Td");
+    let stream = doc.add_object(Stream::new(Dictionary::new(), content.into_bytes()));
+    doc.get_dictionary_mut(page)
+        .unwrap()
+        .set("Contents", stream);
+    let short = attempt(&doc, change(&doc, "FIRST", "FIRSTIN", true)).unwrap();
+    assert!(offered(&short).contains(&"FIRSTIN".to_string()));
+    assert_eq!(
+        attempt(&doc, change(&doc, "FIRST", "FIRSTFIRST", true)).unwrap_err(),
+        LEAVES_ALONG
+    );
+    // Without the other width a column cannot be positioned from the table.
+    doc.get_dictionary_mut(right).unwrap().remove(b"A");
+    assert_eq!(
+        attempt(&doc, change(&doc, "FIRST", "FIRSTIN", true)).unwrap_err(),
+        LEAVES_ALONG
+    );
+    assert!(attempt(&doc, change(&doc, "FIRST", "IN", true)).is_ok());
+}
+
 const LEAVES_ALONG: &str = "There is no room for more text on this line: the table states its bounds, and the text would leave them. Shorten the text or reduce the font size.";
 const LEAVES: &str = "The table states its bounds, and this text would leave them. Reduce the box or font size to keep the text inside.";
 

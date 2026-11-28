@@ -667,8 +667,7 @@ fn a_revoked_authority_found_by_its_list_is_refused() {
     assert!(why.sentence().contains("timestamp authority's certificate"));
 }
 
-/// Above the signer, the gathering's own judgement is the only guard: the
-/// worker's reading judges the signer and the authority, and nobody else.
+/// Identify the gathering-stage refusal, before the written chain's own read-back check.
 #[test]
 fn a_revoked_intermediate_is_refused_before_anything_is_written() {
     let pki = Pki::start(Plan {

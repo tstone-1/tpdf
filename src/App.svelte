@@ -5799,9 +5799,8 @@
       // documents released mid-run, and releasing after an open would drop the
       // document this page had just been given.
       //
-      // Not awaited. A reader who has just started the application is waiting for
-      // a page, not for housekeeping, and `releaseOrphans` never rejects.
-      void releaseOrphans(
+      // Start opening documents only after this webview owns the new generation.
+      await releaseOrphans(
         () => call("release_documents"),
         (line) => console.info(`[open] ${line}`),
       );

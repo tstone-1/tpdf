@@ -28,6 +28,72 @@ use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
 
 use super::{bindings, differing, fixture, now, scratch, signs, strings, tool, Report};
 
+/// Exercise the field preview through the worker, including the nested tile
+/// dispatch. Removing the visible field establishes that this tile sees it.
+pub(super) fn field_preview_fallback(report: &mut Report) {
+    use tpdf_lib::formedit::FieldEdit;
+    use tpdf_lib::worker::{Request, Worker};
+    let path = fixture("form.pdf").expect("committed form fixture");
+    let source = Document::load(&path).unwrap();
+    let widget = tpdf_lib::forms::scan(&source).unwrap().widgets[0].widget;
+    let mut worker = Worker::spawn(&path, &super::library_dir()).expect("form worker");
+    let open = worker
+        .call(&Request::Open {
+            lazy_geometry: false,
+        })
+        .unwrap();
+    assert!(open.ok, "{}", open.error);
+    let tile = Request::Tile {
+        rid: 0,
+        page: 0,
+        scale: 1.,
+        turns: 0,
+        invert: false,
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 250,
+        png: false,
+        crop: None,
+        annotations: true,
+        printing: false,
+    };
+    let mut draw = |request: &Request| {
+        let reply = worker.call(request).expect("worker answered");
+        assert!(reply.ok && reply.bytes == 400 * 250 * 4, "{}", reply.error);
+        worker.tile.as_slice()[..reply.bytes].to_vec()
+    };
+    let original = draw(&tile);
+    let preview = |widget| Request::TextView {
+        changes: vec![],
+        fields: vec![FieldEdit {
+            widget,
+            remove: true,
+            rect: None,
+            name: None,
+            props: Default::default(),
+            value: None,
+        }],
+        request: Box::new(tile.clone()),
+    };
+    assert!(
+        draw(&preview(widget)) != original,
+        "the valid preview removes a visible field"
+    );
+    let missing = preview((source.max_id + 1, 0));
+    for _ in 0..2 {
+        assert!(
+            draw(&missing) == original,
+            "the fallback draws the original tile"
+        );
+    }
+    report.check(
+        "a refused field preview keeps drawing the original page",
+        true,
+        "two successive tiles matched",
+    );
+}
+
 fn text(s: &str) -> Object {
     let mut bytes = vec![0xfe, 0xff];
     bytes.extend(s.encode_utf16().flat_map(u16::to_be_bytes));

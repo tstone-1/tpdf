@@ -71,8 +71,7 @@ pub const MAX_SCALE: f32 = 3.0;
 /// The scale for a page `width_pt` by `height_pt`.
 #[must_use]
 pub fn scale_for(width_pt: f32, height_pt: f32) -> f32 {
-    let longer = width_pt.max(height_pt).max(1.0);
-    MAX_SCALE.min(PAGE_SIDE / longer)
+    crate::render::physical_raster_scale(width_pt, height_pt, PAGE_SIDE, MAX_SCALE)
 }
 
 /// One code found on a page.

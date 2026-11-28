@@ -24,6 +24,81 @@ pub(super) struct Tables {
     links: Vec<(ObjectId, Vec<u8>)>,
 }
 
+/// A row whose columns cannot be located may still be edited within each
+/// run's original horizontal extent. A known allocation is in native page coordinates.
+#[derive(Clone, Copy)]
+pub(in crate::textedit) enum CellSpace {
+    OriginalColumn(Option<[f64; 4]>),
+    Rect([f64; 4]),
+}
+
+fn cell_dimension(doc: &Document, cell: &Dictionary, key: &[u8]) -> Option<f64> {
+    let value = resolve(doc, cell.get(b"A").ok()?);
+    let attrs = match value {
+        Object::Array(items) if items.len() <= 4 => items.as_slice(),
+        Object::Array(_) => return None,
+        value => std::slice::from_ref(value),
+    };
+    attrs.iter().find_map(|value| {
+        let a = resolve(doc, value).as_dict().ok()?;
+        if a.get(b"O").and_then(Object::as_name).ok()? != b"Layout" {
+            return None;
+        }
+        super::super::number(a.get(key).ok()?).ok()
+    })
+}
+
+/// Only place columns when the declared widths fill the single row of an
+/// explicitly bounded table. Sectioned, spanning and partial rows need more
+/// evidence to place them. Their runs retain their original width and outer table bounds.
+pub(super) fn row_spaces(
+    doc: &Document,
+    row: ObjectId,
+    parent: ObjectId,
+    cells: &[Object],
+    bounds: Option<[f64; 4]>,
+    spaces: &mut BTreeMap<ObjectId, CellSpace>,
+) -> Result<(), String> {
+    let mut widths = Vec::with_capacity(cells.len());
+    for item in cells {
+        let id = super::reference(item)?;
+        let cell = super::node(doc, id)?;
+        let width = cell_dimension(doc, cell, b"Width");
+        if cells.len() > 1 || width.is_some() || cell_dimension(doc, cell, b"Height").is_some() {
+            spaces.insert(id, CellSpace::OriginalColumn(bounds));
+        }
+        widths.push((id, width));
+    }
+    let Some([left, bottom, right, top]) = bounds else {
+        return Ok(());
+    };
+    let parent = super::node(doc, parent)?;
+    if parent.get(b"S").and_then(Object::as_name).ok() != Some(b"Table") {
+        return Ok(());
+    }
+    // Integer MCIDs describe painted table content, not rows.
+    let mut rows = super::kids(doc, parent)?
+        .iter()
+        .filter_map(|item| item.as_reference().ok());
+    if rows.next() != Some(row) || rows.next().is_some() {
+        return Ok(());
+    }
+    let total: Option<f64> = widths.iter().map(|(_, width)| *width).sum();
+    if !total.is_some_and(|sum| (sum - (right - left)).abs() < 1e-6) {
+        return Ok(());
+    }
+    let mut x = left;
+    for (id, width) in widths {
+        let end = x + width.expect("every width contributed to the total");
+        let height = cell_dimension(doc, super::node(doc, id)?, b"Height");
+        if height.is_none_or(|h| (h - (top - bottom)).abs() < 1e-6) {
+            spaces.insert(id, CellSpace::Rect([x, bottom, end, top]));
+        }
+        x = end;
+    }
+    Ok(())
+}
+
 impl Tables {
     pub(super) fn read(doc: &Document, root: &Dictionary) -> Result<Self, String> {
         let mut result = Self::default();

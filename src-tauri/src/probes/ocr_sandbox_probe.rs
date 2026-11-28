@@ -5,11 +5,12 @@
 //! manifest entry claiming it, and a bundler that enumerates such a directory has
 //! already cost this repository a failed Windows installer. See `docs/TRAPS.md`.
 
-use std::io::Write;
+use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::process::{Command, Output, Stdio};
+use std::time::{Duration, Instant};
 
 use tpdf_lib::document::OpenDocument;
 use tpdf_lib::ocr::{Options, Pixels, Recogniser};
@@ -333,9 +334,7 @@ fn parent(args: &[String]) -> ! {
     }
 
     // -------------------------------------------- and why it needs its own one
-    // `ocr.rs` records this as a measurement from 2026-07-31 and nothing has
-    // re-run it since. It is the whole reason `OCR_SANDBOX_PROFILE` exists as a
-    // separate constant rather than a flag on the parser's.
+    // The historical and current comparisons are recorded in docs/build/running.md.
     r.check(
         matches!(&parser, Rung::VisionDenied(_)),
         "parser: vision does not read under it",
@@ -386,17 +385,14 @@ fn run_rung(rung: &str, file: &Path, library: &Path, port: u16, page: u32) -> Ru
         Ok(e) => e,
         Err(e) => return Rung::Unstarted(format!("current_exe: {e}")),
     };
-    let home = std::env::temp_dir().join(format!(
-        "tpdf-ocr-sandbox-home-{}-{rung}",
-        std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&home);
-    if let Err(e) = std::fs::create_dir_all(&home) {
-        return Rung::Unstarted(format!("a fresh home at {}: {e}", home.display()));
-    }
-    let rung_result = run_rung_in(&exe, &home, rung, file, library, port, page);
-    let _ = std::fs::remove_dir_all(&home);
-    rung_result
+    let home = match tempfile::Builder::new()
+        .prefix("tpdf-ocr-sandbox-")
+        .tempdir()
+    {
+        Ok(home) => home,
+        Err(e) => return Rung::Unstarted(format!("create temporary home: {e}")),
+    };
+    run_rung_in(&exe, home.path(), rung, file, library, port, page)
 }
 
 fn run_rung_in(
@@ -408,20 +404,70 @@ fn run_rung_in(
     port: u16,
     page: u32,
 ) -> Rung {
-    let out = std::process::Command::new(exe)
+    let mut command = Command::new(exe);
+    command
         .env(FIXED_HOME, home)
         .arg("--rung")
         .arg(rung)
         .arg(file)
         .arg(library)
         .arg(port.to_string())
-        .arg(page.to_string())
-        .output();
-    let out = match out {
-        Ok(o) => o,
-        Err(e) => return Rung::Unstarted(format!("spawn: {e}")),
-    };
-    classify_rung(rung, &out)
+        .arg(page.to_string());
+    match bounded_output(&mut command, Duration::from_secs(120)) {
+        Ok(out) => classify_rung(rung, &out),
+        Err(failure) => failure,
+    }
+}
+
+fn bounded_output(command: &mut Command, limit: Duration) -> Result<Output, Rung> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| Rung::Unstarted(format!("spawn: {e}")))?;
+    let deadline = Instant::now() + limit;
+    fn drain(mut pipe: impl Read) -> std::io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        pipe.read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+    // Drain both pipes while Vision runs. A full stderr pipe must not turn a
+    // healthy recognition into a timeout.
+    std::thread::scope(|scope| {
+        let stdout = child.stdout.take().expect("piped stdout");
+        let stderr = child.stderr.take().expect("piped stderr");
+        let stdout = scope.spawn(|| drain(stdout));
+        let stderr = scope.spawn(|| drain(stderr));
+        let result = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break Ok(status),
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(25))
+                }
+                Ok(None) => break Err(format!("timed out after {limit:?}")),
+                Err(e) => break Err(format!("waiting for child: {e}")),
+            }
+        };
+        let status = result.map_err(|why| {
+            let _ = child.kill();
+            let _ = child.wait();
+            Rung::Died(why)
+        })?;
+        let stdout = stdout
+            .join()
+            .expect("stdout reader")
+            .map_err(|e| Rung::Died(e.to_string()))?;
+        let stderr = stderr
+            .join()
+            .expect("stderr reader")
+            .map_err(|e| Rung::Died(e.to_string()))?;
+        Ok(Output {
+            status,
+            stdout,
+            stderr,
+        })
+    })
 }
 
 fn classify_rung(rung: &str, out: &std::process::Output) -> Rung {
@@ -508,6 +554,22 @@ fn tile(bindings: progressive::Bindings, page: &RawPage<'_>, scale: f32) -> Resu
 mod tests {
     use super::*;
     use std::process::{ExitStatus, Output};
+
+    #[test]
+    fn deadline_stops_a_sleeping_rung_and_preserves_a_completed_answer() {
+        let mut sleepy = Command::new("/bin/sleep");
+        sleepy.arg("5");
+        let started = Instant::now();
+        assert!(
+            matches!(bounded_output(&mut sleepy, Duration::from_millis(50)), Err(Rung::Died(why)) if why.contains("timed out"))
+        );
+        assert!(started.elapsed() < Duration::from_secs(4));
+        let output = bounded_output(
+            Command::new("/bin/echo").arg("answer"),
+            Duration::from_secs(5),
+        );
+        assert!(matches!(output, Ok(out) if out.status.success() && out.stdout == b"answer\n"));
+    }
 
     #[test]
     fn parser_needs_evidence_of_recognition_under_the_profile() {

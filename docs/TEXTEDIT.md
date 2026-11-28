@@ -176,8 +176,8 @@ Reopened, the written font is read as the document's own CID-keyed CFF, and a ch
 neither subset goes back to the installed copy by name. A document whose own font is a simple
 Type1C subset of the font compares its `/Widths` with the copy exactly as a TrueType subset's.
 
-The command-line tool's text replacements carry no layout and
-never use a fallback font of either kind, so they are unaffected. Encoding alone is also no
+CLI replacements that omit `font` carry no layout and use the original font.
+An explicit `font` opens the layout and allows the selected font policy. Encoding alone is also no
 longer taken as coverage: a simple font's Latin-1 slots encode whether or not the subset
 has the glyph, and until this change such a missing letter refused the automatic preview
 rather than reaching Noto. `fonts/installed/tests.rs` and `sysfont/tests.rs` use generated
@@ -858,6 +858,12 @@ for editing, and an edit is accepted only when the stated bounds still enclose t
 content afterwards. The structure tree, bounds included, is written back as it was; the bounds
 are never rewritten or grown. Only a Table is treated this way: a figure's, link's and field's
 text is read-only as before, and a list label's `BBox` still pins it.
+
+For a borderless row, the absence of neighboring ink does not establish free space.
+When the table box and the declared widths locate the columns of a single row, a
+replacement stays in its column. Where the columns cannot be located, each run in a
+multi-cell row keeps its original horizontal extent. The outer table still bounds
+vertical movement when a preceding paragraph wraps.
 
 **The rule.** With `B` the stated rectangle (default user space, either corner order) and `I`
 the run's own ink in the source, the run is held to `B` widened on each side to `I` where `I`

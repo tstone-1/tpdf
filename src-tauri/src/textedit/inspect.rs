@@ -1202,9 +1202,8 @@ impl Found {
             cursor_after: object.cursor,
             clip: state.clip,
             regions: state.compound_clips.clone(),
-            table: marked.tags.table().map(|stated| {
-                // The run's ink as `layout::prepare` measures a
-                // replacement's, so the two compare like with like.
+            table: marked.tags.table_space().map(|space| {
+                // Compare the existing and replacement ink with the same metrics.
                 let [bottom, top] = metrics.vertical_bounds.unwrap_or([-250., 1000.]);
                 let ink = text_bounds(
                     page_matrix,
@@ -1215,6 +1214,13 @@ impl Found {
                         top * size / 1000.,
                     ],
                 );
+                let stated = match space {
+                    super::tagging::CellSpace::Rect(bounds) => bounds,
+                    super::tagging::CellSpace::OriginalColumn(table) => {
+                        let [_, bottom, _, top] = table.unwrap_or(ink);
+                        [ink[0], bottom, ink[2], top]
+                    }
+                };
                 [
                     stated[0].min(ink[0] - stroke),
                     stated[1].min(ink[1] - stroke),

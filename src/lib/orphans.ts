@@ -36,10 +36,7 @@ export type Note = (line: string) => void;
 /**
  * Asks the backend to release anything a previous webview left holding.
  *
- * Never rejects. A reader who has just started the application is not waiting on
- * this and cannot act on it failing --- the documents stay held, which is exactly
- * the state that already existed. Raising it would replace an invisible leak with
- * a visible error about a thing nobody asked for.
+ * Startup continues if cleanup fails. The failure is recorded for diagnosis.
  *
  * Returns what was released, which is what makes it testable at all: `0` is the
  * ordinary case and means the application started, and anything else means a

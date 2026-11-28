@@ -255,6 +255,11 @@ fn serve(args: &[String]) -> Result<(), String> {
 
     let mut out = std::io::stdout();
     for request in requests {
+        // Only a baseline request arriving from the parent invalidates the cached view.
+        // A nested read may be rendering the original because a field preview was unavailable.
+        if request.supports_text_view() {
+            document.clear_text_view();
+        }
         let response = handle(
             bindings,
             &document,
@@ -594,9 +599,6 @@ fn handle(
     inputs: Option<&Shm>,
     request: &Request,
 ) -> Response {
-    if request.supports_text_view() {
-        document.clear_text_view();
-    }
     match request {
         Request::TextView {
             changes,

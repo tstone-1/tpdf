@@ -39,6 +39,7 @@ mod span_tests;
 #[cfg(test)]
 mod table_tests;
 mod tables;
+pub(super) use tables::CellSpace;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -1244,6 +1245,7 @@ pub(super) struct Tags {
     // are kept on save, so the text is edited only inside them (ISO 32000-1
     // Table 344, `structure_bounds`).
     tables: BTreeMap<usize, [f64; 4]>,
+    cells: BTreeMap<usize, tables::CellSpace>,
     // MCIDs of content set centred, which an edit keeps centred (`centred`).
     centred: BTreeSet<usize>,
     // MCIDs of a Span pinned only by its own ActualText, with that Span. The
@@ -1478,15 +1480,16 @@ impl Tags {
         let mut pending: Vec<_> = paragraphs
             .iter()
             .rev()
-            .map(|child| (child, root_id, 0, false))
+            .map(|child| (child, root_id, 0, false, None))
             .collect();
         let mut bounded_slots: BTreeMap<ObjectId, BTreeSet<usize>> = BTreeMap::new();
         let mut fixed_slots = BTreeSet::new();
+        let mut cell_slots = BTreeMap::new();
         let mut centred_slots: BTreeMap<ObjectId, BTreeSet<usize>> = BTreeMap::new();
         let mut table_slots: BTreeMap<ObjectId, BTreeMap<usize, [f64; 4]>> = BTreeMap::new();
         let mut actual_slots: BTreeMap<ObjectId, BTreeMap<usize, ObjectId>> = BTreeMap::new();
         let mut containers = 0;
-        while let Some((child, parent_id, depth, bounded)) = pending.pop() {
+        while let Some((child, parent_id, depth, bounded, cell_space)) = pending.pop() {
             let id = reference(child)?;
             if !ids.insert(id) || ids.len() > MAX_NODES {
                 return Err(invalid());
@@ -1510,7 +1513,12 @@ impl Tags {
                 {
                     return Err(invalid());
                 }
-                pending.extend(items.iter().rev().map(|item| (item, id, depth, bounded)));
+                pending.extend(
+                    items
+                        .iter()
+                        .rev()
+                        .map(|item| (item, id, depth, bounded, cell_space)),
+                );
                 continue;
             }
             // Some producers retain nameless, empty structure placeholders.
@@ -1596,6 +1604,17 @@ impl Tags {
                         return Err(invalid());
                     }
                 }
+                let mut columns = BTreeMap::new();
+                if role == b"TR" {
+                    tables::row_spaces(
+                        doc,
+                        id,
+                        parent_id,
+                        items,
+                        structure_bounds(doc, &scope, parent_id, b"Table"),
+                        &mut columns,
+                    )?;
+                }
                 // Container Pg never supplies a descendant's page. Its own
                 // identity is the immediate parent checked on every child.
                 pending.extend(
@@ -1603,7 +1622,14 @@ impl Tags {
                         .iter()
                         .rev()
                         .filter(|item| role != b"Table" || matches!(item, Object::Reference(_)))
-                        .map(|item| (item, id, depth + 1, bounded)),
+                        .map(|item| {
+                            let column = item
+                                .as_reference()
+                                .ok()
+                                .and_then(|cell| columns.get(&cell).copied())
+                                .or(cell_space);
+                            (item, id, depth + 1, bounded, column)
+                        }),
                 );
                 if content_items.is_empty() {
                     continue;
@@ -1642,7 +1668,7 @@ impl Tags {
                     if matches!(item, Object::Reference(_))
                         && name(get(node(doc, reference(item)?)?, b"S")?)? == b"L"
                     {
-                        pending.push((item, id, depth, bounded));
+                        pending.push((item, id, depth, bounded, cell_space));
                     } else {
                         content_items.push(item);
                     }
@@ -1675,7 +1701,7 @@ impl Tags {
             pending.extend(
                 deferred
                     .into_iter()
-                    .map(|(item, parent, pinned)| (item, parent, depth, pinned)),
+                    .map(|(item, parent, pinned)| (item, parent, depth, pinned, cell_space)),
             );
             for Group {
                 id,
@@ -1745,6 +1771,11 @@ impl Tags {
                     {
                         fixed_slots.insert(mcid);
                     }
+                    if owner == page {
+                        if let Some(space) = cell_space {
+                            cell_slots.insert(mcid, space);
+                        }
+                    }
                     let alignment = alignment(doc, classes, id, ordered);
                     if pinned || alignment == Some(Alignment::Fixed) {
                         bounded_slots.entry(owner).or_default().insert(mcid);
@@ -1793,6 +1824,7 @@ impl Tags {
             names,
             blocks,
             fixed_slots,
+            cells: cell_slots,
             bounded: bounded_slots.remove(&page).unwrap_or_default(),
             centred: centred_slots.remove(&page).unwrap_or_default(),
             tables: table_slots.remove(&page).unwrap_or_default(),
@@ -2025,12 +2057,13 @@ impl Tags {
             .is_some_and(|mcid| self.centred.contains(&mcid))
     }
 
-    /// The bounds the table around the marked content now open states for its
-    /// own ink, in default user space, where it states any (`structure_bounds`).
-    pub(super) fn table(&self) -> Option<[f64; 4]> {
-        self.active
-            .flatten()
-            .and_then(|mcid| self.tables.get(&mcid).copied())
+    /// The column allocation or, for text outside a cell, the table's own bounds.
+    pub(super) fn table_space(&self) -> Option<CellSpace> {
+        let mcid = self.active.flatten()?;
+        self.cells
+            .get(&mcid)
+            .copied()
+            .or_else(|| self.tables.get(&mcid).copied().map(CellSpace::Rect))
     }
 
     pub(super) fn finish(&self) -> Result<(), String> {

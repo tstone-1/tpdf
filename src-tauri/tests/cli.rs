@@ -180,6 +180,10 @@ fn main() {
     let checks: &[Check] = &[
         ("verify agrees with the in-process reader", verify_agrees),
         (
+            "field previews fall back to the original page",
+            forms::field_preview_fallback,
+        ),
+        (
             "print intent selects printable annotation appearances",
             print_intent_annotations,
         ),
