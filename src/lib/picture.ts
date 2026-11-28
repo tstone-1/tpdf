@@ -58,11 +58,17 @@ export function readPicture(reply: ArrayBuffer): PicturePixels {
  * endian, then the JSON, then the pixels. `picture.rs` reads it.
  */
 export function pictureBody(header: object, pixels: PicturePixels): Uint8Array {
+  return pixelsBody(header, [pixels.rgba]);
+}
+
+/** Length-prefixed JSON followed by raw pixel buffers in header order. */
+export function pixelsBody(header: object, buffers: readonly Uint8Array[]): Uint8Array {
   const json = new TextEncoder().encode(JSON.stringify(header));
-  const body = new Uint8Array(4 + json.length + pixels.rgba.length);
+  const body = new Uint8Array(4 + json.length + buffers.reduce((total, buffer) => total + buffer.length, 0));
   new DataView(body.buffer).setUint32(0, json.length, true);
   body.set(json, 4);
-  body.set(pixels.rgba, 4 + json.length);
+  let offset = 4 + json.length;
+  for (const buffer of buffers) { body.set(buffer, offset); offset += buffer.length; }
   return body;
 }
 

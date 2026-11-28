@@ -111,6 +111,28 @@ pub async fn annot_mark(
     )
 }
 
+/// Applies a clipboard paste as a single transaction, including picture bytes.
+#[tauri::command]
+pub async fn annot_paste(
+    edits: tauri::State<'_, edits::Edits>,
+    request: tauri::ipc::Request<'_>,
+) -> Result<edits::EditState, String> {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err(said!("clipboard marks are sent as bytes"));
+    };
+    crate::picture::paste(body, &edits, save::pdf_date(std::time::SystemTime::now()))
+}
+
+#[tauri::command]
+pub async fn annot_cut(
+    edits: tauri::State<'_, edits::Edits>,
+    doc: u32,
+    marks: Vec<u64>,
+    sweep: u64,
+) -> Result<edits::EditState, String> {
+    edits.cut_marks(doc, marks, sweep)
+}
+
 /// Takes one mark off the page it is on.
 ///
 /// `sweep` names the gesture this belongs to, or is zero for a removal that

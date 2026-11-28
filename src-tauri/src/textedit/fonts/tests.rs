@@ -400,7 +400,24 @@ fn textedit_embedded_refuses_restricted_missing_or_corrupt_programs() {
             .unwrap()
             .content[start..start + 2]
             .copy_from_slice(&rights.to_be_bytes());
-        assert_eq!(textedit::scan(&doc, 0).unwrap().runs.len(), 2);
+        let bytes = doc
+            .get_object(program)
+            .unwrap()
+            .as_stream()
+            .unwrap()
+            .content
+            .clone();
+        let change = change(&doc, "SYNTHETIC");
+        textedit::write(&mut doc, &[change]).unwrap();
+        assert_eq!(textedit::scan(&doc, 0).unwrap().runs[0].text, "SYNTHETIC");
+        assert_eq!(
+            doc.get_object(program)
+                .unwrap()
+                .as_stream()
+                .unwrap()
+                .content,
+            bytes
+        );
     }
 }
 

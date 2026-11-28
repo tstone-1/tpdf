@@ -4,7 +4,7 @@
  * Three copies of `path.split("/").pop() ?? path` had accumulated --- the window
  * title in `App.svelte` and a detail column in each of two harnesses --- and all
  * three were wrong in the same direction on the platform that ships. Windows
- * paths arrive from the native open dialog, from `take_launch_paths` and from
+ * paths arrive from the native open dialog, from `pending_launch_paths` and from
  * the single-instance forward with `\` separators, so `pop()` returns the whole
  * path and the title bar shows `C:\Users\...\report.pdf` where it should show
  * `report.pdf`.

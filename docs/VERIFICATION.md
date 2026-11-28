@@ -4,6 +4,23 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### Annotation commands during Save (2026-11-28)
+
+On macOS the thumbnail-menu window check reopened six annotations after two successive group pastes,
+including one saved by keyboard shortcut as the first edit in a clean journal. Undo immediately after
+Paste left the original picture, and Redo restored a second picture. Cut, Paste and Save moved the
+original picture by 12 points on each axis. A pointer drag spanning two pages followed by Highlight
+and Save reopened a highlight on each page. Independent qpdf read-back found both highlights, three
+of each named square, and one picture at its new position. The picture check opens its note popup
+before copying or cutting it. Rectangle selection alone cannot select a picture.
+The native journal test checks that a refused group preserves an unrelated redo entry.
+
+The macOS file-open check passed through the checks bundle, including double-click, overlapping
+opens and handoff to a running window. The bundle declares its executable in `CFBundleExecutable`.
+Four overlapping runs of the two redaction read-back tests preserved sentinel files at both former
+temporary paths. The Find Next harness skipped a completed one-hit search without waiting and
+reported both navigation checks as failures when the search stayed active through its timeout.
+
 ### Current-page commands and saving pasted marks (2026-11-28)
 
 On macOS, the thumbnail-menu phase of `scripts/tabs_check.py` used four pages with distinct text.

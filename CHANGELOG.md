@@ -19,6 +19,10 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- Saving immediately after a multi-page highlight or a Cut and Paste keeps the complete edit. A refused paste preserves Redo, and copied internal links follow their target when pages move.
+- Existing-text controls display physical points on scaled pages. Editing text in a half-turned table respects its column boundaries.
+- External file-open requests survive a window reload until each request has been handled.
+
 - Page commands in continuous view act on the page shown in the header. Saving immediately after pasting several annotations keeps the whole group.
 - Each split pane keeps its own form field tool and radio group. Full screen and presentation hide the editing toolbar and Find, and restore them on exit.
 - A PDF opened from outside tpdf while its window reloads stays queued with its requested page and zoom.

@@ -1665,13 +1665,89 @@ impl Edits {
     pub(crate) fn annotate_at_scale(
         &self,
         doc: u32,
-        mut want: NewMark,
+        want: NewMark,
         made: String,
         sweep: u64,
         unit: f64,
     ) -> Result<EditState, String> {
         // The reader is here: start the fingerprint if nothing has. See `wake`.
         self.wake(doc);
+        let mut docs = self.docs.lock().expect("edits lock");
+        let open = docs.get_mut(&doc).ok_or_else(|| unknown(doc))?;
+        Self::add_mark(&mut open.model, want, made, sweep, unit)?;
+        Ok(self.after_edit(open))
+    }
+
+    /// Validate and place the entire paste before replacing the document's journal.
+    pub(crate) fn paste_marks(
+        &self,
+        doc: u32,
+        marks: Vec<NewMark>,
+        made: String,
+        sweep: u64,
+        unit: f64,
+    ) -> Result<EditState, String> {
+        self.edit_mark_batch(doc, marks.len(), |model| {
+            for mark in marks {
+                let scale = if mark.kind.has_strokes() || mark.kind == MarkKind::TextBox {
+                    unit
+                } else {
+                    1.0
+                };
+                Self::add_mark(model, mark, made.clone(), sweep, scale)?;
+            }
+            Ok(())
+        })
+    }
+
+    pub(crate) fn cut_marks(
+        &self,
+        doc: u32,
+        marks: Vec<u64>,
+        sweep: u64,
+    ) -> Result<EditState, String> {
+        self.edit_mark_batch(doc, marks.len(), |model| {
+            for id in marks {
+                model
+                    .apply_in(
+                        Command::Unannotate {
+                            mark: MarkId::from_raw(id),
+                        },
+                        gesture(sweep),
+                    )
+                    .map_err(describe)?;
+            }
+            Ok(())
+        })
+    }
+
+    fn edit_mark_batch(
+        &self,
+        doc: u32,
+        count: usize,
+        edit: impl FnOnce(&mut Doc) -> Result<(), String>,
+    ) -> Result<EditState, String> {
+        self.wake(doc);
+        let mut docs = self.docs.lock().expect("edits lock");
+        let open = docs.get_mut(&doc).ok_or_else(|| unknown(doc))?;
+        if count > 1 {
+            let mut staged = open.model.clone();
+            edit(&mut staged)?;
+            open.model = staged;
+        } else {
+            // A single model command already validates before changing the journal.
+            edit(&mut open.model)?;
+        }
+        Ok(self.after_edit(open))
+    }
+
+    fn add_mark(
+        model: &mut Doc,
+        mut want: NewMark,
+        made: String,
+        sweep: u64,
+        unit: f64,
+    ) -> Result<(), String> {
         if want.quads.len() % 4 != 0 {
             return Err(said!(
                 "a mark is four numbers per rectangle, and this has {count}",
@@ -1755,9 +1831,6 @@ impl Edits {
                 .collect();
         }
 
-        let mut docs = self.docs.lock().expect("edits lock");
-        let open = docs.get_mut(&doc).ok_or_else(|| unknown(doc))?;
-        let model = &mut open.model;
         // A field's name, and its choices when it is a dropdown: checked
         // while the reader is placing it and not at the save.
         if let (MarkKind::Field, Some(placed)) = (want.kind, &mut want.field) {
@@ -1782,7 +1855,7 @@ impl Edits {
                     strokes,
                     stamp: want.stamp,
                     field: want.field,
-                    image: want.image.clone(),
+                    image: want.image,
                     reply_to: want
                         .reply_to
                         .map(|(number, generation)| ObjectId::new(number, generation)),
@@ -1795,7 +1868,7 @@ impl Edits {
                 gesture(sweep),
             )
             .map_err(describe)?;
-        Ok(self.after_edit(open))
+        Ok(())
     }
 
     /// Takes one mark off the page it is on, addressed by identity.
@@ -6030,6 +6103,33 @@ mod tests {
 
     fn stamped() -> String {
         "D:20260818120000Z".to_string()
+    }
+
+    #[test]
+    fn a_refused_clipboard_batch_preserves_undo_and_redo() {
+        let edits = opened();
+        let page = edits.state(7).unwrap().pages[0].id;
+        edits.rotate(7, page, 1).unwrap();
+        edits.undo(7).unwrap();
+        let good = of_kind(MarkKind::Square, page);
+        let mut bad = a_mark(page);
+        bad.quads.clear();
+        assert!(edits
+            .paste_marks(7, vec![good, bad], stamped(), 1, 1.)
+            .is_err());
+        let state = edits.state(7).unwrap();
+        assert!(state.marks.is_empty() && !state.can_undo && state.can_redo);
+        assert_eq!(edits.redo(7).unwrap().pages[0].turns, 1);
+
+        let state = edits
+            .paste_marks(7, vec![a_mark(page), a_mark(page)], stamped(), 2, 1.)
+            .unwrap();
+        let ids: Vec<_> = state.marks.iter().map(|mark| mark.id).collect();
+        assert!(edits.cut_marks(7, vec![ids[0], ids[0]], 3).is_err());
+        assert_eq!(edits.state(7).unwrap().marks.len(), 2);
+        assert!(edits.cut_marks(7, ids, 4).unwrap().marks.is_empty());
+        assert_eq!(edits.undo(7).unwrap().marks.len(), 2);
+        assert!(edits.undo(7).unwrap().marks.is_empty());
     }
 
     /// Three strokes well apart, the shape the eraser tests need.

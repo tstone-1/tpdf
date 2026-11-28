@@ -128,10 +128,17 @@ pub fn note_update_check(check: UpdateCheck, ms: u32, launch: bool) {
     ));
 }
 
-/// Drains queued file opens on startup and after each live notification.
+/// Lists external opens still awaiting completion by the webview.
 #[tauri::command]
-pub fn take_launch_paths(launch: tauri::State<'_, launch::Launch>) -> Vec<launch::Opening> {
-    launch.take()
+pub fn pending_launch_paths(
+    launch: tauri::State<'_, launch::Launch>,
+) -> Vec<launch::QueuedOpening> {
+    launch.pending()
+}
+
+#[tauri::command]
+pub fn acknowledge_launch_path(launch: tauri::State<'_, launch::Launch>, request: u64) {
+    launch.acknowledge(request);
 }
 
 /// *Install command-line tool…* (`install`) and *Uninstall command-line tool…*.

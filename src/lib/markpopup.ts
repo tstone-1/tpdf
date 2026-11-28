@@ -575,10 +575,11 @@ export class MarkPopup {
   }
 
   /** File operations close this box only after its words are in the journal. */
-  async settleDraft(restoreFocus = true): Promise<void> {
+  async settleDraft(restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> {
     const mark = this.shown;
     if (mark === null) return;
     await this.saveDraft();
+    if (beforeClose) await beforeClose;
     if (this.shown === mark) this.opts.onClose(restoreFocus);
   }
 

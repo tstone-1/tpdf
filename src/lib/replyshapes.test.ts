@@ -81,10 +81,10 @@ import Shrinkage_ from "../../src-tauri/testdata/replies/Shrinkage.json";
 import type { Recognised } from "./recognise";
 import Recognised_ from "../../src-tauri/testdata/replies/Recognised.json";
 import Setup_ from "../../src-tauri/testdata/replies/Setup.json";
-import type { Opening } from "./launchplace";
+import type { QueuedOpening } from "./launchplace";
 import type { Forward } from "./forward";
 import Forward_ from "../../src-tauri/testdata/replies/Forward.json";
-import Opening_ from "../../src-tauri/testdata/replies/Opening.json";
+import QueuedOpening_ from "../../src-tauri/testdata/replies/QueuedOpening.json";
 import type { HiddenText } from "./hiddentext";
 import HiddenText_ from "../../src-tauri/testdata/replies/HiddenText.json";
 import type { Offered } from "./ocrlanguage";
@@ -208,12 +208,13 @@ const SCHEMA = {
     object: ["number", "null"],
     rect: ["array", "null"],
   } satisfies Shape<GraphicFound>,
-  Opening: {
+  QueuedOpening: {
+    request: ["number"],
     path: ["string"],
     page: ["string", "null"],
     zoom: ["string", "null"],
     forward: ["string", "null"],
-  } satisfies Shape<Opening>,
+  } satisfies Shape<QueuedOpening>,
   Forward: {
     page: ["number"],
     line: ["number"],
@@ -446,7 +447,7 @@ const SAMPLES: Record<keyof typeof SCHEMA, Record<string, unknown>> = {
   Comments: Comments_ satisfies Widen<Comments>,
   Copied: Copied_ satisfies Widen<Copied>,
   GraphicFound: GraphicFound_ satisfies Widen<GraphicFound>,
-  Opening: Opening_ satisfies Widen<Opening>,
+  QueuedOpening: QueuedOpening_ satisfies Widen<QueuedOpening>,
   Forward: Forward_ satisfies Widen<Forward>,
   Made: Made_ satisfies Widen<Made>,
   Comparison: Comparison_ satisfies Widen<Comparison>,

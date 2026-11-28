@@ -41,7 +41,10 @@ threaded replies so Cut can leave the original in place and explain why it canno
 go on the clipboard. Clipboard geometry is converted from source to destination page units before checking that the whole group fits.
 Copy captures the selection and its draft note before requesting the source page scale
 or picture pixels. It can finish after the reader switches tabs. Cut checks the source
-view and selection again before removing anything.
+view and selection again before removing anything. Cut and Paste reserve their place in the edit
+queue before waiting for pixels. A grouped change commits its journal only after every mark
+succeeds. Save waits for admitted batches, including the first edit in a clean document.
+Within a document, a copied link retains its target page identity until placement.
 
 A saved comment carries its owning page ID into the popup. Submitting a reply checks that this page still exists, and both PDF writers check that its annotation list contains the parent.
 

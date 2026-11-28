@@ -36,6 +36,11 @@ export interface Opening {
   forward: string | null;
 }
 
+/** The window acknowledges this request after it has handled the document. */
+export interface QueuedOpening extends Opening {
+  request: number;
+}
+
 /** What a viewer has to offer for a place to be applied. */
 export interface Placeable {
   goToPage(page: number): void;

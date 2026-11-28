@@ -14,7 +14,7 @@
 //! empty window and there is no error anywhere, which is exactly the failure a
 //! user reads as "it does not work with double-click".
 //!
-//! Every path stays queued until the frontend drains it. The event only wakes
+//! Every path stays queued until the frontend acknowledges it. The event only wakes
 //! the listener, so a wakeup lost while the webview reloads cannot lose a path.
 //!
 //! A command line can also say where to show the document: `--page 12`,
@@ -91,7 +91,20 @@ impl From<PathBuf> for Opening {
 /// Documents awaiting collection by the window, including during a reload.
 #[derive(Default)]
 pub struct Launch {
-    queued: Mutex<Vec<Opening>>,
+    queue: Mutex<LaunchQueue>,
+}
+
+#[derive(Default)]
+struct LaunchQueue {
+    head: u64,
+    paths: std::collections::VecDeque<Opening>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct QueuedOpening {
+    pub request: u64,
+    #[serde(flatten)]
+    pub opening: Opening,
 }
 
 impl Launch {
@@ -108,13 +121,29 @@ impl Launch {
             );
             return false;
         }
-        self.queued.lock().push(opening);
+        self.queue.lock().paths.push_back(opening);
         true
     }
 
-    /// The startup drain and live notifications consume the same queue.
-    pub fn take(&self) -> Vec<Opening> {
-        std::mem::take(&mut *self.queued.lock())
+    /// Requests survive consumer reloads until the window finishes handling them.
+    pub fn pending(&self) -> Vec<QueuedOpening> {
+        let queue = self.queue.lock();
+        queue
+            .paths
+            .iter()
+            .enumerate()
+            .map(|(offset, opening)| QueuedOpening {
+                request: queue.head + offset as u64,
+                opening: opening.clone(),
+            })
+            .collect()
+    }
+
+    pub fn acknowledge(&self, request: u64) {
+        let mut queue = self.queue.lock();
+        if queue.head == request && queue.paths.pop_front().is_some() {
+            queue.head += 1;
+        }
     }
 }
 
@@ -401,7 +430,11 @@ mod tests {
             launch.deliver(opening);
         }
         assert_eq!(
-            launch.take(),
+            launch
+                .pending()
+                .into_iter()
+                .map(|item| item.opening)
+                .collect::<Vec<_>>(),
             vec![Opening::from(PathBuf::from("/tmp/two.pdf"))]
         );
     }
@@ -631,7 +664,11 @@ mod tests {
         let launch = Launch::default();
         assert!(launch.deliver(PathBuf::from("/tmp/a.pdf")));
         assert_eq!(
-            launch.take(),
+            launch
+                .pending()
+                .into_iter()
+                .map(|item| item.opening)
+                .collect::<Vec<_>>(),
             vec![Opening::from(PathBuf::from("/tmp/a.pdf"))]
         );
     }
@@ -639,24 +676,39 @@ mod tests {
     #[test]
     fn a_lost_wakeup_during_reload_preserves_the_path_and_place() {
         let launch = Launch::default();
-        assert!(launch.take().is_empty());
+        assert!(launch.pending().is_empty());
         let opening = Opening {
             path: "/tmp/a.pdf".into(),
             place: place(Some("2"), None),
         };
         assert!(launch.deliver(opening.clone()));
-        assert_eq!(launch.take(), vec![opening]);
-        assert!(launch.take().is_empty());
+        assert_eq!(
+            launch
+                .pending()
+                .into_iter()
+                .map(|item| item.opening)
+                .collect::<Vec<_>>(),
+            vec![opening]
+        );
+        launch.acknowledge(0);
+        assert!(launch.pending().is_empty());
     }
 
     #[test]
-    fn taking_twice_does_not_hand_the_same_document_over_again() {
-        // A second window, or a frontend that reloads, must not reopen what the
-        // first one already showed.
+    fn reload_resumes_at_the_first_unacknowledged_request() {
         let launch = Launch::default();
-        launch.deliver(PathBuf::from("/tmp/a.pdf"));
-        assert_eq!(launch.take().len(), 1);
-        assert!(launch.take().is_empty());
+        launch.deliver(PathBuf::from("a.pdf"));
+        launch.deliver(PathBuf::from("b.pdf"));
+        let first = launch.pending();
+        assert_eq!(first.len(), 2);
+        assert_eq!(launch.pending()[0].request, first[0].request);
+        launch.acknowledge(first[0].request);
+        launch.acknowledge(first[0].request);
+        let remaining = launch.pending();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].opening, first[1].opening);
+        launch.acknowledge(remaining[0].request);
+        assert!(launch.pending().is_empty());
     }
 
     #[test]
@@ -665,7 +717,11 @@ mod tests {
         launch.deliver(PathBuf::from("/tmp/a.pdf"));
         launch.deliver(PathBuf::from("/tmp/b.pdf"));
         assert_eq!(
-            launch.take(),
+            launch
+                .pending()
+                .into_iter()
+                .map(|item| item.opening)
+                .collect::<Vec<_>>(),
             vec![
                 Opening::from(PathBuf::from("/tmp/a.pdf")),
                 Opening::from(PathBuf::from("/tmp/b.pdf"))

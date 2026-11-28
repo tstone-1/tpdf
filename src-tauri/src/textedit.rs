@@ -2903,53 +2903,58 @@ pub(crate) mod tests {
     fn textedit_rejects_invalid_batches_without_mutating_the_document() {
         let doc = fixture();
         let valid = change(&doc);
+        let later = Change {
+            page: 1,
+            revision: scan(&doc, 1).unwrap().revision,
+            ..valid.clone()
+        };
         let variants = [
             (
                 Change {
                     revision: vec![0; 32],
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "changed since",
             ),
             (
                 Change {
                     original: "WRONG".into(),
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "changed since",
             ),
             (
                 Change {
                     operator: 4,
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "no longer exists",
             ),
             (
                 Change {
                     page: 9,
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "not in this document",
             ),
             (
                 Change {
                     replacement: "Z".repeat(80),
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "exceed the original",
             ),
             (
                 Change {
                     replacement: "\u{03b1}".into(),
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "Latin-1, WinAnsi punctuation and minus only",
             ),
             (
                 Change {
                     replacement: valid.original.clone(),
-                    ..valid.clone()
+                    ..later.clone()
                 },
                 "unchanged",
             ),
@@ -2958,10 +2963,7 @@ pub(crate) mod tests {
             let mut copy = doc.clone();
             // Put a valid edit on the other page first, so a late refusal also
             // proves validation does not partially apply a batch.
-            let prior = Change {
-                page: 1,
-                ..valid.clone()
-            };
+            let prior = valid.clone();
             assert!(write(&mut copy, &[prior, bad])
                 .unwrap_err()
                 .contains(expected));

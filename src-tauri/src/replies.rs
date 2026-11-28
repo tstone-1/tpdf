@@ -846,13 +846,16 @@ fn samples() -> BTreeMap<&'static str, String> {
     );
 
     put(
-        "Opening",
-        &crate::launch::Opening {
-            path: PathBuf::from("/tmp/a.pdf"),
-            place: crate::launch::Place {
-                page: Some("12".into()),
-                zoom: Some("fit-width".into()),
-                forward: Some("/tmp/chapter.tex:3".into()),
+        "QueuedOpening",
+        &crate::launch::QueuedOpening {
+            request: 5,
+            opening: crate::launch::Opening {
+                path: PathBuf::from("/tmp/a.pdf"),
+                place: crate::launch::Place {
+                    page: Some("12".into()),
+                    zoom: Some("fit-width".into()),
+                    forward: Some("/tmp/chapter.tex:3".into()),
+                },
             },
         },
     );

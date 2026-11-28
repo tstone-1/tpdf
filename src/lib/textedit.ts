@@ -162,8 +162,8 @@ export class TextEditor {
     private readonly write: (change: TextChange) => Promise<EditState>,
     private readonly close: () => void,
     private readonly preview?: (change: TextChange) => Promise<TextRuns>,
-    private readonly outlines?: () => Promise<TextRuns>) {
-    this.controls = new TextLayoutControls(() => { this.layoutTouched = true; this.draftChanged(); });
+    private readonly outlines?: () => Promise<TextRuns>, unit = 1) {
+    this.controls = new TextLayoutControls(() => { this.layoutTouched = true; this.draftChanged(); }, unit);
     this.root.className = "text-editor";
     for (const event of ["pointerdown", "click", "dblclick"]) this.root.addEventListener(event, (e) => e.stopPropagation());
     this.root.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:12;overflow:hidden";

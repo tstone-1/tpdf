@@ -633,7 +633,7 @@ ROWS += [
     Mutation("field change: call a plan that changes a field the file", "src/edits.rs", '            || !field_edits.is_empty()\n', '', "the_tab_order_is_asked_for_once_planned_and_undone"),
     Mutation("tab order: append a plan that asks for it", "src/edits.rs", "            && !self.tab_order\n", "", "the_tab_order_is_asked_for_once_planned_and_undone"),
     # Marks made under one gesture, added 2026-10-04 for duplicating.
-    Mutation("mark gesture: make each mark a step of its own", "src/edits.rs", '                gesture(sweep),\n            )\n            .map_err(describe)?;\n        Ok(self.after_edit(open))', '                None,\n            )\n            .map_err(describe)?;\n        Ok(self.after_edit(open))', "marks_made_under_one_gesture_are_one_step_of_undo"),
+    Mutation("mark gesture: make each mark a step of its own", "src/edits.rs", '                gesture(sweep),\n            )\n            .map_err(describe)?;\n        Ok(())', '                None,\n            )\n            .map_err(describe)?;\n        Ok(())', "marks_made_under_one_gesture_are_one_step_of_undo"),
     # Radio button groups, added 2026-10-04.
     Mutation("radio: take a button with no value or two", "src/formfields.rs", "        if options.len() != 1 {", "        if false {", "radio_buttons_are_held_to_one_value_each_and_a_name_only_a_group_shares"),
     Mutation("radio: take Off as a button's value", "src/formfields.rs", "        if options[0] == \"Off\" {", "        if false {", "radio_buttons_are_held_to_one_value_each_and_a_name_only_a_group_shares"),

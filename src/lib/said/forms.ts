@@ -305,6 +305,9 @@ export default {
 
   // commands/edit.rs, taborder.rs
   "a picture is sent as bytes": "Ein Bild wird als Bytes geschickt",
+  "clipboard marks are sent as bytes": "Markierungen aus der Zwischenablage werden als Bytes geschickt",
+  "invalid clipboard mark data": "Ungültige Markierungsdaten in der Zwischenablage",
+  "the pasted pictures exceed the document's picture limit": "Die eingefügten Bilder überschreiten das Bildlimit des Dokuments",
   "the picture could not be read: {e}": "Das Bild konnte nicht gelesen werden: {e}",
   "the picture was not read: {e}": "Das Bild wurde nicht gelesen: {e}",
   "The picture was not saved: {why}": "Das Bild wurde nicht gespeichert: {why}",

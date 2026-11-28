@@ -10,7 +10,7 @@ describe("basename", () => {
   it("takes the last segment of a Windows path", () => {
     // The regression this module exists for. The old `split("/")` returned the
     // whole string here, and it did so on the platform that ships --- every
-    // path from the native dialog, from `take_launch_paths` and from the
+    // path from the native dialog, from `pending_launch_paths` and from the
     // single-instance forward is spelled this way.
     expect(basename("C:\\Users\\reader\\Documents\\report.pdf")).toBe("report.pdf");
   });

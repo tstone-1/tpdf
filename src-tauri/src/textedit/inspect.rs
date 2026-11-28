@@ -1214,13 +1214,7 @@ impl Found {
                         top * size / 1000.,
                     ],
                 );
-                let stated = match space {
-                    super::tagging::CellSpace::Rect(bounds) => bounds,
-                    super::tagging::CellSpace::OriginalColumn(table) => {
-                        let [_, bottom, _, top] = table.unwrap_or(ink);
-                        [ink[0], bottom, ink[2], top]
-                    }
-                };
+                let stated = space.bounds_for(ink);
                 [
                     stated[0].min(ink[0] - stroke),
                     stated[1].min(ink[1] - stroke),

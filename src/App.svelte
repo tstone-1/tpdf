@@ -49,6 +49,7 @@
       fieldBorderOn: "Text fields placed from now on are drawn with a line round them.",
       fieldBorderOff: "Text fields placed from now on draw nothing until they are filled.",
       choiceNotKept: " The choice could not be saved and lasts until tpdf closes.",
+      markBatchFailed: "The annotation change could not be completed. Review the document before saving.",
       pasteBatchFailed: "The copied marks could not all be pasted. Review the document before saving.",
       matchBatchFailed: "The search results could not all be marked for redaction. Review the marked regions before saving.",
       matchPagesUnread: "Some of the pages with matches on them could not be read, so nothing was marked. Nothing has been changed.",
@@ -235,6 +236,7 @@
       fieldBorderOn: "Ab jetzt platzierte Textfelder erhalten einen Rahmen.",
       fieldBorderOff: "Ab jetzt platzierte Textfelder zeigen nichts an, bis sie ausgefüllt sind.",
       choiceNotKept: " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis du tpdf schließt.",
+      markBatchFailed: "Die Anmerkungen konnten nicht geändert werden. Bitte das Dokument vor dem Speichern prüfen.",
       pasteBatchFailed: "Es konnten nicht alle Anmerkungen eingefügt werden. Bitte das Dokument vor dem Speichern prüfen.",
       matchBatchFailed: "Es konnten nicht alle Suchtreffer zum Schwärzen markiert werden. Bitte die markierten Bereiche vor dem Speichern prüfen.",
       matchPagesUnread: "Einige Seiten mit Treffern konnten nicht gelesen werden, deshalb wurde nichts markiert. Es wurde nichts geändert.",
@@ -531,7 +533,7 @@
   import { NewPasswordDialog } from "./lib/newpassworddialog";
   import { FieldPropertiesDialog, changeProperties, pickedField, type PropertiesDeps } from "./lib/fieldprops";
   import { duplicate, type DuplicateDeps } from "./lib/duplicate";
-  import { MarkClipboard, notCopied, shapeOf, withMarkDraft } from "./lib/markclipboard";
+  import { MarkClipboard, notCopied, withMarkDraft } from "./lib/markclipboard";
   import { EXTENSIONS as PICTURE_EXTENSIONS, afterPictures, suggestedName as pictureName } from "./lib/pictures";
   import { pastedBytes, pastedPicture, readPicture, type PicturePixels } from "./lib/picture";
   import { regionName, regionImageRequest, regionSaid } from "./lib/regionshot";
@@ -855,12 +857,12 @@
   let textEditor = $state<TextEditor | null>(null);
   let textEditorGeneration = 0;
 
-  function commitPopups(waitForNotes = false, restoreFocus = true): Promise<void> | void {
+  function commitPopups(waitForNotes = false, restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> | void {
     committingPopup = true;
     try {
       formLayer?.commit();
       textEditor?.commit();
-      if (waitForNotes) return viewer?.settleNotes(restoreFocus);
+      if (waitForNotes) return viewer?.settleNotes(restoreFocus, beforeClose);
       viewer?.closeMark();
       viewer?.closeComment();
     } finally { committingPopup = false; }
@@ -920,8 +922,10 @@
 
   async function settleView(restoreFocus: boolean): Promise<void> {
     // Start every commit before yielding the permission to edit during a save.
-    const notes = commitPopups(true, restoreFocus);
     const marking = edits?.markBatchFailure();
+    // Closing a popup changes which mark Cut owns. Commit its draft now and
+    // leave the selection in place until admitted mark operations finish.
+    const notes = commitPopups(true, restoreFocus, marking);
     const work = Promise.all([marking, notes, pendingEdit, formLayer?.settle(), textEditor?.settle()]);
     const [failure] = await work;
     if (failure) throw new Error(failure);
@@ -2106,7 +2110,7 @@
     reversePages: () => void applyEdit((e) => e.reverse()),
     undoEdit: () => void applyEdit((e) => e.undo()),
     redoEdit: () => void applyEdit((e) => e.redo()),
-    canUndo: () => edits?.state.can_undo ?? false,
+    canUndo: () => !!(edits?.state.can_undo || edits?.hasPendingMarks),
     canRedo: () => edits?.state.can_redo ?? false,
     markSelection: (kind) => void markSelection(kind),
     addComment: (at) => void addComment(at),
@@ -2193,7 +2197,7 @@
     setNib: (id) => chooseNib(id),
     markColor: () => markColor.id,
     saveDocument: () => void saveDocument(),
-    isDirty: () => dirty || !!(formLayer?.hasDraft || textEditor?.hasDraft || viewer?.hasNoteDraft || viewer?.hasDrawingDraft),
+    isDirty: () => dirty || !!edits?.hasPendingMarks || !!(formLayer?.hasDraft || textEditor?.hasDraft || viewer?.hasNoteDraft || viewer?.hasDrawingDraft),
     saveCopy: () => void saveCopy(),
     redactCopy: () => void redactCopy(),
     redactRasterCopy: () => void redactRasterCopy(),
@@ -2255,9 +2259,8 @@
    * A selection can span pages, and each page is a mark of its own: a
    * `/QuadPoints` array addresses one page, so a highlight running from page 3
    * to page 4 is two annotations however it is presented. They are applied in
-   * order, so undo takes them off one page at a time --- which is the honest
-   * behaviour rather than a pleasant one, and the alternative is a journal
-   * entry that groups commands, which the model does not have.
+   * order. Save waits for the whole selection and Undo removes one page's
+   * annotation at a time.
    *
    * **One function for all three kinds**, taking the kind rather than three
    * near-copies of the loop above. The per-page split, the ordering and the
@@ -2265,33 +2268,18 @@
    * the subtype the writer puts in the file differs.
    */
   async function markSelection(kind: MarkKind): Promise<void> {
-    // The document the marks are for. Each one is a wait, and the reader may
-    // press in the other side during it: what follows a wait is done as this
-    // document and never as "the one in the variables".
-    const view = openView;
-    const marks = await viewer?.selectionQuadsByPage();
-    if (!marks) return;
-    for (const { page, quads, text } of marks) {
-      // The mark that appears is identified by difference, in `markMade` ---
-      // `addComment` below gives the argument for asking it that way rather
-      // than taking the last mark or the highest id.
-      const made = await markMade(
-        (run) => applyEdit(run, view),
-        (e) => e.mark(kind, page, quads, [], "", markColor.rgb),
-      );
-      // Absent when the model refused. Nothing to record and nothing to say ---
-      // `applyEdit` has already shown the refusal.
-      if (made) asDocument(view, () => covered.note(made.id, text));
-    }
-    // `applyEdit` painted the panel already --- but it painted it *before* this
-    // loop knew which id to file the words under, so every row it drew says
-    // nothing was typed on the mark. One repaint here rather than one inside
-    // the loop after each `covered.note`: a selection over four pages makes four
-    // marks, and the three intermediate paints would each be replaced within
-    // the millisecond by the next `applyEdit`.
-    if (marks.length > 0) asDocument(view, () => {
-      if (edits) sidebar?.setMarks(markRows(edits.state.marks, edits.map));
-    });
+    const view = openView, model = edits, mounted = viewer, color = markColor.rgb;
+    if (!model || !mounted) return;
+    const selected = mounted.selectionQuadsByPage();
+    await markBatch(model, applyEdit(async (owner) => {
+      const marks = await selected;
+      if (!marks) throw new Error(TEXT().markBatchFailed);
+      for (const { page, quads, text } of marks) {
+        const made = await markMade(run => run(owner), e => e.mark(kind, page, quads, [], "", color));
+        if (made) asDocument(view, () => covered.note(made.id, text));
+      }
+      return owner.state;
+    }, view, model));
   }
 
   /**
@@ -2351,7 +2339,7 @@
       return;
     }
     const matches = searched.searchMatches;
-    await model.trackMarkBatch(applyEdit(async (owner) => {
+    await markBatch(model, applyEdit(async (owner) => {
       const found = await searched.matchQuadsByPage(matches);
       if (found === null) throw new Error(TEXT().matchPagesUnread);
       return owner.redactText(found);
@@ -2804,66 +2792,61 @@
    * Copies the marks the viewer names, or cuts them. A cut refuses when any
    * of them cannot be copied, so that nothing is removed that is not held.
    */
-  async function copyMarks(cut: boolean, currentRequest: () => boolean): Promise<void> {
+  async function copyMarks(cut: boolean, currentRequest: () => boolean): Promise<boolean> {
     const view = openView, model = edits, mounted = viewer;
-    const state = model?.state;
-    if (!mounted || !model || !state) return;
-    const named = [...mounted.namedMarks()];
-    const ids = new Set(named);
-    const selected = (state: EditState) => shownMarks(state).filter((mark) => ids.has(mark.id));
-    const marks = selected(state);
-    if (cut && marks.length !== named.length) { say(TEXT().nothingCopied); return; }
-    const page = marks[0]?.page;
-    if (page === undefined) return;
-    const frame = mounted.clipboardFrame(page);
-    if (!frame) return;
-    const refused = marks.flatMap((mark) => notCopied(mark.kind, mark.is_reply) ?? []);
-    if (cut && refused.length > 0) {
-      say(refused[0] ?? null);
-      return;
-    }
-    // Copy belongs to the selection at command time, including the unsaved
-    // note. Its worker reads may finish after the reader moves to another tab.
+    if (!mounted || !model || (cut && (copyTaskBusy || documentBusy || discardingModel === model))) return false;
+    const named = [...mounted.namedMarks()], ids = new Set(named);
+    const selected = () => shownMarks(model.state).filter(mark => ids.has(mark.id));
+    const marks = selected(), page = marks[0]?.page;
+    if (page === undefined) return false;
+    const frame = mounted.clipboardFrame(page), pages = model.map;
+    if (!frame) return false;
+    if (cut && marks.length !== named.length) { say(TEXT().nothingCopied); return false; }
+    const refused = marks.flatMap(mark => notCopied(mark.kind, mark.is_reply) ?? []);
+    if (cut && refused.length) { say(refused[0]!); return false; }
     const draft = mounted.openMarkDraft;
-    let current = marks.map(mark => withMarkDraft(mark, draft));
-    // A picture's pixels are not in its view, so they are fetched first; one
-    // that cannot be read is not copied, and says so.
-    let unit: number;
-    try { unit = await model.pageUnit(page); }
-    catch (error) { if (stillIn(view, model, mounted)) say(spokenError(error)); return; }
-    const pixels = new Map<number, PicturePixels>();
-    for (const mark of marks) {
-      if (mark.kind !== "picture" || !mark.picture) continue;
-      try {
-        pixels.set(mark.id, { ...mark.picture, rgba: await model.picturePixels(mark.id) });
-      } catch {
-        // Left out of `pixels`, so `describe` refuses it below.
+    const copiedMarks = marks.map(mark => withMarkDraft(mark, draft));
+    // Submit the popup before reserving Cut: its note edit uses the same serial queue.
+    const savingDraft = cut && mounted.markOpen !== -1 ? mounted.saveOpenMarkDraft() : undefined;
+    const prepare = async () => {
+      await savingDraft;
+      const unit = await model.pageUnit(page);
+      const pixels = new Map<number, PicturePixels>();
+      for (const mark of marks) {
+        if (mark.kind !== "picture" || !mark.picture) continue;
+        try { pixels.set(mark.id, { ...mark.picture, rgba: await model.picturePixels(mark.id) }); }
+        catch { /* A missing picture is reported by the clipboard. */ }
       }
+      if (!currentRequest()) return false;
+      if (cut && (!stillIn(view, model, mounted) || !markClipboard.sameSelection(named, mounted.namedMarks()))) return false;
+      const current = cut ? selected() : copiedMarks;
+      if (cut && current.length !== named.length) return false;
+      const prepared = new MarkClipboard();
+      const { copied, refused: unread } = prepared.copy(current, { doc: model.doc, page, unit, frame }, pixels, cut, cut ? model.map : pages);
+      if (!copied) throw new Error(unread[0] ?? TEXT().nothingCopied);
+      if (cut) await model.cutMarks(named, named.length > 1 ? mounted.gesture() : 0);
+      if (currentRequest()) markClipboard.accept(prepared);
+      const kept = cut ? TEXT().marksCut(copied) : TEXT().marksCopied(copied);
+      asDocument(view, () => { notice = unread.length ? TEXT().partlyCopied(kept, unread.length, unread[0]!) : kept; });
+      refreshMenu();
+      return true;
+    };
+    if (!cut) {
+      try { return await prepare(); }
+      catch (error) { asDocument(view, () => say(spokenError(error))); return false; }
     }
-    if (!currentRequest()) return;
-    if (cut) {
-      const ownsSelection = () => stillIn(view, model, mounted)
-        && markClipboard.sameSelection(named, mounted.namedMarks());
-      if (!ownsSelection()) return;
-      if (mounted.markOpen !== -1) {
-        try { await mounted.saveOpenMarkDraft(); }
-        catch (error) { if (stillIn(view, model, mounted)) say(spokenError(error)); return; }
-        if (!currentRequest() || !ownsSelection()) return;
-      }
-      current = selected(model.state);
-      if (current.length !== named.length) return;
-    }
-    const { copied, refused: unread } = markClipboard.copy(current, { doc: model.doc, page, unit, frame }, pixels, cut);
-    if (copied === 0) {
-      asDocument(view, () => say(unread[0] ?? TEXT().nothingCopied));
-      return;
-    }
-    if (cut) mounted.removeMarks();
-    const kept = cut ? TEXT().marksCut(copied) : TEXT().marksCopied(copied);
-    asDocument(view, () => {
-      notice = unread.length > 0 ? TEXT().partlyCopied(kept, unread.length, unread[0]!) : kept;
-    });
+    let completed = false;
+    await markBatch(model, applyEdit(async owner => {
+      completed = await prepare();
+      return owner.state;
+    }, view, model));
+    return completed;
+  }
+
+  function markBatch(model: Edits, work: Promise<EditState | null>, failure = TEXT().markBatchFailed) {
+    const result = model.trackMarkBatch(work, failure);
     refreshMenu();
+    return result.finally(refreshMenu);
   }
 
   /**
@@ -2877,37 +2860,23 @@
     if (!mounted || !model || page === undefined || copyTaskBusy || documentBusy || discardingModel === model) return;
 
     const picked: number[] = [];
-    // A pending Cut may itself queue a note edit. Wait for it outside the edit
-    // queue, while registering the entire paste with this document before Save.
-    const paste = markClipboard.readyMarks().then((marks) => queueEdit(async (e) => {
+    const ready = markClipboard.readyMarks();
+    const paste = applyEdit(async (e) => {
+      const marks = await ready;
       if (!marks.length || !stillIn(view, e, mounted) || mounted.frontPageId !== page) return e.state;
       const unit = await e.pageUnit(page);
       if (!stillIn(view, e, mounted) || mounted.frontPageId !== page || markClipboard.marks !== marks) return e.state;
       const frame = mounted.clipboardFrame(page);
       if (!frame) return e.state;
-      const held = markClipboard.forPaste(unit, frame.turns);
+      const held = markClipboard.forPaste(unit, frame.turns, e);
       const landed = mounted.placePasted(held, markClipboard.onItsOwnPage(e.doc, page));
       if (!landed) return e.state;
       const before = new Set(e.state.marks.map((mark) => mark.id));
-      try {
-        for (const [at, mark] of held.entries()) {
-          const placed = landed.placed[at];
-          if (!placed) continue;
-          const shape = shapeOf({ ...mark, quads: placed.quads, strokes: placed.strokes });
-          const note = commentBody(mark.note, mark.styles);
-          if (mark.picture) await e.placePicture(landed.page, shape.quads, mark.picture, note, landed.sweep);
-          else await e.mark(mark.kind, landed.page, shape.quads, shape.strokes, note, mark.color,
-            mark.stamp, null, mark.width, mark.image, undefined, landed.sweep);
-        }
-      } catch (error) {
-        // Every placed mark belongs to this sweep, which is one undo step.
-        if (e.state.marks.some((mark) => !before.has(mark.id))) await e.undo();
-        throw error;
-      }
+      await e.pasteMarks(landed.page, unit, landed.sweep, held.map((mark, at) => ({ ...mark, ...landed.placed[at]! })));
       picked.push(...e.state.marks.filter((mark) => !before.has(mark.id)).map((mark) => mark.id));
       return e.state;
-    }, view, model)).catch((error) => { asDocument(view, () => say(spokenError(error))); return null; });
-    if (await model.trackMarkBatch(paste, TEXT().pasteBatchFailed) && picked.length) asDocument(view, () => {
+    }, view, model);
+    if (await markBatch(model, paste, TEXT().pasteBatchFailed) && picked.length) asDocument(view, () => {
       if (viewer === mounted && edits === model) mounted.pick(picked);
     });
   }
@@ -3358,7 +3327,7 @@
       if (!wanted()) return;
       if (model.state.redactions.length) throw new Error(TEXT().redactionsBeforeTextEdit);
       if (currentPage()?.id !== page.id) return;
-      const runs = await call("document_text_runs", { doc: model.doc, page: page.id });
+      const [runs, unit] = await Promise.all([call("document_text_runs", { doc: model.doc, page: page.id }), model.pageUnit(page.id)]);
       if (!wanted() || currentPage()?.id !== page.id || asDocument(view, () => textEditor?.hasDraft)) return;
       if (!runs.runs.length) throw new Error(TEXT().noEditableText);
       asDocument(view, () => textEditor?.destroy());
@@ -3380,7 +3349,7 @@
         }, () => { editor.destroy(); asDocument(view, () => { if (textEditor === editor) textEditor = null; }); },
         (change) => call("document_text_runs", { doc: model.doc, page: page.id, change }),
         // No draft: the runs as the pending edits leave them, for the outlines.
-        () => call("document_text_runs", { doc: model.doc, page: page.id }));
+        () => call("document_text_runs", { doc: model.doc, page: page.id }), unit);
       asDocument(view, () => { textEditor = editor; });
       editor.update(model.state); editor.setBusy(documentBusy);
     } catch (error) {
@@ -6030,7 +5999,7 @@
       // window appearing and the first page being asked for, which is the part
       // of startup a reader is watching.
       const [handed, restored] = await Promise.all([
-        call("take_launch_paths"),
+        call("pending_launch_paths"),
         loadSession(),
       ]);
       session = restored;
@@ -6050,16 +6019,21 @@
       // not record the half that had opened as the whole list.
       if (plan.behind.length) tabRecorder.hold();
       const refusedFront: string[] = [];
-      for (const given of plan.show) {
+      for (const [index, given] of plan.show.entries()) {
         const path = given.path;
         if (await openPath(path, plan.resuming) === null) refusedFront.push(path);
         await placeOpened(given);
+        const request = handed[index]?.request;
+        if (request !== undefined) await call("acknowledge_launch_path", { request });
       }
-      // Every external request stays queued until a drain, including requests
-      // arriving between the startup drain and listener registration on reload.
+      // Acknowledge each request after handling it. The initial drain also
+      // collects arrivals between the startup snapshot and listener registration.
       const launchNotifications = new Serial();
       const drainLaunches = () => launchNotifications.run(async () => {
-        for (const given of await call("take_launch_paths")) await openFromOutside(given);
+        for (const given of await call("pending_launch_paths")) {
+          await openFromOutside(given);
+          await call("acknowledge_launch_path", { request: given.request });
+        }
       }).catch((error) => say(spokenError(error)));
       const openEvent = await call("launch_open_event");
       await listen(openEvent, () => void drainLaunches());
@@ -6115,7 +6089,7 @@
           // The check names a tab by the id `tabs` below gave it.
           activate: (id) => activateTab(id as ViewId),
           close: (id) => closeTab(id as ViewId),
-          run: (id, argument) => { commands.run(id, argument); },
+          run: (id, argument) => commands.run(id, argument),
           importPages: (path) => importPagesFrom(path),
           answerSave: (path) => signSaves?.queue(path),
           answerPictures: (paths) => { queuedPictures = paths; },

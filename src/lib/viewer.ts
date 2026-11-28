@@ -6774,8 +6774,8 @@ export class Viewer {
   private settlingNotes: Promise<void> | null = null;
 
   /** A save or a tab change waits until both popup editors have committed. */
-  settleNotes(restoreFocus = true): Promise<void> {
-    return this.settlingNotes ??= Promise.all([this.markNote.settleDraft(restoreFocus), this.popup.settleDraft(restoreFocus)])
+  settleNotes(restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> {
+    return this.settlingNotes ??= Promise.all([this.markNote.settleDraft(restoreFocus, beforeClose), this.popup.settleDraft(restoreFocus)])
       .then(() => {}).finally(() => { this.settlingNotes = null; });
   }
 

@@ -25,10 +25,10 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); dom.restore(); });
 
-function mount(write: (change: TextChange) => Promise<EditState> = async (value) => ({ ...state, text_edits: [value] }), source = runs, anchor: ConstructorParameters<typeof TextEditor>[3] = () => ({ left: 40, top: 48, right: 120, bottom: 63, clip: "inset(0px)" }), preview?: ConstructorParameters<typeof TextEditor>[6]) {
+function mount(write: (change: TextChange) => Promise<EditState> = async (value) => ({ ...state, text_edits: [value] }), source = runs, anchor: ConstructorParameters<typeof TextEditor>[3] = () => ({ left: 40, top: 48, right: 120, bottom: 63, clip: "inset(0px)" }), preview?: ConstructorParameters<typeof TextEditor>[6], unit = 1) {
   const close = vi.fn();
   const editor = new TextEditor(dom.root as unknown as HTMLElement, 1, source,
-    anchor, write, close, preview);
+    anchor, write, close, preview, undefined, unit);
   editor.update(state);
   const root = dom.root.children[0]!;
   const hit = root.children[0]!;
@@ -47,6 +47,22 @@ describe("existing text editing", () => {
       expect(box.height).toBe(18.002);
       expect(box.height).toBeGreaterThanOrEqual(box.size * 1.5);
     }
+  });
+  it("displays physical points and journals native dimensions on a scaled page", async () => {
+    const write = vi.fn(async (value: TextChange) => ({ ...state, text_edits: [value] }));
+    const { editor, root } = mount(write, runs, undefined, undefined, 2);
+    const control = (name: string) => (root as FakeElement & { querySelectorAll(): FakeElement[] }).querySelectorAll()
+      .find(node => node.getAttribute("aria-label") === name)! as FakeElement & { value: string };
+    expect(control("Font size (pt)").value).toBe("24");
+    expect(control("Width (pt)").value).toBe("160");
+    for (const [label, value] of [["Font size (pt)", "10"], ["Width (pt)", "120"], ["Height (pt)", "40"]] as const) {
+      const input = control(label);
+      input.value = value;
+      input.dispatch("input", {});
+    }
+    editor.commit(); await editor.settle();
+    expect(write.mock.calls[0]![0].layout).toMatchObject({ width: 60, height: 20, size: 5 });
+    editor.destroy();
   });
   // The box the editor opens carries `grow`, which is what lets the worker size
   // it to the typed text up to the room after the line. The flag is not about

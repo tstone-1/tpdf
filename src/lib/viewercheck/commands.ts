@@ -27,6 +27,7 @@ import { kindOf } from "../spreads";
 import { Viewer } from "../viewer";
 import { check, drag, settle, skip } from "./common";
 import { syntheticMark, syntheticRedaction } from "./marks";
+import { settle as settleFor } from "../checkreport";
 import { pickNeedle } from "./invert";
 
 /**
@@ -2066,14 +2067,12 @@ export async function appCommandChecks(
   viewer.goToStart();
   await settle(() => viewer.idle);
   const needle = firstPage ? pickNeedle(firstPage.codes) : null;
-  if (needle) {
-    viewer.search(needle);
-    // Guarded, because the predicate cannot hold on a document with no text and
-    // an unguarded wait would then spend the full 30 s timeout doing nothing ---
-    // the trap `AGENTS.md` records as a wait for a condition that cannot hold.
-    await settle(() => !viewer.searching && viewer.searchMatches.length > 1);
-  }
-  if (!needle || viewer.searchMatches.length < 2) {
+  if (needle) viewer.search(needle);
+  const completed = !needle || await settleFor(() => !viewer.searching, 30_000);
+  if (!completed) {
+    check("find.next runs from the palette", false, "search did not finish");
+    check("find.previous runs from the palette", false, "search did not finish");
+  } else if (!needle || viewer.searchMatches.length < 2) {
     const why = `${undriven["find.next"]} ("${needle ?? "no needle"}" found ${viewer.searchMatches.length})`;
     skip("find.next runs from the palette", why);
     skip("find.previous runs from the palette", why);
@@ -2098,8 +2097,8 @@ export async function appCommandChecks(
       prevWhy === "" && viewer.matchIndex === 0,
       prevWhy === "" ? `match ${afterNext} -> ${viewer.matchIndex}` : prevWhy,
     );
-    viewer.clearSearch();
   }
+  if (needle) viewer.clearSearch();
 
   // Copy. The OS clipboard cannot be read back here, so what is asserted is
   // that the command reaches the copy path carrying the selection --- the write

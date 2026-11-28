@@ -1095,6 +1095,8 @@ pub fn run() {
             page_import,
             page_import_cancel,
             annot_mark,
+            annot_paste,
+            annot_cut,
             annot_remove,
             redact_mark,
             redact_marks,
@@ -1190,7 +1192,8 @@ pub fn run() {
             default_pdf_app,
             explorer_state,
             explorer_set,
-            take_launch_paths,
+            pending_launch_paths,
+            acknowledge_launch_path,
             synctex_forward,
             session_load,
             session_remember,
@@ -1417,7 +1420,8 @@ mod tests {
     /// so the thing to assert is *who was asked*, with what, and about how much.
     #[test]
     fn the_redaction_read_back_does_not_parse_the_file_it_wrote() {
-        let at = std::env::temp_dir().join("tpdf-scan-written-file.bin");
+        let scratch = tempfile::tempdir().unwrap();
+        let at = scratch.path().join("read-back.bin");
         std::fs::write(&at, b"this is not a PDF at all").expect("write the scratch file");
 
         let scanner = FakeScanner {
@@ -1457,7 +1461,6 @@ mod tests {
             "the verifier was handed the file's length, the needles and the key"
         );
         drop(asked);
-        let _ = std::fs::remove_file(&at);
     }
 
     /// A file that is not there is an error, not an empty report.
@@ -1473,8 +1476,8 @@ mod tests {
             answer: Ok(crate::verify::Report::default()),
             asked: std::sync::Mutex::new(Vec::new()),
         };
-        let missing = std::env::temp_dir().join("tpdf-scan-written-file-absent.bin");
-        let _ = std::fs::remove_file(&missing);
+        let scratch = tempfile::tempdir().unwrap();
+        let missing = scratch.path().join("missing.bin");
 
         let why = crate::redaction_steps::scan_written_file(&scanner, &missing, &[], None)
             .expect_err("a file that is not there cannot be scanned");

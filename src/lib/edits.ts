@@ -14,7 +14,7 @@
  * is to have skipped a reply.
  */
 
-import type { CommentBody } from "./commentformat";
+import { commentBody, type CommentBody } from "./commentformat";
 import { areasFrom, incompleteMatch, type TextRedactionGroup } from "./selection";
 import { coversPoint } from "./text";
 import { call, type NewMark, physicalPageUnit, physicalPageUnits } from "./ipc";
@@ -35,7 +35,8 @@ import {
 } from "./pages";
 import { colorFor, type MarkColor } from "./markcolors";
 import { hasStrokes, INK_WIDTH } from "./markband";
-import { pictureBody } from "./picture";
+import { shapeOf, type CopiedMark } from "./markclipboard";
+import { pixelsBody, pictureBody } from "./picture";
 import type { Fill } from "./redactfill";
 import type { PreparedImport } from "./pendingimport";
 import type { CompressionSize, Pictures, Shrinkage } from "./compress";
@@ -239,6 +240,8 @@ export class Edits {
   }
   private current: EditState;
   private readonly markBatches = new Set<Promise<string | null>>();
+
+  get hasPendingMarks(): boolean { return this.markBatches.size > 0; }
 
   /** A save must wait for every batch started on this document, including clipboard reads. */
   async trackMarkBatch(batch: Promise<EditState | null>, failure: string): Promise<EditState | null> {
@@ -603,6 +606,26 @@ export class Edits {
         },
       }),
     );
+  }
+
+  async pasteMarks(page: PageId, unit: number, sweep: number, placed: readonly CopiedMark[]): Promise<EditState> {
+    const buffers: Uint8Array[] = [];
+    const marks = placed.map(item => {
+      const mark: NewMark = {
+        page, kind: item.kind, ...shapeOf(item), stamp: item.stamp, reply_to: null,
+        color: item.color, width: item.width, author: "", note: commentBody(item.note, item.styles),
+        ...(item.image && { image: item.image }),
+      };
+      if (!item.picture) return { mark };
+      const { width, height, rgba } = item.picture;
+      buffers.push(rgba);
+      return { mark, pixels: [width, height] };
+    });
+    return this.adopt(await call("annot_paste", pixelsBody({ doc: this.doc, sweep, unit, marks }, buffers)));
+  }
+
+  async cutMarks(marks: number[], sweep: number): Promise<EditState> {
+    return this.adopt(await call("annot_cut", { doc: this.doc, marks, sweep }));
   }
 
   async resizeSignature(mark: number, width: number): Promise<EditState> {

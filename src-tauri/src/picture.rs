@@ -85,6 +85,69 @@ pub fn parse(body: &[u8]) -> Result<Upload, String> {
     })
 }
 
+/// A paste has one JSON metadata block followed by the pictures' consecutive RGBA buffers.
+#[derive(Deserialize)]
+struct BatchHeader {
+    doc: u32,
+    sweep: u64,
+    unit: f64,
+    marks: Vec<BatchMark>,
+}
+
+#[derive(Deserialize)]
+struct BatchMark {
+    mark: NewMark,
+    pixels: Option<[u32; 2]>,
+}
+
+pub(crate) fn paste(
+    body: &[u8],
+    edits: &crate::edits::Edits,
+    made: String,
+) -> Result<crate::edits::EditState, String> {
+    let invalid = || said!("invalid clipboard mark data");
+    let (length, rest) = body.split_first_chunk::<4>().ok_or_else(invalid)?;
+    let (json, mut rgba) = rest
+        .split_at_checked(u32::from_le_bytes(*length) as usize)
+        .ok_or_else(invalid)?;
+    if rgba.len() > signature::PICTURE_DOCUMENT_BYTES {
+        return Err(said!(
+            "the pasted pictures exceed the document's picture limit"
+        ));
+    }
+    let batch: BatchHeader = serde_json::from_slice(json).map_err(|error| error.to_string())?;
+    let mut marks = Vec::with_capacity(batch.marks.len());
+    for BatchMark { mut mark, pixels } in batch.marks {
+        if (mark.kind == MarkKind::Picture) != pixels.is_some() {
+            return Err(invalid());
+        }
+        if let Some([width, height]) = pixels {
+            if mark.image.is_some()
+                || width > signature::PICTURE_SIDE
+                || height > signature::PICTURE_SIDE
+            {
+                return Err(invalid());
+            }
+            let count = width as usize * height as usize;
+            if count > signature::PICTURE_PIXELS {
+                return Err(invalid());
+            }
+            let (image, tail) = rgba.split_at_checked(count * 4).ok_or_else(invalid)?;
+            mark.image = Some(Arc::new(signature::Image {
+                width,
+                height,
+                rgba: image.to_vec(),
+            }));
+            rgba = tail;
+        }
+        marks.push(mark);
+    }
+    if !rgba.is_empty() {
+        return Err(invalid());
+    }
+    edits.paste_marks(batch.doc, marks, made, batch.sweep, batch.unit)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -51,6 +51,7 @@ import { closingCheck } from "./closecheck";
 import { fitCheck } from "./fitcheck";
 import { diskChangeCheck } from "./diskchangecheck";
 
+import { placedBox } from "./text";
 import { pause, Report, settle } from "./checkreport";
 import { listenForOutsideInput, outsideInputNote } from "./outsideinput";
 import { basename } from "./paths";
@@ -129,7 +130,7 @@ export interface OpenCheckHost {
   apply: (run: (edits: Edits) => Promise<EditState>) => Promise<void>;
   activate: (id: number) => Promise<void>;
   close: (id: number) => Promise<void>;
-  run: (id: string, argument?: string) => void;
+  run: (id: string, argument?: string) => boolean;
   /**
    * `edit.insertPages` past its dialog: the file named rather than picked,
    * opened, and the palette asking which of its pages --- which the phase then
@@ -554,6 +555,79 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
       const copies = notes.map(note => comments.items.filter(item => item.body === note).length);
       report.check("an immediate Save reopens both originals and both pasted marks",
         saving !== host.edits()!.doc && copies.every(count => count === 2), JSON.stringify(copies));
+
+      const clean = host.edits()!;
+      host.run("edit.pasteMark");
+      window.dispatchEvent(new KeyboardEvent("keydown", {
+        key: "s", metaKey: isMac(), ctrlKey: !isMac(), bubbles: true, cancelable: true,
+      }));
+      await host.idle();
+      const saved = await call("document_comments", { doc: host.edits()!.doc });
+      report.check("the Save shortcut includes the first paste into a clean journal",
+        clean !== host.edits() && notes.every(note => saved.items.filter(item => item.body === note).length === 3),
+        String(saved.items.length));
+
+      const model = host.edits()!, target = host.viewer()!.frontPageId!;
+      const pictureNote = "Cut picture check";
+      await host.apply(e => e.placePicture(target, [30, 50, 80, 90],
+        { width: 1, height: 1, rgba: new Uint8Array([100, 120, 140, 255]) }, pictureNote));
+      const picture = model.state.marks.find(mark => mark.note === pictureNote)!;
+      const openPicture = async () => {
+        host.viewer()!.showMark(picture.id);
+        if (!await settle(() => host.viewer()?.markOpen === picture.id, SETTLE_MS)) throw new Error("picture popup did not open");
+      };
+      await openPicture();
+      if (!host.run("edit.copyMark") || !host.run("edit.pasteMark") || !host.run("edit.undo")) {
+        throw new Error("Copy, Paste and Undo must all be available");
+      }
+      await settle(() => !model.hasPendingMarks && model.state.can_redo, SETTLE_MS);
+      report.check("Undo after Paste keeps the original picture", model.state.marks.length === 1
+        && model.state.marks[0]?.id === picture.id && model.state.can_redo, String(model.state.marks.length));
+      host.run("edit.redo");
+      const restored = await settle(() => model.state.marks.length === 2, SETTLE_MS);
+      report.check("Redo restores the pasted picture alongside the original", restored
+        && model.state.marks.every(mark => mark.kind === "picture" && mark.note === pictureNote),
+        model.state.marks.map(mark => mark.kind).join());
+      host.run("edit.undo");
+      if (!await settle(() => model.state.marks.length === 1, SETTLE_MS)) throw new Error("Undo did not remove the pasted picture");
+      await openPicture();
+      if (!host.run("edit.cutMark") || !host.run("edit.pasteMark") || !host.run("file.save")) {
+        throw new Error("Cut, Paste and Save must all be available");
+      }
+      await host.idle();
+      const cut = await call("document_comments", { doc: host.edits()!.doc });
+      const pictures = cut.items.filter(item => item.body === pictureNote);
+      report.check("Cut then Paste then Save reopens the moved picture and all six shapes",
+        host.edits() !== model && pictures.length === 1 && pictures[0]!.rect[0] > picture.quads[0]!
+          && cut.items.length === 7 && notes.every(note => cut.items.filter(item => item.body === note).length === 3),
+        JSON.stringify({ pictureRects: pictures.map(item => item.rect), marks: cut.items.length }));
+
+      const reading = host.viewer()!;
+      reading.setSpread({ columns: 2, coverAlone: false, rightToLeft: false, continuous: true });
+      reading.setZoomFixed(0.4);
+      reading.goToStart();
+      await settle(() => reading.idle, SETTLE_MS);
+      const surface = reading.markNoteField.closest<HTMLElement>(".surface")!;
+      const bounds = surface.getBoundingClientRect();
+      const points = await Promise.all([0, 1].map(async slot => {
+        const text = await reading.unturnedText(slot);
+        const box = text && placedBox(text.boxes, slot === 0 ? 0 : text.codes.length - 1);
+        if (!box) throw new Error("the page must contain selectable text");
+        const point = reading.screenPoint(slot, slot === 0 ? box.left : box.right, (box.top + box.bottom) / 2);
+        return { clientX: bounds.left + point.x, clientY: bounds.top + point.y };
+      }));
+      for (const [event, point] of [["pointerdown", points[0]], ["pointermove", points[1]], ["pointerup", points[1]]] as const) {
+        surface.dispatchEvent(new PointerEvent(event, { ...point, pointerId: 1, button: 0,
+          buttons: event === "pointerup" ? 0 : 1, isPrimary: true, bubbles: true, cancelable: true }));
+      }
+      if (!await settle(() => (host.status()?.selected ?? 0) > 0, SETTLE_MS)
+        || (await reading.selectionQuadsByPage())?.length !== 2) throw new Error("a two-page text selection is required");
+      host.run("edit.highlightSelection");
+      host.run("file.save");
+      await host.idle();
+      const highlighted = await call("document_comments", { doc: host.edits()!.doc });
+      const pages = highlighted.items.filter(item => item.kind === "highlight").map(item => item.page).sort();
+      report.check("Save after a multi-page highlight writes both pages", pages.join() === "0,1", pages.join());
       break;
     }
     case "tabs-rotation": {

@@ -31,6 +31,37 @@ pub(super) struct Tables {
 pub(in crate::textedit) enum CellSpace {
     OriginalColumn(Option<[f64; 4]>),
     Rect([f64; 4]),
+    DeclaredColumn {
+        bounds: [f64; 4],
+        opposite: [f64; 2],
+    },
+}
+
+impl CellSpace {
+    pub(in crate::textedit) fn bounds_for(self, ink: [f64; 4]) -> [f64; 4] {
+        match self {
+            Self::Rect(bounds) => bounds,
+            Self::OriginalColumn(table) => {
+                let [_, bottom, _, top] = table.unwrap_or(ink);
+                [ink[0], bottom, ink[2], top]
+            }
+            Self::DeclaredColumn {
+                bounds: [left, bottom, right, top],
+                opposite,
+            } => {
+                // Column widths are in logical order. A half-turn reverses their
+                // positions on the page. Only grant space consistent with the source ink.
+                let contains = |[l, r]: [f64; 2]| l <= ink[0] && ink[2] <= r;
+                let [l, r] = match (contains([left, right]), contains(opposite)) {
+                    (true, false) => [left, right],
+                    (false, true) => opposite,
+                    (true, true) => [left.max(opposite[0]), right.min(opposite[1])],
+                    (false, false) => [ink[0], ink[2]],
+                };
+                [l, bottom, r, top]
+            }
+        }
+    }
 }
 
 fn cell_attribute(doc: &Document, cell: &Dictionary, owner: &[u8], key: &[u8]) -> Option<f64> {
@@ -110,7 +141,13 @@ impl Tables {
             let end = x + width.expect("every width contributed to the total");
             let height = cell_attribute(doc, super::node(doc, id)?, b"Layout", b"Height");
             if height.is_none_or(|h| (h - (top - bottom)).abs() < 1e-6) {
-                spaces.insert(id, CellSpace::Rect([x, bottom, end, top]));
+                spaces.insert(
+                    id,
+                    CellSpace::DeclaredColumn {
+                        bounds: [x, bottom, end, top],
+                        opposite: [left + (right - end), right - (x - left)],
+                    },
+                );
             }
             x = end;
         }

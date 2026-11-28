@@ -459,6 +459,19 @@ fn edits_in_a_borderless_row_stay_in_the_original_column() {
         attempt(&doc, change(&doc, "FIRST", "FIRSTFIRST", true)).unwrap_err(),
         LEAVES_ALONG
     );
+    // A half-turn puts the first logical cell on the right of the stated divider.
+    let mut turned = doc.clone();
+    let content = format!(
+        "q -1 0 0 -1 280 320 cm {} Q",
+        String::from_utf8(doc.get_page_content(page)).unwrap()
+    );
+    let stream = turned.add_object(Stream::new(Dictionary::new(), content.into_bytes()));
+    turned
+        .get_dictionary_mut(page)
+        .unwrap()
+        .set("Contents", stream);
+    assert!(attempt(&turned, change(&turned, "FIRST", "IN", true)).is_ok());
+    assert!(attempt(&turned, change(&turned, "FIRST", "FIRSTFIRST", true)).is_err());
     // Without the other width a column cannot be positioned from the table.
     doc.get_dictionary_mut(right).unwrap().remove(b"A");
     assert_eq!(

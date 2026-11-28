@@ -32,8 +32,8 @@ the delivery, which is the part that cannot be arranged from inside a process:
                       `openPath`'s chain exists for. Issued from inside the app:
                       Launch Services hands over one document at a time, so the
                       overlap cannot be arranged from out here.
-  * `running`      -- an Apple Event to an app that is *already up*, which is the
-                      half that goes through the event rather than the queue.
+  * `running`      -- an Apple Event wakes an app that is already up to handle
+                      the queued document and acknowledge it.
 
 The environment does reach an app that Launch Services started --- verified, and
 it is what makes the double-click phase testable rather than merely argued. Both
@@ -51,6 +51,7 @@ Chromium throttles those too. Keep the window visible; see the trap.
 import argparse
 import json
 import os
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -140,7 +141,9 @@ def executable(target: Path) -> Path:
     `--features tauri/custom-protocol` is the whole story.
     """
     if target.suffix == ".app":
-        return target / "Contents/MacOS" / target.stem
+        with (target / "Contents/Info.plist").open("rb") as source:
+            name = plistlib.load(source)["CFBundleExecutable"]
+        return target / "Contents/MacOS" / name
     return target
 
 
@@ -252,7 +255,11 @@ def main() -> int:
         return 1
 
     bundle = Path(args.bundle).resolve()
-    binary = executable(bundle)
+    try:
+        binary = executable(bundle)
+    except (OSError, KeyError, plistlib.InvalidFileException) as error:
+        print(f"[FAIL] cannot read the executable name from {bundle}: {error}")
+        return 1
     # The executable inside a bundle, as `window_checks.py` passes it: the
     # bundle is three folders up, and the executable is the one given, whose
     # name need not be the bundle's (`tpdf Checks.app` holds `tpdf`).

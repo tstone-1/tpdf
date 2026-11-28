@@ -54,7 +54,7 @@ import type { Applied, Copied, EditState, InPlaceRedaction, Merged, Split } from
 import type { HiddenText } from "./hiddentext";
 import type { Offered } from "./ocrlanguage";
 import type { Recognised } from "./recognise";
-import type { Opening } from "./launchplace";
+import type { QueuedOpening } from "./launchplace";
 import type { Forward } from "./forward";
 import type { Links } from "./links";
 import type { MarkColor } from "./markcolors";
@@ -343,6 +343,8 @@ export interface Commands {
   };
   page_import_cancel: { args: { doc: DocHandle; pending: number }; reply: boolean };
   annot_mark: { args: { doc: DocHandle; mark: NewMark; sweep?: number; unit?: number }; reply: EditState };
+  annot_paste: { args: Uint8Array; reply: EditState };
+  annot_cut: { args: { doc: DocHandle; marks: number[]; sweep: number }; reply: EditState };
   annot_remove: {
     args: { doc: DocHandle; mark: number; sweep: number };
     reply: EditState;
@@ -688,7 +690,8 @@ export interface Commands {
    * reader's answer to replacing another program's. The reply is the sentence.
    */
   explorer_set: { args: { on: boolean; replace: boolean }; reply: string };
-  take_launch_paths: { args: NoArgs; reply: Opening[] };
+  pending_launch_paths: { args: NoArgs; reply: QueuedOpening[] };
+  acknowledge_launch_path: { args: { request: number }; reply: void };
   synctex_forward: { args: { pdf: string; source: string; line: number }; reply: Forward };
   session_load: { args: NoArgs; reply: Session };
   session_remember: { args: { place: Place }; reply: void };

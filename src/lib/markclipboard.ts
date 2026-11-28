@@ -15,7 +15,7 @@
 
 import type { CommentStyle } from "./commentformat";
 import { catalog } from "./i18n";
-import type { MarkKind, MarkView, PageId, StampName } from "./pages";
+import type { MarkKind, MarkView, PageId, PageMap, StampName } from "./pages";
 
 import { hasStrokes } from "./markband";
 import { rotatePixels, type PicturePixels } from "./picture";
@@ -31,6 +31,7 @@ export function withMarkDraft(mark: MarkView, draft: OpenMarkDraft | null): Mark
 
 const TEXT = catalog({
   "en-US": {
+    targetGone: "The copied link’s destination page was removed.",
     nib: "The stroke width cannot be preserved on this page.",
     reply: "A reply must stay with its comment and cannot be cut or copied.",
     words: "A mark made over words is not copied: on another page it would mark nothing",
@@ -39,6 +40,7 @@ const TEXT = catalog({
     signature: "A signature picture without its pixels is not copied",
   },
   "de-DE": {
+    targetGone: "Die Zielseite des kopierten Links wurde entfernt.",
     nib: "Die Strichbreite lässt sich auf dieser Seite nicht beibehalten.",
     reply: "Eine Antwort muss bei ihrem Kommentar bleiben und lässt sich nicht ausschneiden oder kopieren.",
     words: "Eine Textmarkierung lässt sich nicht kopieren, weil ihr auf einer anderen Seite der zugehörige Text fehlt.",
@@ -50,6 +52,7 @@ const TEXT = catalog({
 
 /** One copied mark. Geometry in the model's space for its page, as `MarkView` holds it. */
 export interface CopiedMark {
+  targetPage?: PageId;
   kind: MarkKind;
   /** The rectangles, four numbers each. For a kind drawn from strokes, the box round them. */
   quads: number[];
@@ -145,11 +148,11 @@ export function shapeOf(mark: CopiedMark): { quads: number[]; strokes: number[][
 export class MarkClipboard {
   private held: readonly CopiedMark[] = [];
   private source: CopiedFrom | null = null;
-  private pending: Promise<void> | null = null;
+  private pending: Promise<boolean | void> | null = null;
   private generation = 0;
 
   /** Copy can need the worker for page units or pixels. The last request owns the clipboard. */
-  async prepare(read: (current: () => boolean) => Promise<void>): Promise<void> {
+  async prepare(read: (current: () => boolean) => Promise<boolean | void>): Promise<void> {
     const generation = ++this.generation;
     const current = () => generation === this.generation;
     this.pending = read(current);
@@ -163,8 +166,8 @@ export class MarkClipboard {
 
   async readyMarks(): Promise<readonly CopiedMark[]> {
     const generation = this.generation;
-    await this.pending;
-    return generation === this.generation ? this.held : [];
+    const copied = await this.pending;
+    return copied !== false && generation === this.generation ? this.held : [];
   }
 
   /**
@@ -176,13 +179,19 @@ export class MarkClipboard {
     from: CopiedFrom,
     pixels: ReadonlyMap<number, PicturePixels> = new Map(),
     requireAll = false,
+    pages?: PageMap,
   ): { copied: number; refused: string[] } {
     const copied: CopiedMark[] = [];
     const refused: string[] = [];
     for (const mark of marks) {
       const one = describe(mark, pixels.get(mark.id));
       if (typeof one === "string") refused.push(one);
-      else copied.push(one);
+      else {
+        const number = one.kind === "link" && /^(?:[Pp]age\s+)?(\d+)$/.exec(one.note.trim());
+        const target = number ? pages?.idOf(Number(number[1]) - 1) : undefined;
+        if (target !== undefined) one.targetPage = target;
+        copied.push(one);
+      }
     }
     if (requireAll && refused.length > 0) return { copied: 0, refused };
     if (copied.length > 0) {
@@ -190,6 +199,12 @@ export class MarkClipboard {
       this.source = from;
     }
     return { copied: copied.length, refused };
+  }
+
+  /** Publish a prepared Cut after the document has removed every original. */
+  accept(prepared: MarkClipboard): void {
+    this.held = prepared.held;
+    this.source = prepared.source;
   }
 
   /** A cut waiting for pixels is cancelled when the selection changes. */
@@ -204,21 +219,28 @@ export class MarkClipboard {
   }
 
   /** Return displayed geometry for the destination's fit check and pixels in its storage orientation. */
-  forPaste(unit: number, destinationTurns: number): readonly CopiedMark[] {
+  forPaste(unit: number, destinationTurns: number, destination?: { doc: number; map: PageMap }): readonly CopiedMark[] {
     if (!this.source) return [];
+    const held = destination?.doc === this.source.doc && this.held.some(mark => mark.targetPage !== undefined)
+      ? this.held.map(mark => {
+        if (mark.targetPage === undefined) return mark;
+        const slot = destination.map.slotOfId(mark.targetPage);
+        if (slot === undefined) throw new Error(TEXT().targetGone);
+        return { ...mark, note: String(slot + 1) };
+      }) : this.held;
     const { frame } = this.source;
     const scale = this.source.unit / unit;
     const rotate = frame.turns - destinationTurns;
-    if (scale === 1 && this.source.unit === 1 && !frame.turns && !rotate && !frame.crop.left && !frame.crop.top) return this.held;
+    if (scale === 1 && this.source.unit === 1 && !frame.turns && !rotate && !frame.crop.left && !frame.crop.top) return held;
     // The annotation command accepts a physical nib width.
     // Refuse the group before placing its first mark if a stroke would change.
     const sourceUnit = this.source.unit;
-    if (this.held.some(mark => hasStrokes(mark.kind) && (mark.width * sourceUnit < 0.25 || mark.width * sourceUnit > 24))) {
+    if (held.some(mark => hasStrokes(mark.kind) && (mark.width * sourceUnit < 0.25 || mark.width * sourceUnit > 24))) {
       throw new Error(TEXT().nib);
     }
     const display = (left: number, top: number, right: number, bottom: number) =>
       viewRect(intoCrop([left, top, right, bottom], frame.crop), frame.turns, frame.width_pt, frame.height_pt);
-    return this.held.map(mark => {
+    return held.map(mark => {
       const quads: number[] = [];
       for (let i = 0; i < mark.quads.length; i += 4) {
         const box = display(mark.quads[i]!, mark.quads[i + 1]!, mark.quads[i + 2]!, mark.quads[i + 3]!);

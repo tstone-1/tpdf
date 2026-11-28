@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import { describe as describeMark, MarkClipboard, notCopied, shapeOf, withMarkDraft } from "./markclipboard";
-import { pageId, type MarkKind, type MarkView } from "./pages";
+import { PageMap, pageId, type MarkKind, type MarkView } from "./pages";
 
 const frame = { turns: 0, width_pt: 600, height_pt: 800, crop: { width_pt: 600, height_pt: 800, left: 0, top: 0 } };
 
@@ -188,4 +188,13 @@ it("pastes a turned page's picture and stroke in their displayed orientation", (
   expect([...(picture!.picture?.rgba ?? [])]).toEqual([20, 0, 0, 255, 10, 0, 0, 255]);
   expect(line!.strokes).toEqual([[778, 12, 732, 108]]);
   expect(clipboard.forPaste(1, 1)[0]!.picture).toBe(stored);
+});
+
+it("preserves an internal link's page through same-document moves and refuses a deleted target", () => {
+  const clipboard = new MarkClipboard();
+  const map = (...ids: number[]) => new PageMap(ids.map(id => ({ id: pageId(id), source: { baseline: id }, turns: 0 })));
+  clipboard.copy([{ ...mark("link"), note: "2" }], { doc: 1, page: pageId(3), unit: 1, frame }, undefined, false, map(3, 4, 5));
+  expect(clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5, 4) })[0]?.note).toBe("3");
+  expect(() => clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5) })).toThrow(/destination/);
+  expect(clipboard.forPaste(1, 0, { doc: 2, map: map(8, 9) })[0]?.note).toBe("2");
 });

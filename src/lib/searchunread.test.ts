@@ -198,7 +198,7 @@ describe("the window's wiring", () => {
       "const refusal = searched.searchMarkRefusal;",
       "const matches = searched.searchMatches;",
       "const found = await searched.matchQuadsByPage(matches);",
-      "model.trackMarkBatch(applyEdit(",
+      "markBatch(model, applyEdit(",
       "return owner.redactText(found);",
     ])).toEqual([]);
     // Asked before the quads are read: a refusal after them would mark nothing
