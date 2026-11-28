@@ -6,6 +6,7 @@ import {
   FILLS,
   FillPicker,
   fillNote,
+  fillPreference,
   isFill,
   readFill,
   writeFill,
@@ -75,7 +76,7 @@ describe("the picker in the redactions panel", () => {
   afterEach(() => dom.restore());
 
   it("opens on the kept colour and tells its owner of a new one, once", () => {
-    const picker = new FillPicker({ current: "red", onChange: (fill) => chosen.push(fill) });
+    const picker = new FillPicker(fillPreference("red", (fill) => chosen.push(fill)));
     expect(picker.fill).toBe("red");
     picker.choose("red");
     expect(chosen).toEqual([]);
@@ -84,8 +85,25 @@ describe("the picker in the redactions panel", () => {
     expect(picker.fill).toBe("black");
   });
 
+  it("synchronizes both panels and persists the color chosen in the second", () => {
+    const preference = fillPreference("black", (fill) => chosen.push(fill));
+    const left = new FillPicker(preference), right = new FillPicker(preference);
+    const radios = (picker: FillPicker) => Array.from(picker.element.children[0]!.children)
+      .slice(1).map(label => label.children[0] as HTMLInputElement);
+    const [leftBlack, leftWhite] = radios(left), [rightBlack, rightWhite] = radios(right);
+    expect(leftBlack!.name).not.toBe(rightBlack!.name);
+    left.choose("white");
+    expect(rightWhite!.checked).toBe(true);
+    expect(right.said).toContain("white paper");
+    right.choose("black");
+    expect([leftBlack!.checked, rightBlack!.checked, leftWhite!.checked]).toEqual([true, true, false]);
+    expect([left.said, right.said]).toEqual(["", ""]);
+    expect(chosen).toEqual(["white", "black"]);
+    left.destroy(); right.destroy();
+  });
+
   it("shows the note while white is chosen and takes it away afterwards", () => {
-    const picker = new FillPicker({ current: "black", onChange: (fill) => chosen.push(fill) });
+    const picker = new FillPicker(fillPreference("black", (fill) => chosen.push(fill)));
     expect(picker.said).toBe("");
     picker.choose("white");
     expect(picker.said).toContain("cannot be seen on white paper");

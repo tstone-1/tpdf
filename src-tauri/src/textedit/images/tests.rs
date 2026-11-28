@@ -114,6 +114,36 @@ fn textedit_indexed_images_preserve_palette_and_refuse_invalid_samples() {
     }
 }
 
+#[test]
+fn named_indexed_image_preserves_its_resource_and_checks_its_samples() {
+    for invalid in [false, true] {
+        let mut image = indexed();
+        let palette = image.dict.get(b"ColorSpace").unwrap().clone();
+        image.dict.set("ColorSpace", "LogoPalette");
+        if invalid {
+            image.content[0] = 2;
+        }
+        let mut doc = fixture(image, BODY);
+        let resource = doc.add_object(palette.clone());
+        let page = crate::pagetree::ordered_pages(&doc)[0];
+        let mut resources = textedit::resources(&doc, page).unwrap().clone();
+        resources.set("ColorSpace", dictionary! {"LogoPalette" => resource});
+        doc.get_dictionary_mut(page)
+            .unwrap()
+            .set("Resources", resources);
+        let scan = textedit::scan(&doc, 0);
+        if invalid {
+            assert!(scan.is_err());
+        } else {
+            let original_image = doc.get_object(painted(&doc)).unwrap().clone();
+            textedit::write(&mut doc, &[change(&scan.unwrap())]).unwrap();
+            assert_eq!(textedit::scan(&doc, 0).unwrap().runs[0].text, "IN");
+            assert_eq!(doc.get_object(resource).unwrap(), &palette);
+            assert_eq!(doc.get_object(painted(&doc)).unwrap(), &original_image);
+        }
+    }
+}
+
 fn jpeg(data: &[u8], space: &str) -> Stream {
     let mut stream = image();
     stream.content = data.to_vec();
@@ -365,12 +395,12 @@ fn textedit_jpeg_framing_bounds_scans_and_requires_complete_marker_segments() {
 #[test]
 fn textedit_images_preserve_pixels_resources_and_other_text() {
     for (space, components) in [("DeviceGray", 1), ("DeviceRGB", 3), ("DeviceCMYK", 4)] {
-        for compressed in [false, true] {
+        for flate in [false, true] {
             let mut image = image();
             image.dict.set("ColorSpace", space);
             image.content = vec![127; 3 * 2 * components];
-            if compressed {
-                image.compress().unwrap();
+            if flate {
+                image = compressed(image);
             }
             let mut doc = fixture(image, BODY);
             let id = crate::pagetree::ordered_pages(&doc)[0];
@@ -636,11 +666,8 @@ fn indexed() -> Stream {
 
 #[test]
 fn textedit_soft_masked_images_keep_both_streams_and_charge_the_page_budget() {
-    for compressed in [false, true] {
-        let mut alpha = mask();
-        if compressed {
-            alpha.compress().unwrap();
-        }
+    for flate in [false, true] {
+        let alpha = if flate { compressed(mask()) } else { mask() };
         let mut doc = masked(image(), Some(alpha), BODY);
         let id = crate::pagetree::ordered_pages(&doc)[0];
         let before = textedit::scan(&doc, 0).unwrap();
@@ -824,61 +851,61 @@ fn textedit_images_accept_only_the_default_sample_mapping() {
 
 #[test]
 fn textedit_images_accept_decode_parameters_that_select_no_prediction() {
-    let mut compressed = image();
-    compressed.compress().unwrap();
-    compressed.dict.remove(b"DecodeParms");
-    for (parms, accepted) in [
-        (Object::Dictionary(Dictionary::new()), true),
-        (dictionary! {"Predictor" => 1}.into(), true),
-        (
-            dictionary! {
-                "Predictor" => 1, "Colors" => 3, "Columns" => 3, "BitsPerComponent" => 8,
-            }
-            .into(),
-            true,
-        ),
-        (dictionary! {"Colors" => 3, "Columns" => 3}.into(), true),
-        (
-            Object::Array(vec![dictionary! {"Columns" => 3}.into()]),
-            true,
-        ),
-        (dictionary! {"Predictor" => 2}.into(), false),
-        (dictionary! {"Predictor" => 12}.into(), false),
-        (dictionary! {"Predictor" => 15}.into(), false),
-        (dictionary! {"Predictor" => Object::Real(1.)}.into(), false),
-        (dictionary! {"EarlyChange" => 0}.into(), false),
-        (dictionary! {"Unknown" => 0}.into(), false),
-        (
-            dictionary! {"Columns" => Object::Name(b"Three".to_vec())}.into(),
-            false,
-        ),
-        (
-            Object::Array(vec![
-                Object::Dictionary(Dictionary::new()),
-                Object::Dictionary(Dictionary::new()),
-            ]),
-            false,
-        ),
-        (Object::Array(Vec::new()), false),
-        (Object::Null, false),
-        (Object::Integer(1), false),
-    ] {
-        let mut stream = compressed.clone();
-        stream.dict.set("DecodeParms", parms.clone());
-        assert_eq!(
-            textedit::scan(&fixture(stream, BODY), 0).is_ok(),
-            accepted,
-            "image {parms:?}"
-        );
-        // A soft mask carries the same parameters and is held to the same rule.
-        let mut alpha = mask();
-        alpha.compress().unwrap();
-        alpha.dict.set("DecodeParms", parms.clone());
-        assert_eq!(
-            textedit::scan(&masked(image(), Some(alpha), BODY), 0).is_ok(),
-            accepted,
-            "mask {parms:?}"
-        );
+    for flate in [false, true] {
+        let picture = if flate { compressed(image()) } else { image() };
+        let mask = if flate { compressed(mask()) } else { mask() };
+        for (parms, accepted) in [
+            (Object::Dictionary(Dictionary::new()), true),
+            (dictionary! {"Predictor" => 1}.into(), true),
+            (
+                dictionary! {
+                    "Predictor" => 1, "Colors" => 3, "Columns" => 3, "BitsPerComponent" => 8,
+                }
+                .into(),
+                true,
+            ),
+            (dictionary! {"Colors" => 3, "Columns" => 3}.into(), true),
+            (
+                Object::Array(vec![dictionary! {"Columns" => 3}.into()]),
+                true,
+            ),
+            (dictionary! {"Predictor" => 2}.into(), false),
+            (dictionary! {"Predictor" => 12}.into(), false),
+            (dictionary! {"Predictor" => 15}.into(), false),
+            (dictionary! {"Predictor" => Object::Real(1.)}.into(), false),
+            (dictionary! {"EarlyChange" => 0}.into(), false),
+            (dictionary! {"Unknown" => 0}.into(), false),
+            (
+                dictionary! {"Columns" => Object::Name(b"Three".to_vec())}.into(),
+                false,
+            ),
+            (
+                Object::Array(vec![
+                    Object::Dictionary(Dictionary::new()),
+                    Object::Dictionary(Dictionary::new()),
+                ]),
+                false,
+            ),
+            (Object::Array(Vec::new()), false),
+            (Object::Null, false),
+            (Object::Integer(1), false),
+        ] {
+            let mut stream = picture.clone();
+            stream.dict.set("DecodeParms", parms.clone());
+            assert_eq!(
+                textedit::scan(&fixture(stream, BODY), 0).is_ok(),
+                accepted,
+                "image {parms:?}"
+            );
+            // A soft mask carries the same parameters and is held to the same rule.
+            let mut alpha = mask.clone();
+            alpha.dict.set("DecodeParms", parms.clone());
+            assert_eq!(
+                textedit::scan(&masked(image(), Some(alpha), BODY), 0).is_ok(),
+                accepted,
+                "mask {parms:?}"
+            );
+        }
     }
     // Control: a page content stream still refuses decode parameters outright,
     // because nothing has established that its filter output is the content.
@@ -971,6 +998,20 @@ fn textedit_a_screenshot_with_its_mask_fits_the_page_budget() {
             .text,
         "FIRST"
     );
+}
+
+fn compressed(mut stream: Stream) -> Stream {
+    stream.set_content(deflate(&stream.content));
+    stream.dict.set("Filter", "FlateDecode");
+    assert_eq!(
+        stream
+            .dict
+            .get(b"Filter")
+            .and_then(Object::as_name)
+            .unwrap(),
+        b"FlateDecode"
+    );
+    stream
 }
 
 fn deflate(data: &[u8]) -> Vec<u8> {

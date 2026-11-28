@@ -203,7 +203,15 @@ export class TextEditor {
     this.outline.style.cssText = "position:absolute;border:2px dashed #2874d0;box-sizing:border-box;pointer-events:none";
     this.outline.hidden = true;
     this.root.append(this.outline, this.popup); host.append(this.root); this.layout();
-    (this.buttons.find((button) => !button.hidden) ?? host).focus({ preventScroll: true });
+    this.focusOnPage(pageId);
+  }
+
+  /** Re-enter an open editor without replacing its inputs or changing their selection. */
+  focusOnPage(pageId: number): boolean {
+    if (pageId !== this.pageId || this.disposed) return false;
+    const target = this.active ? this.input : this.buttons.find((button) => !button.hidden);
+    (target ?? this.host).focus({ preventScroll: true });
+    return true;
   }
 
   /**

@@ -11,6 +11,10 @@ and signature count before preparing a revision. An absent or null value is empt
 An unreadable value cannot be replaced by signing. An invisible approval preserves
 the print setting and appearance of an existing widget.
 
+A saved redaction report belongs to the output bytes verified by the worker. Opening the
+destination later is a fresh open because another program can replace the file at that path.
+The source view keeps the original report. Split views share the live redaction fill preference.
+
 Tabs retain unfinished strokes and polygon corners by page identity while their viewer
 is unmounted. Navigation history is restored only if the page order still matches.
 

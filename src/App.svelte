@@ -416,7 +416,7 @@
   } from "./lib/documenttabs";
   import { TabLabelSize } from "./lib/tablabels";
   import { sidewaysBy } from "./lib/tabwheel";
-  import { readFill, writeFill, type Fill } from "./lib/redactfill";
+  import { fillPreference } from "./lib/redactfill";
   import Toolbar from "./Toolbar.svelte";
   import { toolbarState, WINDOW_MENU } from "./lib/toolbar";
   import { icon } from "./lib/icons";
@@ -1783,7 +1783,7 @@
    * The colour of the boxes a redaction draws: black unless the reader chose
    * another in the redactions panel. `redactfill.ts` keeps it between sessions.
    */
-  let redactionFill: Fill = readFill();
+  const redactionFill = fillPreference();
   /**
    * Raw state, not a plain variable, since the page counter reads its page
    * labels and the outline arrives after first paint; raw, because it is only
@@ -3348,14 +3348,16 @@
     // Asked again after each wait. A reader who has gone to the other side has
     // left this, as one who switched tabs has.
     const wanted = () => generation === textEditorGeneration && stillIn(view, model, mounted);
+    const currentPage = () => model.state.pages[(asDocument(view, () => status?.page) ?? 1) - 1];
+    const page = currentPage();
+    if (!page || textEditor?.focusOnPage(page.id)) return;
     try {
       await settleDocument();
       if (!wanted()) return;
       if (model.state.redactions.length) throw new Error(TEXT().redactionsBeforeTextEdit);
-      const page = model.state.pages[(asDocument(view, () => status?.page) ?? 1) - 1];
-      if (!page) return;
+      if (currentPage()?.id !== page.id) return;
       const runs = await call("document_text_runs", { doc: model.doc, page: page.id });
-      if (!wanted()) return;
+      if (!wanted() || currentPage()?.id !== page.id || asDocument(view, () => textEditor?.hasDraft)) return;
       if (!runs.runs.length) throw new Error(TEXT().noEditableText);
       asDocument(view, () => textEditor?.destroy());
       const editor: TextEditor = new TextEditor(host, page.id, runs,
@@ -3824,7 +3826,7 @@
         });
       // Cancelled, which is an answer rather than an error.
       if (!chosen) return;
-      const result = afterRedactionCopy(await edits.redactCopy(openPathName, chosen, redactionFill));
+      const result = afterRedactionCopy(await edits.redactCopy(openPathName, chosen, $redactionFill));
       say(result.message, result.offers, resultTone(result.success));
       redactedCopyPath = chosen;
     } catch (e) {
@@ -3882,7 +3884,7 @@
       // leave the only visible acknowledgement until after the file exists.
       await tick();
       const made = afterRasterRedaction(
-        await edits.redactRasterCopy(source, chosen, redactionFill),
+        await edits.redactRasterCopy(source, chosen, $redactionFill),
         basename(chosen),
       );
       say(made.message, [], resultTone(made.success));
@@ -4405,7 +4407,8 @@
     if (opening) return;
     return documentTasks.run(async () => {
       if (!edits || !openPathName || !viewer) return;
-      await settleDrafts(edits);
+      try { await settleDrafts(edits); }
+      catch (error) { say(spokenError(error)); return; }
       if (!canReplaceDocument(edits)) return;
       const path = openPathName;
       const place = currentPlace(false);
@@ -4417,7 +4420,7 @@
       };
       let result;
       try {
-        result = afterRedactionCopy(await model.redactDocument(path, redactionFill));
+        result = afterRedactionCopy(await model.redactDocument(path, $redactionFill));
       } catch (e) {
         if (e instanceof SaveCancelled) return;
         const failure = refusalOf(e);
@@ -6583,13 +6586,7 @@
         coveredFor: (id) => covered.of(id),
       },
       redactions: {
-        fill: {
-          current: redactionFill,
-          onChange: (fill) => {
-            redactionFill = fill;
-            writeFill(fill);
-          },
-        },
+        fill: redactionFill,
         // Focus stays in the panel, which is the results list's arrangement
         // rather than the marks list's, and for the results list's reason: a
         // reader working down this list is *comparing* regions --- is that
@@ -7548,14 +7545,7 @@
       {#if redactedCopyPath}
         <p>{TEXT().redactedCopySaved(basename(redactedCopyPath))}</p>
         <button data-testid="open-redacted-copy" disabled={busyNow}
-          onclick={async () => {
-            const path = redactedCopyPath;
-            const verdict = error;
-            const tone = messageTone;
-            if (!path) return;
-            await openPath(path);
-            if (openPathName === path) say(verdict, [], tone);
-          }}>{TEXT().openSavedCopy}</button>
+          onclick={() => { if (redactedCopyPath) void openPath(redactedCopyPath); }}>{TEXT().openSavedCopy}</button>
       {/if}
       <!--
         The message, and after it the raster offer when there is one. Since

@@ -18,13 +18,14 @@ from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (ArrayObject, DictionaryObject, IndirectObject,
-                           NameObject, NumberObject)
+                           NameObject, NumberObject, StreamObject, TextStringObject)
 
 ROOT = Path(__file__).resolve().parents[1]
 # Each fixture, the entries it exists to exercise, and the entries of its mask.
 FIXTURES = {
     'alpha': (['/DecodeParms', '/Metadata', '/SMask'], ['/DecodeParms']),
     'palette': (['/Decode'], None),
+    'named-palette': (['/Decode'], None),
     'masked': (['/Decode', '/SMask'], ['/DecodeParms']),
 }
 
@@ -40,14 +41,27 @@ def image(reader):
     return found
 
 
+def snapshot(value, depth=0):
+    """Compare the resolved contents of the generated fixtures across PDF object renumbering."""
+    if depth > 16:
+        raise ValueError('unexpected nesting in fixture image')
+    value = resolve(value)
+    if isinstance(value, DictionaryObject):
+        entries = {key: snapshot(item, depth + 1) for key, item in value.items()}
+        if isinstance(value, StreamObject):
+            return entries, hashlib.sha256(value._data).digest()
+        return entries
+    if isinstance(value, ArrayObject):
+        return [snapshot(item, depth + 1) for item in value]
+    if isinstance(value, TextStringObject):
+        return value.original_bytes
+    return value
+
+
 def fingerprint(reader):
     found = image(reader)
-    entry = {'keys': sorted(found.keys()), 'sha': hashlib.sha256(found._data).hexdigest()}
-    if '/SMask' in found:
-        mask = resolve(found.raw_get('/SMask'))
-        entry['mask_keys'] = sorted(mask.keys())
-        entry['mask_sha'] = hashlib.sha256(mask._data).hexdigest()
-    return entry
+    spaces = reader.pages[0]['/Resources'].get('/ColorSpace', {})
+    return snapshot(found), snapshot(spaces)
 
 
 def damage(source, target, entry):
@@ -86,12 +100,15 @@ def run(probe, directory):
         [dict(page=0, contains='SYNTHETIC FIRST', replacement='SYNTHETIC EDIT')]), encoding='utf-8')
     for name, (entries, mask_entries) in FIXTURES.items():
         source = directory / f'{name}.pdf'
-        before = fingerprint(PdfReader(source))
+        reader = PdfReader(source)
+        before = fingerprint(reader)
+        found = image(reader)
+        mask = resolve(found.get('/SMask', {}))
         # The fixture control: a generator that stopped writing these entries
         # would leave every check below passing on an ordinary opaque image.
-        missing = [entry for entry in entries if entry not in before['keys']]
-        if missing or (mask_entries or []) != [e for e in (mask_entries or [])
-                                               if e in before.get('mask_keys', [])]:
+        missing = [entry for entry in entries if entry not in found]
+        missing.extend(entry for entry in mask_entries or [] if entry not in mask)
+        if missing:
             raise SystemExit(f'[FAIL] {name}.pdf does not carry {missing or mask_entries}')
         output = directory / name
         subprocess.run([str(probe), '--roundtrip', str(source), str(requests), str(output)],
@@ -106,6 +123,8 @@ def run(probe, directory):
         for entry in entries:
             broken = directory / f'{name}-{entry[1:].lower()}.pdf'
             damage(source, broken, entry)
+            if fingerprint(PdfReader(broken)) == before:
+                raise SystemExit(f'[FAIL] independent readback missed changed {entry} in {name}.pdf')
             if status(probe, broken) != 'refused':
                 raise SystemExit(f'[FAIL] {name}.pdf with a damaged {entry} was still editable')
         print(f'[OK] {name}.pdf: each of {", ".join(entries)} refused when it is not the accepted form')

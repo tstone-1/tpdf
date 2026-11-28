@@ -149,6 +149,11 @@ fn samples(
     let height = dimension(b"Height")?;
     let space =
         crate::encoding::resolve(doc, image.dict.get(b"ColorSpace").map_err(|_| invalid())?);
+    let space = if let (Some(resources), Object::Name(name)) = (resources, space) {
+        colors::resource(doc, resources, name)?.unwrap_or(space)
+    } else {
+        space
+    };
     let mut palette_bytes = 0;
     let mut high_index = None;
     let components = match resources {
@@ -156,7 +161,7 @@ fn samples(
         // its samples are read as DeviceGray whatever its owner paints with.
         None if space.as_name().ok() == Some(b"DeviceGray") => 1,
         None => return Err(invalid()),
-        Some(resources) => match space {
+        Some(_) => match space {
             Object::Array(values) if matches!(values.first(), Some(Object::Name(name)) if name == b"Indexed") =>
             {
                 let [_, base, high, lookup] = values.as_slice() else {
@@ -180,7 +185,6 @@ fn samples(
                 high_index = Some(high as u8);
                 1
             }
-            Object::Name(name) => colors::named(doc, resources, name)?,
             value => colors::space(doc, value)?,
         },
     };

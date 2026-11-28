@@ -343,6 +343,7 @@ export class Sidebar {
 
   destroy(): void {
     this.strip?.destroy();
+    this.pending.destroy();
     this.host.remove();
   }
 

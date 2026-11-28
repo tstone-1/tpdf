@@ -145,7 +145,6 @@ PER_WINDOW: dict[str, str] = {
     "fieldBorder": "a preference, kept between sessions",
     "markColor": "the colour the reader picked",
     "markNib": "the nib the reader picked, set on every mounted viewer",
-    "redactionFill": "a preference, kept between sessions",
     "invertPages": "a preference, kept in the session and set on every mounted viewer",
     "screenMode": "whether the window is full screen or presenting, drawn from fullscreen.ts",
     "windowWasFull": "whether the window has reported being full screen",

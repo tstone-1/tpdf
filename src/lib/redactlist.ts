@@ -47,7 +47,7 @@ import { flatten } from "./rowline";
 import { pairPlans } from "./pages";
 import type { FilePage, PageId, RedactionRow, RedactionView, RegionPlan } from "./pages";
 import { touchedText } from "./reading";
-import { FillPicker, type FillPickerOptions } from "./redactfill";
+import { FillPicker, type FillPreference } from "./redactfill";
 import type { PageText } from "./text";
 import { catalog, type UiLocale } from "./i18n";
 
@@ -393,7 +393,7 @@ export interface RedactListOptions {
    * choice goes. Absent for a panel with no picker, which is what the tests of
    * the rows build.
    */
-  fill?: FillPickerOptions;
+  fill?: FillPreference;
   /**
    * The words a region covers, by id. See {@link rowLineFor} for the four
    * answers and what each one means.
@@ -609,6 +609,7 @@ export function takesFor(plan: RegionPlan | undefined): string {
 
 /** The redactions panel: a row per pending region, in page order. */
 export class RedactList {
+  private readonly picker?: FillPicker;
   private readonly notice: HTMLElement;
   private readonly list: HTMLElement;
   private readonly opts: RedactListOptions;
@@ -643,9 +644,14 @@ export class RedactList {
 
     host.append(this.notice, this.list);
     // Under the list, where it is in view while the reader checks what goes.
-    if (opts.fill) host.append(new FillPicker(opts.fill).element);
+    if (opts.fill) {
+      this.picker = new FillPicker(opts.fill);
+      host.append(this.picker.element);
+    }
     this.paint();
   }
+
+  destroy(): void { this.picker?.destroy(); }
 
   /**
    * Rows currently drawn. For the check harness and the tests.
@@ -840,6 +846,7 @@ export class RedactList {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.dataset.part = "remove";
+    remove.tabIndex = -1;
     // The name literal stays on the call's own line: `check_webview_sinks.py`
     // reads these a line at a time and flags a call whose arguments it cannot
     // parse.

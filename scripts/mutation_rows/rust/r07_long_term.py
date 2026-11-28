@@ -307,7 +307,7 @@ ROWS += [
     Mutation(
         "trust: a key usage that forbids signatures serves documents",
         "src/trust.rs",
-        "if purpose == Purpose::Documents && !crate::sign_cms::may_sign(certificate).ok()? {",
+        "if !crate::sign_cms::may_sign(certificate).ok()? {",
         "if purpose == Purpose::Timestamping && !crate::sign_cms::may_sign(certificate).ok()? {",
         "a_key_usage_that_forbids_signatures_does_not_serve_documents",
     ),

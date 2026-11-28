@@ -234,6 +234,7 @@ export function answerError(widget: FormWidget, value: FormValue): string | null
 }
 
 interface TabTarget {
+  list?: HTMLSelectElement | null;
   widget: FormWidget;
   frame: HTMLElement;
   input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
@@ -499,8 +500,10 @@ export class FormLayer {
   private tabFrom(target: TabTarget, event: KeyboardEvent): void {
     const stop = this.stopIn(this.tabOrder, this.tabOrder.indexOf(target), event.shiftKey ? -1 : 1);
     if (stop.further) event.preventDefault();
-    if (stop.to) stop.to.input.focus({ preventScroll: true });
-    else if (stop.moved) { this.reveal(target.widget); this.layout(); }
+    if (stop.to) {
+      const entry = event.shiftKey && stop.to.list && !stop.to.list.disabled ? stop.to.list : stop.to.input;
+      entry.focus({ preventScroll: true });
+    } else if (stop.moved) { this.reveal(target.widget); this.layout(); }
   }
 
   /**

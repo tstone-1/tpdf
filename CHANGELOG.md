@@ -19,6 +19,10 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- Opening a saved redacted copy keeps the original verification report with its source. Split views now agree on the selected redaction color and explain when another view has a draft that prevents saving.
+- Reopening the text editor keeps the current draft. Text beside images with named palettes can be edited. Shift+Tab reaches the option picker in editable dropdowns.
+- Timestamp trust checks the certificate's signing permission. A certificate with reversed validity dates is reported as unreadable.
+
 - Wrapping text preserves footers, bounded figure labels and Fill & Sign marks, and checks every fragment of a clipped line for collisions. Editing respects PDF 2.0 paragraph alignment.
 - A trailing comment inside an embedded form no longer prevents editing surrounding text. The editor detects an unclosed optional-content layer.
 - Tab and Shift+Tab reach visible signature fields in page order. Hidden fields remain available for invisible signing.

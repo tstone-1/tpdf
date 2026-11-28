@@ -732,6 +732,10 @@ describe("RedactList", () => {
       (id) => list.elementFor(id)?.tabIndex === 0,
     );
     expect(tabbable).toEqual([0]);
+    for (const id of [0, 1, 2]) {
+      const remove = Array.from(list.elementFor(id)!.children).find(child => (child as HTMLElement).dataset.part === "remove");
+      expect(remove).toHaveProperty("tabIndex", -1);
+    }
   });
 
   it("moves the roving tabindex through the regions with the arrow keys", () => {

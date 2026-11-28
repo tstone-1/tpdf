@@ -737,6 +737,13 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
         JSON.stringify(sourceText.slice(0, 40)));
       textField()!.value = typed;
       textField()!.dispatchEvent(new Event("input", { bubbles: true }));
+      const originalField = textField();
+      host.run("edit.editText");
+      await host.idle(); await quiet();
+      report.check("reopening Edit existing text keeps the same pending draft",
+        textField() === originalField && document.activeElement === originalField
+        && textField()?.value === typed && !(host.edits()!.state.text_edits?.length),
+        `same input: ${textField() === originalField}, journal entries: ${host.edits()!.state.text_edits?.length ?? 0}`);
       document.querySelector<HTMLButtonElement>(".text-edit-apply")!.click();
       await host.idle(); await quiet();
       const journalled = host.edits()!.state.text_edits?.[0];

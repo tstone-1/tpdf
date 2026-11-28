@@ -158,6 +158,18 @@ describe("a search confined to a selection, when the file is opened again", () =
     }
   });
 
+  it("opens the saved copy through the ordinary open path without transferring its old verification", () => {
+    const button = app.match(/<button data-testid="open-redacted-copy"[\s\S]*?<\/button>/)?.[0];
+    expect(button).toContain("openPath(redactedCopyPath)");
+    expect(button).not.toMatch(/\b(?:say|error|messageTone)\b/);
+  });
+
+  it("reports draft refusal in the confirming view before writing in place", () => {
+    const confirm = functionIn(app, "async function redactAnyway(");
+    const beforeWrite = confirm.slice(0, confirm.indexOf("await model.redactDocument("));
+    expect(beforeWrite).toMatch(/try\s*\{\s*await settleDrafts\(edits\);\s*\}\s*catch \(error\)\s*\{\s*say\(spokenError\(error\)\);\s*return;/);
+  });
+
   it("rebases the saved order only after a successful in-place write", () => {
     for (const method of ["saveDocument", "redactAnyway"]) {
       const body = functionIn(app, `async function ${method}(`);

@@ -1059,6 +1059,40 @@ mod tests {
     }
 
     #[test]
+    fn the_chooser_and_verifier_have_the_same_rsa_ceiling() {
+        use crate::sign_cms::{
+            testkeys::{certificate, Soft, Spec, NOW},
+            usable,
+        };
+        use der::asn1::{BitString, UintRef};
+        let mut cert =
+            x509_cert::Certificate::from_der(&certificate(&Soft::rsa(), &Spec::new("Size test")))
+                .unwrap();
+        for bits in [8192_usize, 8193] {
+            let mut modulus = vec![0xff; bits.div_ceil(8)];
+            modulus[0] = if bits % 8 == 0 { 0xff } else { 1 };
+            let key = rsa::pkcs1::RsaPublicKey {
+                modulus: UintRef::new(&modulus).unwrap(),
+                public_exponent: UintRef::new(&[1, 0, 1]).unwrap(),
+            };
+            cert.tbs_certificate
+                .subject_public_key_info
+                .subject_public_key = BitString::from_bytes(&key.to_der().unwrap()).unwrap();
+            let offer = usable(&cert.to_der().unwrap(), NOW);
+            assert_eq!(
+                read_key(&cert).is_ok(),
+                bits == 8192,
+                "verifier at {bits} bits"
+            );
+            if bits == 8192 {
+                assert_eq!(offer.unwrap().method, "RSA 8192");
+            } else {
+                assert!(offer.unwrap_err().contains("8193 bits"));
+            }
+        }
+    }
+
+    #[test]
     fn pss_certificate_policy_is_applied_to_the_signing_method() {
         use crate::sign_cms::testkeys::{certificate, Soft, Spec};
         let der = certificate(&Soft::rsa(), &Spec::new("Policy test"));

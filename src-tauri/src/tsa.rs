@@ -10,11 +10,9 @@
 //! (`docs/THREAT-MODEL.md` §T10). Three decisions bound it, and they are the
 //! owner's, recorded in `docs/PLAN.md` §9:
 //!
-//! - **Opt-in for each signing.** No request is made unless the reader asked for
-//!   a timestamp on this signing: a server in the window's chooser, or
-//!   `--timestamp` on the command line.
-//! - **A short list plus the reader's own URL** ([`SERVERS`]), nothing
-//!   preselected, the choice remembered by the window. Measured on 2026-09-28:
+//! - The signing window initially selects Sectigo and remembers the reader's
+//!   choice, including no timestamp. The CLI requests one only with `--timestamp`.
+//! - **A short list plus the reader's own URL** ([`SERVERS`]). Measured on 2026-09-28:
 //!   all three grant tokens, and all three authorities' certificates carry
 //!   `id-kp-timeStamping`, critical and alone.
 //! - **`http://` is accepted**, because two of the three offer nothing else.

@@ -28,6 +28,20 @@ pub(super) fn intent(name: &[u8]) -> Result<(), String> {
 }
 
 pub(super) fn named(doc: &Document, resources: &Dictionary, name: &[u8]) -> Result<usize, String> {
+    match resource(doc, resources, name)? {
+        Some(value) => space(doc, value),
+        None => {
+            device(name).ok_or_else(|| said!("unsupported text colour space or ICC profile header"))
+        }
+    }
+}
+
+/// Built-in names keep their meaning. Custom names bind to an object in these resources.
+pub(super) fn resource<'a>(
+    doc: &'a Document,
+    resources: &'a Dictionary,
+    name: &[u8],
+) -> Result<Option<&'a Object>, String> {
     let spaces = resources
         .get(b"ColorSpace")
         .ok()
@@ -43,17 +57,12 @@ pub(super) fn named(doc: &Document, resources: &Dictionary, name: &[u8]) -> Resu
             ));
         }
     }
-    if let Some(components) = device(name) {
-        return Ok(components);
+    if device(name).is_some() {
+        return Ok(None);
     }
-    let invalid = || said!("unsupported text colour space or ICC profile header");
-    space(
-        doc,
-        spaces
-            .ok_or_else(invalid)?
-            .get(name)
-            .map_err(|_| invalid())?,
-    )
+    Ok(spaces
+        .and_then(|spaces| spaces.get(name).ok())
+        .map(|value| crate::encoding::resolve(doc, value)))
 }
 
 pub(super) fn space(doc: &Document, value: &Object) -> Result<usize, String> {

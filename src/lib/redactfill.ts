@@ -11,6 +11,7 @@
  * choice, so it does not happen by accident.
  */
 
+import { writable, type Readable } from "svelte/store";
 import { catalog } from "./i18n";
 
 const TEXT = catalog({
@@ -95,13 +96,17 @@ export function fillNote(fill: Fill): string {
     : "";
 }
 
-/** What a {@link FillPicker} needs from whoever keeps the choice. */
-export interface FillPickerOptions {
-  /** The colour chosen when the panel opens. */
-  current: Fill;
-  /** Called with the new colour when the reader picks one. */
-  onChange: (fill: Fill) => void;
+export interface FillPreference extends Readable<Fill> {
+  set(fill: Fill): void;
 }
+
+/** One live choice for all mounted views. Storage can be unavailable during a session. */
+export function fillPreference(initial = readFill(), persist: (fill: Fill) => void = writeFill): FillPreference {
+  const store = writable(initial);
+  return { subscribe: store.subscribe, set(fill) { store.set(fill); persist(fill); } };
+}
+
+let nextGroup = 0;
 
 /**
  * The three swatches, as one radio group, and the note under them.
@@ -114,10 +119,11 @@ export class FillPicker {
   readonly element: HTMLElement;
   private readonly note: HTMLElement;
   private readonly radios = new Map<Fill, HTMLInputElement>();
-  private chosen: Fill;
+  private chosen: Fill = DEFAULT_FILL;
+  readonly destroy: () => void;
 
-  constructor(private readonly opts: FillPickerOptions) {
-    this.chosen = opts.current;
+  constructor(private readonly preference: FillPreference) {
+    const groupName = `tpdf-redaction-fill-${++nextGroup}`;
     this.element = document.createElement("div");
     this.element.style.cssText =
       "flex:none;padding:0.45rem 0.7rem;border-top:1px solid color-mix(in srgb, CanvasText 18%, transparent);";
@@ -136,9 +142,8 @@ export class FillPicker {
       label.style.cssText = "display:inline-flex;align-items:center;gap:0.3rem;cursor:pointer;";
       const radio = document.createElement("input");
       radio.type = "radio";
-      radio.name = "tpdf-redaction-fill";
+      radio.name = groupName;
       radio.value = one.fill;
-      radio.checked = one.fill === this.chosen;
       radio.addEventListener("change", () => {
         if (radio.checked) this.choose(one.fill);
       });
@@ -157,7 +162,10 @@ export class FillPicker {
     this.note.setAttribute("role", "status");
     this.note.style.cssText = "margin-top:0.35rem;opacity:0.8;";
     this.element.append(group, this.note);
-    this.paint();
+    this.destroy = preference.subscribe((fill) => {
+      this.chosen = fill;
+      this.paint();
+    });
   }
 
   /** The colour chosen now. */
@@ -173,9 +181,7 @@ export class FillPicker {
   /** Picks a colour as a click on its swatch does, and tells the owner. */
   choose(fill: Fill): void {
     if (fill === this.chosen) return;
-    this.chosen = fill;
-    this.paint();
-    this.opts.onChange(fill);
+    this.preference.set(fill);
   }
 
   private paint(): void {

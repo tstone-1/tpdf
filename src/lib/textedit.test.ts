@@ -186,6 +186,20 @@ describe("existing text editing", () => {
       editor.destroy(); focus.mockRestore();
     }
   });
+  it("re-enters the same page with the pending draft and its original editor", async () => {
+    const write = vi.fn(async (value: TextChange) => ({ ...state, text_edits: [value] }));
+    const { editor, field } = mount(write);
+    field.value = "still typing"; field.dispatch("input", {});
+    expect(editor.focusOnPage(2)).toBe(false);
+    expect(editor.focusOnPage(1)).toBe(true);
+    expect(editor.hasDraft).toBe(true);
+    expect(field.focused).toBe(true);
+    field.value += " after re-entry"; field.dispatch("input", {});
+    editor.commit(); await editor.settle();
+    expect(write).toHaveBeenCalledWith(expect.objectContaining({ replacement: "still typing after re-entry" }));
+    editor.destroy();
+  });
+
   it("returns focus to the selected text target when cancelling without scrolling", async () => {
     for (const escape of [true, false]) {
       const focus = vi.spyOn(FakeElement.prototype, "focus");

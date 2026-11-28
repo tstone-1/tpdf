@@ -181,9 +181,12 @@ function claims(text: string, pattern: RegExp): string[] {
  * is a refusal each caller states rather than a section that quietly reads
  * empty.
  */
-function absentSection(text: string, heading: string): { at: number; body: string } {
+function absentSection(text: string, heading: string) {
   const at = text.indexOf(heading);
-  return { at, body: at === -1 ? "" : (text.slice(at).split("\n## ")[0] ?? "") };
+  if (at === -1) return { at, body: "", elsewhere: text };
+  const next = text.indexOf("\n## ", at + heading.length);
+  const end = next === -1 ? text.length : next;
+  return { at, body: text.slice(at, end), elsewhere: text.slice(0, at) + text.slice(end) };
 }
 
 /** The ids appearing more than once in `names`. */
@@ -193,10 +196,16 @@ function repeated(names: readonly string[]): string[] {
 
 describe("the README against the command registry", () => {
   const registered = registeredIds();
-  const { at, body: absent } = absentSection(readme, ABSENT_SECTION);
-  const elsewhere = at === -1 ? readme : readme.slice(0, at);
+  const { at, body: absent, elsewhere } = absentSection(readme, ABSENT_SECTION);
   const builtClaims = claims(elsewhere, BUILT);
   const absentClaims = claims(absent, ABSENT);
+
+  it("checks capability markers on both sides of the absence section", () => {
+    const marker = (id: string) => `<!-- not-built: ${id} -->`;
+    const split = absentSection([marker("before"), ABSENT_SECTION, marker("inside"), "## Later", marker("after")].join("\n"), ABSENT_SECTION);
+    expect(claims(split.elsewhere, ABSENT)).toEqual(["before", "after"]);
+    expect(claims(split.body, ABSENT)).toEqual(["inside"]);
+  });
 
   // The four refusals. Each of these reads exactly like a clean run if it is
   // allowed to pass quietly: an empty registry, a missing section and a scan

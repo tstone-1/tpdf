@@ -2,12 +2,13 @@
 """Generate text-editing PDFs whose images carry alpha, mappings and metadata.
 
 uv run --with fonttools --with pypdf testdata/make_textedit_alpha.py <directory>
-Three original images, each beside the same two editable text runs:
+Four image fixtures, each beside the same two editable text runs:
   alpha.pdf   DeviceRGB samples with a DeviceGray soft mask, both written with
               decode parameters that select no prediction, and an XMP packet.
   palette.pdf an indexed image carrying an explicit copy of the default sample
               mapping for its bit depth, which is what ISO 32000-1 Table 89
               already specifies.
+  named-palette.pdf the same palette selected by a page resource name.
   masked.pdf  the indexed image above with a soft mask of its own.
 Worker/native readback uses the ordinary textedit mode; PDFKit uses --image.
 """
@@ -69,7 +70,7 @@ def main():
     palette = bytes((0, 0, 0, 240, 90, 20, 20, 90, 240))
     indices = bytes((x + y) % 3 for y in range(HEIGHT) for x in range(WIDTH))
 
-    def build(name, image, mask=None, metadata=False):
+    def build(name, image, mask=None, metadata=False, named_palette=False):
         writer = PdfWriter(clone_from=PdfReader(base))
         if mask is not None:
             image[NameObject("/SMask")] = writer._add_object(mask)
@@ -80,6 +81,10 @@ def main():
             packet.set_data(PACKET)
             image[NameObject("/Metadata")] = writer._add_object(packet)
         resources = writer.pages[0]["/Resources"]
+        if named_palette:
+            palette_name = NameObject("/LogoPalette")
+            resources[NameObject("/ColorSpace")] = DictionaryObject({palette_name: image["/ColorSpace"]})
+            image[NameObject("/ColorSpace")] = palette_name
         resources["/XObject"][NameObject("/Image1")] = writer._add_object(image)
         writer.write(root / f"{name}.pdf")
 
@@ -100,6 +105,7 @@ def main():
                                    "/DecodeParms": parameters(3)}),
           mask=gray_mask(), metadata=True)
     build("palette", indexed())
+    build("named-palette", indexed(), named_palette=True)
     build("masked", indexed(), mask=gray_mask())
     print("[PASS] generated soft-masked, indexed and metadata-bearing image PDFs")
 

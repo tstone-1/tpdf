@@ -1704,6 +1704,26 @@ pub struct Pki {
     pub tsa: TestTsa,
     /// Every request the server has read, as `(path, body)`, in order.
     pub asked: Asked,
+    _server: PkiServer,
+}
+
+// Kept in its own field so callers can still move a certificate out of Pki.
+struct PkiServer {
+    address: std::net::SocketAddr,
+    stopping: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Drop for PkiServer {
+    fn drop(&mut self) {
+        self.stopping
+            .store(true, std::sync::atomic::Ordering::Release);
+        // Wake the blocking accept. The listener checks the flag before dispatch.
+        let _ = std::net::TcpStream::connect(self.address);
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
 }
 
 /// The world `plan` describes at `base`, built the same way twice --- once
@@ -1761,8 +1781,8 @@ impl Pki {
     #[must_use]
     pub fn start(plan: Plan) -> Pki {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
-        let port = listener.local_addr().expect("an address").port();
-        let base = format!("http://127.0.0.1:{port}");
+        let address = listener.local_addr().expect("an address");
+        let base = format!("http://{address}");
         let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
         let (root, intermediate, signer, tsa) = pki_world(&base, &plan);
         let chain = intermediate
@@ -1772,8 +1792,13 @@ impl Pki {
             .collect();
         let world = std::sync::Arc::new(pki_world(&base, &plan));
         let seen = asked.clone();
-        std::thread::spawn(move || {
+        let stopping = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop = stopping.clone();
+        let thread = std::thread::spawn(move || {
             for stream in listener.incoming() {
+                if stop.load(std::sync::atomic::Ordering::Acquire) {
+                    break;
+                }
                 let Ok(stream) = stream else {
                     return;
                 };
@@ -1790,6 +1815,11 @@ impl Pki {
             chain,
             tsa,
             asked,
+            _server: PkiServer {
+                address,
+                stopping,
+                thread: Some(thread),
+            },
         }
     }
 
@@ -1807,6 +1837,15 @@ impl Pki {
             .map(|(path, _)| path.clone())
             .collect()
     }
+}
+
+#[test]
+fn dropping_the_test_pki_closes_its_listener() {
+    let pki = Pki::start(Plan::default());
+    let address: std::net::SocketAddr = pki.base.strip_prefix("http://").unwrap().parse().unwrap();
+    assert!(std::net::TcpStream::connect(address).is_ok());
+    drop(pki);
+    assert!(std::net::TcpStream::connect(address).is_err());
 }
 
 /// Reads one request and answers it as `plan` says for its path.

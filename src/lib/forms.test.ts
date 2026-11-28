@@ -250,6 +250,21 @@ describe("Tab in the form's controls", () => {
     return { layer, inputs, revealed, tab };
   }
 
+  it("enters an editable combo at the text box forwards and the picker backwards", () => {
+    const combo: FormWidget = { ...text, object: [24, 0], value: "", control: {
+      kind: "choice", combo: true, editable: true, multiple: false, options: [{ label: "First", export: "first" }] } };
+    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text, combo, { ...text, object: [25, 0] }] },
+      () => ({ left: 10, right: 110, top: 20, bottom: 40 }), async () => {}, () => {}, () => {});
+    const node = dom.root.children[0]!;
+    node.clientHeight = 700; layer.layout();
+    const [first, frame, last] = node.children;
+    first!.dispatch("keydown", { key: "Tab", shiftKey: false });
+    expect(frame!.children[0]!.focused).toBe(true);
+    last!.dispatch("keydown", { key: "Tab", shiftKey: true });
+    expect(frame!.children[1]!.focused).toBe(true);
+    layer.destroy();
+  });
+
   it("tabs through visible signature fields in either direction and signs the selected field", () => {
     const signature: FormWidget = { ...text, name: "Witness", object: [70, 0], value: "",
       reason: "This field type is not supported yet", control: { kind: "signature", signed: false } };

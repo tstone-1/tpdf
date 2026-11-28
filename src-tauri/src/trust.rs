@@ -514,13 +514,13 @@ pub fn judge_for(
         return Trust::unchecked(Doubt::Certificate);
     };
 
+    let Some((from, until)) = validity_interval(signer) else {
+        return Trust::unchecked(Doubt::Certificate);
+    };
     let first = match evaluate(now) {
         Ok(evaluation) => evaluation,
         Err(_) => return Trust::unchecked(Doubt::Unavailable),
     };
-    let validity = &signer.tbs_certificate.validity;
-    let from = validity.not_before.to_unix_duration().as_secs();
-    let until = validity.not_after.to_unix_duration().as_secs();
 
     let (standing, evaluation) = if first.passed {
         (Standing::Trusted, first)
@@ -599,9 +599,9 @@ pub fn judge_at(
     let Some(serves) = serves(signer, purpose) else {
         return Trust::unchecked(Doubt::Certificate);
     };
-    let validity = &signer.tbs_certificate.validity;
-    let from = validity.not_before.to_unix_duration().as_secs();
-    let until = validity.not_after.to_unix_duration().as_secs();
+    let Some((from, until)) = validity_interval(signer) else {
+        return Trust::unchecked(Doubt::Certificate);
+    };
     if at < from || at > until {
         return answer(Standing::Untrusted, Some(Doubt::NotInForce));
     }
@@ -622,7 +622,14 @@ pub fn judge_at(
     answer(Standing::TrustedAtTimestamp, None)
 }
 
-/// Whether the certificate's extended key usage admits `purpose`.
+fn validity_interval(signer: &Certificate) -> Option<(u64, u64)> {
+    let validity = &signer.tbs_certificate.validity;
+    let from = validity.not_before.to_unix_duration().as_secs();
+    let until = validity.not_after.to_unix_duration().as_secs();
+    (from <= until).then_some((from, until))
+}
+
+/// Whether the certificate's key usage and extended key usage admit `purpose`.
 ///
 /// For documents, `Some(true)` for a certificate stating none, which restricts
 /// nothing, and for one naming a purpose in `sign_cms::DOCUMENT_PURPOSES`. For
@@ -636,7 +643,7 @@ pub fn judge_at(
 /// present and will not decode: a usage nobody can read is neither a
 /// restriction nor its absence.
 fn serves(certificate: &Certificate, purpose: Purpose) -> Option<bool> {
-    if purpose == Purpose::Documents && !crate::sign_cms::may_sign(certificate).ok()? {
+    if !crate::sign_cms::may_sign(certificate).ok()? {
         return Some(false);
     }
     let extensions = certificate

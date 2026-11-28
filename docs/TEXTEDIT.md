@@ -329,7 +329,8 @@ as well as inside, which is where Acrobat's page-number stamps set it (ISO
 32000-1 Table 51); positioning and showing still require the text object. Only a
 show with nonempty text reserves the form box against nearby text edits.
 External forms, soft-mask graphics states and pattern colours remain refused. Indexed eight-bit
-images validate palette length and every sample. Page images, preserved forms and
+images validate palette length and every sample, whether the image specifies its palette
+directly or refers to it by resource name. Page images, preserved forms and
 the images those forms draw share a 32 MiB byte budget (`MAX_IMAGES`, checked
 before decoding; a screenshot with its soft mask is ~13 MB). Repeated draws
 of one image name in a form share its validation and decoded-byte charge. An image inside a

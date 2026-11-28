@@ -655,6 +655,20 @@ fn leaf(not_before: u64, not_after: u64, purposes: Option<Vec<&'static str>>) ->
 }
 
 #[test]
+fn inverted_validity_is_reported_before_asking_the_store() {
+    let signer = leaf(NOW + DAY, NOW - DAY, None);
+    let unexpected = |_| panic!("invalid dates reached the store");
+    assert_eq!(
+        judge(&signer, NOW, unexpected),
+        Trust::unchecked(Doubt::Certificate)
+    );
+    assert_eq!(
+        judge_at(&signer, Purpose::Documents, NOW, unexpected),
+        Trust::unchecked(Doubt::Certificate)
+    );
+}
+
+#[test]
 fn an_expired_certificate_is_asked_about_at_its_own_last_moment() {
     let until = NOW - 30 * DAY;
     let signer = leaf(NOW - 400 * DAY, until, None);
@@ -1020,6 +1034,24 @@ fn a_key_usage_that_forbids_signatures_does_not_serve_documents() {
             false,
         ),
     ] {
+        let mut tsa = Spec::new("Usage test authority");
+        tsa.purposes = Some(vec![TIMESTAMPING]);
+        tsa.usage = usage.clone();
+        let tsa = Certificate::from_der(&certificate(&Soft::p256(0x41), &tsa)).unwrap();
+        let trust = judge_for(
+            &tsa,
+            Purpose::Timestamping,
+            NOW,
+            scripted(|_| true, Doubt::Rejected),
+        );
+        assert_eq!(
+            trust,
+            if serving {
+                trusted()
+            } else {
+                untrusted(Doubt::Timestamping)
+            }
+        );
         let certificate = of(usage.clone());
         assert_eq!(
             serves(&certificate, Purpose::Documents),
