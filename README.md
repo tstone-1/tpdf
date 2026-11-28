@@ -33,7 +33,7 @@ Take the file for your computer from the
 |---|---|---|
 | Mac with Apple silicon, macOS 13 or later | `tpdf_<version>_aarch64.dmg` | Signed and notarized. Or `brew install --cask tstone-1/tpdf/tpdf` |
 | Windows, 64-bit | `tpdf_<version>_x64-setup.exe` | Installs for your user account, no administrator rights. Code-signed, see below. Or `winget install tstone-1.tpdf` |
-| Linux, x86-64: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives | `tpdf_<version>_amd64.deb` | `sudo apt install ./tpdf_<version>_amd64.deb`; brings Tesseract for text recognition |
+| Linux, x86-64: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives | `tpdf_<version>_amd64.deb` | `sudo apt install ./tpdf_<version>_amd64.deb` installs tpdf and Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
 | Linux, x86-64: any other distribution with glibc 2.39 or newer (Fedora 40 or newer, for example) | `tpdf_<version>_amd64.AppImage` | `chmod +x` it and run it; nothing is installed |
 
 The `.sig`, `.tar.gz` and `latest.json` files beside them belong to the built-in updater;
@@ -66,9 +66,10 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 <!-- /windows-only-list -->
 
 tpdf does not start on an older Linux, such as Ubuntu 22.04 or Debian 12: it needs glibc 2.39
-or newer. <!-- glibc-floor: 2.39 --> The Linux packages are tested on Ubuntu 24.04. Other
-distributions and desktops have not been tried; a report of what works or does not is welcome
-as an issue.
+or newer. <!-- glibc-floor: 2.39 --> The Linux packages are tested on Ubuntu 24.04.
+On Ubuntu 26.04.1 LTS and 26.10, the published 26.11.16 `.deb` installed with APT,
+and tpdf opened and displayed a PDF in an amd64 virtual machine for each release.
+Reports from other distributions and desktops are welcome.
 
 **The Windows installer is code-signed since 26.10.11**: the publisher reads *Open Source
 Developer Timo Stein*. The certificate is new, so Windows can still show "Windows protected
@@ -78,6 +79,25 @@ tested. There is no `.msi` any more: if you installed tpdf from one, uninstall i
 install the `-setup.exe`. The installer is built and signed from this repository by the
 public [release workflow](.github/workflows/release.yml);
 [Code signing policy](#code-signing-policy) has who signs and what.
+
+### Install tpdf on Ubuntu 26
+
+These steps are for Ubuntu 26.04 LTS and 26.10 on 64-bit Intel or AMD computers.
+
+1. **Check your computer.** Press **Ctrl+Alt+T** to open Terminal and run
+   `dpkg --print-architecture`. Continue if it prints `amd64`. If it prints
+   `arm64`, tpdf has no Linux package for your processor yet.
+2. **Download the installer.** Open the [latest tpdf release](https://github.com/tstone-1/tpdf/releases/latest).
+   Under **Assets**, click the file whose name starts with `tpdf_` and ends in `_amd64.deb`.
+3. **Install it.** In **Files**, open the folder containing the download. Right-click
+   an empty space and choose **Open in Terminal**. Run `sudo apt update`. Then type
+   `sudo apt install ./tpdf_` and press **Tab** to complete the filename. If you
+   have several versions, finish typing the name of the file you just downloaded.
+   Press **Enter** and confirm the installation when prompted.
+4. **Open a PDF.** Press the **Super** key (usually the Windows key), search for
+   **tpdf**, and open it. Choose **Open a PDF…** to select your document.
+
+To update tpdf later, download the new `.deb` and repeat the install step.
 
 ## Who makes it, and what leaves your computer
 
