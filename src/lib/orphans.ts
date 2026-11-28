@@ -7,11 +7,9 @@
  * handle. Reloading the webview loses all tab handles while the backend and
  * its worker pools continue running.
  *
- * A freshly loaded page holds no document id by construction --- ids come back
- * from `open_document` and it has not called it yet --- so every id the backend
- * holds at that moment is one nobody can name. That is the whole argument, and it
- * depends on there being one window; `release_documents` in `commands/document.rs` carries what
- * happens to it if tpdf ever grows a second.
+ * The backend retires handles belonging to the previous webview generation.
+ * It keeps speculative opens and temporary handles owned by backend operations.
+ * See `release_documents` in `commands/document.rs`.
  *
  * ## Why this is a module rather than two lines in the component
  *

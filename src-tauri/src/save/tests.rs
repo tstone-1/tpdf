@@ -1935,38 +1935,23 @@ fn deleting_a_page_keeps_the_bookmarks_of_the_pages_that_stay() {
         !before.is_empty(),
         "the fixture carries bookmarks to begin with"
     );
-    let last = *source
-        .get_pages()
-        .get(&(count as u32))
-        .expect("the last page");
-    let to_last = before.iter().filter(|page| **page == Some(last)).count();
-    assert!(
-        to_last > 0 && to_last < before.len(),
-        "the fixture needs a bookmark that goes and one that stays: {to_last} of {}",
-        before.len()
-    );
+    let deleted = ordered_pages(&source)[0];
+    let expected: Vec<_> = before
+        .iter()
+        .filter(|(_, page)| *page != Some(deleted))
+        .cloned()
+        .collect();
+    assert!(!expected.is_empty() && expected.len() < before.len());
 
     let kept: Vec<(u32, u8)> = (1..count as u32).map(|source| (source, 0)).collect();
     let trimmed = scratch.join("trimmed.pdf");
     copy_here(&path, &keeping(count as u32, &kept), &trimmed, None).expect("write");
     let written = Document::load(&trimmed).expect("load written");
-    let after = outline_aims(&written);
-    let pages: std::collections::HashSet<ObjectId> = written.get_pages().into_values().collect();
+    assert_eq!(ordered_pages(&written), ordered_pages(&source)[1..]);
     assert_eq!(
-        after.len(),
-        before.len() - to_last,
-        "the bookmarks of the deleted page went, and only they"
-    );
-    for page in after.iter().flatten() {
-        assert!(
-            pages.contains(page),
-            "a bookmark left in the file leads to a page that is in it: {page:?}"
-        );
-    }
-    assert_eq!(
-        after.iter().flatten().count(),
-        before.iter().flatten().count() - to_last,
-        "and every bookmark that led to a page still leads to one"
+        outline_aims(&written),
+        expected,
+        "surviving titles and destinations"
     );
 
     // The control. Without it this check passes for a save that thins every
@@ -1974,8 +1959,8 @@ fn deleting_a_page_keeps_the_bookmarks_of_the_pages_that_stay() {
     let whole = scratch.join("whole.pdf");
     copy_here(&path, &plan_of(&vec![0u8; count]), &whole, None).expect("write");
     assert_eq!(
-        outline_aims(&Document::load(&whole).expect("load written")).len(),
-        before.len(),
+        outline_aims(&Document::load(&whole).expect("load written")),
+        before,
         "nothing was dropped, so every bookmark survives"
     );
 }
@@ -1984,7 +1969,7 @@ fn deleting_a_page_keeps_the_bookmarks_of_the_pages_that_stay() {
 /// no particular order: the first element of its `/Dest` array, or of the `/D`
 /// array of its action. `None` for a bookmark with neither, which the fixture
 /// has one of.
-fn outline_aims(doc: &Document) -> Vec<Option<ObjectId>> {
+fn outline_aims(doc: &Document) -> Vec<(Vec<u8>, Option<ObjectId>)> {
     let Some(root) = doc
         .catalog()
         .ok()
@@ -2014,13 +1999,20 @@ fn outline_aims(doc: &Document) -> Vec<Option<ObjectId>> {
                     .and_then(|action| action.get(b"D"))
                     .ok()
             });
-            aims.push(
+            let title = dict
+                .get(b"Title")
+                .and_then(Object::as_str)
+                .unwrap()
+                .to_vec();
+            aims.push((
+                title,
                 dest.and_then(|dest| dest.as_array().ok())
                     .and_then(|dest| dest.first())
                     .and_then(|first| first.as_reference().ok()),
-            );
+            ));
         }
     }
+    aims.sort();
     aims
 }
 
@@ -4031,11 +4023,7 @@ fn plan_of_kind(kind: MarkKind, quads: Vec<crate::docmodel::Quad>) -> Plan {
 /// do it --- inserting a comment on an earlier page renumbers every later
 /// one, and the plan crosses a process boundary.
 ///
-/// **Three assertions and none of them is "it did not error".** The body has
-/// to be the new one, `/M` has to be the plan's date rather than the file's,
-/// and the original bytes have to survive **byte for byte** as a prefix ---
-/// which is what an append *is*, and the property that would break first if
-/// this were quietly doing a rewrite.
+/// The written annotation must carry both the changed body and the plan's date.
 #[test]
 fn a_comment_out_of_the_file_is_overridden_by_its_object() {
     use lopdf::dictionary;
@@ -4109,13 +4097,8 @@ fn a_comment_out_of_the_file_is_overridden_by_its_object() {
 
     let built = append_update(original.clone(), &plan, None).expect("the append must build");
 
-    let mut whole = original.clone();
+    let mut whole = original;
     whole.extend_from_slice(&built.update);
-    assert_eq!(
-        &whole[..original.len()],
-        &original[..],
-        "an append must not rewrite a byte of the previous revision"
-    );
 
     let after = Document::load_mem(&whole).expect("the appended file must parse");
     let dictionary = after
@@ -5764,7 +5747,8 @@ fn a_document_whose_size_cannot_be_read_is_rewritten() {
     let mut marked = plan_of(&[0, 0, 0]);
     marked.marks = plan_of_kind(MarkKind::Highlight, one_quad()).marks;
 
-    let missing = std::env::temp_dir().join("tpdf-no-such-document-for-mode-for.pdf");
+    let scratch = Scratch::new("mode-for-source");
+    let missing = scratch.join("missing.pdf");
     assert!(
         !missing.exists(),
         "the control needs a path that is really absent"
@@ -5778,14 +5762,13 @@ fn a_document_whose_size_cannot_be_read_is_rewritten() {
     // The control the assertion above needs: the same plan, through the same
     // function, on a file that *can* be measured, is an append. Without it a
     // `mode_for_source` that answered `Rewrite` for everything would pass.
-    let present = std::env::temp_dir().join("tpdf-mode-for-source-control.pdf");
+    let present = scratch.join("present.pdf");
     std::fs::write(&present, b"%PDF-1.7\n").expect("a small file to measure");
     assert_eq!(
         mode_for_source(&marked, &present),
         Mode::Append,
         "a measurable small file is still an append"
     );
-    let _ = std::fs::remove_file(&present);
 }
 
 #[test]
@@ -8156,7 +8139,7 @@ fn bench_rewrite_footprint() {
         };
         let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
         let count = page_count(&path);
-        let before = crate::worker::phys_footprint(me).unwrap_or(0);
+        let before = crate::worker::phys_footprint(me);
 
         // **The parse on its own first**, because the two terms have to be
         // separated to choose a design. A worker that *streams* its output
@@ -8173,7 +8156,7 @@ fn bench_rewrite_footprint() {
             },
         )
         .expect("parse");
-        let graph = crate::worker::phys_footprint(me).unwrap_or(0);
+        let graph = crate::worker::phys_footprint(me);
         drop(parsed);
         drop(source);
 
@@ -8181,7 +8164,7 @@ fn bench_rewrite_footprint() {
         let started = std::time::Instant::now();
         let built = rewritten_here(&path, &plan, OnChange::Refuse);
         let took = started.elapsed();
-        let peak = crate::worker::phys_footprint(me).unwrap_or(0);
+        let rewritten = crate::worker::phys_footprint(me);
 
         // **Absolute footprints, not deltas, and that is a correction.**
         // The first version printed `saturating_sub(before)` and reported
@@ -8195,11 +8178,11 @@ fn bench_rewrite_footprint() {
         // wrong one. Printed absolute, a decrease is visible as a decrease.
         println!(
             "[bench] {name:<20} file {bytes:>10} B | out {:>10} B | footprint \
-             idle {:>7.1} -> parsed {:>7.1} -> rewritten {:>7.1} MB | {:>7.1} ms",
+             idle {} -> parsed {} -> rewritten {} | {:>7.1} ms",
             built.len(),
-            before as f64 / 1e6,
-            graph as f64 / 1e6,
-            peak as f64 / 1e6,
+            footprint_mb(before),
+            footprint_mb(graph),
+            footprint_mb(rewritten),
             took.as_secs_f64() * 1e3,
         );
         drop(built);
@@ -8211,6 +8194,19 @@ fn bench_rewrite_footprint() {
     println!(
         "[bench] a Windows worker is capped at 1 GB of commit (sandbox_win::WORKER_MEMORY_CAP)"
     );
+}
+
+fn footprint_mb(bytes: Option<u64>) -> String {
+    bytes.map_or_else(
+        || "unavailable".to_owned(),
+        |n| format!("{:.1} MB", n as f64 / 1e6),
+    )
+}
+
+#[test]
+fn footprint_preserves_an_unavailable_reading() {
+    assert_eq!(footprint_mb(None), "unavailable");
+    assert_eq!(footprint_mb(Some(3_500_000)), "3.5 MB");
 }
 
 /// What an append costs against a rewrite, and where a save's time goes.
@@ -12022,16 +12018,13 @@ fn an_upright_box_is_the_rectangle_the_reader_dragged() {
         // page-space quad the reader's top-left is.
         let top_left = seen.at(0.0, 0.0);
         let bottom_right = seen.at(seen.width, seen.height);
-        let xs = [top_left.0, bottom_right.0];
-        let ys = [top_left.1, bottom_right.1];
-        assert!(
-            (xs[0].min(xs[1]) - quad[0]).abs() < 0.01
-                && (ys[0].min(ys[1]) - quad[1]).abs() < 0.01
-                && (xs[0].max(xs[1]) - quad[2]).abs() < 0.01
-                && (ys[0].max(ys[1]) - quad[3]).abs() < 0.01,
-            "at {turns} quarters the two corners span {top_left:?}..{bottom_right:?}, \
-             not the quad {quad:?}"
-        );
+        for ((x, y), expected) in [
+            (top_left, [device[0], device[1]]),
+            (bottom_right, [device[2], device[3]]),
+        ] {
+            let [dx, dy, ..] = crate::text::to_device(turns, dw, dh, [x, y, x, y]);
+            assert_eq!([dx, dy], expected, "corner at {turns} quarter turns");
+        }
     }
 }
 
@@ -14867,9 +14860,8 @@ fn a_link_is_written_with_no_border_and_its_target() {
             annotation
                 .get(b"Border")
                 .and_then(Object::as_array)
-                .map(Vec::len)
-                .ok(),
-            Some(3)
+                .unwrap(),
+            &vec![Object::Integer(0); 3]
         );
         assert!(
             annotation.get(b"A").is_err(),

@@ -238,18 +238,18 @@ export class Edits {
     return ++this.lastGesture;
   }
   private current: EditState;
-  private readonly searchMarks = new Set<Promise<EditState | null>>();
+  private readonly markBatches = new Set<Promise<string | null>>();
 
-  /** Include search geometry collection and the worker reply in the document's pending edits. */
-  async trackSearchMarks(batch: Promise<EditState | null>): Promise<void> {
-    this.searchMarks.add(batch);
-    try { await batch; }
-    finally { this.searchMarks.delete(batch); }
+  /** A save must wait for every batch started on this document, including clipboard reads. */
+  async trackMarkBatch(batch: Promise<EditState | null>, failure: string): Promise<EditState | null> {
+    const verdict = batch.then(state => state === null ? failure : null, () => failure);
+    this.markBatches.add(verdict);
+    try { return await batch; }
+    finally { this.markBatches.delete(verdict); }
   }
 
-  /** A writer already waiting on a refused batch must stop before opening its save dialog. */
-  async searchMarksReady(): Promise<boolean> {
-    return (await Promise.all(this.searchMarks)).every(state => state !== null);
+  async markBatchFailure(): Promise<string | undefined> {
+    return (await Promise.all(this.markBatches)).find(reason => reason !== null);
   }
   /** The translation the last answer implies, rebuilt with it. */
   private pageMap: PageMap;

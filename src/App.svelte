@@ -49,6 +49,7 @@
       fieldBorderOn: "Text fields placed from now on are drawn with a line round them.",
       fieldBorderOff: "Text fields placed from now on draw nothing until they are filled.",
       choiceNotKept: " The choice could not be saved and lasts until tpdf closes.",
+      pasteBatchFailed: "The copied marks could not all be pasted. Review the document before saving.",
       matchBatchFailed: "The search results could not all be marked for redaction. Review the marked regions before saving.",
       matchPagesUnread: "Some of the pages with matches on them could not be read, so nothing was marked. Nothing has been changed.",
       choosePicture: "Choose a picture to put on the page",
@@ -234,6 +235,7 @@
       fieldBorderOn: "Ab jetzt platzierte Textfelder erhalten einen Rahmen.",
       fieldBorderOff: "Ab jetzt platzierte Textfelder zeigen nichts an, bis sie ausgefüllt sind.",
       choiceNotKept: " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis du tpdf schließt.",
+      pasteBatchFailed: "Es konnten nicht alle Anmerkungen eingefügt werden. Bitte das Dokument vor dem Speichern prüfen.",
       matchBatchFailed: "Es konnten nicht alle Suchtreffer zum Schwärzen markiert werden. Bitte die markierten Bereiche vor dem Speichern prüfen.",
       matchPagesUnread: "Einige Seiten mit Treffern konnten nicht gelesen werden, deshalb wurde nichts markiert. Es wurde nichts geändert.",
       choosePicture: "Bild für die Seite auswählen",
@@ -567,7 +569,6 @@
     redactionRows,
     slotOfIdIn,
     type MarkKind,
-    type FieldKind,
     type StampName,
     type PageId,
   } from "./lib/pages";
@@ -847,12 +848,6 @@
     };
     void duplicate(deps);
   }
-  /** Which kind of form field the armed tool places. */
-  let armedField: FieldKind = "text";
-  /** The group the radio buttons placed next belong to. */
-  let armedGroup = "";
-  /** The choices of the dropdown the next drag places. Empty for any other kind. */
-  let armedOptions: string[] = [];
   /** Whether a text field placed from now on gets a line round it. */
   let fieldBorder = readFieldBorder();
   // State so the toolbar can say text is being edited and offer Done. A class
@@ -926,10 +921,10 @@
   async function settleView(restoreFocus: boolean): Promise<void> {
     // Start every commit before yielding the permission to edit during a save.
     const notes = commitPopups(true, restoreFocus);
-    const marking = edits?.searchMarksReady();
+    const marking = edits?.markBatchFailure();
     const work = Promise.all([marking, notes, pendingEdit, formLayer?.settle(), textEditor?.settle()]);
-    const [marked] = await work;
-    if (marked === false) throw new Error(TEXT().matchBatchFailed);
+    const [failure] = await work;
+    if (failure) throw new Error(failure);
   }
 
   async function settleDocument(only?: Edits | null): Promise<void> {
@@ -2120,17 +2115,8 @@
     drawShape: (kind) => viewer?.armDraw(kind),
     stamp: (name) => viewer?.armDraw("stamp", name),
     drawTextBox: () => viewer?.armDraw("textbox"),
-    drawField: (kind, options = []) => {
-      armedField = kind;
-      armedOptions = options;
-      viewer?.armDraw("field");
-    },
-    drawRadio: (group) => {
-      armedField = "radio";
-      armedOptions = [];
-      armedGroup = group;
-      viewer?.armDraw("field");
-    },
+    drawField: (kind, options = []) => viewer?.armDraw("field", null, { kind, options, group: "" }),
+    drawRadio: (group) => viewer?.armDraw("field", null, { kind: "radio", options: [], group }),
     savedFields: () => scannedForm?.widgets.length ?? 0,
     formEditing: () => formEditing,
     setFormEditing: (on) => {
@@ -2254,7 +2240,7 @@
    * adds one to anything.
    */
   async function rotatePage(delta: number): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     if (at === undefined) return;
     await applyToPage(at, (model, slot) => model.rotate(slot, delta));
   }
@@ -2365,11 +2351,11 @@
       return;
     }
     const matches = searched.searchMatches;
-    await model.trackSearchMarks(applyEdit(async (owner) => {
+    await model.trackMarkBatch(applyEdit(async (owner) => {
       const found = await searched.matchQuadsByPage(matches);
       if (found === null) throw new Error(TEXT().matchPagesUnread);
       return owner.redactText(found);
-    }, view, model));
+    }, view, model), TEXT().matchBatchFailed);
   }
 
   /**
@@ -2761,7 +2747,7 @@
   ): Promise<void> {
     // Called by the viewer the shape was drawn in, as its document.
     const view = openView;
-    const armed = kind === "field" ? { kind: armedField, options: armedOptions, group: armedGroup } : null;
+    const armed = shape.field;
     const border = fieldBorder, color = markColor.rgb;
     const picture = shape.picture;
     const made = await markMade((run) => applyEdit(run, view), (e) => {
@@ -2793,8 +2779,7 @@
     // A group is several buttons, so the tool stays armed for the next one
     // and no name box opens over the place it would go; Escape puts it down.
     asDocument(view, () => {
-      if (armed?.kind === "radio") viewer?.armDraw("field");
-      else if (made) viewer?.showMark(made.id);
+      if (armed?.kind !== "radio" && made) viewer?.showMark(made.id);
     });
   }
 
@@ -2889,34 +2874,42 @@
   async function pasteMarks(): Promise<void> {
     const view = openView, model = edits, mounted = viewer;
     const page = mounted?.frontPageId;
-    if (!mounted || !model || page === undefined) return;
-    let held: typeof markClipboard.marks;
-    try {
-      const copied = await markClipboard.readyMarks();
-      if (!copied.length || !stillIn(view, model, mounted) || mounted.frontPageId !== page) return;
-      const unit = await model.pageUnit(page);
-      if (!stillIn(view, model, mounted) || mounted.frontPageId !== page || markClipboard.marks !== copied) return;
+    if (!mounted || !model || page === undefined || copyTaskBusy || documentBusy || discardingModel === model) return;
+
+    const picked: number[] = [];
+    // A pending Cut may itself queue a note edit. Wait for it outside the edit
+    // queue, while registering the entire paste with this document before Save.
+    const paste = markClipboard.readyMarks().then((marks) => queueEdit(async (e) => {
+      if (!marks.length || !stillIn(view, e, mounted) || mounted.frontPageId !== page) return e.state;
+      const unit = await e.pageUnit(page);
+      if (!stillIn(view, e, mounted) || mounted.frontPageId !== page || markClipboard.marks !== marks) return e.state;
       const frame = mounted.clipboardFrame(page);
-      if (!frame) return;
-      held = markClipboard.forPaste(unit, frame.turns);
-    } catch (error) { if (stillIn(view, model, mounted)) say(spokenError(error)); return; }
-    const landed = mounted.placePasted(held, markClipboard.onItsOwnPage(model.doc, page));
-    if (!landed) return;
-    const before = new Set(model.state.marks.map((mark) => mark.id));
-    // In the document it was asked for, whichever side the reader is in by
-    // the time each mark is made.
-    for (const [at, mark] of held.entries()) {
-      const placed = landed.placed[at];
-      if (!placed) continue;
-      const shape = shapeOf({ ...mark, quads: placed.quads, strokes: placed.strokes });
-      const picture = mark.picture;
-      await applyEdit((e) => picture
-        ? e.placePicture(landed.page, shape.quads, picture, commentBody(mark.note, mark.styles), landed.sweep)
-        : e.mark(mark.kind, landed.page, shape.quads, shape.strokes, commentBody(mark.note, mark.styles), mark.color, mark.stamp, null,
-          mark.width, mark.image, undefined, landed.sweep), view);
-    }
-    asDocument(view, () =>
-      viewer?.pick((edits?.state.marks ?? []).filter((mark) => !before.has(mark.id)).map((mark) => mark.id)));
+      if (!frame) return e.state;
+      const held = markClipboard.forPaste(unit, frame.turns);
+      const landed = mounted.placePasted(held, markClipboard.onItsOwnPage(e.doc, page));
+      if (!landed) return e.state;
+      const before = new Set(e.state.marks.map((mark) => mark.id));
+      try {
+        for (const [at, mark] of held.entries()) {
+          const placed = landed.placed[at];
+          if (!placed) continue;
+          const shape = shapeOf({ ...mark, quads: placed.quads, strokes: placed.strokes });
+          const note = commentBody(mark.note, mark.styles);
+          if (mark.picture) await e.placePicture(landed.page, shape.quads, mark.picture, note, landed.sweep);
+          else await e.mark(mark.kind, landed.page, shape.quads, shape.strokes, note, mark.color,
+            mark.stamp, null, mark.width, mark.image, undefined, landed.sweep);
+        }
+      } catch (error) {
+        // Every placed mark belongs to this sweep, which is one undo step.
+        if (e.state.marks.some((mark) => !before.has(mark.id))) await e.undo();
+        throw error;
+      }
+      picked.push(...e.state.marks.filter((mark) => !before.has(mark.id)).map((mark) => mark.id));
+      return e.state;
+    }, view, model)).catch((error) => { asDocument(view, () => say(spokenError(error))); return null; });
+    if (await model.trackMarkBatch(paste, TEXT().pasteBatchFailed) && picked.length) asDocument(view, () => {
+      if (viewer === mounted && edits === model) mounted.pick(picked);
+    });
   }
 
   /**
@@ -2992,7 +2985,7 @@
    * it was, which is why this asks nothing before doing it.
    */
   async function deletePage(): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     if (at === undefined) return;
     await applyToPage(at, (model, slot) => model.delete(slot));
   }
@@ -3009,7 +3002,7 @@
    * Read the source geometry in physical points before creating the new sheet.
    */
   async function insertBlankPage(): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     if (at !== undefined) await applyToPage(at, (model, slot) => model.insertMatchingPage(slot));
   }
 
@@ -3087,7 +3080,7 @@
     if (!waiting) return;
     const release = () =>
       void call("page_import_cancel", { doc: waiting.doc, pending: waiting.pending }).catch(() => {});
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     const anchor = at === undefined ? undefined : model.map.idOf(at);
     if (anchor === undefined) return release();
     // Released too when the edit never ran: refused while a task runs, which
@@ -3113,7 +3106,7 @@
    * site would be checked by nothing. There it has a test and a mutation.
    */
   async function insertSizedPage(name: PageSizeName): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     if (at === undefined) return;
     await applyToPage(at, (model, slot) => model.insertPage(slot, dimensionsOf(name)));
   }
@@ -3131,7 +3124,7 @@
    * command being broken.
    */
   async function cropPage(to: "content" | "reset" | "drag"): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     // The model and the view are named once, here. The measurement below is a
     // wait, and an edit sent after it as "the document in the variables" would
     // crop a page of the other side that happens to have the same id.
@@ -3257,9 +3250,14 @@
    * than guarded here.
    */
   async function movePage(delta: number): Promise<void> {
-    const at = viewer?.position.page;
+    const at = displayedPageSlot();
     if (at === undefined) return;
     await movePageTo(at, at + delta);
+  }
+
+  function displayedPageSlot(): number | undefined {
+    const page = viewer?.frontPageId;
+    return page === undefined ? undefined : edits?.map.slotOfId(page);
   }
 
   function movePageTo(from: number, to: number) {
@@ -3309,6 +3307,10 @@
   ): Promise<EditState | null> {
     if (copyTaskBusy || (documentBusy && !committingPopup)) return Promise.resolve(null);
     if (discardingModel && owner === discardingModel) return Promise.resolve(null);
+    return queueEdit(run, view, owner);
+  }
+
+  function queueEdit(run: (edits: Edits) => Promise<EditState>, view: ViewId, owner: Edits | null | undefined) {
     // Queued rather than started, so a reply can never be adopted after a
     // later one. See {@link editing}.
     //
@@ -5789,17 +5791,8 @@
       if (await runScrollBenchIfRequested()) return;
       if (await runViewerCheckIfRequested()) return;
 
-      // Anything a previous webview left the backend holding. This page holds no
-      // document id yet, so every id the backend has is one nobody can name ---
-      // see `orphans.ts` and `release_documents` in `commands/document.rs` for the whole
-      // argument, including what it assumes about there being one window.
-      //
-      // After the spike entry points and before anything opens a document. Both
-      // matter: a check harness returns above this and must not have its own
-      // documents released mid-run, and releasing after an open would drop the
-      // document this page had just been given.
-      //
-      // Start opening documents only after this webview owns the new generation.
+      // Retire the previous webview's document handles before this one opens a file.
+      // Speculative workers and backend-owned temporary handles have separate lifetimes.
       await releaseOrphans(
         () => call("release_documents"),
         (line) => console.info(`[open] ${line}`),
@@ -6009,8 +6002,6 @@
       // `CARGO_PKG_VERSION`, so this call can fail in no interesting way.
       appVersion = await call("app_version");
 
-      const openEvent = await call("launch_open_event");
-      await listen<Opening>(openEvent, (event) => void openFromOutside(event.payload));
       // Guarded, because an event can land after the command has answered and
       // would otherwise leave its line on screen with nothing running.
       await listen<Progress>(PROGRESS_EVENT, (event) => {
@@ -6064,6 +6055,15 @@
         if (await openPath(path, plan.resuming) === null) refusedFront.push(path);
         await placeOpened(given);
       }
+      // Every external request stays queued until a drain, including requests
+      // arriving between the startup drain and listener registration on reload.
+      const launchNotifications = new Serial();
+      const drainLaunches = () => launchNotifications.run(async () => {
+        for (const given of await call("take_launch_paths")) await openFromOutside(given);
+      }).catch((error) => say(spokenError(error)));
+      const openEvent = await call("launch_open_event");
+      await listen(openEvent, () => void drainLaunches());
+      void drainLaunches();
       // After the document the reader is waiting for has been asked for, and
       // not awaited: until it answers, both of the tool's commands are offered.
       void commandLineTool.refresh();
@@ -7471,7 +7471,7 @@
       >
     {/if}
   </header>
-  {#if title}
+  {#if title && screenMode === "window"}
     <Toolbar state={toolState}
       active={status?.armed ? armedLabel(status.armed) : null} armed={status?.armed ?? null}
       drawing={status?.drawing ?? null} corners={status?.corners ?? null} erasing={status?.erasing != null} editing={textEditor !== null}
@@ -7479,7 +7479,7 @@
       selected={status?.selected ?? 0} run={runToolbarCommand}
       finish={finishToolbarDrawing} cancel={cancelToolbarTool} />
   {/if}
-    {#if title && findShown}
+    {#if title && findShown && screenMode === "window"}
       <section class="find-panel" aria-label={TEXT().findInDocument}>
       <input
         aria-label={TEXT().findInDocument}

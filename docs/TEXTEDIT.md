@@ -862,8 +862,9 @@ text is read-only as before, and a list label's `BBox` still pins it.
 For a borderless row, the absence of neighboring ink does not establish free space.
 When the table box and the declared widths locate the columns of a single row, a
 replacement stays in its column. Where the columns cannot be located, each run in a
-multi-cell row keeps its original horizontal extent. The outer table still bounds
-vertical movement when a preceding paragraph wraps.
+multi-cell row keeps its original horizontal extent. A cell spanning from an earlier row
+also occupies a column here, even when the current row declares only one new cell. The
+outer table still bounds vertical movement when a preceding paragraph wraps.
 
 **The rule.** With `B` the stated rectangle (default user space, either corner order) and `I`
 the run's own ink in the source, the run is held to `B` widened on each side to `I` where `I`

@@ -525,6 +525,35 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
       report.check("saved facing-page deletion keeps pages one, three and four",
         host.edits()!.doc !== original && JSON.stringify(after) === JSON.stringify([before[0], before[2], before[3]]),
         `saved page order: ${after.map((label) => before.indexOf(label) + 1).join(", ")}`);
+      const viewer = host.viewer()!;
+      viewer.setSpread({ columns: 1, coverAlone: false, rightToLeft: false, continuous: true });
+      viewer.setZoomFixed(1);
+      viewer.goToDestination(0, viewer.pageSize(0).height_pt - 60);
+      if (!await settle(() => viewer.position.page === 0 && viewer.pageInView()?.number === 2, SETTLE_MS)) {
+        throw new Error("the viewport must show page two with the end of page one above it");
+      }
+      host.run("edit.deletePage");
+      if (!await settle(() => host.edits()?.state.pages.length === 2, SETTLE_MS)) throw new Error("delete did not land");
+      host.run("file.save");
+      await host.idle();
+      const remaining = await words();
+      report.check("Delete in continuous view removes the page shown in the header",
+        JSON.stringify(remaining) === JSON.stringify([before[0], before[3]]),
+        `saved pages: ${remaining.map(label => before.indexOf(label) + 1).join(", ")}`);
+
+      const page = host.viewer()!.frontPageId!;
+      const notes = ["Paste check A", "Paste check B"];
+      for (const note of notes) await host.apply(e => e.mark("square", page, [30, 50, 80, 90], [], note));
+      host.viewer()!.pick(host.edits()!.state.marks.filter(mark => notes.includes(mark.note)).map(mark => mark.id));
+      const saving = host.edits()!.doc;
+      host.run("edit.copyMark");
+      host.run("edit.pasteMark");
+      host.run("file.save");
+      await host.idle();
+      const comments = await call("document_comments", { doc: host.edits()!.doc });
+      const copies = notes.map(note => comments.items.filter(item => item.body === note).length);
+      report.check("an immediate Save reopens both originals and both pasted marks",
+        saving !== host.edits()!.doc && copies.every(count => count === 2), JSON.stringify(copies));
       break;
     }
     case "tabs-rotation": {

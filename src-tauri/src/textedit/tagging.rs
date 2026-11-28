@@ -1606,7 +1606,7 @@ impl Tags {
                 }
                 let mut columns = BTreeMap::new();
                 if role == b"TR" {
-                    tables::row_spaces(
+                    tables.row_spaces(
                         doc,
                         id,
                         parent_id,

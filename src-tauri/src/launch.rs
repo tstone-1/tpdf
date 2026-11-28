@@ -14,10 +14,8 @@
 //! empty window and there is no error anywhere, which is exactly the failure a
 //! user reads as "it does not work with double-click".
 //!
-//! So paths are queued until the frontend says it is listening, and the handoff
-//! happens under one lock: draining the queue and setting the flag have to be a
-//! single step, or a path arriving between the two is lost by the same mechanism
-//! in a smaller window.
+//! Every path stays queued until the frontend drains it. The event only wakes
+//! the listener, so a wakeup lost while the webview reloads cannot lose a path.
 //!
 //! A command line can also say where to show the document: `--page 12`,
 //! `--zoom fit-width` and `--forward-search file.tex:LINE` (`Place`). They travel with each path through the same
@@ -28,7 +26,7 @@ use std::path::PathBuf;
 
 use parking_lot::Mutex;
 
-/// The event a path is delivered on once the frontend is listening.
+/// A wakeup telling the frontend to drain pending opens.
 pub const OPEN_EVENT: &str = "tpdf://open";
 
 /// Where a command line asked for a document to be shown, as typed.
@@ -90,27 +88,10 @@ impl From<PathBuf> for Opening {
     }
 }
 
-/// Paths waiting for a frontend, and whether one has arrived.
-#[derive(Default)]
-struct State {
-    queued: Vec<Opening>,
-    listening: bool,
-}
-
-/// Documents that arrived from outside, queued until someone can show them.
+/// Documents awaiting collection by the window, including during a reload.
 #[derive(Default)]
 pub struct Launch {
-    state: Mutex<State>,
-}
-
-/// What should happen to a path that has just arrived.
-#[derive(Debug, PartialEq, Eq)]
-pub enum Delivery {
-    /// The frontend is listening; emit it.
-    Emit(Opening),
-    /// Nothing can show it yet; it is queued.
-    Queued,
-    Ignored,
+    queued: Mutex<Vec<Opening>>,
 }
 
 impl Launch {
@@ -118,33 +99,22 @@ impl Launch {
     ///
     /// The decision is returned rather than acted on so that this module needs
     /// no `AppHandle` and can be tested without a running application.
-    pub fn deliver(&self, opening: impl Into<Opening>) -> Delivery {
+    pub fn deliver(&self, opening: impl Into<Opening>) -> bool {
         let opening = opening.into();
         if opening.path.to_str().is_none() {
             eprintln!(
                 "tpdf: ignoring an unrepresentable document path: {:?}",
                 opening.path
             );
-            return Delivery::Ignored;
+            return false;
         }
-        let mut state = self.state.lock();
-        if state.listening {
-            Delivery::Emit(opening)
-        } else {
-            state.queued.push(opening);
-            Delivery::Queued
-        }
+        self.queued.lock().push(opening);
+        true
     }
 
-    /// Hands over everything queued, and starts emitting from now on.
-    ///
-    /// One lock for both halves. Draining and then separately setting the flag
-    /// leaves a window in which a path is queued into a vector nobody will read
-    /// again --- the same lost document as before, only harder to reproduce.
+    /// The startup drain and live notifications consume the same queue.
     pub fn take(&self) -> Vec<Opening> {
-        let mut state = self.state.lock();
-        state.listening = true;
-        std::mem::take(&mut state.queued)
+        std::mem::take(&mut *self.queued.lock())
     }
 }
 
@@ -397,7 +367,7 @@ pub fn path_from_url(url: &tauri::Url) -> Option<PathBuf> {
 mod tests {
     use super::{
         openings_from_launch, openings_from_second_launch, path_from_url, paths_from_args,
-        paths_from_launch, paths_from_second_launch, split_place, Delivery, Launch, Opening, Place,
+        paths_from_launch, paths_from_second_launch, split_place, Launch, Opening, Place,
     };
     use std::path::{Path, PathBuf};
 
@@ -659,10 +629,7 @@ mod tests {
     #[test]
     fn a_path_arriving_before_the_frontend_is_queued() {
         let launch = Launch::default();
-        assert_eq!(
-            launch.deliver(PathBuf::from("/tmp/a.pdf")),
-            Delivery::Queued
-        );
+        assert!(launch.deliver(PathBuf::from("/tmp/a.pdf")));
         assert_eq!(
             launch.take(),
             vec![Opening::from(PathBuf::from("/tmp/a.pdf"))]
@@ -670,13 +637,16 @@ mod tests {
     }
 
     #[test]
-    fn a_path_arriving_after_the_frontend_is_emitted() {
+    fn a_lost_wakeup_during_reload_preserves_the_path_and_place() {
         let launch = Launch::default();
         assert!(launch.take().is_empty());
-        assert_eq!(
-            launch.deliver(PathBuf::from("/tmp/a.pdf")),
-            Delivery::Emit(Opening::from(PathBuf::from("/tmp/a.pdf")))
-        );
+        let opening = Opening {
+            path: "/tmp/a.pdf".into(),
+            place: place(Some("2"), None),
+        };
+        assert!(launch.deliver(opening.clone()));
+        assert_eq!(launch.take(), vec![opening]);
+        assert!(launch.take().is_empty());
     }
 
     #[test]

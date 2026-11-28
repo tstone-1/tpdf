@@ -59,6 +59,18 @@ function build(pages: PageView[] = PAGES): Viewer {
   return viewer;
 }
 
+it("targets the displayed page when the previous page still touches the top edge", async () => {
+  const viewer = build();
+  await settle();
+  viewer.setZoomFixed(1);
+  viewer.goToDestination(0, 720);
+  await settle();
+  expect(viewer.position.page).toBe(0);
+  expect(viewer.pageInView()?.number).toBe(2);
+  expect(viewer.frontPageId).toBe(PAGES[1]!.id);
+  viewer.destroy();
+});
+
 /** Where `RECT` is on screen for the page in `slot`, by the page's own route. */
 function expected(viewer: Viewer, slot: number) {
   const from = viewer.screenPoint(slot, RECT[0], RECT[1]);

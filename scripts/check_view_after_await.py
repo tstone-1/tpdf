@@ -139,9 +139,6 @@ PER_WINDOW: dict[str, str] = {
     "textEditorGeneration": "counted up across documents on purpose, see `unmountDocument`",
     "graphicClicks": "counted up across documents on purpose: a click's answer is outlined only if no later click was made, in any document",
     # What the reader picked, which goes with them from one document to the next.
-    "armedField": "the kind of field the armed tool places",
-    "armedGroup": "the group the next radio buttons join",
-    "armedOptions": "the choices of the next dropdown",
     "fieldBorder": "a preference, kept between sessions",
     "markColor": "the colour the reader picked",
     "markNib": "the nib the reader picked, set on every mounted viewer",

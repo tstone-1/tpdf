@@ -15,9 +15,8 @@ use crate::{launch, synctex};
 /// simply stops noticing documents opened while it is already running, which is
 /// the half of file associations nobody tests by hand.
 ///
-/// It has to be a separate call from `take_launch_paths`, and in that order: the
-/// listener must be registered before the queue is drained, because a path
-/// delivered between the drain and the listen is emitted to nobody.
+/// The window subscribes before the final startup drain. Events wake it to
+/// collect queued requests, including those left by a previous webview.
 #[tauri::command]
 pub fn launch_open_event() -> &'static str {
     launch::OPEN_EVENT
@@ -129,11 +128,7 @@ pub fn note_update_check(check: UpdateCheck, ms: u32, launch: bool) {
     ));
 }
 
-/// Hands over documents that arrived from outside, and starts listening.
-///
-/// Called once by the frontend during boot. Everything queued before that ---
-/// a double-click that launched the app, a path on the command line --- comes
-/// back here; anything arriving afterwards is emitted on `launch::OPEN_EVENT`.
+/// Drains queued file opens on startup and after each live notification.
 #[tauri::command]
 pub fn take_launch_paths(launch: tauri::State<'_, launch::Launch>) -> Vec<launch::Opening> {
     launch.take()

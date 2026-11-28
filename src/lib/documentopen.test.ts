@@ -602,7 +602,8 @@ describe("edits requested in a mounted view", () => {
     }
     expect(functionIn(app, "function applyToPage(")).toContain("applyEdit(queuedPage(edits.map, slot, edit))");
     expect(functionIn(app, "function applyEdit(")).toContain("owner = asDocument(view, () => edits)");
-    expect(functionIn(app, "function applyEdit(")).toContain("runEdit(view, owner, run)");
+    expect(functionIn(app, "function applyEdit(")).toContain("queueEdit(run, view, owner)");
+    expect(functionIn(app, "function queueEdit(")).toContain("runEdit(view, owner, run)");
     expect(functionIn(app, "async function runEdit(")).toMatch(/if \(!model \|\| model !== owner\) return null;[\s\S]*await run\(model\)/);
     expect(functionIn(app, "function buildSidebar(")).toMatch(/onReorder:[^}]*movePageTo\(from, to\)/);
     expect(functionIn(app, "async function movePage(")).toContain("await movePageTo(at, at + delta)");

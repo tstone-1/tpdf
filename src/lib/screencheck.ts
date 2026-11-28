@@ -44,6 +44,10 @@ export async function screenCheck(host: OpenCheckHost, expected: string, report:
     const header = document.querySelector("header");
     return header !== null && getComputedStyle(header).display !== "none";
   };
+  const toolbarShown = () => document.querySelector(".tools") !== null;
+  const findShown = () => document.querySelector(".find-panel") !== null;
+  const chromeDetail = () => `header ${headerShown()}, toolbar ${toolbarShown()}, Find ${findShown()}`;
+  const chromeHidden = () => !headerShown() && !toolbarShown() && !findShown();
   /**
    * A key pressed on the page, as a reader presses it: on the focused viewer,
    * from where it bubbles to the window if the viewer does not take it.
@@ -65,16 +69,18 @@ export async function screenCheck(host: OpenCheckHost, expected: string, report:
   const before = { spread: { ...viewer().spread }, fit: viewer().fitMode };
   report.check("the window starts out of full screen with its chrome", !(await win.isFullscreen()) && headerShown(),
     `full screen ${await win.isFullscreen()}, header ${headerShown()}`);
+  host.run("find.open");
+  report.check("the toolbar and Find are visible before full screen", await settle(() => toolbarShown() && findShown(), SETTLE_MS), chromeDetail());
   host.run("view.fullScreen");
   const entered = await windowFull(true);
   report.check("full screen makes the window full screen", entered, `the window says full screen: ${entered}`);
-  report.check("full screen hides the toolbar", !headerShown(), `header ${headerShown()}`);
+  report.check("full screen hides the toolbar", chromeHidden(), chromeDetail());
   report.check("full screen leaves the layout alone",
     JSON.stringify(viewer().spread) === JSON.stringify(before.spread), JSON.stringify(viewer().spread));
   host.run("view.fullScreen");
   const back = await windowFull(false);
   report.check("full screen again goes back to the window", back, `the window says it left full screen: ${back}`);
-  report.check("and the toolbar comes back", headerShown(), `header ${headerShown()}`);
+  report.check("and the toolbar comes back", headerShown() && toolbarShown() && findShown(), chromeDetail());
 
   report.emit("[screen] presenting");
   host.run("view.presentation");
@@ -83,6 +89,7 @@ export async function screenCheck(host: OpenCheckHost, expected: string, report:
   report.check("presenting shows one page at a time, fitted to the page",
     viewer().spread.continuous === false && viewer().fitMode === "page",
     `continuous ${viewer().spread.continuous}, fit ${viewer().fitMode}`);
+  report.check("presentation hides the header, toolbar and Find", chromeHidden(), chromeDetail());
   const black = document.documentElement.classList.contains("presenting");
   report.check("presenting puts the pages on black", black, `presenting class on the root: ${black}`);
   const page = viewer().position.page;
@@ -104,6 +111,7 @@ export async function screenCheck(host: OpenCheckHost, expected: string, report:
   report.check("leaving puts back the layout and the fit",
     viewer().spread.continuous === before.spread.continuous && viewer().fitMode === before.fit,
     `continuous ${viewer().spread.continuous}, fit ${viewer().fitMode}`);
+  report.check("leaving presentation restores the header, toolbar and Find", headerShown() && toolbarShown() && findShown(), chromeDetail());
   const still = document.documentElement.classList.contains("presenting");
   report.check("and the pages are no longer on black", !still, `presenting class on the root: ${still}`);
 

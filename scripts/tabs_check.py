@@ -73,7 +73,7 @@ screen it runs on: run it on a machine nobody is working at, with a PDF of two o
 --phase sides puts two documents side by side and takes the split apart again: a tab
 moved to the right, a press in the other side, switching sides, closing a side's last
 tab, Show side by side with... by name, a tab moved back from its own menu, and Close
-all tabs from a split. It needs a PDF of three or more pages.
+all tabs from a split. Use text-heavy.pdf: the end-of-document check scrolls beyond page 700.
 
   uv run scripts/tabs_check.py <checks-binary> testdata/text-heavy.pdf --phase sides
 --phase views shows one document on both sides: two tabs and two viewers on one handle

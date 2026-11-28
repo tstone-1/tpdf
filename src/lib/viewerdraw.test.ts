@@ -23,7 +23,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as picture from "./picture";
 import { ICON_SIZE, INK_WIDTH, MIN_BOX } from "./markband";
 import { pageId, type MarkKind, type MarkView, type PageView } from "./pages";
-import { installFakeDom, settle, type FakeDom } from "./testdom";
+import { FakeElement, installFakeDom, settle, type FakeDom } from "./testdom";
 import { Viewer, type ArmedTool, type Drawn } from "./viewer";
 import type { Anchor } from "./popup";
 import { INK_SAMPLE } from "./markband";
@@ -78,8 +78,8 @@ function turnedPage(turns: number): PageView[] {
 }
 
 /** A one-page document, 600 by 800 points, optionally turned. */
-function build(pages?: PageView[], onError = (_message: string) => {}): Viewer {
-  const viewer = new Viewer(dom.root as unknown as HTMLElement, {
+function build(pages?: PageView[], onError = (_message: string) => {}, root = dom.root): Viewer {
+  const viewer = new Viewer(root as unknown as HTMLElement, {
     onError,
     doc: 1,
     pageCount: 1,
@@ -132,17 +132,18 @@ function drag(
   from: { x: number; y: number },
   to: { x: number; y: number },
   release = true,
+  root = dom.root,
 ): void {
-  dom.root.dispatch("pointerdown", {
+  root.dispatch("pointerdown", {
     button: 0,
     pointerId: 1,
     clientX: from.x,
     clientY: from.y,
-    target: dom.root,
+    target: root,
   });
-  dom.root.dispatch("pointermove", { pointerId: 1, clientX: to.x, clientY: to.y });
+  root.dispatch("pointermove", { pointerId: 1, clientX: to.x, clientY: to.y });
   if (release) {
-    dom.root.dispatch("pointerup", { pointerId: 1, clientX: to.x, clientY: to.y });
+    root.dispatch("pointerup", { pointerId: 1, clientX: to.x, clientY: to.y });
   }
 }
 
@@ -230,6 +231,31 @@ describe("a pending picture placement", () => {
 });
 
 describe("arming the tool", () => {
+  it("keeps each radio placement with the armed group until the reader changes tools", async () => {
+    const viewer = build();
+    await settle();
+    const otherRoot = new FakeElement("div");
+    otherRoot.clientWidth = dom.root.clientWidth;
+    otherRoot.clientHeight = dom.root.clientHeight;
+    const other = build(undefined, undefined, otherRoot);
+    await settle();
+    const group = { kind: "radio" as const, options: [], group: "Question A" };
+    const otherGroup = { ...group, group: "Question B" };
+    viewer.armDraw("field", null, group);
+    drag({ x: 100, y: 120 }, { x: 230, y: 170 });
+    other.armDraw("field", null, otherGroup);
+    drag({ x: 100, y: 120 }, { x: 230, y: 170 }, true, otherRoot);
+    drag({ x: 100, y: 220 }, { x: 230, y: 270 });
+    expect(drawn.map(({ shape }) => shape.field)).toEqual([group, otherGroup, group]);
+    const dropdown = { kind: "dropdown" as const, options: ["One", "Two"], group: "" };
+    viewer.armDraw("field", null, dropdown);
+    drag({ x: 100, y: 320 }, { x: 230, y: 370 });
+    expect(drawn[3]?.shape.field).toEqual(dropdown);
+    expect(viewer.drawArmed).toBeNull();
+    other.destroy();
+    viewer.destroy();
+  });
+
   it("does nothing to a document until a drag happens", async () => {
     const viewer = build();
     await settle();

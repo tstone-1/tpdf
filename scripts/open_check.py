@@ -379,9 +379,8 @@ def running_phase(
 ) -> bool:
     """Hands a document to an app that is already up.
 
-    The only phase that exercises the *emit* branch rather than the queue, so it
-    is the only one that would notice the frontend and the backend disagreeing
-    about the event's name. Started with no document so the check's own control
+    This phase requires a live event to wake the listener and drain the queue.
+    It catches a mismatch between the native and frontend event names. Started with no document so the check's own control
     -- nothing open before one is handed over -- can hold.
 
     With `place`, the second launch carries [`PLACE`] and is the executable on
@@ -394,7 +393,7 @@ def running_phase(
             phase,
             "this platform has no route for delivering a document to an app already "
             "running, so a second launch is a second process with its own window and its "
-            "own worker pool, and the emit branch this phase tests is unreachable. macOS "
+            "own worker pool, so the first window never gets the live notification. macOS "
             "routes an Apple Event to `RunEvent::Opened`; Windows forwards argv through "
             "`tauri-plugin-single-instance`. A third platform needs one of the two before "
             "this phase can mean anything",

@@ -468,6 +468,24 @@ fn edits_in_a_borderless_row_stay_in_the_original_column() {
     assert!(attempt(&doc, change(&doc, "FIRST", "IN", true)).is_ok());
 }
 
+#[test]
+fn a_spanning_neighbor_limits_a_single_new_cell_in_the_next_row() {
+    let (mut doc, ids) = bounded(stated([40, 120, 240, 200]));
+    let [_, _, _, first, _, _, _, row, _] = ids;
+    let neighbor = doc.add_object(dictionary! {
+        "S" => "TD", "P" => row, "K" => Vec::<Object>::new(),
+        "A" => dictionary! { "O" => "Table", "RowSpan" => 2 },
+    });
+    let long = |doc: &Document| attempt(doc, change(doc, "SECOND", "SECONDSECOND", true));
+    // Without the spanning neighbor the second row occupies the whole width.
+    assert!(long(&doc).is_ok());
+    doc.get_dictionary_mut(row)
+        .unwrap()
+        .set("K", vec![Object::Reference(first), neighbor.into()]);
+    assert_eq!(long(&doc).unwrap_err(), LEAVES_ALONG);
+    assert!(attempt(&doc, change(&doc, "SECOND", "IN", true)).is_ok());
+}
+
 const LEAVES_ALONG: &str = "There is no room for more text on this line: the table states its bounds, and the text would leave them. Shorten the text or reduce the font size.";
 const LEAVES: &str = "The table states its bounds, and this text would leave them. Reduce the box or font size to keep the text inside.";
 

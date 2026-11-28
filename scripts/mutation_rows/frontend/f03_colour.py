@@ -1976,13 +1976,8 @@ ROWS += [
         # press --- on a link, on a word --- becomes another bubble.
         "comment: keep the tool armed after a bubble is placed",
         "src/lib/viewer.ts",
-        # Re-aimed 2026-09-06 when the five tool flags became one `tool` field.
-        # Code only now: the comment above these lines was reworded by that
-        # change, and an anchor carrying prose is re-aimed by every rewording.
-        '        const stamp = this.tool.kind === "draw" ? this.tool.stamp : null;\n'
-        '        if (this.tool.kind === "draw") this.tool = NO_TOOL;',
-        '        const stamp = this.tool.kind === "draw" ? this.tool.stamp : null;\n'
-        '        if (kind !== "note" && this.tool.kind === "draw") this.tool = NO_TOOL;',
+        '        if (this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;',
+        '        if (kind !== "note" && this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;',
         "spends the tool on that press, and takes no second comment",
     ),
     Mutation(

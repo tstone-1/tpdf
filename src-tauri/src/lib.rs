@@ -713,8 +713,8 @@ fn receive_second_launch<R: tauri::Runtime>(
         let _ = window.set_focus();
     }
     for opening in launch::openings_from_second_launch(argv, cwd, |path| path.is_file()) {
-        if let launch::Delivery::Emit(opening) = launch.deliver(opening) {
-            let _ = app.emit(launch::OPEN_EVENT, opening);
+        if launch.deliver(opening) {
+            let _ = app.emit(launch::OPEN_EVENT, ());
         }
     }
 }
@@ -1272,8 +1272,8 @@ pub fn run() {
                 let Some(path) = launch::path_from_url(url) else {
                     continue;
                 };
-                if let launch::Delivery::Emit(opening) = launch.deliver(path) {
-                    let _ = _handle.emit(launch::OPEN_EVENT, opening);
+                if launch.deliver(path) {
+                    let _ = _handle.emit(launch::OPEN_EVENT, ());
                 }
             }
         }

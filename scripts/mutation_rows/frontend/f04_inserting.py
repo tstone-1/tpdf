@@ -327,9 +327,9 @@ ROWS += [
         "viewer: spend the nib when the armed tool is spent",
         "src/lib/viewer.ts",
         # Re-aimed 2026-09-06 when the five tool flags became one `tool` field.
-        '        if (this.tool.kind === "draw") this.tool = NO_TOOL;\n'
+        '        if (this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;\n'
         "        this.showCursor();",
-        '        if (this.tool.kind === "draw") this.tool = NO_TOOL;\n'
+        '        if (this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;\n'
         "        this.nib = INK_WIDTH;\n"
         "        this.showCursor();",
         "keeps the nib across arming, because a pen outlives a drag",

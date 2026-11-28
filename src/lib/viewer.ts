@@ -1,3 +1,4 @@
+import type { ArmedField } from "./fieldnames";
 import type { CommentField, CommentStyle } from "./commentformat";
 import { SearchRecovery } from "./searchrecovery";
 import { call, physicalPageUnit } from "./ipc";
@@ -446,6 +447,7 @@ export interface ViewerStatus {
  * where it could only be checked against itself.
  */
 export interface Drawn {
+  field?: ArmedField;
   image?: SignatureImage;
   /** A picture's pixels, for `"picture"` alone, held the way the page's own space has them. */
   picture?: PicturePixels;
@@ -1283,7 +1285,7 @@ function release(element: HTMLElement, pointerId: number): void {
  */
 export type ArmedTool =
   | { kind: "none" }
-  | { kind: "draw"; mark: MarkKind; stamp: StampName | null; image?: SignatureImage; picture?: PicturePixels }
+  | { kind: "draw"; mark: MarkKind; stamp: StampName | null; field?: ArmedField; image?: SignatureImage; picture?: PicturePixels }
   | { kind: "erase" }
   | { kind: "crop" }
   | { kind: "redact" }
@@ -2499,12 +2501,14 @@ export class Viewer {
         // because it rides in the same variant: disarming takes it with the
         // kind, which is what makes the two one arming rather than two.
         const stamp = this.tool.kind === "draw" ? this.tool.stamp : null;
-        if (this.tool.kind === "draw") this.tool = NO_TOOL;
+        const field = this.tool.kind === "draw" ? this.tool.field : undefined;
+        if (this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;
         this.showCursor();
         this.opts.onDrawn?.(
           kind,
           id,
           { quads: this.fileRectOn(live.slot, quad), strokes: [], width: this.nib,
+            ...(field && { field }),
             ...(image ? { image: rotateSignature(image, -this.scroller.effectiveTurns(live.slot)) } : {}),
             ...(picture ? { picture: rotatePixels(picture, -this.scroller.effectiveTurns(live.slot)) } : {}) },
           stamp,
@@ -5739,7 +5743,7 @@ export class Viewer {
    * box over the paper *and* commit whatever was in the field on the next press
    * anywhere.
    */
-  armDraw(kind: MarkKind, stamp: StampName | null = null): void {
+  armDraw(kind: MarkKind, stamp: StampName | null = null, field?: ArmedField): void {
     if (this.markNote.openId !== null) this.closeMark();
     if (this.popup.openId !== null) this.closeComment();
     // A drawing in progress belongs to the kind it was started with. Another
@@ -5756,7 +5760,7 @@ export class Viewer {
     // drag commits comes from one place. A second copy in `App.svelte` would be
     // a piece of state that can disagree with the kind about which tool is
     // armed.
-    this.tool = { kind: "draw", mark: kind, stamp };
+    this.tool = { kind: "draw", mark: kind, stamp, ...(field && { field }) };
     this.showCursor();
     this.wake();
   }

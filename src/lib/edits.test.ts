@@ -709,15 +709,15 @@ describe("Edits", () => {
     const edits = new Edits(9, 1);
     let answer!: (result: EditState | null) => void;
     const queued = new Promise<EditState | null>(resolve => { answer = resolve; });
-    const marking = edits.trackSearchMarks(queued);
+    const marking = edits.trackMarkBatch(queued, "search failed");
     let saved = false;
-    const saving = edits.searchMarksReady().then(ok => { saved = ok; return ok; });
+    const saving = edits.markBatchFailure().then(reason => { saved = !reason; return !reason; });
     await Promise.resolve();
     expect(saved).toBe(false);
     answer(success ? state(1) : null);
     expect(await saving).toBe(success);
     await marking;
-    expect(await edits.searchMarksReady()).toBe(true);
+    expect(await edits.markBatchFailure()).toBeUndefined();
   });
 
   it("sends the region and the page's own id when one is redacted", async () => {
@@ -753,11 +753,11 @@ describe("Edits", () => {
       page: pageId(1), quads: [10, 10, 20, 20, 10, 40, 10.1, 40.1],
       hit: { index: 0, centres: [{ x: 15, y: 15 }, { x: 10.05, y: 40.05 }] },
     }]);
-    const pending = edits.trackSearchMarks(batch.catch(() => null));
-    const maySave = edits.searchMarksReady();
+    const pending = edits.trackMarkBatch(batch.catch(() => null), "search failed");
+    const failure = edits.markBatchFailure();
     await expect(batch).rejects.toThrow("not be located in full");
     await pending;
-    expect(await maySave).toBe(false);
+    expect(await failure).toBe("search failed");
     expect(core.invoke.mock.calls.map(call => call[0])).toEqual(["page_units"]);
   });
 

@@ -4,6 +4,16 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### Current-page commands and saving pasted marks (2026-11-28)
+
+On macOS, the thumbnail-menu phase of `scripts/tabs_check.py` used four pages with distinct text.
+Deleting the second thumbnail and saving left pages 1, 3 and 4. With the end of page 1 still
+visible, the header showed page 2 (original page 3). Delete followed by Save left the original
+pages 1 and 4. The same phase
+then copied two annotations and issued Paste and Save in succession. The reopened file
+contained two copies of each annotation. The screen phase checked that the editing toolbar
+and an open Find panel disappeared in full screen and presentation and returned on exit.
+
 ### Signature reporting and certification permissions (2026-11-27)
 
 On macOS the signing worker refused a visible signature for both an explicit level 2 and an omitted DocMDP level. A FieldMDP reference with the same empty parameters allowed the signature. An unreadable field value caused CLI rewrite refusal, while a null value remained an empty field. The tracked qpdf linearization counted as one revision before an incremental append and two afterwards. Signing and locking existing merged and separate fields left the earlier signature's page-change count at zero. A field lock without its matching signature transform still counted as a change.

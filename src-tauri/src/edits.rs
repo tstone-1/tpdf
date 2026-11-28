@@ -4600,8 +4600,10 @@ mod tests {
         let old = edits.webview_generation();
         let late = hold(2);
         assert!(edits.register_webview_open(old, hold(1), 1, None));
-        edits.import(1, None, other_file(2), vec![0], 40).unwrap();
-        edits.prepare_import(1, another_file(2), 41).unwrap();
+        let imported = edits.import(1, None, other_file(2), vec![0], 40).unwrap();
+        assert_eq!(imported.spare, None);
+        let prepared = edits.prepare_import(1, another_file(2), 41).unwrap();
+        assert_eq!(prepared.replaced, None);
         let (released, mut handles) = edits.release_webview();
         handles.sort_unstable();
         assert_eq!((released, handles), (1, vec![1, 40, 41]));

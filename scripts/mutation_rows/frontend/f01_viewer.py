@@ -1235,7 +1235,7 @@ ROWS += [
         "viewer: keep the box tool armed after a box is drawn",
         "src/lib/viewer.ts",
         # Re-aimed 2026-09-06 when the five tool flags became one `tool` field.
-        '        if (this.tool.kind === "draw") this.tool = NO_TOOL;\n'
+        '        if (this.tool.kind === "draw" && field?.kind !== "radio") this.tool = NO_TOOL;\n'
         "        this.showCursor();",
         "        this.showCursor();",
         "is spent by one box",

@@ -1540,7 +1540,7 @@ ROWS += [
         # rubs out what it crosses instead of drawing.
         "viewer: let armDraw arm the eraser instead",
         "src/lib/viewer.ts",
-        '    this.tool = { kind: "draw", mark: kind, stamp };',
+        '    this.tool = { kind: "draw", mark: kind, stamp, ...(field && { field }) };',
         '    this.tool = { kind: "erase" };',
         "arming draw leaves every other tool disarmed",
     ),

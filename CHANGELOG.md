@@ -19,8 +19,12 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- Page commands in continuous view act on the page shown in the header. Saving immediately after pasting several annotations keeps the whole group.
+- Each split pane keeps its own form field tool and radio group. Full screen and presentation hide the editing toolbar and Find, and restore them on exit.
+- A PDF opened from outside tpdf while its window reloads stays queued with its requested page and zoom.
+
 - A form preview that cannot draw a pending field change keeps displaying the original page. Reloading the window releases documents that were still opening.
-- Editing tagged table text respects column boundaries, including when the next cell is empty.
+- Editing tagged table text respects column boundaries, including when the next cell is empty or spans several rows.
 - Compression previews and 2D code checks use the page's physical size on PDFs with custom page units.
 
 - After in-place redaction, tpdf checks that the reopened PDF matches the verified output. Undo removes all regions from one text selection or search action together.
