@@ -197,4 +197,9 @@ it("preserves an internal link's page through same-document moves and refuses a 
   expect(clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5, 4) })[0]?.note).toBe("3");
   expect(() => clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5) })).toThrow(/destination/);
   expect(clipboard.forPaste(1, 0, { doc: 2, map: map(8, 9) })[0]?.note).toBe("2");
+  clipboard.rebase({ doc: 1, map: map(3, 5, 4) }, { doc: 7, map: map(30, 50, 40) });
+  expect(clipboard.forPaste(1, 0, { doc: 7, map: map(30, 50, 40) })[0]?.note).toBe("3");
+  expect(clipboard.onItsOwnPage(7, pageId(30))).toBe(true);
+  clipboard.rebase({ doc: 7, map: map(30, 50) }, { doc: 8, map: map(40, 50) });
+  expect(() => clipboard.forPaste(1, 0, { doc: 8, map: map(40, 50) })).toThrow(/destination/);
 });

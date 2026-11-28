@@ -762,26 +762,13 @@ impl Workers {
                 // is set, so no spare is ever started again for the life of the
                 // process and every open from then on pays the ~6.6 ms link and
                 // the ~7.4 ms font walk on the reader's thread.
-                let pid = pre.pid();
-                let (tx, rx) = std::sync::mpsc::channel();
-                let waiting =
-                    std::thread::Builder::new()
-                        .name("tpdf-warm".into())
-                        .spawn(move || {
-                            let _ = tx.send(pre.wait_warm());
-                        });
-                // A thread that could not be started drops the sender with the
-                // `PreWorker` inside it, so the wait below ends at once with
-                // nothing --- which is the same outcome as a silent child and
-                // takes the same path.
-                drop(waiting);
-                let warmed = settled(&slot, &rx, deadline, pid);
+                let warmed = pre.supervise_warm(|rx, stop| settled(&slot, rx, deadline, stop));
                 let mut spare = slot.lock().unwrap_or_else(|e| e.into_inner());
                 match warmed {
                     // A second spare arriving while one is already published is
                     // dropped rather than kept, and dropping it kills it ---
                     // `Worker`'s own `Drop`, reached through `WarmWorker`.
-                    Some(Ok(worker)) if spare.ready.is_none() => spare.ready = Some(worker),
+                    Ok(worker) if spare.ready.is_none() => spare.ready = Some(worker),
                     // Everything else: a worker that failed to warm, one that
                     // arrived after a spare was already published, and the
                     // timeout --- for which `settled` has already given the claim
@@ -1469,24 +1456,30 @@ impl Workers {
         // by can be addressed at the worker holding it rather than shouted at
         // every worker of every open document.
         self.with_worker_for(request.doc, request.rid, |worker| {
-            let response = worker.call(&self.views.request(
-                request.doc,
-                Request::Tile {
-                    annotations: request.annotations,
-                    printing: request.printing,
-                    rid: request.rid,
-                    page: request.page,
-                    crop: request.crop,
-                    scale: request.scale,
-                    turns: request.turns,
-                    invert: request.invert,
-                    x: request.x,
-                    y: request.y,
-                    width: request.width,
-                    height: request.height,
-                    png: request.format == TileFormat::Png,
-                },
-            ))?;
+            let Some(response) = worker.call_tile(
+                &self.views.request(
+                    request.doc,
+                    Request::Tile {
+                        annotations: request.annotations,
+                        printing: request.printing,
+                        rid: request.rid,
+                        page: request.page,
+                        crop: request.crop,
+                        scale: request.scale,
+                        turns: request.turns,
+                        invert: request.invert,
+                        x: request.x,
+                        y: request.y,
+                        width: request.width,
+                        height: request.height,
+                        png: request.format == TileFormat::Png,
+                    },
+                ),
+                token,
+            )?
+            else {
+                return Ok(TileOutcome::Abandoned);
+            };
 
             if !response.ok {
                 return Err(response.error);
@@ -1494,10 +1487,7 @@ impl Workers {
             if response.abandoned {
                 return Ok(TileOutcome::Abandoned);
             }
-            // The withdrawal that lost its race to the pipe. The worker rendered
-            // the tile because the `Withdraw` arrived before the request it
-            // names, and the caller stopped wanting it regardless --- so this
-            // side's token, not the worker's answer, is what decides.
+            // A completed render can still have been withdrawn before its reply.
             if token.is_cancelled() {
                 return Ok(TileOutcome::Abandoned);
             }
@@ -1598,12 +1588,12 @@ fn settled<T>(
     slot: &Spare,
     rx: &std::sync::mpsc::Receiver<T>,
     within: Duration,
-    pid: u32,
+    stop: impl FnOnce(),
 ) -> Option<T> {
-    let answered = rx.recv_timeout(within).ok();
+    let answered = rx.recv_timeout(within);
     slot.lock().unwrap_or_else(|e| e.into_inner()).warming = None;
-    if answered.is_none() {
-        kill_pid(pid);
+    if matches!(answered, Err(std::sync::mpsc::RecvTimeoutError::Timeout)) {
+        stop();
         // Said out loud: a machine where this fires every time has spares that
         // never arrive, and the only other symptom is opens that are quietly
         // 14 ms slower than they should be.
@@ -1612,7 +1602,7 @@ fn settled<T>(
             within.as_secs_f64()
         ));
     }
-    answered
+    answered.ok()
 }
 
 /// Which outstanding calls have outrun the deadline.
@@ -1957,7 +1947,7 @@ impl Engine for Workers {
     /// worker's own reaches a render already inside Pdfium. See
     /// [`RenderService::cancel`].
     ///
-    /// The claim is taken before the checkout on purpose. A request withdrawn
+    /// The claim is taken before checkout and checked again on admission. A request withdrawn
     /// while it is waiting for a free worker should not then occupy one.
     fn tile(&self, request: &TileRequest) -> Result<TileOutcome, String> {
         let token = match self.queue.with(|queue| queue.claim(request.rid)) {
@@ -2355,6 +2345,59 @@ fn mismatched(asked: &str, got: &Reply) -> String {
     )
 }
 
+/// Jobs are registered in receive order. Normal requests run concurrently;
+/// a close waits for earlier work on its document, and later work waits for
+/// that close. ReleaseAll covers every document, including pending opens.
+#[derive(Clone, Copy)]
+struct Admission {
+    thread: usize,
+    doc: Option<u32>,
+    closing: bool,
+    all: bool,
+}
+
+impl Admission {
+    fn overlaps(self, other: Self) -> bool {
+        self.all || other.all || (self.doc == other.doc && (self.closing || other.closing))
+    }
+}
+
+#[derive(Default)]
+struct Admissions {
+    active: Mutex<Vec<Admission>>,
+    changed: Condvar,
+}
+
+struct Admitted<'a>(&'a Admissions, Admission);
+
+impl Admitted<'_> {
+    fn wait(&self) {
+        let (admissions, mine) = (self.0, self.1);
+        let active = admissions.active.lock().unwrap_or_else(|e| e.into_inner());
+        drop(
+            admissions
+                .changed
+                .wait_while(active, |jobs| {
+                    jobs.iter()
+                        .take_while(|job| job.thread != mine.thread)
+                        .any(|job| mine.overlaps(*job))
+                })
+                .unwrap_or_else(|e| e.into_inner()),
+        );
+    }
+}
+
+impl Drop for Admitted<'_> {
+    fn drop(&mut self) {
+        self.0
+            .active
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|job| job.thread != self.1.thread);
+        self.0.changed.notify_all();
+    }
+}
+
 /// Serves jobs from `threads` threads sharing one receiver.
 ///
 /// The receiver is behind a mutex and each thread holds it only across `recv`,
@@ -2371,22 +2414,35 @@ fn mismatched(asked: &str, got: &Reply) -> String {
 /// the last `RenderService` handle is dropped and the channel closes.
 pub(crate) fn serve_pooled(rx: Receiver<Job>, engine: Arc<Workers>, threads: usize) {
     let rx = Arc::new(Mutex::new(rx));
+    let admissions = Arc::new(Admissions::default());
 
     for index in 0..threads {
         let rx = rx.clone();
         let engine = engine.clone();
+        let admissions = admissions.clone();
         std::thread::Builder::new()
             .name(format!("tpdf-render-{index}"))
             .spawn(move || loop {
-                let job = {
+                let (job, ticket) = {
                     let guard = rx.lock().unwrap_or_else(|e| e.into_inner());
-                    guard.recv()
+                    let Ok(job) = guard.recv() else {
+                        break;
+                    };
+                    let admission = Admission {
+                        thread: index,
+                        doc: job.document(),
+                        closing: matches!(job, Job::Close { .. }),
+                        all: matches!(job, Job::ReleaseAll { .. }),
+                    };
+                    admissions
+                        .active
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .push(admission);
+                    (job, Admitted(&admissions, admission))
                 };
-                match job {
-                    Ok(job) => dispatch(job, engine.as_ref()),
-                    // Every sender is gone: the service was dropped.
-                    Err(_) => break,
-                }
+                ticket.wait();
+                dispatch(job, engine.as_ref());
             })
             .expect("failed to spawn a render thread");
     }
@@ -2496,7 +2552,7 @@ mod tests {
     // `docs/TRAPS.md` records a pass that took a Windows warning list at face
     // value and deleted the imports the *other* platform needed.
     #[cfg(unix)]
-    use super::{settled, Spare, SpareSlot};
+    use super::{kill_pid, settled, Spare, SpareSlot};
     use crate::queue::SharedQueue;
     use crate::render::{Engine, TileFormat, TileRequest};
     use crate::worker::Response;
@@ -2744,7 +2800,7 @@ mod tests {
         let began = Instant::now();
         let within = Duration::from_millis(150);
         assert!(
-            settled(&slot, &rx, within, pid).is_none(),
+            settled(&slot, &rx, within, || kill_pid(pid)).is_none(),
             "a wait that gets no answer must not report a warm spare"
         );
         let waited = began.elapsed();
@@ -2777,6 +2833,53 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_disconnected_warm_reader_does_not_terminate_a_process() {
+        let (tx, rx) = std::sync::mpsc::channel::<()>();
+        drop(tx);
+        assert!(
+            super::settled(&Default::default(), &rx, Duration::ZERO, || panic!(
+                "unexpected termination"
+            ))
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn close_waits_for_an_admitted_job_even_before_checkout() {
+        use super::{Admission, Admissions, Admitted};
+        let state = Admissions::default();
+        let read = Admission {
+            thread: 0,
+            doc: Some(7),
+            closing: false,
+            all: false,
+        };
+        let close = Admission {
+            thread: 1,
+            closing: true,
+            ..read
+        };
+        let other = Admission {
+            thread: 2,
+            doc: Some(8),
+            ..read
+        };
+        state.active.lock().unwrap().extend([read, close, other]);
+        Admitted(&state, other).wait();
+        let first = Admitted(&state, read);
+        let (done, observed) = std::sync::mpsc::channel();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                Admitted(&state, close).wait();
+                done.send(()).unwrap();
+            });
+            assert!(observed.recv_timeout(Duration::from_millis(30)).is_err());
+            drop(first);
+            observed.recv_timeout(Duration::from_secs(2)).unwrap();
+        });
+    }
+
     /// The control: a spare that warms in time keeps its process.
     #[test]
     #[cfg(unix)]
@@ -2791,7 +2894,10 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel::<u8>();
         tx.send(9).expect("send the readiness");
 
-        assert_eq!(settled(&slot, &rx, Duration::from_secs(5), pid), Some(9));
+        assert_eq!(
+            settled(&slot, &rx, Duration::from_secs(5), || kill_pid(pid)),
+            Some(9)
+        );
         assert!(
             slot.lock().expect("the slot").warming.is_none(),
             "the claim is given back either way --- the caller publishes into `ready`"

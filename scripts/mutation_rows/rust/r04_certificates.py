@@ -871,13 +871,11 @@ ROWS += [
         "a_plan_that_only_adds_marks_is_appended_and_anything_else_is_rewritten",
     ),
     Mutation(
-        # Report the file as put back without truncating it. The reader is then
-        # told their document is untouched while it carries a half-written
-        # revision, which is worse than either honest outcome.
-        "append: say the file was put back without cutting it back",
+        "append: publish the update before the candidate passes verification",
         "src/save.rs",
-        "        match file.set_len(appended.was) {",
-        "        match Ok::<(), std::io::Error>(()) {",
+        "    match reread.pages(&mut candidate, expected, password) {",
+        "    write_in_two(file, body, trailer).unwrap();\n"
+        "    match reread.pages(&mut candidate, expected, password) {",
         "an_append_that_cannot_be_read_back_puts_the_file_back_as_it_was",
     ),
     Mutation(

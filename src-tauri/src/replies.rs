@@ -321,6 +321,7 @@ fn samples() -> BTreeMap<&'static str, String> {
                 revocation_chain: Some(chain_sample()),
                 pades: Some(crate::pades::Level::Lta),
             }],
+            import_refusal: None,
             tagged: Some(true),
             language: "en-GB".into(),
             attachments: Some(2),

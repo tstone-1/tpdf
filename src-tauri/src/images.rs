@@ -126,3 +126,12 @@ pub fn mapped() -> Vec<String> {
             .collect()
     }
 }
+
+/// Whether the loader listed the engine library itself.
+pub fn pdfium_in(images: &[String]) -> bool {
+    images.iter().any(|image| {
+        std::path::Path::new(image)
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case(crate::PDFIUM_LOADABLE))
+    })
+}

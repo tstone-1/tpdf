@@ -4921,17 +4921,40 @@ fn every_shell_completes_every_command_and_every_option_its_usage_names() {
                 "{shell:?} lacks {}",
                 command.name
             );
-            for option in options(command) {
-                let needle = match shell {
-                    // fish names an option without its dashes.
-                    Shell::Fish => option.trim_start_matches('-').to_string(),
-                    _ => option.clone(),
-                };
-                assert!(
-                    text.contains(&needle),
-                    "{shell:?} lacks {} {option}",
-                    command.name
-                );
+            let flags = options(command);
+            let name = command.name;
+            match shell {
+                Shell::Fish => {
+                    for opt in flags {
+                        let flag = opt.strip_prefix("--").map_or_else(
+                            || format!("-s {}", opt.trim_start_matches('-')),
+                            |long| format!("-l {long}"),
+                        );
+                        for program in ["tpdf", "tpdf-cli"] {
+                            let expected = format!("complete -c {program} -n '__fish_seen_subcommand_from {name}' {flag}");
+                            assert!(text.lines().any(|line| line == expected), "{expected}");
+                        }
+                    }
+                }
+                _ => {
+                    let row = match shell {
+                        Shell::Bash => format!("{name}) options=\"{}\" ;;", flags.join(" ")),
+                        Shell::Zsh => format!("{name}) options=({}) ;;", flags.join(" ")),
+                        Shell::PowerShell => format!(
+                            "'{name}' = @({})",
+                            flags
+                                .iter()
+                                .map(|f| format!("'{f}'"))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        ),
+                        Shell::Fish => unreachable!(),
+                    };
+                    assert!(
+                        text.lines().any(|line| line.trim() == row),
+                        "{shell:?}: {row}"
+                    );
+                }
             }
         }
         // Both names the tool is run by.

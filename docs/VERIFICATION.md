@@ -7750,3 +7750,25 @@ as a single bitmap.
 The broader Windows CLI suite had three QR-redaction checks that also failed
 on the preceding commit. Windows OCR could not read the fixture’s 8.7-point
 control word, so the redaction verifier returned an unverified result.
+
+
+## Shared signature arrays and concurrent save recovery
+
+A page's annotation list and a form's field list can refer to the same empty PDF array.
+Checking the signature digest alone misses a repeated widget. The signing regression
+reopens the incremental revision and checks both lists and their original shared object.
+
+An open file descriptor follows the same inode while its contents can still change.
+The append test inserts a second writer during verification of the private candidate.
+A refused update leaves the original bytes and the competing append intact.
+The split test rewrites the input during the first output and checks both parts against
+the captured revision. The clipboard regression likewise changes document handles at
+Save while preserving the logical document and its page order.
+
+The pool probe compares the tile and Close callback times from the same request.
+A separate vector render took 4.26 seconds under load and made the old timing
+threshold reject a Close that had waited 1.38 seconds.
+
+In the payment QR fixture, keep the accented payee on its own line. Adding a
+colon to the invoice label made Windows select “balance:” as the OCR control
+and refuse three otherwise verifiable redactions.

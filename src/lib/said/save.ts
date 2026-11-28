@@ -251,6 +251,10 @@ export default {
   "The redaction fill has an invalid rectangle":
     "Die Füllung der Schwärzung hat ein ungültiges Rechteck",
 
+  "could not capture {source:?} for splitting: {e}": "Die Quelldatei {source} konnte zum Aufteilen nicht kopiert werden: {e}",
+
+  "the original file changed during saving": "Die ursprüngliche Datei hat sich während des Speicherns geändert",
+
   // verify.rs
   "pages {pages}, and {more} more": "Seiten {pages} und {more} weiteren",
   "no page": "keiner Seite",
@@ -258,8 +262,8 @@ export default {
   "{needle} is still in the file": "{needle} ist noch in der Datei",
   "{needle} is still in the file, on {pages}":
     "{needle} ist noch in der Datei, auf {pages}",
-  "{needle} is still in the file, carried by something more than one page draws ({pages}), so which page it is on could not be established":
-    "{needle} ist noch in der Datei, in etwas, das mehr als eine Seite zeichnet ({pages}), daher ließ sich nicht feststellen, auf welcher Seite es steht",
+  "{needle} is still in the file, carried by something more than one page references ({pages}), so which page it is on could not be established":
+    "{needle} ist noch in der Datei, in einem Objekt, auf das mehrere Seiten verweisen ({pages}), daher ließ sich nicht feststellen, auf welcher Seite es steht",
   "{needle} is still in the file, in something no page of it reaches, so which page it is on could not be established":
     "{needle} ist noch in der Datei, in etwas, das keine ihrer Seiten erreicht, daher ließ sich nicht feststellen, auf welcher Seite es steht",
   "the file does not begin with a PDF header":
@@ -420,6 +424,18 @@ export default {
     "{source} konnte zum Speichern nicht geöffnet werden: {e}",
   "could not open {source:?} to read it back: {e}":
     "{source} konnte zum Zurücklesen nicht geöffnet werden: {e}",
+  "the proposed update could not be verified: {e} --- nothing was written":
+    "Die geplante Änderung konnte nicht geprüft werden: {e}. Es wurde nichts geschrieben.",
+  "The PDF changed before the update could be saved. Nothing was written.":
+    "Die PDF wurde vor dem Speichern geändert. Es wurde nichts geschrieben.",
+  "The proposed PDF is too large to verify. Nothing was written.":
+    "Die geänderte PDF ist zum Prüfen zu groß. Es wurde nichts geschrieben.",
+  "the proposed file has {pages} page(s) and should have {expected} --- nothing was written":
+    "Die geänderte Datei hat {pages} Seite(n), erwartet wurden {expected}. Es wurde nichts geschrieben.",
+  "could not finish appending to {source:?}: {e}. The file may contain a partial update.":
+    "Das Anhängen an {source} konnte nicht abgeschlossen werden: {e}. Die Datei kann eine unvollständige Änderung enthalten.",
+  "The saved PDF length could not be confirmed. Another program may have changed the file.":
+    "Die Länge der gespeicherten PDF konnte nicht bestätigt werden. Möglicherweise hat ein anderes Programm die Datei geändert.",
   "{target:?} is marked read-only, so tpdf cannot save over it --- nothing was changed. Use Save a copy, or clear the attribute and save again.":
     "{target} ist schreibgeschützt, daher kann tpdf nicht darüber speichern - es wurde nichts geändert. Nutze „Kopie speichern“, oder hebe den Schreibschutz auf und speichere erneut.",
   "tpdf cannot save over {target:?}: {e} --- nothing was changed. Use Save a copy, or close the program holding it and save again.":
@@ -430,16 +446,6 @@ export default {
     "tpdf konnte nicht feststellen, welche Datei {source} ist, und kann daher nicht zusichern, dass ein Speichern dort ankommt - es wurde nichts geschrieben. Nutze „Kopie speichern“.",
   "{why} --- nothing was written, so the file on disk is untouched":
     "{why} - es wurde nichts geschrieben, die Datei auf dem Datenträger ist also unverändert",
-  "{why} --- the file has been put back as it was":
-    "{why} - die Datei wurde wiederhergestellt, wie sie war",
-  "{why} --- and it could not be put back: {also}":
-    "{why} - und sie konnte nicht wiederhergestellt werden: {also}",
-  "could not append to {source:?}: {e}":
-    "An {source} konnte nichts angehängt werden: {e}",
-  "the saved file has {pages} page(s) and should have {expected}":
-    "Die gespeicherte Datei hat {pages} Seite(n), sollte aber {expected} haben",
-  "the saved file could not be read back: {e}":
-    "Die gespeicherte Datei konnte nicht zurückgelesen werden: {e}",
   "{source:?} stopped being the file it was while it was being saved --- something else renamed or removed it. The edits were written to the file that had that name when the save began, and nothing that has the name now was touched.":
     "{source} war während des Speicherns nicht mehr dieselbe Datei - etwas anderes hat sie umbenannt oder entfernt. Die Änderungen wurden in die Datei geschrieben, die zu Beginn des Speicherns so hieß, und was jetzt so heißt, wurde nicht angerührt.",
   "Image-only redaction requires the sandboxed rendering worker":

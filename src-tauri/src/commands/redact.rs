@@ -249,7 +249,7 @@ pub async fn redact_document(
         let at = Path::new(&committing);
         // One more look before the rename, closing the window staging opens.
         save::verify_before_commit(&staged, at).map_err(SaveFailure::after_close_by)?;
-        save::commit_in_place(&staged.path, at).map_err(SaveFailure::after_close)?;
+        save::commit_in_place(&staged, at).map_err(SaveFailure::after_close)?;
         // Read back rather than verified from what was written, which is the
         // rule the copy and the append both follow: what matters is the file on
         // disk, and the buffer that produced it agrees with itself.

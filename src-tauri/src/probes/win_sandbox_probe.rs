@@ -87,7 +87,7 @@ use windows_sys::Win32::System::JobObjects::{
 use windows_sys::Win32::System::SystemServices::SE_GROUP_INTEGRITY;
 use windows_sys::Win32::System::Threading::{
     CreateProcessAsUserW, CreateProcessW, GetCurrentProcess, GetExitCodeProcess, OpenProcess,
-    OpenProcessToken, ResumeThread, WaitForSingleObject, CREATE_SUSPENDED, INFINITE,
+    OpenProcessToken, ResumeThread, TerminateProcess, WaitForSingleObject, CREATE_SUSPENDED,
     PROCESS_INFORMATION, PROCESS_VM_WRITE, STARTUPINFOW,
 };
 
@@ -259,13 +259,15 @@ fn parent(args: &[String]) -> Result<i32, String> {
     );
     println!();
 
-    // Each rung overwrites the clipboard with its markers, so the reader's
-    // text is kept and put back, whatever the rungs did.
-    let kept = clipboard_text();
+    // Run the clipboard checks only while every format can be restored from text.
+    let kept = clipboard_snapshot()
+        .ok()
+        .and_then(|(text, sequence)| text.map(|value| (value, sequence)));
+    let mut owned = kept.as_ref().map(|(_, sequence)| *sequence);
     let mut outcomes = Vec::new();
     let mut failed = None;
     for rung in Rung::ALL {
-        match run_rung(rung, &lib_dir, &doc_path) {
+        match run_rung(rung, &lib_dir, &doc_path, &mut owned) {
             Ok(outcome) => outcomes.push(outcome),
             Err(why) => {
                 failed = Some(why);
@@ -273,8 +275,8 @@ fn parent(args: &[String]) -> Result<i32, String> {
             }
         }
     }
-    if let Ok(Some(text)) = &kept {
-        if let Err(why) = set_clipboard_text(text) {
+    if let (Some((text, _)), Some(sequence)) = (&kept, owned) {
+        if let Err(why) = set_clipboard_text(text, sequence) {
             println!("[WARN] the clipboard's text could not be put back: {why}");
         }
     }
@@ -309,7 +311,12 @@ fn render_bytes(lib_dir: &Path, bytes: Vec<u8>) -> Result<Vec<u8>, String> {
 }
 
 /// Builds one rung's containment, runs the child inside it, collects what it wrote.
-fn run_rung(rung: Rung, lib_dir: &Path, doc_path: &Path) -> Result<Outcome, String> {
+fn run_rung(
+    rung: Rung,
+    lib_dir: &Path,
+    doc_path: &Path,
+    owned: &mut Option<u32>,
+) -> Result<Outcome, String> {
     let out_path = std::env::temp_dir().join(format!("tpdf-win-sandbox-{}.bin", rung.name()));
     let _ = std::fs::remove_file(&out_path);
 
@@ -324,16 +331,6 @@ fn run_rung(rung: Rung, lib_dir: &Path, doc_path: &Path) -> Result<Outcome, Stri
     make_inheritable(out_handle)?;
 
     let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
-    let command = quote_all(&[
-        exe.to_string_lossy().into_owned(),
-        CHILD_ARGV.to_owned(),
-        rung.name().to_owned(),
-        lib_dir.to_string_lossy().into_owned(),
-        (doc_handle as usize).to_string(),
-        (out_handle as usize).to_string(),
-        std::process::id().to_string(),
-        doc_path.to_string_lossy().into_owned(),
-    ]);
 
     let job = if rung.wants_job() {
         Some(Job::create(rung == Rung::UiLimits)?)
@@ -344,7 +341,23 @@ fn run_rung(rung: Rung, lib_dir: &Path, doc_path: &Path) -> Result<Outcome, Stri
     // The text the child is asked to read, put there with this process's
     // authority; a failure is recorded rather than fatal, since only the two
     // clipboard rows depend on it.
-    let marked = set_clipboard_text(&parent_marker(rung));
+    let marked = owned
+        .take()
+        .ok_or_else(|| "no restorable clipboard snapshot".to_owned())
+        .and_then(|sequence| set_clipboard_text(&parent_marker(rung), sequence));
+    let command = quote_all(&[
+        exe.to_string_lossy().into_owned(),
+        CHILD_ARGV.to_owned(),
+        rung.name().to_owned(),
+        lib_dir.to_string_lossy().into_owned(),
+        (doc_handle as usize).to_string(),
+        (out_handle as usize).to_string(),
+        std::process::id().to_string(),
+        doc_path.to_string_lossy().into_owned(),
+        marked
+            .as_ref()
+            .map_or_else(|_| String::new(), u32::to_string),
+    ]);
 
     let spawned = spawn_child(&command, rung, job.as_ref());
     // Dropped before reading: the child holds its own copies, and the parent's
@@ -360,15 +373,30 @@ fn run_rung(rung: Rung, lib_dir: &Path, doc_path: &Path) -> Result<Outcome, Stri
 
     let (mut report, pixels) = read_output(&out_path);
     // What the child's write left, read from outside it once it is gone.
-    let seen = match (&marked, clipboard_text()) {
+    let snapshot = clipboard_snapshot();
+    let child_sequence = report
+        .as_mut()
+        .and_then(|report| report.get_mut("authority"))
+        .and_then(|authority| authority.as_object_mut())
+        .and_then(|authority| authority.remove("clipboard_sequence"))
+        .and_then(|value| u32::try_from(value.as_u64()?).ok());
+    if let (Ok(parent_sequence), Ok((Some(value), sequence))) = (&marked, &snapshot) {
+        let ours = (*sequence == *parent_sequence && *value == parent_marker(rung))
+            || (Some(*sequence) == child_sequence
+                && *value == child_marker(rung, std::process::id()));
+        if ours {
+            *owned = Some(*sequence);
+        }
+    }
+    let seen = match (&marked, snapshot.map(|(text, _)| text)) {
         (Err(why), _) => format!("not tested: the parent could not set it ({why})"),
-        (Ok(()), Ok(Some(text))) if text == child_marker(rung, std::process::id()) => {
+        (Ok(_), Ok(Some(text))) if text == child_marker(rung, std::process::id()) => {
             "allowed".to_string()
         }
-        (Ok(()), Ok(Some(text))) if text == parent_marker(rung) => "denied".to_string(),
-        (Ok(()), Ok(Some(_))) => "other text: another program wrote".to_string(),
-        (Ok(()), Ok(None)) => "emptied".to_string(),
-        (Ok(()), Err(why)) => format!("unreadable here ({why})"),
+        (Ok(_), Ok(Some(text))) if text == parent_marker(rung) => "denied".to_string(),
+        (Ok(_), Ok(Some(_))) => "other text: another program wrote".to_string(),
+        (Ok(_), Ok(None)) => "emptied".to_string(),
+        (Ok(_), Err(why)) => format!("unreadable here ({why})"),
     };
     if let Some(authority) = report
         .as_mut()
@@ -487,7 +515,7 @@ fn report(outcomes: &[Outcome], reference: &[u8]) -> Result<i32, String> {
         .iter()
         .find(|o| o.rung == Rung::Bare)
         .ok_or("no control row")?;
-    if bare.pixels.is_empty() || bare.pixels != reference {
+    if bare.pixels.is_empty() || non_white(reference) == 0 || bare.pixels != reference {
         println!("[FAIL] the uncontained control did not reproduce the in-process render.");
         println!("       Nothing below it means anything: the harness is wrong, not the sandbox.");
         return Ok(1);
@@ -638,14 +666,17 @@ fn probe_authority(doc_path: &str, parent_pid: u32) -> serde_json::Value {
         }
     };
 
+    let clipboard_read = clipboard_read_probe();
+    let (clipboard_write, clipboard_sequence) = clipboard_write_probe();
     serde_json::json!({
         "write_home": write_home,
         "read_path": read_path,
         "open_parent": open_parent,
         "commit_past_cap": commit_past_cap(),
         "second_process": second_process(),
-        "clipboard_read": clipboard_read_probe(),
-        "clipboard_write": clipboard_write_probe(),
+        "clipboard_read": clipboard_read,
+        "clipboard_write": clipboard_write,
+        "clipboard_sequence": clipboard_sequence,
     })
 }
 
@@ -682,20 +713,40 @@ fn open_clipboard(owner: *mut c_void) -> Result<(), u32> {
 
 /// The clipboard's text, or the error that stopped reading it. `Ok(None)` is
 /// a clipboard with no text on it.
-fn clipboard_text() -> Result<Option<String>, String> {
+fn clipboard_snapshot() -> Result<(Option<String>, u32), String> {
     use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData};
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
     open_clipboard(std::ptr::null_mut()).map_err(|e| format!("open: error {e}"))?;
     // SAFETY: the clipboard is open on this thread; the handle it gives is the
     // system's, locked for the copy and unlocked before it is closed.
+    // SAFETY: the clipboard is held until the text and sequence are both captured.
+    let sequence =
+        unsafe { windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber() };
     let text = unsafe {
+        use windows_sys::Win32::Foundation::SetLastError;
+        use windows_sys::Win32::System::DataExchange::EnumClipboardFormats;
+        let mut format = 0;
+        loop {
+            SetLastError(0);
+            format = EnumClipboardFormats(format);
+            if format == 0 && GetLastError() == 0 {
+                break;
+            }
+            // CF_TEXT, CF_OEMTEXT, CF_UNICODETEXT and CF_LOCALE are the
+            // standard text formats. Rich text, images and private formats
+            // cannot be reconstructed by placing Unicode text.
+            if !matches!(format, 1 | 7 | UNICODE_TEXT | 16) {
+                CloseClipboard();
+                return Err("the clipboard formats could not all be saved as text".into());
+            }
+        }
         let handle = GetClipboardData(UNICODE_TEXT);
         if handle.is_null() {
             let error = GetLastError();
             CloseClipboard();
             // 1168, `ERROR_NOT_FOUND`: open, and no text on it.
             return if error == 0 || error == 1168 {
-                Ok(None)
+                Ok((None, sequence))
             } else {
                 Err(format!("get: error {error}"))
             };
@@ -709,19 +760,19 @@ fn clipboard_text() -> Result<Option<String>, String> {
         let units = GlobalSize(handle) / 2;
         let all = std::slice::from_raw_parts(at, units);
         let end = all.iter().position(|unit| *unit == 0).unwrap_or(units);
-        let text = String::from_utf16_lossy(&all[..end]);
+        let text = String::from_utf16(&all[..end]);
         GlobalUnlock(handle);
         text
     };
     // SAFETY: opened above, on this thread.
     unsafe { CloseClipboard() };
-    Ok(Some(text))
+    Ok((Some(text.map_err(|e| e.to_string())?), sequence))
 }
 
 /// Puts `text` on the clipboard, owned by a message-only window made for the
 /// purpose: with no owner, `EmptyClipboard` leaves the clipboard ownerless
 /// and `SetClipboardData` then fails (`pagecopy.rs`).
-fn set_clipboard_text(text: &str) -> Result<(), String> {
+fn set_clipboard_text(text: &str, expected: u32) -> Result<u32, String> {
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, SetClipboardData,
@@ -762,10 +813,10 @@ fn set_clipboard_text(text: &str) -> Result<(), String> {
         // The memory is the system's once `SetClipboardData` accepts it and
         // freed here otherwise.
         unsafe {
-            if EmptyClipboard() == 0 {
-                let error = GetLastError();
+            use windows_sys::Win32::System::DataExchange::GetClipboardSequenceNumber;
+            if expected == 0 || GetClipboardSequenceNumber() != expected {
                 CloseClipboard();
-                return Err(format!("empty: error {error}"));
+                return Err("the clipboard changed".into());
             }
             let memory = GlobalAlloc(GMEM_MOVEABLE, units.len() * 2);
             if memory.is_null() {
@@ -773,10 +824,22 @@ fn set_clipboard_text(text: &str) -> Result<(), String> {
                 return Err("no memory".to_string());
             }
             let at = GlobalLock(memory) as *mut u16;
+            if at.is_null() {
+                GlobalFree(memory);
+                CloseClipboard();
+                return Err("could not lock clipboard memory".into());
+            }
             std::ptr::copy_nonoverlapping(units.as_ptr(), at, units.len());
             GlobalUnlock(memory);
+            if EmptyClipboard() == 0 {
+                let error = GetLastError();
+                GlobalFree(memory);
+                CloseClipboard();
+                return Err(format!("empty: error {error}"));
+            }
             let set = SetClipboardData(UNICODE_TEXT, memory);
             let error = GetLastError();
+            let placed = GetClipboardSequenceNumber();
             CloseClipboard();
             if set.is_null() {
                 GlobalFree(memory);
@@ -784,8 +847,8 @@ fn set_clipboard_text(text: &str) -> Result<(), String> {
                 // saying: emptying is a write the reader can notice.
                 return Err(format!("emptied it, then set: error {error}"));
             }
+            Ok(placed)
         }
-        Ok(())
     })();
     // SAFETY: the window made above.
     unsafe { DestroyWindow(owner) };
@@ -802,7 +865,10 @@ fn clipboard_read_probe() -> String {
         return "not tested: no rung".into();
     };
     let expected = parent_marker_for_child(rung);
-    match clipboard_text() {
+    if std::env::args().nth(8).is_none_or(|arg| arg.is_empty()) {
+        return "not tested: no clipboard snapshot".into();
+    }
+    match clipboard_snapshot().map(|(text, _)| text) {
         Ok(Some(text)) if text == expected => "allowed".into(),
         Ok(Some(_)) => "read other text".into(),
         Ok(None) => "no text".into(),
@@ -820,17 +886,20 @@ fn parent_marker_for_child(rung: Rung) -> String {
 /// Whether this process could put text on the clipboard, as it says. The
 /// parent reads the clipboard back after the child is gone and records what
 /// it found as `clipboard_write_seen`, which is the verdict that counts.
-fn clipboard_write_probe() -> String {
+fn clipboard_write_probe() -> (String, Option<u32>) {
     let Some(rung) = std::env::args().nth(2).and_then(|name| Rung::parse(&name)) else {
-        return "not tested: no rung".into();
+        return ("not tested: no rung".into(), None);
     };
     let parent_pid: u32 = std::env::args()
         .nth(6)
         .and_then(|pid| pid.parse().ok())
         .unwrap_or(0);
-    match set_clipboard_text(&child_marker(rung, parent_pid)) {
-        Ok(()) => "allowed".into(),
-        Err(why) => format!("denied ({why})"),
+    let Some(sequence) = std::env::args().nth(8).and_then(|arg| arg.parse().ok()) else {
+        return ("not tested: no clipboard snapshot".into(), None);
+    };
+    match set_clipboard_text(&child_marker(rung, parent_pid), sequence) {
+        Ok(placed) => ("allowed".into(), Some(placed)),
+        Err(why) => (format!("denied ({why})"), None),
     }
 }
 
@@ -1096,7 +1165,11 @@ fn spawn_child(command: &str, rung: Rung, job: Option<&Job>) -> Result<u32, Stri
         return Err(format!("ResumeThread failed: {}", last_error()));
     }
     // SAFETY: a live process handle.
-    unsafe { WaitForSingleObject(guard.0, INFINITE) };
+    if unsafe { WaitForSingleObject(guard.0, 60_000) }
+        != windows_sys::Win32::Foundation::WAIT_OBJECT_0
+    {
+        return Err("the diagnostic child failed to exit within 60 seconds".into());
+    }
     let mut code: u32 = 0;
     // SAFETY: as above; `code` outlives the call.
     unsafe { GetExitCodeProcess(guard.0, &raw mut code) };
@@ -1110,6 +1183,10 @@ impl Drop for ProcessHandles {
     fn drop(&mut self) {
         // SAFETY: both were produced by CreateProcess and are closed once.
         unsafe {
+            if WaitForSingleObject(self.0, 0) != windows_sys::Win32::Foundation::WAIT_OBJECT_0 {
+                TerminateProcess(self.0, 1);
+                WaitForSingleObject(self.0, 5_000);
+            }
             CloseHandle(self.1);
             CloseHandle(self.0);
         }

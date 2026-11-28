@@ -89,12 +89,22 @@ pub struct Fingerprint {
 /// Capture imported pages once. Hash the exact chunks written to the private
 /// render file, even when the source is being rewritten in place.
 pub(crate) fn capture_import(path: &Path) -> std::io::Result<(File, Fingerprint)> {
-    capture_import_within(path, crate::save::MAX_MERGE_BYTES)
+    capture_snapshot(path, crate::save::MAX_MERGE_BYTES)
 }
 
-fn capture_import_within(path: &Path, limit: u64) -> std::io::Result<(File, Fingerprint)> {
-    use std::io::{Read, Write};
-    let mut source = File::open(path)?;
+pub(crate) fn capture_snapshot(path: &Path, limit: u64) -> std::io::Result<(File, Fingerprint)> {
+    capture_revision(File::open(path)?, limit, &[])
+}
+
+/// Copies the opened baseline and appends the proposed update to a private file.
+/// The digest describes just the baseline. The returned descriptor is read-only.
+pub(crate) fn capture_revision(
+    mut source: File,
+    limit: u64,
+    update: &[u8],
+) -> std::io::Result<(File, Fingerprint)> {
+    use std::io::{Read, Seek, Write};
+    source.rewind()?;
     let meta = source.metadata()?;
     let mut remaining = meta.len();
     if remaining > limit {
@@ -109,7 +119,7 @@ fn capture_import_within(path: &Path, limit: u64) -> std::io::Result<(File, Fing
     let snapshot = File::open(&name)?;
     if !FileId::of(&writer).is_some_and(|id| Some(id) == FileId::of(&snapshot)) {
         return Err(std::io::Error::other(said!(
-            "could not identify the private page import file"
+            "could not identify the private PDF snapshot"
         )));
     }
     name.close()?;
@@ -123,6 +133,7 @@ fn capture_import_within(path: &Path, limit: u64) -> std::io::Result<(File, Fing
         hash.update(&*chunk);
         remaining -= count as u64;
     }
+    writer.write_all(update)?;
     Ok((
         snapshot,
         Fingerprint {
@@ -696,11 +707,11 @@ mod tests {
         let b = b"replaced pages";
         std::fs::write(&path, a).unwrap();
         let len = a.len() as u64;
-        assert!(capture_import_within(&path, len - 1)
+        assert!(capture_snapshot(&path, len - 1)
             .unwrap_err()
             .to_string()
             .contains("too large"));
-        let (snapshot, fingerprint) = capture_import_within(&path, len).unwrap();
+        let (snapshot, fingerprint) = capture_snapshot(&path, len).unwrap();
         fingerprint.agrees_with(&path).unwrap();
         std::fs::write(&path, b).unwrap();
         assert!(fingerprint.agrees_with(&path).is_err());

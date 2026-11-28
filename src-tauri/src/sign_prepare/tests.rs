@@ -519,11 +519,8 @@ fn a_list_that_is_its_own_object_is_rewritten_and_its_owner_is_not() {
         .and_then(Object::as_reference)
         .expect("annots object");
     let rewritten = written(&original, &unsigned);
-    assert!(
-        rewritten.contains(&annots),
-        "the annotation array is rewritten"
-    );
-    assert!(!rewritten.contains(&page), "the page is not: {rewritten:?}");
+    assert!(rewritten.contains(&annots));
+    assert!(!rewritten.contains(&page));
     assert_eq!(annots_of(&after).len(), 2, "appended, not replaced");
     assert_eq!(*annots_of(&after).last().expect("one"), id);
     assert_eq!(fields_of(&after).len(), 2);
@@ -539,6 +536,36 @@ fn a_list_that_is_its_own_object_is_rewritten_and_its_owner_is_not() {
         !rewritten.contains(&catalog),
         "the catalog is not rewritten"
     );
+}
+
+#[test]
+fn shared_empty_fields_and_annotations_each_gain_one_widget() {
+    let bytes = shaped(Held::Object, Some((Held::Object, Held::Object)), None);
+    let mut doc = Document::load_mem(&bytes).unwrap();
+    let page = ordered_pages(&doc)[0];
+    let shared = doc.add_object(Object::Array(vec![]));
+    doc.get_dictionary_mut(page).unwrap().set("Annots", shared);
+    let form = doc
+        .catalog()
+        .unwrap()
+        .get(b"AcroForm")
+        .unwrap()
+        .as_reference()
+        .unwrap();
+    doc.get_dictionary_mut(form).unwrap().set("Fields", shared);
+    let mut input = Vec::new();
+    doc.save_to(&mut input).unwrap();
+    let prepared = prepare(input.clone(), NOW, None).unwrap();
+    let signed = reread(&input, &prepared);
+    let (widget, _) = new_widget(&signed, &prepared);
+    assert_eq!(fields_of(&signed), vec![widget]);
+    assert_eq!(annots_of(&signed), vec![widget]);
+    assert!(signed
+        .get_object(shared)
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .is_empty());
 }
 
 #[test]
@@ -836,13 +863,11 @@ fn a_locked_document_takes_a_document_timestamp_and_no_further_signature() {
     ] {
         let bytes = relocked(&original, on_field, in_signature);
         let made = prepare(bytes, NOW, None);
-        assert_eq!(
-            made.as_ref()
-                .is_err_and(|why| why.contains("locked this document")),
-            refused,
-            "{on_field:?} on the field, {in_signature:?} in the signature: {:?}",
-            made.map(|u| u.field)
-        );
+        if refused {
+            assert!(made.unwrap_err().contains("locked this document"));
+        } else {
+            made.expect("the matching permissions allow signing");
+        }
     }
 }
 
@@ -2965,7 +2990,7 @@ fn visible_signing_requires_a_visible_field_on_the_displayed_page() {
         doc.save_to(&mut input).unwrap();
         let request = visible(0, [0., 0., 30., 30.], None);
         let result = prepare_noted(input.clone(), NOW, None, Some(&request), &into("Witness"));
-        if !crate::forms::hidden(flags) && !outside {
+        if matches!(flags, 0 | 4) && !outside {
             let after = reread(&input, &result.unwrap());
             assert_eq!(
                 after

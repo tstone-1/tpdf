@@ -474,7 +474,11 @@ pub fn main() {
         // replies come back in completion order --- and the withdrawn one is the
         // fastest to answer, which is precisely why reading them in order
         // reported the two outcomes swapped.
-        let mut replies: Vec<(u64, Result<TileOutcome, String>)> = rx.iter().collect();
+        let deadline = Instant::now() + ANSWER_BOUND;
+        let mut replies = Vec::new();
+        while let Ok(result) = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+            replies.push(result);
+        }
         let take = |replies: &mut Vec<(u64, Result<TileOutcome, String>)>, want: u64| {
             replies
                 .iter()
@@ -874,31 +878,35 @@ pub fn main() {
                 workers.tile(
                     request(info.id, 40, at),
                     Box::new(move |result| {
-                        let _ = tx.send(result);
+                        let _ = tx.send((Instant::now(), result));
                     }),
                 );
-                // Long enough that the worker is inside Pdfium, short enough
-                // that it cannot have finished.
-                std::thread::sleep(Duration::from_millis(60));
                 let issued = Instant::now();
-                let closed = wait(|reply| workers.close(info.id, reply));
-                let waited = issued.elapsed().as_secs_f64() * 1e3;
-                let tile = rx.recv().unwrap_or_else(|_| Err("no reply".into()));
-
-                // Three things, and the timing is the one that discriminates. A
-                // close that never waited would also see the tile arrive --- the
-                // render is in another process and finishes regardless --- so
-                // what says it drained is that the close itself did not return
-                // until the render was done.
+                let closed = wait(|reply| {
+                    workers.close(
+                        info.id,
+                        Box::new(move |result| {
+                            reply(result.map(|()| Instant::now()));
+                        }),
+                    );
+                });
+                let tile = rx.recv_timeout(ANSWER_BOUND);
+                let drained = matches!((&tile, &closed),
+                    (Ok((done, Ok(TileOutcome::Rendered(_)))), Ok(closed))
+                    if issued <= *done && done <= closed);
                 report.check(
                     "a close waits for the render it interrupted",
-                    closed.is_ok()
-                        && matches!(&tile, Ok(TileOutcome::Rendered(_)))
-                        && waited > render_ms / 3.0,
-                    format!(
-                        "{}, close returned after {waited:.0} ms of a {render_ms:.0} ms render",
-                        outcome_of(&tile)
-                    ),
+                    drained,
+                    match (&tile, &closed) {
+                        (Ok((done, result)), Ok(closed)) => format!(
+                            "{}, tile replied {:.1} ms and Close {:.1} ms after issue",
+                            outcome_of(result),
+                            done.saturating_duration_since(issued).as_secs_f64() * 1e3,
+                            closed.duration_since(issued).as_secs_f64() * 1e3
+                        ),
+                        (_, Err(e)) => e.clone(),
+                        (Err(e), _) => format!("tile reply: {e}"),
+                    },
                 );
             }
             Err(e) => report.check(
@@ -1183,12 +1191,15 @@ fn dropping_a_service_kills_its_workers(report: &mut Report, document: &Path) {
     drop(doomed);
 
     let gone = settle_every(Duration::from_secs(10), Duration::from_millis(100), || {
-        mine.iter().all(|pid| !pid_is_running(*pid))
+        mine.iter()
+            .all(|pid| matches!(pid_is_running(*pid), Ok(false)))
     });
-    let survivors: Vec<u32> = mine
+    let survivors: Vec<_> = mine
         .iter()
-        .copied()
-        .filter(|pid| pid_is_running(*pid))
+        .filter_map(|pid| match pid_is_running(*pid) {
+            Ok(false) => None,
+            status => Some((*pid, status)),
+        })
         .collect();
     report.check(
         RETIRE_DROP,
@@ -1276,11 +1287,16 @@ fn spare_outlives_nothing(report: &mut Report, document: &Path) {
     };
 
     // One line, never to EOF. See the note above.
-    let announced = child.stdout.take().map(|out| {
+    let deadline = Instant::now() + ANSWER_BOUND;
+    let (tx, rx) = channel();
+    let out = child.stdout.take().expect("piped stdout");
+    std::thread::spawn(move || {
         let mut line = String::new();
-        let _ = std::io::BufReader::new(out).read_line(&mut line);
-        line
+        if std::io::BufReader::new(out).read_line(&mut line).is_ok() {
+            let _ = tx.send(line);
+        }
     });
+    let announced = rx.recv_timeout(ANSWER_BOUND).ok();
     let pids: Vec<u32> = announced
         .as_deref()
         .unwrap_or_default()
@@ -1292,7 +1308,28 @@ fn spare_outlives_nothing(report: &mut Report, document: &Path) {
         })
         .unwrap_or_default();
 
-    let exited = child.wait();
+    let exited = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
+            result => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return report.check(
+                    name,
+                    false,
+                    format!("waiting for the child service: {result:?}"),
+                );
+            }
+        }
+    };
+    if !exited.success() {
+        return report.check(
+            name,
+            false,
+            format!("the child service exited with {exited}"),
+        );
+    }
     if pids.is_empty() {
         // Distinguished from a leak, because "no spare was ever made" and "the
         // spare survived" are different defects and only one of them is this
@@ -1309,12 +1346,15 @@ fn spare_outlives_nothing(report: &mut Report, document: &Path) {
     // Bounded, not blocking: the property breaks by a process *staying*, and a
     // check whose failure mode is a wait cannot fail.
     let gone = settle_for(Duration::from_secs(5), || {
-        pids.iter().all(|pid| !pid_is_running(*pid))
+        pids.iter()
+            .all(|pid| matches!(pid_is_running(*pid), Ok(false)))
     });
-    let survivors: Vec<u32> = pids
+    let survivors: Vec<_> = pids
         .iter()
-        .copied()
-        .filter(|pid| pid_is_running(*pid))
+        .filter_map(|pid| match pid_is_running(*pid) {
+            Ok(false) => None,
+            status => Some((*pid, status)),
+        })
         .collect();
     report.check(
         name,
@@ -1408,7 +1448,9 @@ fn withdraw_in_flight(
     std::thread::sleep(Duration::from_millis(60));
     let sent = Instant::now();
     service.cancel(rid);
-    let outcome = rx.recv().unwrap_or_else(|_| Err("no reply".into()));
+    let outcome = rx
+        .recv_timeout(ANSWER_BOUND)
+        .unwrap_or_else(|e| Err(format!("tile reply: {e}")));
     (outcome, sent.elapsed().as_secs_f64() * 1e3)
 }
 
@@ -1774,8 +1816,7 @@ fn kill_a_worker(pid: Option<u32>) -> Result<(), String> {
 fn kill_and_wait(pid: u32) -> Result<(), String> {
     use windows_sys::Win32::Foundation::{CloseHandle, WAIT_FAILED};
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, TerminateProcess, WaitForSingleObject, INFINITE, PROCESS_SYNCHRONIZE,
-        PROCESS_TERMINATE,
+        OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
     };
 
     // SAFETY: a pid we spawned; the handle is closed on every path out.
@@ -1789,7 +1830,7 @@ fn kill_and_wait(pid: u32) -> Result<(), String> {
     // SAFETY: a live handle opened with PROCESS_TERMINATE.
     let killed = unsafe { TerminateProcess(handle, 1) };
     // SAFETY: opened with PROCESS_SYNCHRONIZE, so it can be waited on.
-    let waited = unsafe { WaitForSingleObject(handle, INFINITE) };
+    let waited = unsafe { WaitForSingleObject(handle, 5_000) };
     // SAFETY: opened above and closed once.
     unsafe { CloseHandle(handle) };
 
@@ -1798,6 +1839,9 @@ fn kill_and_wait(pid: u32) -> Result<(), String> {
             "could not terminate pid {pid}: {}",
             std::io::Error::last_os_error()
         ));
+    }
+    if waited == windows_sys::Win32::Foundation::WAIT_TIMEOUT {
+        return Err(format!("pid {pid} did not exit within 5 seconds"));
     }
     if waited == WAIT_FAILED {
         return Err(format!(
@@ -1834,7 +1878,7 @@ fn kill_and_wait(pid: u32) -> Result<(), String> {
     }
     let deadline = Instant::now() + Duration::from_secs(5);
     while Instant::now() < deadline {
-        if !pid_is_running(pid) {
+        if !pid_is_running(pid)? {
             return Ok(());
         }
         std::thread::sleep(Duration::from_millis(2));
@@ -1875,16 +1919,53 @@ fn settle_every(bound: Duration, every: Duration, mut ready: impl FnMut() -> boo
     ready()
 }
 
-fn pid_is_running(pid: u32) -> bool {
+#[cfg(unix)]
+fn pid_is_running(pid: u32) -> Result<bool, String> {
     let out = std::process::Command::new("ps")
         .args(["-o", "state=", "-p", &pid.to_string()])
-        .output();
-    out.map(|out| {
-        let state = String::from_utf8_lossy(&out.stdout);
-        let state = state.trim();
-        !state.is_empty() && !state.starts_with('Z')
-    })
-    .unwrap_or(false)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let state = String::from_utf8_lossy(&out.stdout);
+    if out.status.success() && !state.trim().is_empty() {
+        return Ok(!state.trim().starts_with('Z'));
+    }
+    if out.status.code() == Some(1) && state.trim().is_empty() && out.stderr.is_empty() {
+        return Ok(false);
+    }
+    Err(format!(
+        "ps for {pid} returned {}: {}",
+        out.status,
+        String::from_utf8_lossy(&out.stderr)
+    ))
+}
+
+#[cfg(windows)]
+fn pid_is_running(pid: u32) -> Result<bool, String> {
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, ERROR_INVALID_PARAMETER, WAIT_OBJECT_0, WAIT_TIMEOUT,
+    };
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
+    };
+    // SAFETY: query and wait only. No pointers or buffers are handed to the process.
+    unsafe {
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if process.is_null() {
+            let e = std::io::Error::last_os_error();
+            return if e.raw_os_error() == Some(ERROR_INVALID_PARAMETER as i32) {
+                Ok(false)
+            } else {
+                Err(e.to_string())
+            };
+        }
+        let state = match WaitForSingleObject(process, 0) {
+            WAIT_OBJECT_0 => Ok(false),
+            WAIT_TIMEOUT => Ok(true),
+            _ => Err(std::io::Error::last_os_error().to_string()),
+        };
+        CloseHandle(process);
+        state
+    }
 }
 
 /// Where on the page the compared tile is taken from.
@@ -2018,9 +2099,7 @@ fn marked(name: &str) -> bool {
 
 /// Whether the Pdfium library is mapped into this process at all.
 fn pdfium_is_mapped() -> bool {
-    tpdf_lib::images::mapped()
-        .iter()
-        .any(|image| image.to_lowercase().contains("pdfium"))
+    tpdf_lib::images::pdfium_in(&tpdf_lib::images::mapped())
 }
 
 /// How many images are mapped, as the evidence that the scan read something.

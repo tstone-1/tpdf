@@ -162,14 +162,14 @@ fn serve(args: &[String]) -> Result<(), String> {
         Ok(pdfium) => pdfium,
         Err(e) => {
             let _ = establish_boundary();
+            let failure = Response::failed(said!(
+                "tpdf could not load its PDF engine. Reinstalling should fix it. ({e})"
+            ));
+            if prespawned {
+                return reply(&mut std::io::stdout(), &failure);
+            }
             let (requests, queue) = start_reader();
-            return refuse(
-                &Response::failed(said!(
-                    "tpdf could not load its PDF engine. Reinstalling should fix it. ({e})"
-                )),
-                &requests,
-                &queue,
-            );
+            return refuse(&failure, &requests, &queue);
         }
     };
     let bindings = progressive::bindings_of(pdfium);

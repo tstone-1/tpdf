@@ -3649,9 +3649,14 @@
    * to release one the backend already released. One function, because the
    * two lines were written out at each of the four places that reopen.
    */
-  async function reopenAfterWrite(path: string, place: Place | null): Promise<ViewId | null> {
+  async function reopenAfterWrite(path: string, place: Place | null, saved?: Edits): Promise<ViewId | null> {
     openDoc = -1; openView = NO_VIEW;
-    return await openPath(path, false, place, true);
+    const view = await openPath(path, false, place, true);
+    if (saved && view !== null) {
+      await markClipboard.readyMarks();
+      asDocument(view, () => { if (edits) markClipboard.rebase(saved, edits); });
+    }
+    return view;
   }
 
   /**
@@ -3724,7 +3729,7 @@
         return;
       }
       await rebaseAfterSave(path, model);
-      await reopenAfterWrite(path, place);
+      await reopenAfterWrite(path, place, model);
     });
   }
 
@@ -4386,8 +4391,9 @@
       const model = edits;
       say(null);
       let reopened: ViewId | null = null;
+      let saved: Edits | undefined;
       const reopen = async () => {
-        reopened = await reopenAfterWrite(path, place);
+        reopened = await reopenAfterWrite(path, place, saved);
         return error;
       };
       let result;
@@ -4408,6 +4414,7 @@
         return;
       }
       await rebaseAfterSave(path, model);
+      saved = model;
       const verdict = afterRedactionCopy(result);
       let checked: Edits | null | undefined;
       const report = await afterRedactionReopen(verdict.message, verdict.success, reopen, async () => {

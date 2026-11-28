@@ -52,7 +52,7 @@ const TEXT = catalog({
 
 /** One copied mark. Geometry in the model's space for its page, as `MarkView` holds it. */
 export interface CopiedMark {
-  targetPage?: PageId;
+  targetPage?: PageId | null;
   kind: MarkKind;
   /** The rectangles, four numbers each. For a kind drawn from strokes, the box round them. */
   quads: number[];
@@ -147,7 +147,7 @@ export function shapeOf(mark: CopiedMark): { quads: number[]; strokes: number[][
 /** The marks last copied, for every tab of the window. */
 export class MarkClipboard {
   private held: readonly CopiedMark[] = [];
-  private source: CopiedFrom | null = null;
+  private source: (Omit<CopiedFrom, "page"> & { page: PageId | null }) | null = null;
   private pending: Promise<boolean | void> | null = null;
   private generation = 0;
 
@@ -218,13 +218,24 @@ export class MarkClipboard {
     return this.held;
   }
 
+  /** The written page order becomes the baseline of the reopened document. */
+  rebase(previous: { doc: number; map: PageMap }, reopened: { doc: number; map: PageMap }): void {
+    if (!this.source || this.source.doc !== previous.doc) return;
+    const remap = (id: PageId | null): PageId | null => {
+      const slot = id === null ? undefined : previous.map.slotOfId(id);
+      return slot === undefined ? null : reopened.map.idOf(slot) ?? null;
+    };
+    this.held = this.held.map(mark => mark.targetPage === undefined ? mark : { ...mark, targetPage: remap(mark.targetPage) });
+    this.source = { ...this.source, doc: reopened.doc, page: remap(this.source.page) };
+  }
+
   /** Return displayed geometry for the destination's fit check and pixels in its storage orientation. */
   forPaste(unit: number, destinationTurns: number, destination?: { doc: number; map: PageMap }): readonly CopiedMark[] {
     if (!this.source) return [];
     const held = destination?.doc === this.source.doc && this.held.some(mark => mark.targetPage !== undefined)
       ? this.held.map(mark => {
         if (mark.targetPage === undefined) return mark;
-        const slot = destination.map.slotOfId(mark.targetPage);
+        const slot = mark.targetPage === null ? undefined : destination.map.slotOfId(mark.targetPage);
         if (slot === undefined) throw new Error(TEXT().targetGone);
         return { ...mark, note: String(slot + 1) };
       }) : this.held;

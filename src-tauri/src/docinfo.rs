@@ -610,6 +610,9 @@ pub struct Properties {
     /// `None` means the question could not be asked, which on a locked document
     /// is the true answer and `false` would not be.
     pub tagged: Option<bool>,
+    /// Reason the page importer cannot preserve this catalog.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub import_refusal: Option<String>,
     /// `/Lang` from the catalog, when it states one.
     pub language: String,
     /// How many files are embedded in it, where that could be counted.
@@ -818,6 +821,7 @@ fn scan_judged(
         fields,
         encryption,
         signatures,
+        import_refusal: crate::merge::check_import_catalog(document).err(),
         tagged: catalog.and_then(|c| {
             if !c.has(b"StructTreeRoot") {
                 return Some(false);
@@ -4906,6 +4910,19 @@ mod tests {
         // the direction a naive "the catalog wins" would get wrong.
         let lowered = read(&document(dictionary! { "Version" => "1.4" }));
         assert_eq!(lowered.version, "1.7");
+    }
+
+    #[test]
+    fn page_insertion_checks_layer_visibility_in_the_source_properties() {
+        let plain = read(&document(Dictionary::new()));
+        assert_eq!(plain.import_refusal, None);
+        let layered = read(&document(
+            dictionary! { "OCProperties" => Dictionary::new() },
+        ));
+        assert!(layered
+            .import_refusal
+            .unwrap()
+            .contains("visibility settings"));
     }
 
     /// A structure tree is reported as present, and its absence as absence.

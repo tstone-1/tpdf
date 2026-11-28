@@ -1438,8 +1438,8 @@ ROWS += [
         # being an answer long before it stopped being affordable.
         "verify: place a word with more carriers than the cap",
         "src/verify.rs",
-        "        if carried.overflowed || carried.objects.is_empty() {",
-        "        if carried.objects.is_empty() {",
+        "        if carried.overflowed {",
+        "        if false {",
         "a_needle_in_more_objects_than_the_cap_is_not_placed",
     ),
     Mutation(
@@ -1681,7 +1681,7 @@ ROWS += [
         # baseline that no longer exists.
         "save: allow writing over the source",
         "src/save.rs",
-        '    if same_file(source, out) {\n        return Err(said!(\n'
+        '    if same_file(source, out) || plan.sources.iter().any(|input| same_file(&input.path, out)) {\n        return Err(said!(\n'
         '            "tpdf cannot save over the document it is reading --- choose another name"\n',
         '    if false {\n        return Err(said!(\n'
         '            "tpdf cannot save over the document it is reading --- choose another name"\n',
@@ -1711,8 +1711,8 @@ ROWS += [
         # the staged copy of their work sits beside it under a name nothing reads.
         "save: report a commit that never renamed anything",
         "src/save.rs",
-        "    commit(staged, &resolved(source))\n}",
-        "    let _ = (staged, source);\n    Ok(())\n}",
+        "    commit_checked(&staged.path, &destination, |attempt| {",
+        "    return Ok(());\n    commit_checked(&staged.path, &destination, |attempt| {",
         "committing_a_staged_save_puts_the_edits_in_the_file_the_reader_opened",
     ),
     Mutation(

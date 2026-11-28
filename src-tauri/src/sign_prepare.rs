@@ -1296,24 +1296,22 @@ fn add_to_page(
     site: Site,
     widget: ObjectId,
 ) -> Result<(), String> {
-    let changed = match site {
-        Site::Object(array) => array,
-        Site::Inline | Site::Absent => page,
-    };
-    incremental
-        .opt_clone_object_to_new_document(changed)
-        .map_err(|e| said!("could not bring the signature's page across: {e}"))?;
-    let object = incremental
-        .new_document
-        .get_object_mut(changed)
-        .map_err(|e| e.to_string())?;
-    match site {
-        Site::Object(_) => push(object, widget),
-        Site::Inline | Site::Absent => {
-            let dict = object.as_dict_mut().map_err(|e| e.to_string())?;
-            push_under(dict, site, b"Annots", widget)
-        }
+    let replacement = extended_array(incremental, site, widget)?;
+    if matches!(replacement, Some(Object::Reference(_))) {
+        return Ok(());
     }
+    incremental
+        .opt_clone_object_to_new_document(page)
+        .map_err(|e| said!("could not bring the signature's page across: {e}"))?;
+    let dict = incremental
+        .new_document
+        .get_dictionary_mut(page)
+        .map_err(|e| e.to_string())?;
+    if let Some(array) = replacement {
+        dict.set("Annots", array);
+        return Ok(());
+    }
+    push_under(dict, site, b"Annots", widget)
 }
 
 /// Adds the widget to the form's `/Fields`, creating the form if there is none,
@@ -1343,18 +1341,10 @@ fn add_to_form(
             .unwrap_or(0)
     };
 
-    // The array first, when it is an object of its own: the form still changes
-    // for its flags, but the list of fields is written once, where it lives.
-    if let (Site::Object(array), Some(widget)) = (form.fields, widget) {
-        incremental
-            .opt_clone_object_to_new_document(array)
-            .map_err(|e| said!("could not bring the field list across: {e}"))?;
-        let object = incremental
-            .new_document
-            .get_object_mut(array)
-            .map_err(|e| e.to_string())?;
-        push(object, widget)?;
-    }
+    let replacement = match widget {
+        Some(id) => extended_array(incremental, form.fields, id)?,
+        None => None,
+    };
 
     let owner = match form.at {
         Site::Object(id) => id,
@@ -1382,19 +1372,79 @@ fn add_to_form(
                 .map_err(|e| e.to_string())?
         }
     };
-    if let (false, Some(widget)) = (matches!(form.fields, Site::Object(_)), widget) {
+    if let Some(array) = replacement {
+        dict.set("Fields", array);
+    } else if let Some(widget) = widget {
         push_under(dict, form.fields, b"Fields", widget)?;
     }
     dict.set("SigFlags", Object::Integer(flags | SIG_FLAGS));
     Ok(())
 }
 
-/// Appends `widget` to an array that is an object of its own.
-fn push(array: &mut Object, widget: ObjectId) -> Result<(), String> {
-    array
-        .as_array_mut()
-        .map(|array| array.push(Object::Reference(widget)))
-        .map_err(|e| e.to_string())
+fn uniquely_referenced(doc: &Document, id: ObjectId) -> bool {
+    let mut seen = false;
+    let mut pending = Vec::new();
+    for root in doc
+        .objects
+        .values()
+        .chain(doc.trailer.iter().map(|(_, value)| value))
+    {
+        pending.push(root);
+        while let Some(object) = pending.pop() {
+            match object {
+                Object::Reference(target) if *target == id => {
+                    if seen {
+                        return false;
+                    }
+                    seen = true;
+                }
+                Object::Array(values) => pending.extend(values),
+                Object::Dictionary(dict) => pending.extend(dict.iter().map(|(_, value)| value)),
+                Object::Stream(stream) => {
+                    pending.extend(stream.dict.iter().map(|(_, value)| value))
+                }
+                _ => (),
+            }
+        }
+    }
+    seen
+}
+
+/// An indirect list can serve several page and form owners. Give this owner
+/// its own extended copy so a signature never alters another owner's list.
+fn extended_array(
+    incremental: &mut IncrementalDocument,
+    site: Site,
+    widget: ObjectId,
+) -> Result<Option<Object>, String> {
+    let Site::Object(id) = site else {
+        return Ok(None);
+    };
+    let original = incremental.get_prev_documents();
+    // Only modify an indirect array itself when its owner is unique. This keeps
+    // an unrelated page dictionary out of a signed document's difference report.
+    if matches!(original.objects.get(&id), Some(Object::Array(_)))
+        && uniquely_referenced(original, id)
+    {
+        incremental
+            .opt_clone_object_to_new_document(id)
+            .map_err(|e| said!("could not bring the field list across: {e}"))?;
+        incremental
+            .new_document
+            .get_object_mut(id)
+            .and_then(Object::as_array_mut)
+            .map_err(|e| e.to_string())?
+            .push(Object::Reference(widget));
+        return Ok(Some(Object::Reference(id)));
+    }
+    let mut entries = incremental
+        .get_prev_documents()
+        .get_object(id)
+        .and_then(Object::as_array)
+        .map_err(|e| e.to_string())?
+        .clone();
+    entries.push(Object::Reference(widget));
+    Ok(Some(Object::Array(entries)))
 }
 
 /// Appends `widget` to the array under `key` in `dict`, or creates one holding

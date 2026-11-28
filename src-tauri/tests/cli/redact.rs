@@ -46,6 +46,43 @@ use tpdf_lib::search::{Options, Prepared};
 use super::wait;
 use super::{fixture, library_dir, scratch, strings, tool, Report};
 
+/// Publish the expectations last, once both PDFs are ready for the independent reader.
+fn export_probe(
+    report: &mut Report,
+    probe: &Path,
+    stem: &str,
+    input: &Path,
+    output: &Path,
+    gone: &[&str],
+    kept: &[&str],
+) {
+    let exported = (|| -> std::io::Result<()> {
+        use std::io::Write as _;
+        std::fs::create_dir_all(probe)?;
+        let manifest = probe.join(format!("{stem}-expected.json"));
+        match std::fs::remove_file(&manifest) {
+            Ok(()) => (),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => (),
+            Err(e) => return Err(e),
+        }
+        std::fs::copy(input, probe.join(format!("{stem}.pdf")))?;
+        std::fs::copy(output, probe.join(format!("{stem}-redacted.pdf")))?;
+        let mut staged = tempfile::NamedTempFile::new_in(probe)?;
+        write!(
+            staged,
+            "{}",
+            serde_json::json!({ "gone": gone, "kept": kept })
+        )?;
+        staged.persist(manifest)?;
+        Ok(())
+    })();
+    report.check(
+        &format!("exported the current {stem} probe"),
+        exported.is_ok(),
+        &format!("{exported:?}"),
+    );
+}
+
 /// Each line of each page: the words `contacts_pdf` draws, one text object a
 /// line, at `(x, y)` in points up from the bottom.
 const PAGE_ONE: [(&str, i64); 5] = [
@@ -912,14 +949,15 @@ pub(super) fn widgets_are_removed(report: &mut Report) {
         _ => report.skip("independent qpdf field/appearance readback", "qpdf is unavailable"),
     }
     if let Some(probe) = std::env::var_os("TPDF_REDACT_PROBE").map(PathBuf::from) {
-        std::fs::create_dir_all(&probe).expect("probe directory");
-        std::fs::copy(&input, probe.join("multi-widget.pdf")).expect("probe input");
-        std::fs::copy(&output, probe.join("multi-widget-redacted.pdf")).expect("probe output");
-        std::fs::write(
-            probe.join("multi-widget-expected.json"),
-            serde_json::json!({"gone": ["WIDGET-SECRET-4827"], "kept": kept}).to_string(),
-        )
-        .expect("probe expectation");
+        export_probe(
+            report,
+            &probe,
+            "multi-widget",
+            &input,
+            &output,
+            &["WIDGET-SECRET-4827"],
+            &kept,
+        );
     }
     let raster = |cropped: bool,
                   mark_second_page: bool|
@@ -2092,7 +2130,8 @@ fn coded_pdf(payload: &str, how: Coded) -> (Vec<u8>, [f32; 4]) {
     // The OCR control must work with both the short payee region and the
     // tall QR region. Windows read a control from this label in both images.
     let payee = "BT /F1 12 Tf 72 700 Td (Pay to Jane Doe) Tj ET\n\
-                 BT /F1 10 Tf 72 650 Td (Account balance: Jos\\351) Tj ET\n";
+                 BT /F1 10 Tf 72 650 Td (Account balance) Tj ET\n\
+                 BT /F1 12 Tf 72 625 Td (Jos\\351) Tj ET\n";
     let mut body = String::new();
     for y in 0..matrix.getHeight() {
         for x in 0..matrix.getWidth() {
@@ -2469,13 +2508,7 @@ pub(super) fn removes_what_it_finds(report: &mut Report) {
             &format!("exit {dry_code}: {dry_json} against {json}"),
         );
         if let (Some(probe), 3) = (&probe, at) {
-            let _ = std::fs::create_dir_all(probe);
-            let _ = std::fs::copy(&input, probe.join("contacts.pdf"));
-            let _ = std::fs::copy(&out, probe.join("contacts-redacted.pdf"));
-            let _ = std::fs::write(
-                probe.join("contacts-expected.json"),
-                serde_json::json!({ "gone": secrets, "kept": kept }).to_string(),
-            );
+            export_probe(report, probe, "contacts", &input, &out, &secrets, &kept);
         }
     }
 
@@ -2946,17 +2979,23 @@ pub(super) fn refusals_write_nothing(report: &mut Report) {
                 .status()
                 .map(|st| st.code() == Some(0))
                 .ok();
+            if let Some(verified) = encrypted {
+                report.check(
+                    "the redacted copy is encrypted",
+                    verified,
+                    "qpdf did not confirm encryption",
+                );
+            } else {
+                report.skip("independent encryption check", "qpdf could not be started");
+            }
             let text = text_of(
                 &out,
                 &[("TPDF_IT_PASSWORD", "swordfish")],
                 &["--password-env", "TPDF_IT_PASSWORD"],
             );
             report.check(
-                "with its password it is redacted, the copy is still encrypted, and the word is gone",
-                (code == 0 || code == 1)
-                    && encrypted.unwrap_or(true)
-                    && !text.contains("page 2")
-                    && text.contains("page 1"),
+                "with its password it is redacted and the word is gone",
+                (code == 0 || code == 1) && !text.contains("page 2") && text.contains("page 1"),
                 &format!("exit {code}: {stderr} encrypted {encrypted:?}, text {text:?}"),
             );
         }

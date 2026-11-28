@@ -160,6 +160,40 @@ fn a_target_held_open_briefly_is_still_replaced() {
     assert_eq!(std::fs::read(&out).unwrap(), b"old");
 }
 
+/// A held replacement forces a retry. Keeping size and timestamp identical
+/// makes the first metadata check pass and isolates the retry's digest check.
+#[cfg(windows)]
+#[test]
+fn an_in_place_rename_retry_preserves_a_competing_revision() {
+    use std::io::Write as _;
+    use std::os::windows::fs::OpenOptionsExt as _;
+    use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_READ, FILE_SHARE_WRITE};
+
+    let scratch = Scratch::new("in-place-retry-change");
+    let at = scratch.join("original.pdf");
+    std::fs::write(&at, b"old").unwrap();
+    let staged = Staged {
+        verified: Fingerprint::of(&at).unwrap(),
+        path: stage_bytes(&at, b"our revision").unwrap(),
+    };
+    let mut held = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+        .open(&at)
+        .unwrap();
+    let timestamp = held.metadata().unwrap().modified().unwrap();
+    held.write_all(b"new").unwrap();
+    held.flush().unwrap();
+    held.set_times(std::fs::FileTimes::new().set_modified(timestamp))
+        .unwrap();
+    staged.verified.agrees_shallowly(&at).unwrap();
+    let error = commit_in_place(&staged, &at).unwrap_err();
+    assert!(error.contains("contents changed"), "{error}");
+    assert_eq!(std::fs::read(&at).unwrap(), b"new");
+    assert!(!staged.path.exists());
+}
+
 /// [`write_split`] with the in-process writer. [`copy_here`]'s counterpart,
 /// for the same reason.
 fn split_here(
@@ -3135,7 +3169,7 @@ fn saving_in_place_through_a_symlink_edits_the_document_the_link_names() {
         elsewhere.canonicalize().ok().as_deref(),
         "the staged file must land beside the document it will replace"
     );
-    commit_in_place(&staged.path, &link).expect("commit");
+    commit_in_place(&staged, &link).expect("commit");
 
     assert!(
         std::fs::symlink_metadata(&link)
@@ -3242,7 +3276,7 @@ fn a_rewrite_keeps_the_documents_mode() {
 
     let staged =
         stage_in_place(&open, &plan_opened_as(&[1, 0, 0, 0], &open), None, &Here).expect("stage");
-    commit_in_place(&staged.path, &open).expect("commit");
+    commit_in_place(&staged, &open).expect("commit");
 
     assert_eq!(
         std::fs::metadata(&open).expect("stat").permissions().mode() & 0o777,
@@ -3581,7 +3615,7 @@ fn committing_a_staged_save_puts_the_edits_in_the_file_the_reader_opened() {
 
     let staged =
         stage_in_place(&open, &plan_opened_as(&[1, 0, 0, 0], &open), None, &Here).expect("stage");
-    commit_in_place(&staged.path, &open).expect("commit");
+    commit_in_place(&staged, &open).expect("commit");
 
     assert!(!staged.path.exists(), "nothing of the staged file survives");
     let after = Document::load(&open).expect("load the file the reader opened");
@@ -6265,15 +6299,7 @@ fn an_append_writes_through_its_handle_and_says_so_when_the_name_moves() {
 
 #[test]
 fn an_append_that_cannot_be_read_back_puts_the_file_back_as_it_was() {
-    // **The rollback, and it needs the failure planted rather than hoped
-    // for.** Every other outcome of `append_in_place` leaves the file valid,
-    // so a test that only ever appended good bytes would exercise the
-    // recovery path never --- which is the trap about a test for an atomic
-    // write that does not plant the intermediate it is meant to prove.
-    //
-    // The update section is replaced with bytes that are not one. They are
-    // appended, the re-read fails, and the file has to come back at exactly
-    // its previous length and content.
+    // A candidate with an unreadable trailer must never reach the working file.
     let scratch = Scratch::new("append-rollback");
     let Some((at, plan)) = appendable(&scratch, "comments.pdf") else {
         crate::fixtures::missing("[SKIP] comments.pdf: fixture not generated");
@@ -6286,12 +6312,60 @@ fn an_append_that_cannot_be_read_back_puts_the_file_back_as_it_was() {
     appended.update = b"\nstartxref\n999999999\n%%EOF\n".to_vec();
 
     let refused = append_in_place(&appended, &at, None, &Here).expect_err("the re-read refuses");
-    assert!(refused.contains("put back"), "{refused}");
+    assert!(refused.contains("nothing was written"), "{refused}");
     assert_eq!(
         std::fs::read(&at).expect("read after"),
         before,
         "the file is exactly what it was"
     );
+}
+
+#[test]
+fn failed_readback_preserves_an_intervening_append() {
+    struct Concurrent(std::path::PathBuf, Result<usize, String>);
+    impl Reread for Concurrent {
+        fn pages(&self, _: &mut std::fs::File, _: usize, _: Option<&str>) -> Result<usize, String> {
+            use std::io::Write as _;
+            let mut other = std::fs::OpenOptions::new()
+                .append(true)
+                .open(&self.0)
+                .unwrap();
+            other.write_all(b"other writer").unwrap();
+            other.sync_data().unwrap();
+            self.1.clone()
+        }
+    }
+    let dir = Scratch::new("append-conflict");
+    let at = dir.join("shared.pdf");
+    for answer in [Err("injected readback failure".into()), Ok(1)] {
+        std::fs::write(&at, b"baseline").unwrap();
+        let append = Appended {
+            update: b" our update".to_vec(),
+            was: 8,
+            pages: 1,
+            verified: Fingerprint::of(&at).unwrap(),
+        };
+        let mut file = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&at)
+            .unwrap();
+        let err = append_through(
+            &mut file,
+            std::fs::File::open(&at).unwrap(),
+            &append,
+            &at,
+            None,
+            &Concurrent(at.clone(), answer.clone()),
+        )
+        .unwrap_err();
+        if answer.is_ok() {
+            assert!(err.contains("length"), "{err}");
+        } else {
+            assert!(err.contains("nothing was written"), "{err}");
+        }
+        assert_eq!(std::fs::read(&at).unwrap(), b"baselineother writer");
+    }
 }
 
 /// A [`Reread`] that answers what it is told to and records what it was asked.
@@ -6458,6 +6532,7 @@ pub(super) struct FakeWriter {
     partial_before_refusal: Vec<u8>,
     /// A competing writer can claim a split target after its preflight.
     occupy_during_write: std::cell::Cell<Option<std::path::PathBuf>>,
+    copy_source: bool,
     /// How many bytes to *claim* beyond what was written.
     ///
     /// Zero for an honest writer. It is here because the check it exercises
@@ -6505,6 +6580,7 @@ impl FakeWriter {
             answer,
             partial_before_refusal: Vec::new(),
             occupy_during_write: std::cell::Cell::new(None),
+            copy_source: false,
             overstate_by: 0,
             asked: std::cell::RefCell::new(Vec::new()),
             jobs: std::cell::RefCell::new(Vec::new()),
@@ -6517,7 +6593,7 @@ impl FakeWriter {
 impl Rewriter for FakeWriter {
     fn write(
         &self,
-        _source: &mut std::fs::File,
+        source: &mut std::fs::File,
         len: usize,
         out: &mut std::fs::File,
         _plan: &Plan,
@@ -6543,7 +6619,11 @@ impl Rewriter for FakeWriter {
         self.jobs.borrow_mut().push(job);
         out.write_all(&self.partial_before_refusal)
             .map_err(|e| e.to_string())?;
-        let bytes = self.answer.clone()?;
+        let bytes = if self.copy_source {
+            read_whole(source, len).map_err(|e| e.to_string())?
+        } else {
+            self.answer.clone()?
+        };
         out.write_all(&bytes).map_err(|e| e.to_string())?;
         Ok(bytes.len() + self.overstate_by)
     }
@@ -7191,6 +7271,48 @@ fn a_late_split_collision_preserves_the_other_file_and_reports_progress() {
     );
     assert_eq!(std::fs::read(taken).unwrap(), b"another writer");
     assert!(leftovers_beside(&out).is_empty());
+}
+
+#[test]
+fn split_parts_read_the_same_snapshot_across_a_source_rewrite() {
+    let scratch = Scratch::new("split-snapshot");
+    let (base, plan) = staging_subject(&scratch, "base.pdf").unwrap();
+    let original = std::fs::read(&base).unwrap();
+    let mut writer = FakeWriter::writing(Ok(Vec::new()));
+    writer.copy_source = true;
+    writer.occupy_during_write.set(Some(base.clone()));
+    let split = write_split(
+        &base,
+        &[plan.clone(), plan],
+        &scratch.join("part.pdf"),
+        None,
+        &writer,
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(base).unwrap(), b"another writer");
+    for part in split.paths {
+        assert_eq!(std::fs::read(part).unwrap(), original);
+    }
+}
+
+#[test]
+fn a_copy_refuses_to_replace_an_imported_source() {
+    let scratch = Scratch::new("import-destination");
+    let (base, mut plan) = staging_subject(&scratch, "base.pdf").unwrap();
+    let imported = scratch.join("import.pdf");
+    std::fs::write(&imported, b"imported pages").unwrap();
+    plan.sources.push(crate::edits::PlannedSource {
+        id: 1,
+        path: imported.clone(),
+        opened_as: Some(Fingerprint::of(&imported).unwrap()),
+    });
+    let writer = FakeWriter::writing(Ok(vec![1]));
+    assert!(write_copy(&base, &plan, &imported, None, &writer)
+        .unwrap_err()
+        .message
+        .contains("save over"));
+    assert_eq!(std::fs::read(imported).unwrap(), b"imported pages");
+    assert!(writer.asked.borrow().is_empty());
 }
 
 #[test]
@@ -7997,7 +8119,7 @@ fn an_append_that_parses_and_has_lost_pages_is_also_put_back() {
 
     let refused = append_in_place(&appended, &at, None, &Here).expect_err("the count refuses");
     assert!(refused.contains("page(s) and should have"), "{refused}");
-    assert!(refused.contains("put back"), "{refused}");
+    assert!(refused.contains("nothing was written"), "{refused}");
     assert_eq!(
         std::fs::read(&at).expect("read after"),
         before,

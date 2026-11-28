@@ -175,20 +175,7 @@ pub(crate) struct ImportedObjects {
     by: u32,
 }
 
-/// A repeated placement still links to the first placement of each selected source page.
-pub(crate) fn import_placements(
-    into: &mut Document,
-    from: &Document,
-    want: &[usize],
-    first: &mut Option<ImportedObjects>,
-) -> Result<Vec<ObjectId>, String> {
-    let root = into
-        .catalog()
-        .map_err(|e| said!("no document catalog: {e}"))?
-        .get(b"Pages")
-        .and_then(Object::as_reference)
-        .map_err(|e| said!("no page tree: {e}"))?;
-
+pub(crate) fn check_import_catalog(from: &Document) -> Result<(), String> {
     let catalog = from.catalog().map_err(|e| e.to_string())?;
     // Structure parent indices are local to the incoming catalog. Importing
     // them without its parent tree can attach a page to another page's tags.
@@ -207,6 +194,24 @@ pub(crate) fn import_placements(
             ));
         }
     }
+    Ok(())
+}
+
+/// A repeated placement still links to the first placement of each selected source page.
+pub(crate) fn import_placements(
+    into: &mut Document,
+    from: &Document,
+    want: &[usize],
+    first: &mut Option<ImportedObjects>,
+) -> Result<Vec<ObjectId>, String> {
+    let root = into
+        .catalog()
+        .map_err(|e| said!("no document catalog: {e}"))?
+        .get(b"Pages")
+        .and_then(Object::as_reference)
+        .map_err(|e| said!("no page tree: {e}"))?;
+
+    check_import_catalog(from)?;
     let pages = pagetree::ordered_pages(from);
     if pages.is_empty() {
         return Err(said!("it has no pages"));

@@ -19,6 +19,10 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- Copied page links keep their destination across an in-place save. Signing a PDF with shared annotation and field lists adds the signature once.
+- In-place saves verify the proposed revision before appending it and recheck the destination on Windows rename retries. Split files use one private copy of the source, and Save a Copy protects documents supplying inserted pages.
+- Inserting a layered PDF reports the unsupported visibility settings immediately. Redaction reports account for inherited page resources and distinguish a shared reference from visible text.
+
 - Saving immediately after a multi-page highlight or a Cut and Paste keeps the complete edit. A refused paste preserves Redo, and copied internal links follow their target when pages move.
 - Existing-text controls display physical points on scaled pages. Editing text in a half-turned table respects its column boundaries.
 - External file-open requests survive a window reload until each request has been handled.

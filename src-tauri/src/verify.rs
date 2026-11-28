@@ -787,6 +787,13 @@ fn reach(doc: &Document) -> Option<Reach> {
         let slot = u32::try_from(slot).ok()?;
         let mut seen: BTreeSet<lopdf::ObjectId> = BTreeSet::new();
         let mut stack: Vec<(lopdf::ObjectId, usize)> = vec![(*page, 0)];
+        if let Some((owner, resource)) =
+            crate::pagetree::inherited_entry(doc, *page, b"Resources").ok()?
+        {
+            if owner != *page && !push_refs(resource, 0, &mut stack, &mut steps) {
+                return None;
+            }
+        }
         while let Some((id, depth)) = stack.pop() {
             if !seen.insert(id) {
                 continue;
@@ -916,7 +923,10 @@ fn locate(
             out.insert(needle.clone(), Located::Unplaced);
             continue;
         };
-        if carried.overflowed || carried.objects.is_empty() {
+        if carried.overflowed {
+            continue;
+        }
+        if carried.objects.is_empty() {
             out.insert(needle.clone(), Located::Unplaced);
             continue;
         }
@@ -1014,7 +1024,7 @@ impl Report {
                 }
                 Some(Located::Shared(placed)) => said!(
                     "{needle} is still in the file, carried by something more than one page \
-                     draws ({pages}), so which page it is on could not be established",
+                     references ({pages}), so which page it is on could not be established",
                     pages = placed.sentence()
                 ),
                 Some(Located::Unplaced) => said!(
@@ -2856,9 +2866,7 @@ mod tests {
 
         let path = std::path::Path::new("../testdata/incr-encrypted-pw.pdf");
         if !path.exists() {
-            println!(
-                "[SKIP] a_scan_that_decoded_no_object_is_not_verified: generate testdata/ (BUILD.md)"
-            );
+            crate::fixtures::missing("[SKIP] encrypted scan: generate testdata/ (BUILD.md)");
             return;
         }
         let bytes = std::fs::read(path).expect("read the fixture");
@@ -2899,8 +2907,12 @@ mod tests {
             "a scan that decoded the file must not report it as undecoded: {:?}",
             seeing.blind
         );
+    }
 
-        // **The second subject.** A file that parses cleanly and holds nothing:
+    #[test]
+    fn a_scan_of_an_empty_document_is_not_verified() {
+        let needles = vec!["missing".to_owned()];
+        // A file that parses cleanly and holds nothing:
         // not encrypted, so the rule above cannot reach it. Built by hand for
         // `well_formed`'s reason --- `lopdf` writes at least a catalog for every
         // document it will serialise, so no fixture from the writer has this
@@ -3215,13 +3227,36 @@ mod tests {
             reason(&report, REPEATED),
             format!(
                 "{REPEATED} is still in the file, carried by something more than one page \
-                 draws (pages 1 and 2), so which page it is on could not be established"
+                 references (pages 1 and 2), so which page it is on could not be established"
             )
         );
         assert!(
             !report.placed(),
             "and a caller must not compare this against the pages a reader marked"
         );
+    }
+
+    #[test]
+    fn shared_resources_inherited_by_a_marked_page_remain_unplaced() {
+        let word = "shared letterhead";
+        let bytes = pieces(
+            &["one", "two"],
+            format!("BT ({word}) Tj ET").as_bytes(),
+            false,
+        );
+        let mut doc = lopdf::Document::load_mem(&bytes).unwrap();
+        let pages = crate::pagetree::ordered_pages(&doc);
+        let second = doc.get_dictionary_mut(pages[1]).unwrap();
+        let parent = second.get(b"Parent").unwrap().as_reference().unwrap();
+        let resources = second.remove(b"Resources").unwrap();
+        doc.get_dictionary_mut(parent)
+            .unwrap()
+            .set("Resources", resources);
+        let mut bytes = Vec::new();
+        doc.save_to(&mut bytes).unwrap();
+        let report = super::scan(&bytes, &[word.to_owned()], None);
+        assert!(reason(&report, word).contains("references (pages 1 and 2)"));
+        assert!(!report.placed());
     }
 
     /// A link is not a route: following `/A` would put page three's words on page one.
@@ -3377,8 +3412,12 @@ mod tests {
         assert!(report.found.contains(REPEATED));
         assert_eq!(
             report.located.get(REPEATED),
-            Some(&Located::Unplaced),
+            None,
             "a thousand carriers is not a location"
+        );
+        assert_eq!(
+            reason(&report, REPEATED),
+            format!("{REPEATED} is still in the file")
         );
     }
 

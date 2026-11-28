@@ -1591,6 +1591,37 @@ fn drain(rx: Receiver<Job>, error: &str) {
 }
 
 impl Job {
+    pub(crate) fn document(&self) -> Option<u32> {
+        match self {
+            Self::Open { .. } | Self::ReleaseAll { .. } => None,
+            Self::Tile { request, .. } => Some(request.doc),
+            Self::Text { doc, .. }
+            | Self::Search { doc, .. }
+            | Self::Content { doc, .. }
+            | Self::Pictures { doc, .. }
+            | Self::PageCopy { doc, .. }
+            | Self::Graphic { doc, .. }
+            | Self::PageUnits { doc, .. }
+            | Self::Geometry { doc, .. }
+            | Self::CropBox { doc, .. }
+            | Self::RedactPlans { doc, .. }
+            | Self::Outline { doc, .. }
+            | Self::Links { doc, .. }
+            | Self::Form { doc, .. }
+            | Self::TextRuns { doc, .. }
+            | Self::Comments { doc, .. }
+            | Self::Mapping { doc, .. }
+            | Self::Properties { doc, .. }
+            | Self::Shrink { doc, .. }
+            | Self::Codes { doc, .. }
+            | Self::Append { doc, .. }
+            | Self::PrepareSignature { doc, .. }
+            | Self::SignaturePreview { doc, .. }
+            | Self::Password { doc, .. }
+            | Self::Close { doc, .. } => Some(*doc),
+        }
+    }
+
     /// Answers the job with `error`, whatever it asked for.
     ///
     /// The variants are one list rather than an arm each, because every reply

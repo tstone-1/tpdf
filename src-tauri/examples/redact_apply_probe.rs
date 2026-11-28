@@ -293,7 +293,7 @@ fn in_place(
     let sibling = staged.path.clone();
     drop(document);
     save::verify_before_commit(&staged, &mine).map_err(|why| why.message)?;
-    save::commit_in_place(&staged.path, &mine)?;
+    save::commit_in_place(&staged, &mine)?;
 
     let bytes = std::fs::read(&mine).map_err(|why| why.to_string())?;
     println!(

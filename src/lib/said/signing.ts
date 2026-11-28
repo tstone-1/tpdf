@@ -555,7 +555,7 @@ export default {
   "reads as followed by a change to a page": "wird so gelesen, als folge ihr eine Änderung an einer Seite",
   "has a timestamp that does not read as intact": "hat einen Zeitstempel, der nicht als intakt gelesen wird",
   "no longer carries its timestamp": "trägt ihren Zeitstempel nicht mehr",
-  "could not identify the private page import file": "Die private Datei für den Seitenimport konnte nicht identifiziert werden.",
+  "could not identify the private PDF snapshot": "Die private PDF-Kopie konnte nicht identifiziert werden.",
   "too many existing validation streams to compare": "Zu viele vorhandene Datenströme mit Validierungsdaten für einen Vergleich.",
   "an existing validation stream could not be read within its size limit": "Ein vorhandener Datenstrom mit Validierungsdaten konnte innerhalb der Größenbeschränkung nicht gelesen werden.",
   "the archive timestamp exceeded the read-back hashing budget": "Die Prüfgrenze für die Hashberechnung wurde beim Lesen des Archivzeitstempels überschritten.",

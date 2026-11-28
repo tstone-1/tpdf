@@ -73,17 +73,8 @@ const RELEASED_WITHIN: std::time::Duration = std::time::Duration::from_secs(2);
 /// [`awaited`], with what ends the worker and how long its release is waited
 /// for as arguments, so a test can stand in for both.
 ///
-/// **A timeout does not return until the thread has let go of the worker, or
-/// `released_within` has passed.** [`asked_on_a_thread`] releases before it
-/// sends for the sake of the roll-back, which is a `set_len` that Windows
-/// refuses while the file is mapped. Until 2026-10-09 the timeout arm
-/// returned straight after ending the process, with the thread still holding
-/// the worker and its mapping --- the one path on which the roll-back is
-/// certain to follow, and so the one on which it could not work. The thread
-/// sends once it has released, or drops its sender if it panicked, and either
-/// is what is waited for here. The late answer itself is discarded: the
-/// deadline has passed, and an answer from a worker that was ended is not one
-/// to act on.
+/// A timeout ends the worker and allows a bounded interval for the thread
+/// to release its resources. A late answer belongs to the expired request.
 fn awaited_then<T>(
     rx: &std::sync::mpsc::Receiver<T>,
     within: std::time::Duration,
@@ -107,20 +98,9 @@ fn awaited_then<T>(
 /// Runs one exchange on a thread of its own, and **releases the worker before
 /// the answer is sent**.
 ///
-/// The ordering is the whole reason this is a function rather than four copies
-/// of a `thread::spawn`. Every caller here hands its worker a mapping of the
-/// file the coordinator is about to act on: `Reread::pages` maps the file an
-/// append has just written, and each `Rewriter` method maps the document being
-/// rewritten. The coordinator's answer to a bad read-back is
-/// `save::append_through`'s roll-back, which is `set_len` on that same file ---
-/// and on Windows a file with a section object open on it cannot be resized at
-/// all. Until issue #7 a document mapping was such a section, and
-/// `SetFileInformationByHandle` failed with `ERROR_USER_MAPPED_FILE` (1224), so
-/// the reader was told *"the saved file could not be read back --- and it could
-/// not be put back"* and kept the update the re-read had just refused. A
-/// document mapping is now a copy on Windows, so that refusal no longer
-/// happens; the ordering stays, because a worker outliving the answer it gave
-/// is wrong on its own.
+/// Append verification maps a private candidate. Rewrite workers may hold
+/// mappings of the document the coordinator is about to replace. Release the
+/// child and its mappings before allowing either caller to proceed.
 ///
 /// Sending last is what makes the release *observable* to the waiter: a `drop`
 /// written after the `send` runs at some unrelated moment on a thread nobody is
@@ -177,7 +157,7 @@ impl InWorker {
     fn ask(worker: &mut Worker, password: Option<&str>) -> Result<usize, String> {
         // **Before the question, and only when there is one.** A locked document
         // that is not unlocked first parses to zero objects, so the count would
-        // come back as 0 against the pages the save expects and roll back a file
+        // come back as 0 against the pages the save expects and refuse a file
         // that is correct --- the same failure `reread_pages` names, arriving one
         // process further out.
         if let Some(password) = password {
@@ -1404,13 +1384,6 @@ mod tests {
     use super::awaited_then;
 
     /// The worker is released before its answer is sent, never after.
-    ///
-    /// What the worker owns is an `Arc<Shm>` mapping the file the coordinator is
-    /// about to act on, and the coordinator's first act on a bad answer is
-    /// `set_len` on that file. On Windows a file with a section object open on it
-    /// cannot be resized: the roll-back fails with `ERROR_USER_MAPPED_FILE`, and
-    /// the reader is told the file could not be put back while keeping an update
-    /// that was just refused.
     ///
     /// A stand-in stands in for the worker because a `cargo test` cannot spawn a
     /// real one --- and because what has to be observed is a *drop*, which a real

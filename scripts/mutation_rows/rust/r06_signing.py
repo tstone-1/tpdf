@@ -63,17 +63,8 @@ ROWS += [
         # earlier signature's difference analysis must then account for.
         "sign: rewrite the page whose annotation list is its own object",
         "src/sign_prepare.rs",
-        """    let changed = match site {
-        Site::Object(array) => array,
-        Site::Inline | Site::Absent => page,
-    };""",
-        """    incremental
-        .opt_clone_object_to_new_document(page)
-        .map_err(|e| e.to_string())?;
-    let changed = match site {
-        Site::Object(array) => array,
-        Site::Inline | Site::Absent => page,
-    };""",
+        "    if matches!(replacement, Some(Object::Reference(_))) {",
+        "    if false {",
         "a_list_that_is_its_own_object_is_rewritten_and_its_owner_is_not",
     ),
     Mutation(

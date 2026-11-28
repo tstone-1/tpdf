@@ -2242,7 +2242,26 @@ fn print_to_a_pdf_printer(report: &mut Report) {
         ("Microsoft Print to PDF", output, env)
     };
     #[cfg(target_os = "linux")]
-    let (printer, env) = ("PDF", Vec::<(String, String)>::new());
+    let (printer, env) = {
+        let device = Command::new("lpstat")
+            .env("LC_ALL", "C")
+            .args(["-v", "PDF"])
+            .output();
+        if !device.is_ok_and(|out| {
+            out.status.success()
+                && String::from_utf8_lossy(&out.stdout)
+                    .trim()
+                    .strip_prefix("device for PDF: ")
+                    .is_some_and(|uri| uri.starts_with("cups-pdf:/"))
+        }) {
+            report.skip(
+                "printing to a local PDF file",
+                "the PDF queue is not a cups-pdf device",
+            );
+            return;
+        }
+        ("PDF", Vec::<(String, String)>::new())
+    };
     #[cfg(windows)]
     let _ = std::fs::remove_file(&output);
     let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
@@ -2343,12 +2362,16 @@ fn sign_reads_back(report: &mut Report) {
         ),
     ];
     match fixture("incr-signed.pdf") {
-        Some(signed) => cases.push((
-            "invisible, after an earlier signature".into(),
-            signed,
-            vec![],
-            2,
-        )),
+        Some(signed) => {
+            let copy = dir.join("presigned-input.pdf");
+            std::fs::copy(signed, &copy).expect("private signed fixture");
+            cases.push((
+                "invisible, after an earlier signature".into(),
+                copy,
+                vec![],
+                2,
+            ));
+        }
         None => report.skip(
             "signing after an earlier signature",
             "incr-signed.pdf is not generated",
@@ -2356,6 +2379,7 @@ fn sign_reads_back(report: &mut Report) {
     }
 
     for (n, (what, input, extra, count)) in cases.iter().enumerate() {
+        let before = std::fs::read(input).expect("input before signing");
         let out = dir.join(format!("signed-{n}.pdf"));
         let mut args = strings(&[
             "sign",
@@ -2405,7 +2429,7 @@ fn sign_reads_back(report: &mut Report) {
         // The original is never written.
         report.check(
             &format!("{what}: the input is unchanged"),
-            *count > 1 || std::fs::read(input).expect("input") == plain_pdf(),
+            std::fs::read(input).expect("input") == before,
             "the input changed",
         );
     }
@@ -2468,13 +2492,7 @@ fn sign_reads_back(report: &mut Report) {
 
 // --- 3 ----------------------------------------------------------------------
 
-fn pdfium_in(images: &[String]) -> bool {
-    images.iter().any(|image| {
-        Path::new(image)
-            .file_name()
-            .is_some_and(|name| name.eq_ignore_ascii_case(tpdf_lib::PDFIUM_LOADABLE))
-    })
-}
+use tpdf_lib::images::pdfium_in;
 
 fn never_maps_pdfium(report: &mut Report) {
     report.check(
@@ -3280,12 +3298,18 @@ fn beside_pdftotext(report: &mut Report) {
     for name in READ {
         let Some(path) = fixture(name) else { continue };
         let at = path.display().to_string();
-        let (_, ours, _) = tool(&["text", &at], &[]);
-        let theirs = Command::new("pdftotext")
-            .args([at.as_str(), "-"])
-            .output()
-            .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-            .unwrap_or_default();
+        let (code, ours, err) = tool(&["text", &at], &[]);
+        let extracted = Command::new("pdftotext").args([at.as_str(), "-"]).output();
+        let compared = code == 0 && extracted.as_ref().is_ok_and(|out| out.status.success());
+        report.check(
+            &format!("both text extractors completed on {name}"),
+            compared,
+            &err,
+        );
+        if !compared {
+            continue;
+        }
+        let theirs = String::from_utf8_lossy(&extracted.unwrap().stdout).into_owned();
         let pages = |t: &str| t.split('\u{c}').map(words).collect::<Vec<_>>();
         let (a, b) = (pages(&ours), pages(&theirs));
         let per_page: Vec<String> = a

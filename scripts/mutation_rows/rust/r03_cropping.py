@@ -1396,8 +1396,8 @@ ROWS += [
         # that can notice is a test asserting WHO was asked.
         "save: verify the append in the coordinator instead of the worker",
         "src/save.rs",
-        "    match reread.pages(&mut reading, expected, password) {",
-        "    match Here.pages(&mut reading, expected, password) {",
+        "    match reread.pages(&mut candidate, expected, password) {",
+        "    match Here.pages(&mut candidate, expected, password) {",
         "the_coordinator_does_not_parse_the_file_it_wrote",
     ),
     Mutation(
@@ -1407,8 +1407,8 @@ ROWS += [
         # would verify a prefix of the file it is meant to be checking.
         "save: ask the re-read about the update rather than the file",
         "src/save.rs",
-        "    let expected = usize::try_from(appended.was).unwrap_or(0) + appended.update.len();",
-        "    let expected = appended.update.len();",
+        "        .and_then(|n| n.checked_add(appended.update.len()))",
+        "        .map(|_| appended.update.len())",
         "the_re_read_is_asked_for_the_length_the_save_produced",
     ),
     Mutation(

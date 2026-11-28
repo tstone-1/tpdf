@@ -332,8 +332,8 @@ ROWS += [
         # and a highlight, on one file, end up in two different places.
         "save: commit a rewrite onto the link rather than the document",
         "src/save.rs",
-        "    commit(staged, &resolved(source))",
-        "    commit(staged, source)",
+        "    let destination = resolved(source);\n    commit_checked(&staged.path, &destination, |attempt| {",
+        "    let destination = source.to_path_buf();\n    commit_checked(&staged.path, &destination, |attempt| {",
         "saving_in_place_through_a_symlink_edits_the_document_the_link_names",
         only_on="macos",
     ),
@@ -1200,10 +1200,10 @@ ROWS += [
         # thread. The only symptom is opens that are quietly slower.
         "workers: keep the spare slot claimed after a warm that timed out",
         "src/workers.rs",
-        "    let answered = rx.recv_timeout(within).ok();\n"
+        "    let answered = rx.recv_timeout(within);\n"
         "    slot.lock().unwrap_or_else(|e| e.into_inner()).warming = None;",
-        "    let answered = rx.recv_timeout(within).ok();\n"
-        "    if answered.is_some() {\n"
+        "    let answered = rx.recv_timeout(within);\n"
+        "    if answered.is_ok() {\n"
         "        slot.lock().unwrap_or_else(|e| e.into_inner()).warming = None;\n"
         "    }",
         "a_spare_that_never_warms_gives_the_slot_back",

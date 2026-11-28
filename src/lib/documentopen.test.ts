@@ -175,13 +175,17 @@ describe("a search confined to a selection, when the file is opened again", () =
       const body = functionIn(app, `async function ${method}(`);
       expect(body).toMatch(/return;\s*}\s*await rebaseAfterSave\(path, model\);/);
       const afterRebase = body.slice(body.indexOf("rebaseAfterSave(path, model);"));
-      if (method === "saveDocument") expect(afterRebase).toContain("await reopenAfterWrite(");
+      if (method === "saveDocument") expect(afterRebase).toContain("await reopenAfterWrite(path, place, model)");
       else {
+        expect(body).toContain("reopenAfterWrite(path, place, saved)");
+        expect(afterRebase).toContain("saved = model;");
         expect(afterRebase).toContain('call("redaction_output_matches", { doc: checked.doc, digest: result.digest })');
         expect(afterRebase).toContain("asDocument(reopened, show)");
         expect(afterRebase).toContain("say(report.message, [], resultTone(report.success))");
       }
     }
+    const reopen = functionIn(app, "async function reopenAfterWrite(");
+    expect(reopen).toMatch(/if \(saved && view !== null\) \{\s*await markClipboard.readyMarks\(\);\s*asDocument\(view,[\s\S]*?markClipboard.rebase\(saved, edits\)/);
     expect(functionIn(app, "function rebaseAfterSave(")).toContain("keepSavedPlaces(tabs.all, model)");
   });
 

@@ -740,7 +740,7 @@ fn copy_with(
     check: Option<(OnChange, Check<'_>)>,
     before_publish: &dyn Fn() -> Result<(), Refusal>,
 ) -> Result<Copied, Refusal> {
-    if same_file(source, out) {
+    if same_file(source, out) || plan.sources.iter().any(|input| same_file(&input.path, out)) {
         return Err(said!(
             "tpdf cannot save over the document it is reading --- choose another name"
         )
@@ -993,23 +993,17 @@ pub fn write_split(
         }
     }
 
-    // **Asked once for the whole split, not once per part.** It is a question
-    // about the *file* --- is this still the one the plans were made against ---
-    // and the answer cannot differ between two parts of one run without the
-    // source having been replaced mid-split, which is a race no number of
-    // fingerprints closes. Once is also what stops a 337 MB source being hashed
-    // as many times as the reader asked for files.
-    // **Opened once, and every part is rewritten from that one handle.** A part
-    // is a rewrite of the same document under a different plan, so re-opening
-    // per part would be re-opening a name --- and a source replaced between part
-    // two and part three would give the reader a numbered set built from two
-    // different documents, with nothing saying so.
-    // Named `opened` and `into`, where `write_copy`'s are `reading` and
-    // `writing`, and that is the mutation harness rather than taste: two
-    // character-for-character identical calls make one anchor ambiguous, an
-    // ambiguous anchor is refused, and the mutation stops being able to fail.
-    let (mut opened, len) = opened_to_rewrite(source)?;
-    let ready = rewrite_ready(&opened, source, &plans[0], OnChange::Proceed)?;
+    // Keep a read-only private copy. An open source descriptor survives a rename,
+    // but its contents can still be rewritten in place between output parts.
+    let (mut opened, captured) = crate::fingerprint::capture_snapshot(source, u64::MAX)
+        .map_err(|e| said!("could not capture {source:?} for splitting: {e}"))?;
+    let len = usize::try_from(captured.len).map_err(|e| e.to_string())?;
+    let first = &plans[0];
+    let changed = first.source_moved
+        || first
+            .opened_as
+            .as_ref()
+            .is_some_and(|prior| prior.len != captured.len || prior.digest != captured.digest);
 
     let mut written: Vec<String> = Vec::new();
     for (plan, target) in plans.iter().zip(&targets) {
@@ -1033,7 +1027,6 @@ pub fn write_split(
         landed?;
         written.push(target.display().to_string());
     }
-    let changed = ready.changed;
     Ok(Split {
         changed,
         paths: written,
@@ -2489,65 +2482,50 @@ pub fn verify_before_commit(staged: &Staged, source: &Path) -> Result<(), Refusa
 /// sector on any filesystem this runs on. It is not an atomic rename and it is
 /// not claimed to be.
 ///
-/// **Anything that fails cuts the file back.** The length before the write is
-/// what it is truncated to, so a refused or failed append leaves the file
-/// exactly as it found it --- including the case where the *verification* below
-/// refuses, which is a file this function wrote and then took back. The
-/// truncation goes through the same handle as the writes, so it cannot land on
-/// a file that merely acquired the name in between.
-///
-/// **And the name is checked last, without a roll-back.** Everything above is
-/// about the file the handle holds; this is the one question about the pathname.
-/// If another program renamed something over it mid-save, the edits are complete
-/// and correct in the file that was there when the save began --- unreachable
-/// now, or living under another name, and truncating it in that second case
-/// would destroy the only copy of work the reader asked to keep. So it reports
-/// that the save did not land where it was asked and touches neither file.
-///
-/// The verification is a genuine re-read: the file is parsed again and asked for
-/// its page count. A rewrite gets that for free by verifying the staged copy
-/// before the rename; an append has to ask afterwards, and asking is what makes
-/// the rollback reachable rather than theoretical.
+/// Verify the proposed revision on a private snapshot before writing to the live
+/// file. A failed validation discards only that snapshot. On an actual write or
+/// flush failure, preserve all bytes: a competing writer can own the new end.
+/// After publishing, check that the pathname still reaches the handle we wrote.
 ///
 /// # Errors
 ///
-/// The file changed length since the update was built; the write, the flush or
-/// the truncation fails; or the appended file cannot be parsed or has the wrong
-/// number of pages.
+/// The source changed, the snapshot failed verification, the write failed,
+/// or the pathname moved during the save.
 pub fn append_in_place(
     appended: &Appended,
     source: &Path,
     password: Option<&str>,
     reread: &dyn Reread,
 ) -> Result<(), String> {
-    // **Opened once, and everything below goes through this handle.** The check,
-    // the writes, the read-back and the roll-back are all about *this* file, not
-    // about whatever the pathname resolves to at the moment each of them runs.
-    // Reopening by name between them is how a rename lands the roll-back on a
-    // file that was never ours to truncate.
-    // **`write`, not `append`, and that is a portability fix rather than a
-    // preference.** Rust maps `append(true)` on Windows to
-    // `FILE_GENERIC_WRITE & !FILE_WRITE_DATA` (`std::sys::fs::windows`,
-    // `get_access_mode`), and `File::set_len` there is
-    // `SetFileInformationByHandle(FileEndOfFileInfo)`, which needs exactly the
-    // right that mode removes. An append-mode handle would therefore write
-    // happily and fail every roll-back with *access denied* --- on the platform
-    // this cannot be tested from, which is where such a thing survives.
-    //
-    // It is also the more correct semantics for what this does: the trailer has
-    // to land immediately after the body, and the file offset says that, where
-    // `O_APPEND` says "wherever the end is now".
-    let mut file = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
+    let mut options = std::fs::OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    options.append(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        use windows_sys::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
+        options
+            .write(true)
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_DELETE);
+    }
+    let mut file = options
         .open(source)
         .map_err(|e| said!("could not open {source:?} to save it: {e}"))?;
-    // **A second handle, read-only in its own right, for the read-back.** What
-    // the read-back is given reaches the worker as a descriptor, and a
-    // descriptor carries the access it was opened with: the write handle would
-    // hand a sandboxed parser of the reader's document the right to write that
-    // document, whatever the mapping says. Opened by name, so it is held to the
-    // write handle's identity in [`append_through`] before anything is written.
+    #[cfg(unix)]
+    {
+        // SAFETY: file holds the descriptor throughout the append and read-back.
+        if unsafe {
+            libc::flock(
+                std::os::fd::AsRawFd::as_raw_fd(&file),
+                libc::LOCK_EX | libc::LOCK_NB,
+            )
+        } != 0
+        {
+            let e = std::io::Error::last_os_error();
+            return Err(said!("could not open {source:?} to save it: {e}"));
+        }
+    }
     let reading = std::fs::File::open(source)
         .map_err(|e| said!("could not open {source:?} to read it back: {e}"))?;
     append_through(&mut file, reading, appended, source, password, reread)
@@ -2564,13 +2542,13 @@ pub fn append_in_place(
 /// function what it does. `docs/TRAPS.md`, *A guard written inline with an FFI
 /// call is reachable by nothing --- the fix is a seam, not a harness*.
 ///
-/// `reading` is the read-only handle the read-back is given. It must be the
+/// `reading` supplies the baseline copied into the private candidate. It must be the
 /// same file as `file`, and is refused before anything is written when it is
 /// not: a read-back of some other file would certify bytes this save never
 /// wrote.
 fn append_through(
     file: &mut std::fs::File,
-    mut reading: std::fs::File,
+    reading: std::fs::File,
     appended: &Appended,
     source: &Path,
     password: Option<&str>,
@@ -2623,50 +2601,41 @@ fn append_through(
         find_last(&appended.update, b"\nstartxref").map_or(appended.update.len(), |at| at + 1);
     let (body, trailer) = appended.update.split_at(split);
 
-    let cut_back = |file: &std::fs::File, why: String| -> String {
-        match file.set_len(appended.was) {
-            Ok(()) => said!("{why} --- the file has been put back as it was"),
-            Err(also) => said!("{why} --- and it could not be put back: {also}"),
-        }
-    };
-
-    if let Err(e) = write_in_two(file, body, trailer) {
-        return Err(cut_back(file, said!("could not append to {source:?}: {e}")));
+    let (mut candidate, baseline) =
+        crate::fingerprint::capture_revision(reading, u64::MAX, &appended.update).map_err(|e| {
+            said!("the proposed update could not be verified: {e} --- nothing was written")
+        })?;
+    if baseline.digest != appended.verified.digest {
+        return Err(said!(
+            "The PDF changed before the update could be saved. Nothing was written."
+        ));
     }
-
-    // The re-read, and the reason the roll-back above is reachable rather than
-    // theoretical. `lopdf` is the writer's own reader, which is weaker than the
-    // rewrite path's third parser and is what is available here --- and what it
-    // can see is a file that no longer parses or has lost pages, which is
-    // exactly what a mis-chained cross-reference produces.
-    //
-    // Read through the handle rather than from the path, for this function's
-    // one reason: a read by name would parse whichever file has that name now,
-    // so a replacement would be checked in place of the file we wrote.
-    let expected = usize::try_from(appended.was).unwrap_or(0) + appended.update.len();
-    // **Asked, never computed here**, and the bytes never enter this process ---
-    // see [`Reread`], which is where that guarantee is written down. The handle
-    // is what is handed over, not `source`: a read by name would parse whichever
-    // file has that name now, so a replacement would be checked in place of the
-    // file we wrote. The read-only handle, which is the same file --- held to
-    // that above --- and grants nothing a reader of it does not need.
-    match reread.pages(&mut reading, expected, password) {
+    let expected = usize::try_from(appended.was)
+        .ok()
+        .and_then(|n| n.checked_add(appended.update.len()))
+        .ok_or_else(|| said!("The proposed PDF is too large to verify. Nothing was written."))?;
+    match reread.pages(&mut candidate, expected, password) {
         Ok(pages) if pages == appended.pages => {}
-        Ok(pages) => {
-            return Err(cut_back(
-                file,
-                said!(
-                    "the saved file has {pages} page(s) and should have {expected}",
-                    expected = appended.pages
-                ),
-            ))
-        }
-        Err(e) => {
-            return Err(cut_back(
-                file,
-                said!("the saved file could not be read back: {e}"),
-            ))
-        }
+        Ok(pages) => return Err(said!(
+            "the proposed file has {pages} page(s) and should have {expected} --- nothing was written",
+            expected = appended.pages
+        )),
+        Err(e) => return Err(said!("the proposed update could not be verified: {e} --- nothing was written")),
+    }
+    let current = file.metadata().map_err(|e| {
+        said!(
+            "could not measure {source}: {e}",
+            source = format!("{source:?}")
+        )
+    })?;
+    appended.verified.agrees_with_metadata(&current, source)?;
+    write_in_two(file, body, trailer).map_err(|e| {
+        said!(
+            "could not finish appending to {source:?}: {e}. The file may contain a partial update."
+        )
+    })?;
+    if file.metadata().map(|m| m.len()).ok() != Some(expected as u64) {
+        return Err(said!("The saved PDF length could not be confirmed. Another program may have changed the file."));
     }
 
     // **Last, and deliberately not rolled back.** Everything above is about the
@@ -3339,12 +3308,21 @@ fn find_last(hay: &[u8], needle: &[u8]) -> Option<usize> {
 /// the reader opened holds the edits they made, and the journal that describes
 /// them is spent. `staged` is removed if the rename fails, so a refused save
 /// leaves the directory as it found it.
-pub fn commit_in_place(staged: &Path, source: &Path) -> Result<(), String> {
+pub fn commit_in_place(staged: &Staged, source: &Path) -> Result<(), String> {
     // The same resolution `stage_in_place` made, and it has to be the same one:
     // the staged file was written beside the *target*, so renaming it onto the
     // link would move it across directories and replace the wrong entry. See
     // `resolved`.
-    commit(staged, &resolved(source))
+    let destination = resolved(source);
+    commit_checked(&staged.path, &destination, |attempt| {
+        if attempt == 0 {
+            return staged.verified.agrees_shallowly(source);
+        }
+        if !same_file(source, &destination) {
+            return Err(said!("the original file changed during saving"));
+        }
+        staged.verified.compare_deeply(&destination).map(|_| ())
+    })
 }
 
 /// What supplies one page of the output.
@@ -5568,8 +5546,20 @@ fn copy_to_new(staged: &Path, target: &Path) -> std::io::Result<()> {
 /// (2026-10-18); a reader saving over a file the scanner was reading would get
 /// the same refusal. Any other error, and the last refusal, is reported at once.
 pub(crate) fn commit(staged: &Path, out: &Path) -> Result<(), String> {
+    commit_checked(staged, out, |_| Ok(()))
+}
+
+fn commit_checked(
+    staged: &Path,
+    out: &Path,
+    check: impl Fn(u32) -> Result<(), String>,
+) -> Result<(), String> {
     let mut attempt = 0;
     loop {
+        if let Err(why) = check(attempt) {
+            let _ = std::fs::remove_file(staged);
+            return Err(why);
+        }
         match std::fs::rename(staged, out) {
             Ok(()) => return Ok(()),
             Err(e)

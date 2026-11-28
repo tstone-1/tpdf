@@ -408,7 +408,7 @@ impl WorkerSender {
     /// epitaph, because reaping the child needs the [`Worker`] this was split
     /// from and a caller holding only the sender has no business waiting on it.
     pub fn send(&self, request: &Request) -> Result<(), String> {
-        self.write_line(request)
+        self.write_line(request, None).map(drop)
     }
 
     /// Writes one JSON line of whatever the child is expecting next.
@@ -421,13 +421,23 @@ impl WorkerSender {
     /// # Errors
     ///
     /// Serialising, or the pipe being closed.
-    fn write_line<T: Serialize>(&self, value: &T) -> Result<(), String> {
+    fn write_line<T: Serialize>(
+        &self,
+        value: &T,
+        token: Option<&crate::progressive::CancelToken>,
+    ) -> Result<bool, String> {
         let mut line = serde_json::to_string(value).map_err(|e| e.to_string())?;
         line.push('\n');
         let mut stdin = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        // A withdrawal uses this same pipe lock. Either cancellation is
+        // already visible, or the child will receive this line before Withdraw.
+        if token.is_some_and(crate::progressive::CancelToken::is_cancelled) {
+            return Ok(false);
+        }
         stdin
             .write_all(line.as_bytes())
             .and_then(|()| stdin.flush())
+            .map(|()| true)
             .map_err(|e| format!("worker stdin: {e}"))
     }
 
@@ -520,6 +530,42 @@ impl PreWorker {
             .worker
             .read_reply()
             .map_err(|e| format!("a pre-spawned worker was not ready: {e}"))?;
+        self.ready(ready)
+    }
+
+    /// Only the pipe reader runs on the helper thread. The supervisor retains
+    /// the actual child until the reader has finished, including on timeout.
+    pub(crate) fn supervise_warm(
+        mut self,
+        wait: impl FnOnce(
+            &std::sync::mpsc::Receiver<Result<Response, String>>,
+            &mut dyn FnMut(),
+        ) -> Option<Result<Response, String>>,
+    ) -> Result<WarmWorker, String> {
+        let child = &mut self.worker.child;
+        let stdout = &mut self.worker.stdout;
+        let ready = std::thread::scope(|scope| {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let _reader = std::thread::Builder::new()
+                .name("tpdf-warm".into())
+                .spawn_scoped(scope, move || {
+                    let ready = read_reply_line(stdout, MAX_REPLY_BYTES)
+                        .map_err(|e| format!("reading worker readiness: {e:?}"))
+                        .and_then(|line| {
+                            serde_json::from_str(&line)
+                                .map_err(|e| format!("invalid worker readiness: {e}"))
+                        });
+                    let _ = tx.send(ready);
+                });
+            wait(&rx, &mut || {
+                let _ = child.kill();
+            })
+        })
+        .ok_or_else(|| "the worker did not report readiness".to_owned())??;
+        self.ready(ready)
+    }
+
+    fn ready(self, ready: Response) -> Result<WarmWorker, String> {
         if !ready.ok {
             return Err(format!(
                 "a pre-spawned worker failed to warm: {}",
@@ -621,7 +667,7 @@ impl WarmWorker {
         self.pre
             .worker
             .stdin
-            .write_line(&Handover { handle, len })
+            .write_line(&Handover { handle, len }, None)
             .map_err(|e| {
                 format!(
                     "could not hand the document to a pre-spawned worker: {e} --- {}",
@@ -937,20 +983,18 @@ impl Worker {
         // the child reads requests and writes replies, so it gets the *read* end
         // of one and the *write* end of the other. Handing over the wrong half
         // gives a worker that can read its own answers.
-        let (requests_read, requests_write) = pipe()?;
-        let (replies_read, replies_write) = pipe()?;
-        // SAFETY: four fresh handles from `CreatePipe`, owned by nothing else.
-        // Wrapped now rather than after the spawn so that an error between here
-        // and there closes them --- `File`'s drop is the only cleanup path that
-        // cannot be forgotten on a branch added later.
-        let (stdin, stdout, child_stdin, child_stdout) = unsafe {
-            (
-                std::fs::File::from_raw_handle(requests_write.cast()),
-                std::fs::File::from_raw_handle(replies_read.cast()),
-                std::fs::File::from_raw_handle(requests_read.cast()),
-                std::fs::File::from_raw_handle(replies_write.cast()),
-            )
+        let owned_pipe = || -> Result<_, String> {
+            let (read, write) = pipe()?;
+            // SAFETY: CreatePipe transferred ownership of both handles.
+            Ok(unsafe {
+                (
+                    std::fs::File::from_raw_handle(read.cast()),
+                    std::fs::File::from_raw_handle(write.cast()),
+                )
+            })
         };
+        let (child_stdin, stdin) = owned_pipe()?;
+        let (stdout, child_stdout) = owned_pipe()?;
 
         let stdio = Stdio::with_inherited_stderr(
             child_stdin.as_raw_handle().cast(),
@@ -1076,6 +1120,23 @@ impl Worker {
         self.send(request)
             .map_err(|e| format!("{e} ({})", self.epitaph()))?;
         self.read_reply()
+    }
+
+    /// Send a tile only while it is wanted, ordering admission against withdrawal.
+    pub(crate) fn call_tile(
+        &mut self,
+        request: &Request,
+        token: &crate::progressive::CancelToken,
+    ) -> Result<Option<Response>, String> {
+        if self
+            .stdin
+            .write_line(request, Some(token))
+            .map_err(|e| format!("{e} ({})", self.epitaph()))?
+        {
+            self.read_reply().map(Some)
+        } else {
+            Ok(None)
+        }
     }
 
     /// Reads one reply, for a caller that pipelined its requests.
@@ -1258,6 +1319,36 @@ pub fn phys_footprint(_pid: u32) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_cancelled_request_never_reaches_the_worker_pipe() {
+        use std::sync::{Arc, Mutex};
+        let capture = tempfile::NamedTempFile::new().unwrap();
+        #[cfg(unix)]
+        let mut reader = std::process::Command::new("cat")
+            .stdin(std::process::Stdio::piped())
+            .stdout(capture.reopen().unwrap())
+            .spawn()
+            .unwrap();
+        #[cfg(unix)]
+        let writer = reader.stdin.take().unwrap();
+        #[cfg(windows)]
+        let writer = capture.reopen().unwrap();
+
+        let pipe = super::WorkerSender(Arc::new(Mutex::new(writer)));
+        let token = crate::progressive::CancelToken::new();
+        assert!(pipe.write_line(&"first", Some(&token)).unwrap());
+        token.cancel();
+        assert!(!pipe.write_line(&"withdrawn", Some(&token)).unwrap());
+        assert!(pipe.write_line(&"last", None).unwrap());
+        drop(pipe);
+        #[cfg(unix)]
+        assert!(reader.wait().unwrap().success());
+        assert_eq!(
+            std::fs::read_to_string(capture.path()).unwrap(),
+            "\"first\"\n\"last\"\n"
+        );
+    }
+
     /// The lock both arms of [`QuietChildStderr`] take.
     ///
     /// Process-wide state needs process-wide exclusion, and libtest runs these

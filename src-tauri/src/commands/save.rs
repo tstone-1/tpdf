@@ -227,22 +227,11 @@ pub async fn save_document(
                     // when it is not, which is the one thing that flag decides.
                     save::verify_before_commit(&staged, Path::new(&landing_source))
                         .map_err(SaveFailure::after_close_by)?;
-                    save::commit_in_place(&staged.path, Path::new(&landing_source))
+                    save::commit_in_place(&staged, Path::new(&landing_source))
                         .map_err(SaveFailure::after_close)
                 }
-                // No second look of its own because it takes its own, and it has to
-                // be its own: `verify_before_commit` compares against a *path*, and
-                // an append writes through a *handle*. `append_in_place` opens the
-                // file, asks `Appended::verified` the same length-and-timestamp
-                // question through that handle, writes, reads back and rolls back
-                // through it, and finally checks that the pathname still names it.
-                //
-                // This comment claimed the opposite until 2026-08-22 --- that
-                // comparing a length alone was "a sharper answer" than comparing a
-                // length and a timestamp --- and the code agreed with it. It is the
-                // wrong way round, `fingerprint.rs` says so in its own header, and
-                // `docs/TRAPS.md` has had *Equal length is not no change* since
-                // before either was written.
+                // The append verifies its private candidate, then publishes through
+                // the same live handle it checked for conflicting changes.
                 Prepared::Append(appended) => save::append_in_place(
                     &appended,
                     Path::new(&landing_source),
