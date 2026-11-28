@@ -1147,8 +1147,8 @@ applies the same rule for the tool; before 2026-10-14 the installed `tpdf-cli` l
 
 The deb depends on `libtesseract5` and `p11-kit-modules` as well as WebKitGTK and GTK, because
 tpdf opens both at run time, where `dpkg-shlibdeps` cannot see them. **The AppImage carries
-no Tesseract**, for the same reason: on a system without `libtesseract5` its OCR refuses with
-a sentence. Everything else in it is self-contained.
+no Tesseract**. Direct launch uses the host's FUSE support, and OCR loads the host's
+Tesseract 5 library. The AppImage carries the English and German language data.
 
 Checked on 2026-10-14 under WSL (Ubuntu 24.04), with `vendor/` out of the way of both:
 the installed `tpdf-cli` answered `info` and `text`, and `render`, `images --paper a4` and
@@ -1159,13 +1159,20 @@ neither. The first GTK application in a fresh WSL session waited 25 s in
 `g_application_register` while D-Bus started `xdg-desktop-portal`; the next started in
 0.12 s. That is the session, not tpdf, and a desktop session has the portal running.
 
-`release.yml` builds both on a third leg, `Linux (x64)`, and attaches them to the draft
-(decided 2026-10-14), so a draft now holds 8 assets where it held 6. They stay out of
-`latest.json`: that leg takes no updater overlay and has `includeUpdaterJson` off, and an
-installed Linux copy does not check for updates (`update.ts`, `inApp`). The leg checks the
-deb's Depends and its `Exec=tpdf %F`, and `check_packaged_api.py` runs the Python client's
-suite against the tool extracted from each package, with the missing-engine control.
-`publish_release.py` refuses a draft unless all three legs passed that check.
+`release.yml` builds the deb and AppImage on native Ubuntu 24.04 runners for x86_64 and
+ARM64 and attaches all four packages to the draft. Linux updates use the downloaded package,
+so both jobs disable `includeUpdaterJson`. Each checks the deb's dependencies and
+`Exec=tpdf %F`, then runs the Python client against the CLI extracted from each package,
+including the missing-engine control. `publish_release.py` requires package reports from
+both Linux architectures, macOS and Windows.
+
+To check another distribution, take the Ubuntu-built package into a fresh VM and record its
+SHA-256, the guest release and the architecture. Install the deb with APT, or launch the
+executable AppImage directly and confirm its FUSE mount. Open a PDF and read its page in the
+viewer. Add a note, save, reopen the PDF and read the note again. Run the packaged CLI's
+`ocr` command on `site/sample-scan.pdf`. The invoice number `INV-2026-0417` must be searchable
+only in the output. Record the desktop session and any additional runtime packages alongside
+the results in [the verification records](../VERIFICATION.md).
 
 ### Printing on Linux, and how to check it without paper
 

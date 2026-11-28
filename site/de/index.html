@@ -82,15 +82,17 @@
   </div>
   <p class="small"><span id="version"></span>Auf einem Mac geht auch
   <code>brew install --cask tstone-1/tpdf/tpdf</code>. Für Intel-Macs und Windows auf ARM gibt es keine native Version.</p>
-  <p class="small">Unter Linux nehmen Sie das <code>.deb</code> für Ubuntu 24.04 oder Debian 13 und
-  neuer, sonst das AppImage. Wählen Sie die Datei für Ihren Prozessor: <code>amd64</code> für
+  <p class="small">Das <code>.deb</code> eignet sich für Linux Mint 22.3, Ubuntu ab 24.04 und Debian ab 13.
+  Auf anderen Linux-Distributionen nehmen Sie das AppImage. Wählen Sie die Datei für Ihren Prozessor: <code>amd64</code> für
   Intel oder AMD, <code>arm64.deb</code> oder <code>aarch64.AppImage</code> für ARM64.
   Bis einschließlich Version 26.11.16 gibt es die Linux-Pakete nur für x86-64.
   Geben Sie im Downloadordner <code>sudo apt install ./tpdf_</code> ein und ergänzen Sie den Dateinamen mit der Tabulatortaste.
   tpdf braucht glibc 2.39 oder neuer und startet daher nicht unter Ubuntu 22.04 oder
   Debian 12. Unter Linux aktualisiert sich tpdf nicht selbst: Installieren Sie das neue Paket,
   wenn eine Version erscheint. Die Texterkennung braucht das Tesseract des Systems, das das
-  <code>.deb</code> mitinstalliert und das AppImage nicht.</p>
+  <code>.deb</code> mitinstalliert und das AppImage nicht. In der
+  <a href="https://github.com/tstone-1/tpdf#download">Liste der getesteten Linux-Distributionen</a>
+  stehen auch die benötigten Pakete.</p>
   <p class="small">Das Windows-Installationsprogramm ist signiert; als Herausgeber steht
   dort <em>Open Source Developer Timo Stein</em>. Das Zertifikat ist neu, deshalb kann
   Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ anzeigen: Wählen Sie

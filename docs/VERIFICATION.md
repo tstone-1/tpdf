@@ -4,6 +4,40 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### Linux distribution desktop checks (2026-11-28)
+
+Native Ubuntu 24.04 builds of commit `0fe26098` produced one deb and one AppImage per
+architecture. The same package was used on each target for its format and architecture.
+These builds carry version 26.11.16 and include changes made after that release.
+
+| Guest | Architecture | Package and launch | OCR engine |
+|---|---|---|---|
+| Debian 13.8 | x86_64, ARM64 | APT, then the installed desktop entry under X11 | Tesseract 5.5.0 |
+| Linux Mint 22.3 Cinnamon | x86_64 | APT, then double-click in Nemo with tpdf selected as the PDF handler | Tesseract 5.3.4 |
+| Fedora 45 | x86_64, ARM64 | Executable AppImage mounted through FUSE, under X11 | Tesseract 5.5.4 |
+| Arch Linux rolling, updated November 28 | x86_64 | Executable AppImage mounted through FUSE, under X11 | Tesseract 5.5.5 |
+
+All six guests displayed both lines of a one-page PDF. A note typed in the viewer and
+saved with Ctrl+S reappeared after opening a copy of the saved file. The packaged CLI
+independently read the exact note from page 1. Its `ocr` command added a text layer to
+`site/sample-scan.pdf`. Poppler found `INV-2026-0417` in the output and no match in the
+original. The AppImage checks ran the CLI from the viewer's live FUSE mount.
+
+Mint used the Cinnamon 6.6.4 live desktop and Nemo 6.6.3. Debian, Fedora and Arch used Xvfb and Openbox
+for the edit checks. The Fedora guests started from the official Cloud images and also
+had GNOME Shell 51.1 installed. On x86_64 the same AppImage displayed both lines on the
+GNOME Wayland desktop with SELinux enforcing. On ARM64, GNOME could not start a usable
+Wayland display with the virtual graphics device, so the desktop result there covers X11.
+Fedora had `fuse`, `fuse-libs` and `tesseract-libs` installed. Arch had `fuse2` and
+`tesseract` and passed again after rebooting into the updated `7.3.6-arch1-1` kernel.
+
+| Package | SHA-256 |
+|---|---|
+| amd64 deb | `d87d684d2ae8a100b6e6bca420e94fd4f6f4096357256839c85a67d9d7bf653c` |
+| arm64 deb | `c4652a60610f83e2d02e1800ed6941330bd3077c2b4a53d6f893d63e7550f183` |
+| amd64 AppImage | `2020d0e20d84b206c264aef1e5c7ed38df7d6878ba0294a96ca3a059dd521b7e` |
+| aarch64 AppImage | `f09c060f362ee5e1b8954c3229bed5281fc21817e05ca44e9509ac1be776338d` |
+
 ### Linux ARM64 packages (2026-11-28)
 
 The ARM64 build of the pinned PDFium passed all 64 upstream text tests. The nine ordinary

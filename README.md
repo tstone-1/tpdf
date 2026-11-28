@@ -33,7 +33,7 @@ Take the file for your computer from the
 |---|---|---|
 | Mac with Apple silicon, macOS 13 or later | `tpdf_<version>_aarch64.dmg` | Signed and notarized. Or `brew install --cask tstone-1/tpdf/tpdf` |
 | Windows, 64-bit | `tpdf_<version>_x64-setup.exe` | Installs for your user account, no administrator rights. Code-signed, see below. Or `winget install tstone-1.tpdf` |
-| Linux: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives | `_amd64.deb` (Intel/AMD) or `_arm64.deb` (ARM64) | Install the downloaded file with APT to include Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
+| Linux: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives (including Linux Mint 22.3) | `_amd64.deb` (Intel/AMD) or `_arm64.deb` (ARM64) | Install the downloaded file with APT to include Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
 | Linux: any other distribution with glibc 2.39 or newer (Fedora 40 or newer, for example) | `_amd64.AppImage` (Intel/AMD) or `_aarch64.AppImage` (ARM64) | Make the downloaded file executable with `chmod +x` and run it. |
 
 The `.sig`, `.tar.gz` and `latest.json` files beside them belong to the built-in updater;
@@ -69,7 +69,12 @@ tpdf does not start on an older Linux, such as Ubuntu 22.04 or Debian 12: it nee
 or newer. <!-- glibc-floor: 2.39 --> The Linux packages are tested on Ubuntu 24.04.
 On Ubuntu 26.04.1 LTS and 26.10, both the published 26.11.16 amd64 package and
 a prerelease ARM64 build installed with APT and displayed a PDF in the desktop viewer.
-Reports from other distributions and desktops are welcome.
+Prerelease packages also passed desktop tests on Debian 13.8 and Fedora 45 on both
+architectures, and on Linux Mint 22.3 Cinnamon and Arch Linux on x86_64. The tests opened
+a PDF, saved and reopened a comment, and made a scanned invoice searchable. For direct
+AppImage launch and OCR, the Fedora guests used `fuse`, `fuse-libs` and `tesseract-libs`.
+On Arch the corresponding packages are `fuse2` and `tesseract`. Linux releases through
+26.11.16 contain x86_64 packages only. [Linux desktop verification](docs/VERIFICATION.md#linux-distribution-desktop-checks-2026-11-28)
 
 **The Windows installer is code-signed since 26.10.11**: the publisher reads *Open Source
 Developer Timo Stein*. The certificate is new, so Windows can still show "Windows protected
