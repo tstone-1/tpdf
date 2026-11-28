@@ -1187,6 +1187,29 @@ viewer. Add a note, save, reopen the PDF and read the note again. Run the packag
 only in the output. Record the desktop session and any additional runtime packages alongside
 the results in [the verification records](../VERIFICATION.md).
 
+To build an Ubuntu snap, start with the release deb for the build machine's
+architecture (amd64 or arm64). Verify the deb against the release asset's SHA-256.
+From the checkout, with Snapcraft installed and its build provider configured, run:
+
+```sh
+project=$(mktemp -d)
+mkdir "$project/input"
+cp packaging/snap/snapcraft.yaml "$project/"
+cp "$deb" "$project/input/"  # deb is the path to the verified package
+(cd "$project" && snapcraft pack)
+```
+
+The snap takes its version from the deb and exposes the viewer as `tpdf` and
+the command-line tool as `tpdf.cli`. Test the resulting file in an Ubuntu VM
+with `sudo snap install --dangerous /path/to/package.snap`. This accepts a
+locally built package while keeping strict confinement active. Open a PDF
+through the installed desktop entry, save a comment, reopen it, and check
+`tpdf.cli ocr` against the scan above.
+
+Flathub has a separate submission process. It requires a human-written
+manifest, a human-submitted pull request and disclosure of generated material
+included in the app. [Flathub requirements](https://docs.flathub.org/docs/for-app-authors/requirements)
+
 ### Printing on Linux, and how to check it without paper
 
 `print_linux.rs` shows GTK's print dialog and sends the job's PDF to CUPS through a

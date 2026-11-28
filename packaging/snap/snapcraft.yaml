@@ -1,0 +1,54 @@
+name: tpdf
+title: tpdf
+base: core24
+adopt-info: tpdf
+summary: View, edit, sign and redact PDFs
+description: |
+  Open and search PDFs, annotate pages, fill forms, sign documents and
+  remove sensitive content with verified redaction. The included command-line
+  tool provides PDF inspection, rendering and OCR.
+license: MIT
+icon: usr/share/icons/hicolor/256x256@2/apps/tpdf.png
+website: https://tstone-1.github.io/tpdf/
+source-code: https://github.com/tstone-1/tpdf
+contact: https://github.com/tstone-1/tpdf/issues
+issues: https://github.com/tstone-1/tpdf/issues
+confinement: strict
+grade: stable
+platforms:
+  amd64:
+  arm64:
+
+# Pull in the print service on a fresh desktop. The cups interface grants
+# access to printers without granting administration of queues.
+plugs:
+  install-cups:
+    interface: content
+    content: unused
+    default-provider: cups
+    target: $SNAP_DATA/cups-provider
+
+apps:
+  tpdf:
+    command: usr/bin/tpdf
+    extensions: [gnome]
+    desktop: usr/share/applications/tpdf.desktop
+    plugs: [home, removable-media, network, cups]
+  cli:
+    command: usr/bin/tpdf-cli
+    extensions: [gnome]
+    plugs: [home, removable-media, network]
+
+parts:
+  tpdf:
+    plugin: nil
+    source: input
+    # The GNOME platform supplies WebKitGTK, libtesseract and p11-kit.
+    override-build: |
+      set -eu
+      set -- ./*.deb
+      test "$#" -eq 1 && test -f "$1" || { echo "Expected one tpdf deb in input/" >&2; exit 1; }
+      test "$(dpkg-deb -f "$1" Package)" = tpdf
+      test "$(dpkg-deb -f "$1" Architecture)" = "$CRAFT_ARCH_BUILD_FOR"
+      craftctl set version="$(dpkg-deb -f "$1" Version)"
+      dpkg-deb -x "$1" "$CRAFT_PART_INSTALL"

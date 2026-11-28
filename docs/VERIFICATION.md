@@ -55,6 +55,27 @@ The installed Python client passed all 70 tests per package on Ubuntu 24.04
 against this AppImage and the native 24.04 deb. The public catalog submission
 follows the first compatible release as described in `BUILD.md`.
 
+### Ubuntu snap (2026-11-28)
+
+The [Snap Store listing](https://snapcraft.io/tpdf) opened with amd64 revision 1
+on `latest/stable`. The public API returned version 26.11.16 and the same size
+and SHA3-384 digest as the tested snap. Install it with `sudo snap install tpdf`.
+
+Snapcraft 9.2.2 built both packages on native Ubuntu 24.04.5 VMs. The x86-64
+input was the published 26.11.16 deb, checked against its GitHub release digest.
+The ARM64 input was the local post-release deb from `0fe26098` described below.
+
+With strict snapd confinement, each installed desktop entry opened a PDF passed
+as a file argument. Both viewers displayed the two expected lines, saved a
+comment with Ctrl+S and displayed it on reopening. Each installed `tpdf.cli`
+independently read the note from disk. Its OCR command made `INV-2026-0417`
+searchable in the sample scan using the GNOME platform's Tesseract.
+
+| Snap | SHA-256 |
+|---|---|
+| amd64 | `7f9036320a9be9cd11d5b8133a19ae5061ac37eb9949c2751aa5439e0514e734` |
+| arm64 | `8ed9171b41f145653cd8f874b35164ccfb4bd3cd7f075a27427f2b3001986efa` |
+
 ### Linux distribution desktop checks (2026-11-28)
 
 Native Ubuntu 24.04 builds of commit `0fe26098` produced one deb and one AppImage per
