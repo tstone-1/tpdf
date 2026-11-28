@@ -177,7 +177,8 @@ describe("a search confined to a selection, when the file is opened again", () =
       const afterRebase = body.slice(body.indexOf("rebaseAfterSave(path, model);"));
       if (method === "saveDocument") expect(afterRebase).toContain("await reopenAfterWrite(");
       else {
-        expect(afterRebase).toContain("await afterRedactionReopen(result.message, result.success, reopen)");
+        expect(afterRebase).toContain('call("redaction_output_matches", { doc: checked.doc, digest: result.digest })');
+        expect(afterRebase).toContain("asDocument(reopened, show)");
         expect(afterRebase).toContain("say(report.message, [], resultTone(report.success))");
       }
     }

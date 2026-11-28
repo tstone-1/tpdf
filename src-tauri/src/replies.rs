@@ -761,16 +761,21 @@ fn samples() -> BTreeMap<&'static str, String> {
         },
     );
 
+    let applied = redact::Applied {
+        regions: 2,
+        shows: 5,
+        changed: true,
+        verified: false,
+        why: vec!["one object could not be read".into()],
+        notes: Vec::new(),
+        kinds: vec![redact::ReasonKind::Unchecked],
+    };
+    put("Applied", &applied);
     put(
-        "Applied",
-        &redact::Applied {
-            regions: 2,
-            shows: 5,
-            changed: true,
-            verified: false,
-            why: vec!["one object could not be read".into()],
-            notes: Vec::new(),
-            kinds: vec![redact::ReasonKind::Unchecked],
+        "InPlaceRedaction",
+        &crate::commands::redact::InPlaceRedaction {
+            applied,
+            digest: std::array::from_fn(|i| i as u8),
         },
     );
 

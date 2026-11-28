@@ -19,6 +19,9 @@ have the binary.)
 
 ## [26.11.17] - Unreleased
 
+- After in-place redaction, tpdf checks that the reopened PDF matches the verified output. Undo removes all regions from one text selection or search action together.
+- Pending page links keep their destination when pages move or are extracted. Saving explains when a link points outside the output.
+
 - Opening a saved redacted copy keeps the original verification report with its source. Split views now agree on the selected redaction color and explain when another view has a draft that prevents saving.
 - Reopening the text editor keeps the current draft. Text beside images with named palettes can be edited. Shift+Tab reaches the option picker in editable dropdowns.
 - Timestamp trust checks the certificate's signing permission. A certificate with reversed validity dates is reported as unreadable.

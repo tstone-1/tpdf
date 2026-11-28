@@ -340,6 +340,31 @@ pub(super) fn operations(report: &mut Report) {
                 .iter()
                 .any(|c| c["body"] == "Spot" && c["rect"] == json!([20., 30., 100., 70.]))
         });
+        // Raw PDF points include the crop origin (10,20) and run upwards.
+        let expected_ink = match degrees {
+            90 => [60., 60., 100., 90.],
+            180 => [170., 70., 140., 110.],
+            270 => [160., 480., 120., 450.],
+            _ => unreachable!(),
+        };
+        let saved = Document::load(&target).unwrap();
+        let annots = saved.get_page_annotations(saved.get_pages()[&1]).unwrap();
+        let ink = annots
+            .iter()
+            .find_map(|a| a.get(b"InkList").ok())
+            .unwrap()
+            .as_array()
+            .unwrap()[0]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_float().unwrap())
+            .collect::<Vec<_>>();
+        report.check(
+            &format!("ink stroke points follow {degrees} degrees"),
+            ink == expected_ink,
+            &format!("{ink:?}"),
+        );
         report.check(
             &format!("annotation coordinates follow the current display at {degrees} degrees"),
             code == 0 && read == 0 && matched,
@@ -463,6 +488,11 @@ pub(super) fn operations(report: &mut Report) {
         ("textbox", "FreeText"),
         ("stamp", "Stamp"),
         ("ink", "Ink"),
+        ("line", "Line"),
+        ("arrow", "Line"),
+        ("polygon", "Polygon"),
+        ("polyline", "PolyLine"),
+        ("link", "Link"),
     ];
     let ops: Vec<_> = kinds
         .iter()
@@ -472,9 +502,16 @@ pub(super) fn operations(report: &mut Report) {
             if *kind == "stamp" {
                 op["stamp"] = json!("approved");
             }
-            if *kind == "ink" {
+            if *kind == "link" {
+                op["text"] = json!("2");
+            }
+            if matches!(*kind, "ink" | "line" | "arrow" | "polygon" | "polyline") {
                 op.as_object_mut().unwrap().remove("rect");
-                op["strokes"] = json!([[20, 20, 40, 50, 70, 30]]);
+                op["strokes"] = if matches!(*kind, "line" | "arrow") {
+                    json!([[20, 20, 40, 50]])
+                } else {
+                    json!([[20, 20, 40, 50, 70, 30]])
+                };
             }
             op
         })
@@ -490,15 +527,86 @@ pub(super) fn operations(report: &mut Report) {
         "every supported annotation kind reaches the saved PDF with its own subtype and body",
         code == 0
             && marks.len() == kinds.len()
-            && kinds
-                .iter()
-                .all(|(body, kind)| marks.iter().any(|m| m.1 == *kind && m.2 == *body)),
+            && kinds.iter().all(|(body, kind)| {
+                marks
+                    .iter()
+                    .any(|m| m.1 == *kind && m.2 == if *body == "link" { "2" } else { body })
+            }),
         &format!("{stderr}; {marks:?}"),
+    );
+
+    if code == 0 {
+        let saved = Document::load(&target).unwrap();
+        let pages = saved.get_pages();
+        let annotations = saved.get_page_annotations(pages[&1]).unwrap();
+        for (body, end) in [
+            ("line", b"None".as_slice()),
+            ("arrow", b"OpenArrow".as_slice()),
+        ] {
+            let ending = annotations
+                .iter()
+                .find(|a| {
+                    a.get(b"Contents")
+                        .and_then(|s| s.as_str())
+                        .is_ok_and(|s| tpdf_lib::annots::decode_text_string(s) == body)
+                })
+                .and_then(|a| a.get(b"LE").ok()?.as_array().ok()?.get(1)?.as_name().ok());
+            report.check(
+                &format!("{body} has its own line ending"),
+                ending == Some(end),
+                &format!("{ending:?}"),
+            );
+        }
+        let link = annotations.iter().find_map(|a| {
+            a.get(b"Dest")
+                .ok()?
+                .as_array()
+                .ok()?
+                .first()?
+                .as_reference()
+                .ok()
+        });
+        report.check(
+            "internal link points to the selected page object",
+            link == Some(pages[&2]),
+            &format!("{link:?}"),
+        );
+    }
+
+    let linked = dir.join("link-after-deletion.pdf");
+    let (code, _, stderr) = edit(
+        &source,
+        &linked,
+        json!([
+            {"op":"annotate","page":3,"kind":"link","rect":[20,20,40,50],"text":"2"},
+            {"op":"delete_page","page":1}
+        ]),
+        &[],
+    );
+    let destination_is_bravo = Document::load(&linked).ok().is_some_and(|doc| {
+        let pages = doc.get_pages();
+        doc.get_page_annotations(pages[&2])
+            .unwrap()
+            .iter()
+            .any(|a| {
+                a.get(b"Dest")
+                    .ok()
+                    .and_then(|d| d.as_array().ok())
+                    .and_then(|d| d.first())
+                    .and_then(|p| p.as_reference().ok())
+                    == Some(pages[&1])
+            })
+            && names(&linked) == ["Bravo", "Charlie"]
+    });
+    report.check(
+        "deleting an earlier page preserves the link from Charlie to Bravo",
+        code == 0 && destination_is_bravo,
+        &stderr,
     );
 
     let encrypted = dir.join("encrypted.pdf");
     let encrypted_out = dir.join("encrypted-edited.pdf");
-    if std::process::Command::new("qpdf")
+    let encryption = std::process::Command::new("qpdf")
         .args([
             "--encrypt",
             "synthetic-user",
@@ -508,46 +616,60 @@ pub(super) fn operations(report: &mut Report) {
         ])
         .arg(&source)
         .arg(&encrypted)
-        .status()
-        .is_ok_and(|s| s.success())
-    {
-        let args = [
-            "edit",
-            &encrypted.display().to_string(),
-            "--plan",
-            "-",
-            "-o",
-            &encrypted_out.display().to_string(),
-            "--password-env",
-            "TPDF_TEST_EDIT_PASSWORD",
-            "--json",
-        ];
-        let (code, _, stderr) = tool_with_stdin(
-            &args,
-            &[("TPDF_TEST_EDIT_PASSWORD", "synthetic-user")],
-            &json!({"schema":1,"operations":[{"op":"rotate","page":1,"degrees":90}]}).to_string(),
-        );
-        let decrypted = dir.join("decrypted.pdf");
-        let still_encrypted = std::process::Command::new("qpdf")
-            .arg("--is-encrypted")
-            .arg(&encrypted_out)
-            .status()
-            .is_ok_and(|s| s.success());
-        let decrypted_ok = std::process::Command::new("qpdf")
-            .args(["--password=synthetic-user", "--decrypt"])
-            .arg(&encrypted_out)
-            .arg(&decrypted)
-            .status()
-            .is_ok_and(|s| s.success());
-        let good =
-            still_encrypted && decrypted_ok && names(&decrypted) == ["Alpha", "Bravo", "Charlie"];
-        report.check(
-            "edit preserves encryption and the supplied password",
-            code == 0 && good,
-            &stderr,
-        );
-    } else {
-        report.skip("edit preserves encryption", "qpdf is unavailable");
+        .output();
+    match encryption {
+        Ok(output) if output.status.success() => {
+            let args = [
+                "edit",
+                &encrypted.display().to_string(),
+                "--plan",
+                "-",
+                "-o",
+                &encrypted_out.display().to_string(),
+                "--password-env",
+                "TPDF_TEST_EDIT_PASSWORD",
+                "--json",
+            ];
+            let (code, _, stderr) = tool_with_stdin(
+                &args,
+                &[("TPDF_TEST_EDIT_PASSWORD", "synthetic-user")],
+                &json!({"schema":1,"operations":[{"op":"rotate","page":1,"degrees":90}]})
+                    .to_string(),
+            );
+            let decrypted = dir.join("decrypted.pdf");
+            let still_encrypted = std::process::Command::new("qpdf")
+                .arg("--is-encrypted")
+                .arg(&encrypted_out)
+                .status()
+                .is_ok_and(|s| s.success());
+            let decrypted_ok = std::process::Command::new("qpdf")
+                .args(["--password=synthetic-user", "--decrypt"])
+                .arg(&encrypted_out)
+                .arg(&decrypted)
+                .status()
+                .is_ok_and(|s| s.success());
+            let good = still_encrypted
+                && decrypted_ok
+                && names(&decrypted) == ["Alpha", "Bravo", "Charlie"];
+            report.check(
+                "edit preserves encryption and the supplied password",
+                code == 0 && good,
+                &stderr,
+            );
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            report.skip("edit preserves encryption", "qpdf is unavailable")
+        }
+        Err(error) => report.check("create encrypted edit fixture", false, &error.to_string()),
+        Ok(output) => report.check(
+            "create encrypted edit fixture",
+            false,
+            &format!(
+                "qpdf {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            ),
+        ),
     }
 
     let (code, _, stderr) = edit(

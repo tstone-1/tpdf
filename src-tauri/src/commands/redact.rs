@@ -79,6 +79,13 @@ pub async fn redact_raster_copy(
     .await
 }
 
+#[derive(serde::Serialize)]
+pub struct InPlaceRedaction {
+    #[serde(flatten)]
+    pub(crate) applied: redact::Applied,
+    pub(crate) digest: [u8; 32],
+}
+
 /// Writes a copy of the document with every marked region removed, and verifies it.
 ///
 /// **The destructive step, pointed at a new file.** `docs/PLAN.md` §6 describes
@@ -179,7 +186,7 @@ pub async fn redact_document(
     doc: u32,
     source: String,
     fill: Option<crate::redaction_fill::Fill>,
-) -> Result<redact::Applied, SaveFailure> {
+) -> Result<InPlaceRedaction, SaveFailure> {
     let mut asked = ask_redactions(&edits, &service, doc)
         .await
         .map_err(SaveFailure::refused)?;
@@ -275,7 +282,7 @@ pub async fn redact_document(
         },
     )
     .await;
-    finish_redaction_fill(
+    let digest = finish_redaction_fill(
         pdfium_library_dir(&app),
         service.backend(),
         source,
@@ -286,17 +293,20 @@ pub async fn redact_document(
     )
     .await
     .map_err(SaveFailure::after_close)?;
-    Ok(redact::Applied {
-        regions: asked.regions,
-        shows: asked.shows,
-        // The source *is* the file being written, so the copy's question --- has
-        // the document changed under the one on screen --- is asked and answered
-        // by `stage_in_place`, which refuses rather than reporting. Reaching here
-        // means it had not.
-        changed: false,
-        verified: judged.why.is_empty(),
-        notes: judged.notes,
-        why: judged.why,
-        kinds: judged.kinds,
+    Ok(InPlaceRedaction {
+        digest,
+        applied: redact::Applied {
+            regions: asked.regions,
+            shows: asked.shows,
+            // The source *is* the file being written, so the copy's question --- has
+            // the document changed under the one on screen --- is asked and answered
+            // by `stage_in_place`, which refuses rather than reporting. Reaching here
+            // means it had not.
+            changed: false,
+            verified: judged.why.is_empty(),
+            notes: judged.notes,
+            why: judged.why,
+            kinds: judged.kinds,
+        },
     })
 }

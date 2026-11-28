@@ -1080,6 +1080,7 @@ pub fn run() {
             open_document,
             document_stamp,
             document_differs,
+            redaction_output_matches,
             page_rotate,
             page_crop,
             page_content_box,

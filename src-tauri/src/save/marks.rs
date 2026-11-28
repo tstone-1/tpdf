@@ -2259,12 +2259,7 @@ pub const LINK_ADDRESS_MAX: usize = 2000;
 /// document does not have, and anything that is neither.
 pub fn link_target(note: &str, pages: usize) -> Result<LinkTarget, String> {
     let text = note.trim();
-    let number = text
-        .strip_prefix("page ")
-        .or_else(|| text.strip_prefix("Page "))
-        .unwrap_or(text)
-        .trim();
-    if !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()) {
+    if let Some(number) = crate::docmodel::link_page_number(text) {
         return match number.parse::<usize>() {
             Ok(page) if (1..=pages).contains(&page) => Ok(LinkTarget::Page(page)),
             _ => Err(said!(

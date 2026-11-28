@@ -678,8 +678,8 @@ ROWS += [
         "src/edits.rs",
         # Re-aimed 2026-08-30: the `filter_map` that dropped the pages tpdf made
         # is an `enumerate` now, because every page carries marks.
-        "    pages\n        .iter()\n        .enumerate()",
-        "    pages\n        .iter()\n        .take(0)\n        .enumerate()",
+        "    let numbers = &std::cell::LazyCell::new(|| page_numbers(pages));\n    pages\n        .iter()\n        .enumerate()",
+        "    let numbers = &std::cell::LazyCell::new(|| page_numbers(pages));\n    pages\n        .iter()\n        .take(0)\n        .enumerate()",
         "a_mark_is_carried_into_the_plan_for_the_page_it_is_on",
     ),
     Mutation(
@@ -689,8 +689,8 @@ ROWS += [
         # what they typed -- so nothing is wrong until the file is reopened.
         "edits: write the note a mark was made with rather than what it says",
         "src/edits.rs",
-        "                    note: model.note_body(*mark).cloned().unwrap_or_default(),",
-        "                    note: Default::default(),",
+        "let mut note = model.note_body(*mark).cloned().unwrap_or_default();",
+        "let mut note = crate::comment_text::Body::default();",
         "a_note_reaches_the_reader_and_the_writer_as_the_same_words",
     ),
     Mutation(
@@ -699,8 +699,8 @@ ROWS += [
         # every time they come back to it.
         "edits: leave the note out of the state the frontend redraws from",
         "src/edits.rs",
-        "                note: model.note_of(id).to_string(),",
-        "                note: String::new(),",
+        "None => model.note_of(id).to_string(),",
+        "None => String::new(),",
         "a_note_reaches_the_reader_and_the_writer_as_the_same_words",
     ),
     Mutation(
@@ -815,8 +815,8 @@ ROWS += [
         # accounting `annotate` states for mark ids and the same reason.
         "docmodel: issue a note's id before checking the mark",
         "src/docmodel.rs",
-        "        self.now.live_mark(mark)?;\n        let note = self.issue_note(note);",
-        "        let note = self.issue_note(note);\n        self.now.live_mark(mark)?;",
+        "        self.now.live_mark(mark)?;\n        let is_link = self\n            .mark(mark)\n            .is_some_and(|body| body.kind == MarkKind::Link);\n        let note = self.issue_note(is_link, note);",
+        "        let is_link = self\n            .mark(mark)\n            .is_some_and(|body| body.kind == MarkKind::Link);\n        let note = self.issue_note(is_link, note);\n        self.now.live_mark(mark)?;",
         "a_refused_note_spends_nothing",
     ),
     Mutation(

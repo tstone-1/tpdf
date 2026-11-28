@@ -253,6 +253,26 @@ describe("reporting an in-place redaction after reopening", () => {
       if (!verified) expect(report.message).toContain("unsupported graphic");
     });
   }
+  it("attaches a successful verdict only to the matching opened snapshot", async () => {
+    const check = (matches: () => Promise<boolean>) =>
+      afterRedactionReopen("Verified output", true, async () => null, matches);
+    expect(await check(async () => true)).toEqual({ message: "Verified output", success: true });
+    for (const matches of [async () => false, async () => { throw Error("closed"); }]) {
+      const report = await check(matches);
+      expect(report.success).toBe(false);
+      expect(report.message).toContain("Treat this revision as unverified");
+      expect(report.message).not.toContain("Verified output");
+    }
+  });
+  it("checks a replacement even when opening it also produced a warning", async () => {
+    const check = (same: boolean | null) =>
+      afterRedactionReopen("Verified output", true, async () => "Open diagnostic", async () => same);
+    const replaced = await check(false);
+    expect(replaced.message).toContain("Open diagnostic");
+    expect(replaced.message).not.toContain("Verified output");
+    expect(replaced.success).toBe(false);
+    expect(await check(null)).toEqual({ message: "Verified output\nOpen diagnostic", success: false });
+  });
   it("also retains the verdict if the reopen promise rejects", async () => {
     const report = await afterRedactionReopen("Unverified", false, async () => { throw new Error("unavailable"); });
     expect(report).toEqual({ message: "Unverified\nunavailable", success: false });

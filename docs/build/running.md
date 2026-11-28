@@ -301,6 +301,12 @@ cargo run --release --manifest-path src-tauri/Cargo.toml --example ocr-sandbox-p
 | `ocr` — `OCR_SANDBOX_PROFILE` | PermissionDenied | PermissionDenied | 4 spans |
 | `parser` — `worker::SANDBOX_PROFILE` | — | — | killed by signal 5 |
 
+On build 26B131 the probe passed 9/9 checks on page 0 of `text-base14.pdf`.
+Vision returned four spans in both recognition modes under the OCR profile.
+Under the parser profile, Vision rejected both requests after the child reported
+entering recognition. A setup failure therefore cannot satisfy the parser check.
+An explicit `--page` requires a valid zero-based index.
+
 7/7 on OS build 25G83, 2026-08-27. This makes executable the table `ocr.rs` has carried by
 hand since 2026-07-31, and it measures something that one did not: the rung that worked there
 allowed reads and said nothing about **writes**, while the constant that shipped denies

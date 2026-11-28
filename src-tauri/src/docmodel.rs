@@ -2676,6 +2676,29 @@ impl Working {
 /// no gesture*, which is what every command but the eraser's sends.
 pub type SweepId = NonZeroU64;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UndoGroup {
+    Gesture(SweepId),
+    Redactions(RedactionId),
+}
+
+#[derive(Clone, Debug)]
+struct StoredNote {
+    body: crate::comment_text::Body,
+    destination: Option<PageId>,
+}
+
+/// Both the journal and the PDF writer accept the same numeric spellings.
+pub(crate) fn link_page_number(text: &str) -> Option<&str> {
+    let text = text.trim();
+    let number = text
+        .strip_prefix("page ")
+        .or_else(|| text.strip_prefix("Page "))
+        .unwrap_or(text)
+        .trim();
+    (!number.is_empty() && number.bytes().all(|b| b.is_ascii_digit())).then_some(number)
+}
+
 /// One journalled command, and the gesture it belonged to.
 ///
 /// **A struct rather than two vectors in lockstep.** The command and its sweep
@@ -2685,10 +2708,8 @@ pub type SweepId = NonZeroU64;
 #[derive(Clone, Copy, Debug)]
 struct Entry {
     cmd: Command,
-    /// `None` for every command that is not part of a gesture, which is all of
-    /// them but the eraser's. Two entries group only when both are `Some` and
-    /// equal, so a `None` never joins anything --- including another `None`.
-    sweep: Option<SweepId>,
+    /// Adjacent entries join only when they belong to the same named group.
+    group: Option<UndoGroup>,
 }
 
 /// A document being edited: baseline, working view, journal and cursor.
@@ -2728,7 +2749,7 @@ pub struct Doc {
     /// keyed by the *version* rather than by the mark. Which version is current
     /// is [`Working`]'s answer, and that is the whole of what makes a note
     /// undoable.
-    notes: HashMap<NoteId, crate::comment_text::Body>,
+    notes: HashMap<NoteId, StoredNote>,
     /// The next note id to issue. Only ever counts up, as [`next_mark`](Doc::next_mark) does.
     next_note: u32,
     /// What each version of each drawing is made of, keyed by the id its command
@@ -3380,11 +3401,15 @@ impl Doc {
     /// spends nothing.
     pub fn redact(&mut self, redaction: Redaction) -> Result<RedactionId, Refusal> {
         self.check_redaction(&redaction)?;
-        self.redact_checked(redaction)
+        self.redact_checked(redaction, None)
     }
 
     /// Append a checked region while holding exclusive access to this journal.
-    pub(crate) fn redact_checked(&mut self, redaction: Redaction) -> Result<RedactionId, Refusal> {
+    fn redact_checked(
+        &mut self,
+        redaction: Redaction,
+        batch: Option<UndoGroup>,
+    ) -> Result<RedactionId, Refusal> {
         let id = RedactionId(self.next_redaction);
         let page = redaction.page;
         self.redactions.insert(id, redaction);
@@ -3394,11 +3419,26 @@ impl Doc {
         // routed through `apply` anyway, so that the journal, the cursor, the
         // snapshot rule and the redo-tail discard are the ones every other
         // command gets. `Doc::annotate` says the same and for the same reason.
-        self.apply(Command::Redact {
-            redaction: id,
-            page,
-        })?;
+        self.apply_grouped(
+            Command::Redact {
+                redaction: id,
+                page,
+            },
+            batch,
+        )?;
         Ok(id)
+    }
+
+    /// Validate before issuing any identities, then journal the request as one undo step.
+    pub(crate) fn redact_batch(&mut self, regions: Vec<Redaction>) -> Result<(), Refusal> {
+        for region in &regions {
+            self.check_redaction(region)?;
+        }
+        let batch = Some(UndoGroup::Redactions(RedactionId(self.next_redaction)));
+        for region in regions {
+            self.redact_checked(region, batch)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn check_redaction(&self, redaction: &Redaction) -> Result<(), Refusal> {
@@ -3572,9 +3612,10 @@ impl Doc {
 
         let id = MarkId(self.next_mark);
         let page = mark.page;
+        let is_link = mark.kind == MarkKind::Link;
         self.marks.insert(id, mark);
         self.next_mark += 1;
-        let note = self.issue_note(note);
+        let note = self.issue_note(is_link, note);
         // A refusal cannot reach here: the page was checked live a line ago
         // against the same working document, and the id is fresh. It is still
         // routed through `apply` rather than mutating `now` directly, so that
@@ -3608,7 +3649,10 @@ impl Doc {
     /// issued, so a refused note spends nothing.
     pub fn renote(&mut self, mark: MarkId, note: crate::comment_text::Body) -> Result<(), Refusal> {
         self.now.live_mark(mark)?;
-        let note = self.issue_note(note);
+        let is_link = self
+            .mark(mark)
+            .is_some_and(|body| body.kind == MarkKind::Link);
+        let note = self.issue_note(is_link, note);
         self.apply(Command::Renote { mark, note })
     }
 
@@ -4094,9 +4138,24 @@ impl Doc {
     }
 
     /// Records a note's text and returns the id that names it.
-    fn issue_note(&mut self, note: crate::comment_text::Body) -> NoteId {
+    fn issue_note(&mut self, is_link: bool, note: crate::comment_text::Body) -> NoteId {
         let id = NoteId(self.next_note);
-        self.notes.insert(id, note);
+        let destination = if is_link {
+            link_page_number(&note)
+                .and_then(|n| n.parse::<usize>().ok())
+                .and_then(|n| n.checked_sub(1))
+                .and_then(|i| self.now.order().get(i))
+                .copied()
+        } else {
+            None
+        };
+        self.notes.insert(
+            id,
+            StoredNote {
+                body: note,
+                destination,
+            },
+        );
         self.next_note += 1;
         id
     }
@@ -4113,7 +4172,15 @@ impl Doc {
     }
 
     pub fn note_body(&self, mark: MarkId) -> Option<&crate::comment_text::Body> {
+        self.stored_note(mark).map(|note| &note.body)
+    }
+
+    fn stored_note(&self, mark: MarkId) -> Option<&StoredNote> {
         self.now.note_of(mark).and_then(|id| self.notes.get(&id))
+    }
+
+    pub(crate) fn link_page(&self, mark: MarkId) -> Option<PageId> {
+        self.stored_note(mark)?.destination
     }
 
     /// How many note versions are held.
@@ -4172,6 +4239,10 @@ impl Doc {
     /// [`SweepId`] in one step, which is what makes one press of undo put back
     /// a whole sweep of the eraser rather than the last drawing it touched.
     pub fn apply_in(&mut self, cmd: Command, sweep: Option<SweepId>) -> Result<(), Refusal> {
+        self.apply_grouped(cmd, sweep.map(UndoGroup::Gesture))
+    }
+
+    fn apply_grouped(&mut self, cmd: Command, group: Option<UndoGroup>) -> Result<(), Refusal> {
         self.now.apply(cmd, &self.selections)?;
         // Bodies belonging to the discarded tail go with it. Without this, a
         // reader who annotates and undoes in a loop grows the table forever ---
@@ -4248,7 +4319,7 @@ impl Doc {
         // position would start from a document built by commands this apply just
         // discarded, and every page after it would be wrong with nothing saying so.
         self.snapshots.retain(|&at, _| at <= self.cursor);
-        self.journal.push(Entry { cmd, sweep });
+        self.journal.push(Entry { cmd, group });
         self.cursor += 1;
         if self.cursor % SNAPSHOT_EVERY == 0 {
             self.snapshots.insert(self.cursor, self.now.clone());
@@ -4291,8 +4362,8 @@ impl Doc {
     /// equality that reads the field directly. Two mechanisms for one rule
     /// make each other unfalsifiable, and `docs/TRAPS.md` has the entry --- a
     /// mutation of this function survived until both sides read it.
-    fn grouped(&self, at: usize) -> Option<SweepId> {
-        self.journal[at].sweep
+    fn grouped(&self, at: usize) -> Option<UndoGroup> {
+        self.journal[at].group
     }
 
     /// Steps forward one command, or one whole gesture. Returns whether there was one.

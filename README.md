@@ -1675,9 +1675,14 @@ and `degrees` (90, 180, 270 or their negatives), added to existing rotation.
 or redo. No intermediate PDF is published.
 
 `annotate` supports `highlight`, `underline`, `strikeout`, `squiggly`, `note`,
-`square`, `ellipse`, `textbox`, `stamp` and `ink`. Its `rect` is
+`square`, `ellipse`, `textbox`, `stamp`, `ink`, `line`, `arrow`, `polygon`, `polyline` and `link`. Its `rect` is
 `[x,y,width,height]` in points from the current displayed page's top-left corner.
-Ink instead takes `strokes`, an array of flat `[x,y,x,y,...]` arrays. `stamp`
+Ink takes `strokes`, an array of flat `[x,y,x,y,...]` arrays. Lines and arrows take a
+single stroke with two points. A polyline needs at least two points and a polygon needs
+at least three, each in one stroke. A link takes a rectangle and a destination in
+`text`, such as `"2"` for the current second page or an HTTPS URL. An internal link
+keeps its destination when pages move. Saving a link whose target was removed or
+excluded from an extraction is refused. `stamp`
 requires a `stamp` value of `approved`, `confidential`, `draft` or `final`.
 Optional `color` is RGB in 0..1 (default red), `width` is the stroke width in
 points (0.25 to 24, default 2.5), `text` is the note or text-box body, and `author` names its author.

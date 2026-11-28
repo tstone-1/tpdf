@@ -98,7 +98,7 @@ pub fn main() {
         let file = args.get(at + 2).cloned().unwrap_or_default();
         let library = args.get(at + 3).cloned().unwrap_or_default();
         let port: u16 = args.get(at + 4).and_then(|s| s.parse().ok()).unwrap_or(0);
-        let page: u32 = args.get(at + 5).and_then(|s| s.parse().ok()).unwrap_or(0);
+        let page = page_arg(args.get(at + 5)).unwrap_or_else(|e| usage_error(e));
         child(&rung, Path::new(&file), Path::new(&library), port, page);
     }
     parent(&args);
@@ -141,11 +141,24 @@ fn child(rung: &str, file: &Path, library: &Path, port: u16, page: u32) -> ! {
     // The gate's way of asking first: it is the one a redaction verdict rests
     // on, and read second it would run in a process the plain reading had
     // already been through.
+    let wrote = try_write(rung);
+    let connected = try_connect(port);
+    if rung == "parser" {
+        // A documented SIGTRAP from Vision counts only after setup succeeded.
+        let mut output = std::io::stdout().lock();
+        writeln!(output, "{RECOGNISING}")
+            .and_then(|()| output.flush())
+            .expect("report boundary entry");
+    }
     let any_script = try_read(&pixels, true);
     let answers = Answers {
-        wrote: try_write(rung),
-        connected: try_connect(port),
-        read: try_read(&pixels, false),
+        wrote,
+        connected,
+        read: if rung == "parser" && !any_script.starts_with(ANY_SCRIPT_REFUSAL) {
+            "skipped".into()
+        } else {
+            try_read(&pixels, false)
+        },
         any_script,
     };
     // One write, for the reason `worker_child::main` gives: several processes
@@ -195,11 +208,26 @@ fn try_read(pixels: &Sheet, any_script: bool) -> String {
     };
     match read {
         Ok(items) => format!("{}", items.len()),
+        Err(tpdf_lib::ocr::RecogniseError::Rejected(detail)) => format!("rejected {detail}"),
         Err(e) => format!("err {e}"),
     }
 }
 
 // -------------------------------------------------------------------- parent
+
+const ANY_SCRIPT_REFUSAL: &str = "rejected Vision refused the image when asked to read any script:";
+const RECOGNISING: &str = "parser: entering Vision";
+
+fn page_arg(value: Option<&String>) -> Result<u32, &'static str> {
+    value
+        .and_then(|text| text.parse().ok())
+        .ok_or("--page needs a zero-based page number")
+}
+
+fn usage_error(message: &str) -> ! {
+    eprintln!("[ERROR] {message}");
+    std::process::exit(2)
+}
 
 fn parent(args: &[String]) -> ! {
     let mut file = PathBuf::new();
@@ -212,7 +240,7 @@ fn parent(args: &[String]) -> ! {
     while let Some(a) = rest.next() {
         match a.as_str() {
             "--lib" => library = PathBuf::from(rest.next().cloned().unwrap_or_default()),
-            "--page" => page = rest.next().and_then(|s| s.parse().ok()).unwrap_or(0),
+            "--page" => page = page_arg(rest.next()).unwrap_or_else(|e| usage_error(e)),
             other => file = PathBuf::from(other),
         }
     }
@@ -309,7 +337,7 @@ fn parent(args: &[String]) -> ! {
     // re-run it since. It is the whole reason `OCR_SANDBOX_PROFILE` exists as a
     // separate constant rather than a flag on the parser's.
     r.check(
-        !matches!(&parser, Rung::Answered(a) if a.read.parse::<usize>().is_ok_and(|n| n > 0)),
+        matches!(&parser, Rung::VisionDenied(_)),
         "parser: vision does not read under it",
         parser.describe(),
     );
@@ -323,6 +351,8 @@ enum Rung {
     Answered(Answers),
     /// It died. The string is what killed it.
     Died(String),
+    /// The parser entered Vision, which then refused both requests or received SIGTRAP.
+    VisionDenied(String),
     /// It could not be started, which is a fact about this harness.
     Unstarted(String),
 }
@@ -331,7 +361,7 @@ impl Rung {
     fn describe(&self) -> String {
         match self {
             Self::Answered(a) => a.line(),
-            Self::Died(why) => why.clone(),
+            Self::Died(why) | Self::VisionDenied(why) => why.clone(),
             Self::Unstarted(why) => format!("not started: {why}"),
         }
     }
@@ -391,9 +421,30 @@ fn run_rung_in(
         Ok(o) => o,
         Err(e) => return Rung::Unstarted(format!("spawn: {e}")),
     };
+    classify_rung(rung, &out)
+}
+
+fn classify_rung(rung: &str, out: &std::process::Output) -> Rung {
     let text = String::from_utf8_lossy(&out.stdout);
-    if let Some(answers) = Answers::parse(&text) {
-        return Rung::Answered(answers);
+    let (entered, answer) = match text.split_once('\n') {
+        Some((RECOGNISING, rest)) if rung == "parser" => (true, rest),
+        _ => (false, text.as_ref()),
+    };
+    if out.status.success() {
+        if let Some(answers) = Answers::parse(answer) {
+            if entered
+                && answers
+                    .read
+                    .starts_with("rejected Vision refused the image:")
+                && answers.any_script.starts_with(ANY_SCRIPT_REFUSAL)
+            {
+                return Rung::VisionDenied(answers.line());
+            }
+            return Rung::Answered(answers);
+        }
+    }
+    if entered && out.status.signal() == Some(libc::SIGTRAP) {
+        return Rung::VisionDenied("Vision received SIGTRAP under the parser profile".into());
     }
     let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
     let how = match out.status.signal() {
@@ -451,4 +502,41 @@ fn tile(bindings: progressive::Bindings, page: &RawPage<'_>, scale: f32) -> Resu
         height,
         scale,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::{ExitStatus, Output};
+
+    #[test]
+    fn parser_needs_evidence_of_recognition_under_the_profile() {
+        let check = |raw, stdout: &str| {
+            let out = Output {
+                status: ExitStatus::from_raw(raw),
+                stdout: stdout.as_bytes().to_vec(),
+                stderr: Vec::new(),
+            };
+            matches!(classify_rung("parser", &out), Rung::VisionDenied(_))
+        };
+        assert!(!check(3 << 8, ""));
+        assert!(!check(libc::SIGTRAP, ""));
+        assert!(!check(libc::SIGSEGV, &format!("{RECOGNISING}\n")));
+        assert!(check(libc::SIGTRAP, &format!("{RECOGNISING}\n")));
+        assert!(check(
+            0,
+            &format!("{RECOGNISING}\ndenied|denied|rejected Vision refused the image: unavailable|rejected Vision refused the image when asked to read any script: unavailable")
+        ));
+        assert!(!check(0, &format!("{RECOGNISING}\ndenied|denied|0|3")));
+    }
+
+    #[test]
+    fn explicit_page_requires_a_valid_index() {
+        assert_eq!(page_arg(Some(&"2".into())), Ok(2));
+        assert_eq!(page_arg(Some(&"0".into())), Ok(0));
+        assert!(page_arg(None).is_err());
+        for bad in ["abc", "-1", "4294967296"] {
+            assert!(page_arg(Some(&bad.into())).is_err());
+        }
+    }
 }

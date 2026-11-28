@@ -39,6 +39,7 @@ const TEXT = catalog({
     beforeReload:
       "Reloading opens the file again and discards the edits you have not saved. " +
       "Save a copy first to keep them.",
+    reopenedUnverified: "The reopened PDF could not be matched to the redacted file. Treat this revision as unverified.",
     beforeRedactingInPlace: (name: string) =>
       `Redacting removes the marked text from ${name} itself. There is no undo ` +
       "and no original left afterwards. Save a copy first to keep one.",
@@ -85,6 +86,7 @@ const TEXT = catalog({
       "so your edits were applied to the newer version.",
   },
   "de-DE": {
+    reopenedUnverified: "Die erneut geöffnete PDF konnte der geschwärzten Datei nicht zugeordnet werden. Diese Fassung ist ungeprüft.",
     beforeReload:
       "Neu laden öffnet die Datei erneut und verwirft deine nicht gespeicherten Änderungen. " +
       "Speichere zuerst eine Kopie, um sie zu behalten.",
@@ -439,9 +441,18 @@ export function afterRedaction(applied: {
 
 /** Keep the verification verdict visible even when reopening the written file fails. */
 export async function afterRedactionReopen(message: string, success: boolean,
-  reopen: () => Promise<string | null>): Promise<{ message: string; success: boolean }> {
+  reopen: () => Promise<string | null>, matches?: () => Promise<boolean | null>): Promise<{ message: string; success: boolean }> {
   const problem = await reopen().catch(spokenError);
-  return problem ? { message: message + "\n" + problem, success: false } : { message, success };
+  if (matches) {
+    // A failed reopen has no displayed output to compare. Keep the write report
+    // with its error. A warning on a successful open still needs a byte match.
+    const same = await matches().catch(() => false);
+    if (same === false || (same === null && !problem)) {
+      return { message: [TEXT().reopenedUnverified, problem].filter(Boolean).join("\n"), success: false };
+    }
+  }
+  if (problem) return { message: message + "\n" + problem, success: false };
+  return { message, success };
 }
 
 /** Pending regions remain available after a copy, so an unverified copy can be retried. */

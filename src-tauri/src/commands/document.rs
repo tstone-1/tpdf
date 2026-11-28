@@ -928,6 +928,19 @@ pub async fn document_differs(
         .map_err(|e| said!("the file check did not run: {e}"))
 }
 
+/// Compare against the render handle's opening fingerprint, even if the filename now resolves elsewhere.
+#[tauri::command]
+pub async fn redaction_output_matches(
+    edits: tauri::State<'_, edits::Edits>,
+    doc: u32,
+    digest: [u8; 32],
+) -> Result<bool, String> {
+    let edits = edits.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || edits.matches_output(doc, digest))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod folder_tests {
     use super::pdfs_beside;

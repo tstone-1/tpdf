@@ -440,6 +440,12 @@ the installed application may be running alongside the test build.
 
 ## What the worker writes and reads, and the password
 
+In-place redaction hashes the final filled PDF before its rename. The reopened view
+compares that digest with the fingerprint of its render handle before displaying the
+verdict. A pending link stores its target page identity with each version of its text.
+Extract and Split resolve that identity against the selected output pages.
+
+
 Insert Pages checks for a structure tree before asking for a page range. The writer repeats the check. Its parent-tree indices belong to that document, and copying the page dictionaries alone can bind their marked content to the destination’s tags. A tagged first document can still receive ordinary untagged pages.
 
 Page import refuses an incoming catalog with optional-content settings. Imported local

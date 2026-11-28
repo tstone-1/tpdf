@@ -3678,9 +3678,9 @@
    * to release one the backend already released. One function, because the
    * two lines were written out at each of the four places that reopen.
    */
-  async function reopenAfterWrite(path: string, place: Place | null): Promise<void> {
+  async function reopenAfterWrite(path: string, place: Place | null): Promise<ViewId | null> {
     openDoc = -1; openView = NO_VIEW;
-    await openPath(path, false, place, true);
+    return await openPath(path, false, place, true);
   }
 
   /**
@@ -4414,13 +4414,14 @@
       const place = currentPlace(false);
       const model = edits;
       say(null);
+      let reopened: ViewId | null = null;
       const reopen = async () => {
-        await reopenAfterWrite(path, place);
+        reopened = await reopenAfterWrite(path, place);
         return error;
       };
       let result;
       try {
-        result = afterRedactionCopy(await model.redactDocument(path, $redactionFill));
+        result = await model.redactDocument(path, $redactionFill);
       } catch (e) {
         if (e instanceof SaveCancelled) return;
         const failure = refusalOf(e);
@@ -4436,8 +4437,18 @@
         return;
       }
       await rebaseAfterSave(path, model);
-      const report = await afterRedactionReopen(result.message, result.success, reopen);
-      say(report.message, [], resultTone(report.success));
+      const verdict = afterRedactionCopy(result);
+      let checked: Edits | null | undefined;
+      const report = await afterRedactionReopen(verdict.message, verdict.success, reopen, async () => {
+        if (reopened === null) return null;
+        checked = asDocument(reopened, () => edits);
+        return !!checked && call("redaction_output_matches", { doc: checked.doc, digest: result.digest });
+      });
+      const show = () => {
+        if (!checked || checked === edits) say(report.message, [], resultTone(report.success));
+      };
+      if (reopened !== null) asDocument(reopened, show);
+      else show();
     });
   }
 

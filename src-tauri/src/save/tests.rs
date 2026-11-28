@@ -3184,7 +3184,7 @@ fn the_redaction_fill_through_a_symlink_writes_the_document_the_link_names() {
     std::os::unix::fs::symlink(&real, &link).expect("symlink");
     let expected = crate::fingerprint::Fingerprint::of(&real).expect("fingerprint");
 
-    fill_redactions(
+    let digest = fill_redactions(
         &link,
         &plan_of(&[0, 0, 0, 0]),
         &expected,
@@ -3193,6 +3193,7 @@ fn the_redaction_fill_through_a_symlink_writes_the_document_the_link_names() {
         crate::redaction_fill::Fill::Black,
     )
     .expect("fill");
+    assert_eq!(digest, Fingerprint::of(&real).unwrap().digest);
 
     assert!(
         std::fs::symlink_metadata(&link)

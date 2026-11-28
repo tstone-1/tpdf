@@ -50,7 +50,7 @@ import type { Comparison, PageCodes } from "./comparison";
 import type { CropGeometry } from "./crop";
 import type { GraphicFound, GraphicRequest } from "./graphicexport";
 import type { Fill } from "./redactfill";
-import type { Applied, Copied, EditState, Merged, Split } from "./edits";
+import type { Applied, Copied, EditState, InPlaceRedaction, Merged, Split } from "./edits";
 import type { HiddenText } from "./hiddentext";
 import type { Offered } from "./ocrlanguage";
 import type { Recognised } from "./recognise";
@@ -297,6 +297,7 @@ export interface Commands {
   };
   /** Whether the file's bytes differ from what was opened; `null` for cannot tell. */
   document_differs: { args: { doc: DocHandle; path: string }; reply: boolean | null };
+  redaction_output_matches: { args: { doc: DocHandle; digest: number[] }; reply: boolean };
   page_rotate: {
     args: { doc: DocHandle; page: PageId; turns: number };
     reply: EditState;
@@ -367,7 +368,7 @@ export interface Commands {
     args: { doc: DocHandle; source: string; path: string; fill: Fill };
     reply: Applied;
   };
-  redact_document: { args: { doc: DocHandle; source: string; fill: Fill }; reply: Applied };
+  redact_document: { args: { doc: DocHandle; source: string; fill: Fill }; reply: InPlaceRedaction };
   ocr_copy: {
     args: { doc: DocHandle; source: string; path: string; run: number; language: string | null };
     reply: Recognised;

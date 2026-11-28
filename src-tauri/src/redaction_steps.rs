@@ -32,7 +32,7 @@ pub(crate) async fn finish_redaction_fill(
     fingerprint: crate::fingerprint::Fingerprint,
     password: Option<String>,
     fill: crate::redaction_fill::Fill,
-) -> Result<(), String> {
+) -> Result<[u8; 32], String> {
     let writer = outside_at(library, backend);
     tauri::async_runtime::spawn_blocking(move || {
         save::fill_redactions(

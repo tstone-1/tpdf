@@ -857,7 +857,7 @@ pub fn fill_redactions(
     password: Option<&str>,
     rewriter: &dyn Rewriter,
     fill: redaction_fill::Fill,
-) -> Result<(), Refusal> {
+) -> Result<[u8; 32], Refusal> {
     let path = &resolved(path);
     let mut plan = redaction_fill::output_plan(original_plan)?;
     plan.opened_as = Some(expected.clone());
@@ -878,13 +878,23 @@ pub fn fill_redactions(
             Job::RedactionFill { fill },
             password,
         )?;
-        expected.agrees_with(path).map_err(Refusal::changed)?;
         Ok(())
     })?;
     // Windows cannot replace a file while our read handle remains open.
     drop(reading);
+    // Hash the private, filled output before publication. Reopening the public
+    // pathname after commit could identify a sync client's replacement instead.
+    let filled = Fingerprint::of(&staged).inspect_err(|_| {
+        let _ = std::fs::remove_file(&staged);
+    })?;
+    expected
+        .agrees_with(path)
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&staged);
+        })
+        .map_err(Refusal::changed)?;
     commit(&staged, path)?;
-    Ok(())
+    Ok(filled.digest)
 }
 
 /// A split that was written: the files, and whether the source had changed.

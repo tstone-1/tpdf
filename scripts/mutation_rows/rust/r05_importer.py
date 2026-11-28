@@ -924,8 +924,8 @@ ROWS += [
         # rather than by any comparison.
         "docmodel: let two commands outside a gesture join each other",
         "src/docmodel.rs",
-        "        self.journal[at].sweep\n",
-        "        self.journal[at].sweep.or(SweepId::new(u64::MAX))\n",
+        "        self.journal[at].group\n",
+        "        self.journal[at].group.or(Some(UndoGroup::Gesture(SweepId::MAX)))\n",
         "a_command_belonging_to_no_gesture_joins_neither_neighbour",
     ),
     Mutation(

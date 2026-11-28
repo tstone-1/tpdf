@@ -66,7 +66,7 @@ import type { Form, FormControl } from "./forms";
 import Form_ from "../../src-tauri/testdata/replies/Form.json";
 import type { Comments } from "./comments";
 import type { CropGeometry } from "./crop";
-import type { Applied, Copied, EditState, Merged, Split } from "./edits";
+import type { Applied, Copied, EditState, InPlaceRedaction, Merged, Split } from "./edits";
 import type { Commands, DocumentInfo, PrintSetup } from "./ipc";
 import type { Links } from "./links";
 import type { RegionPlan } from "./pages";
@@ -103,6 +103,7 @@ import type { Choices, SignOutcome, SignRecord } from "./signing";
 import type { SignaturePreview } from "./signappearance";
 
 import Applied_ from "../../src-tauri/testdata/replies/Applied.json";
+import InPlaceRedaction_ from "../../src-tauri/testdata/replies/InPlaceRedaction.json";
 import Comments_ from "../../src-tauri/testdata/replies/Comments.json";
 import Copied_ from "../../src-tauri/testdata/replies/Copied.json";
 import GraphicFound_ from "../../src-tauri/testdata/replies/GraphicFound.json";
@@ -159,6 +160,16 @@ type Kind = "string" | "number" | "boolean" | "array" | "object" | "null";
 /** The kinds each key of `T` carries in its sample. */
 type Shape<T> = Record<keyof T, readonly Kind[]>;
 
+const appliedShape = {
+  regions: ["number"],
+  shows: ["number"],
+  changed: ["boolean"],
+  verified: ["boolean"],
+  why: ["array"],
+  notes: ["array"],
+  kinds: ["array"],
+} satisfies Shape<Applied>;
+
 /**
  * Every payload's top level: the keys, and what each one is in the sample.
  *
@@ -177,15 +188,8 @@ const SCHEMA = {
   Image: { width: ["number"], height: ["number"], rgba: ["array"] } satisfies Shape<SignatureImage>,
   PageRuns: { page: ["number"], source: ["number"], revision: ["array"], runs: ["array"], preview: ["object"] } satisfies Shape<TextRuns>,
   Form: { widgets: ["array"] } satisfies Shape<Form>,
-  Applied: {
-    regions: ["number"],
-    shows: ["number"],
-    changed: ["boolean"],
-    verified: ["boolean"],
-    why: ["array"],
-    notes: ["array"],
-    kinds: ["array"],
-  } satisfies Shape<Applied>,
+  Applied: appliedShape,
+  InPlaceRedaction: { ...appliedShape, digest: ["array"] } satisfies Shape<InPlaceRedaction>,
   Comments: {
     items: ["array"],
     limits: ["object"],
@@ -437,6 +441,7 @@ const SCHEMA = {
  */
 const SAMPLES: Record<keyof typeof SCHEMA, Record<string, unknown>> = {
   Image: Image_ satisfies Widen<SignatureImage>,
+  InPlaceRedaction: InPlaceRedaction_ satisfies Widen<InPlaceRedaction>,
   Applied: Applied_ satisfies Widen<Applied>,
   Comments: Comments_ satisfies Widen<Comments>,
   Copied: Copied_ satisfies Widen<Copied>,

@@ -38,10 +38,7 @@
 //! `ocr` rung read a page on macOS 27 that every real worker failed on; without the second, the
 //! probe measured its own copy of the worker's order. `docs/TRAPS.md` has both.
 
-// macOS only, and it fails to *compile* off it rather than doing nothing: `ocr_vision` and
-// `apply_sandbox` are both macOS-gated. The gate goes on a module and never on the crate
-// root, because `#![cfg(...)]` there removes `main` and cargo then reports a missing entry
-// point. See `docs/TRAPS.md`.
+// Other platforms build a diagnostic entry point and exit with usage status 2.
 #[cfg(not(target_os = "macos"))]
 fn main() {
     eprintln!("ocr-sandbox-probe measures the macOS sandbox profiles; macOS only");

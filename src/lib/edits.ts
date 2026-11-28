@@ -105,6 +105,11 @@ export interface Applied {
   kinds?: import("./redactreview").ReasonKind[];
 }
 
+export interface InPlaceRedaction extends Applied {
+  /** SHA-256 of the filled PDF that replaced the original. */
+  digest: number[];
+}
+
 /**
  * What `merge_documents` reports about the file it wrote.
  *
@@ -1072,7 +1077,7 @@ export class Edits {
    *
    * The answer is never a bare success, for {@link redactCopy}'s reason.
    */
-  async redactDocument(source: string, fill: Fill): Promise<Applied> {
+  async redactDocument(source: string, fill: Fill): Promise<InPlaceRedaction> {
     await this.beforeWrite();
     return await call("redact_document", { doc: this.doc, source, fill });
   }

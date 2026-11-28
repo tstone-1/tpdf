@@ -1108,6 +1108,13 @@ impl Edits {
             .map(|open| open.to_hash.is_none())
     }
 
+    /// Whether the reopened render handle contains the filled output of an in-place redaction.
+    pub(crate) fn matches_output(&self, doc: u32, digest: [u8; 32]) -> bool {
+        self.opened_as(doc)
+            .flatten()
+            .is_some_and(|opened| opened.digest == digest)
+    }
+
     /// The file's length and modification time when this document was opened.
     ///
     /// **Does not start the fingerprint**, which is the reason it exists beside
@@ -1817,12 +1824,9 @@ impl Edits {
                     bottom: area[3],
                 },
             };
-            open.model.check_redaction(&region).map_err(describe)?;
             checked.push(region);
         }
-        for region in checked {
-            open.model.redact_checked(region).map_err(describe)?;
-        }
+        open.model.redact_batch(checked).map_err(describe)?;
         Ok(self.after_edit(open))
     }
 
@@ -2597,7 +2601,7 @@ impl Edits {
             // Before `pages`, which the line below moves. Field order in a
             // struct literal is evaluation order, so this reads the borrow while
             // there is still one to read.
-            marks: planned_marks(model, &pages),
+            marks: planned_marks(model, &pages)?,
             // Before `pages` too, and for its reason.
             notes: planned_notes(model, &pages),
             // And this one, for the same reason again.
@@ -2724,7 +2728,7 @@ impl Edits {
             return Err(said!("the pages are not in document order"));
         }
 
-        let marks = planned_marks(model, &pages);
+        let marks = planned_marks(model, &pages)?;
         let notes = planned_notes(model, &pages);
         // **Carried into a subset, exactly as `notes` is.** A reader who deletes
         // a comment and then extracts the page it was on gets the page without
@@ -2807,8 +2811,17 @@ fn field_name_problem(
     })
 }
 
-fn planned_marks(model: &Doc, pages: &[PageView]) -> Vec<PlannedMark> {
+fn page_numbers(pages: &[PageView]) -> HashMap<PageId, usize> {
+    pages
+        .iter()
+        .enumerate()
+        .map(|(slot, page)| (PageId::from_raw(page.id), slot + 1))
+        .collect()
+}
+
+fn planned_marks(model: &Doc, pages: &[PageView]) -> Result<Vec<PlannedMark>, String> {
     let working = model.working();
+    let numbers = &std::cell::LazyCell::new(|| page_numbers(pages));
     pages
         .iter()
         .enumerate()
@@ -2823,7 +2836,21 @@ fn planned_marks(model: &Doc, pages: &[PageView]) -> Vec<PlannedMark> {
             let at = u32::try_from(at).unwrap_or(u32::MAX);
             working.marks_on(id).iter().map(move |mark| {
                 let body = model.mark(*mark).expect("a live mark has a body");
-                PlannedMark {
+                let mut note = model.note_body(*mark).cloned().unwrap_or_default();
+                if body.kind == MarkKind::Link && crate::docmodel::link_page_number(&note).is_some()
+                {
+                    let number = model
+                        .link_page(*mark)
+                        .and_then(|target| numbers.get(&target))
+                        .ok_or_else(|| {
+                            said!(
+                                "The link on page {page} points to a page outside this output.",
+                                page = at + 1
+                            )
+                        })?;
+                    note = number.to_string().into();
+                }
+                Ok(PlannedMark {
                     text_size: (body.kind == MarkKind::TextBox)
                         .then_some(textbox::SIZE / body.text_unit),
                     kind: body.kind,
@@ -2842,9 +2869,9 @@ fn planned_marks(model: &Doc, pages: &[PageView]) -> Vec<PlannedMark> {
                     color: model.color_of(*mark),
                     width: body.width,
                     author: body.author.clone(),
-                    note: model.note_body(*mark).cloned().unwrap_or_default(),
+                    note,
                     made: body.made.clone(),
-                }
+                })
             })
         })
         .collect()
@@ -3898,7 +3925,7 @@ fn reply(open: &Open) -> EditState {
 
 fn snapshot(model: &Doc) -> EditState {
     let working = model.working();
-    let pages = working
+    let pages: Vec<_> = working
         .order()
         .iter()
         .map(|&id| {
@@ -3911,6 +3938,7 @@ fn snapshot(model: &Doc) -> EditState {
             }
         })
         .collect();
+    let numbers = std::cell::LazyCell::new(|| page_numbers(&pages));
     let marks = working
         .all_marks()
         .into_iter()
@@ -3968,7 +3996,12 @@ fn snapshot(model: &Doc) -> EditState {
                 width: mark.width,
                 text_unit: (mark.kind == MarkKind::TextBox && mark.text_unit != 1.0)
                     .then_some(mark.text_unit),
-                note: model.note_of(id).to_string(),
+                note: match model.link_page(id) {
+                    Some(target) => numbers
+                        .get(&target)
+                        .map_or_else(String::new, usize::to_string),
+                    None => model.note_of(id).to_string(),
+                },
                 styles: model
                     .note_body(id)
                     .map_or_else(Vec::new, |b| b.styles().to_vec()),
@@ -4496,6 +4529,8 @@ mod tests {
             "the model has to record what the reader is looking at"
         );
         let now = Fingerprint::of(&file).expect("hash what the name reaches");
+        assert!(edits.matches_output(1, expected.digest));
+        assert!(!edits.matches_output(1, now.digest));
         assert_ne!(
             taken.digest, now.digest,
             "and the name reaches something else --- without this the test passes on a \
@@ -7697,6 +7732,12 @@ mod tests {
         assert!(edits.state(7).unwrap().redactions.is_empty());
         batch[3].0 = page;
         assert_eq!(edits.redact_many(7, &batch).unwrap().redactions.len(), 4);
+        assert_eq!(
+            edits.redact_many(7, &batch[..3]).unwrap().redactions.len(),
+            7
+        );
+        assert_eq!(edits.undo(7).unwrap().redactions.len(), 4);
+        assert_eq!(edits.redo(7).unwrap().redactions.len(), 7);
     }
 
     #[test]
@@ -8287,6 +8328,29 @@ mod tests {
             draft_lines("Ελληνικά", 0.0, 200.0).expect("a draft"),
             vec!["Ελληνικά".to_string()]
         );
+    }
+
+    #[test]
+    fn pending_links_follow_the_selected_page_through_reorder_and_extraction() {
+        let edits = opened();
+        let pages = edits.state(7).unwrap().pages;
+        let mut link = of_kind(MarkKind::Link, pages[2].id);
+        link.note = "page 2".into();
+        let added = edits.annotate(7, link, String::new()).unwrap();
+        let mark = added.marks[0].id;
+        assert_eq!(&*edits.plan(7).unwrap().marks[0].note, "2");
+        assert_eq!(&*edits.plan_subset(7, &[1, 2]).unwrap().marks[0].note, "1");
+        assert!(edits.plan_subset(7, &[0, 2]).is_err());
+        let after = edits.delete(7, pages[0].id).unwrap();
+        assert_eq!(after.marks[0].note, "1");
+        edits.renote(7, mark, "2".into()).unwrap();
+        assert_eq!(&*edits.plan(7).unwrap().marks[0].note, "2");
+        edits.undo(7).unwrap();
+        assert_eq!(&*edits.plan(7).unwrap().marks[0].note, "1");
+        edits.delete(7, pages[1].id).unwrap();
+        assert!(edits.plan(7).is_err());
+        edits.undo(7).unwrap();
+        assert_eq!(&*edits.plan(7).unwrap().marks[0].note, "1");
     }
 
     #[test]

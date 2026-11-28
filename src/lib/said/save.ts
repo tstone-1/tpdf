@@ -529,6 +529,7 @@ export default {
     "Eine Markierung auf Seite {page} bedeckt im Koordinatenraum dieser Seite keine Fläche",
   "a form field in the save plan names no kind of field":
     "Ein Formularfeld im Speicherplan nennt keine Feldart",
+  "The link on page {page} points to a page outside this output.": "Der Link auf Seite {page} verweist auf eine Seite, die in der Ausgabe fehlt.",
   "a link on page {page}: {why}": "Ein Link auf Seite {page}: {why}",
   "the comment being edited is not in this document any more: {e}":
     "Der Kommentar, den du bearbeitest, ist nicht mehr in diesem Dokument: {e}",
