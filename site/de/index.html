@@ -87,10 +87,10 @@
   Intel oder AMD, <code>arm64.deb</code> oder <code>aarch64.AppImage</code> für ARM64.
   Bis einschließlich Version 26.11.16 gibt es die Linux-Pakete nur für x86-64.
   Geben Sie im Downloadordner <code>sudo apt install ./tpdf_</code> ein und ergänzen Sie den Dateinamen mit der Tabulatortaste.
-  tpdf braucht glibc 2.39 oder neuer und startet daher nicht unter Ubuntu 22.04 oder
-  Debian 12. Unter Linux aktualisiert sich tpdf nicht selbst: Installieren Sie das neue Paket,
-  wenn eine Version erscheint. Die Texterkennung braucht das Tesseract des Systems, das das
-  <code>.deb</code> mitinstalliert und das AppImage nicht. In der
+  Bis einschließlich 26.11.16 benötigen die Linux-Pakete glibc 2.39. Ab 26.11.17 läuft das
+  AppImage für Intel und AMD unter Ubuntu 22.04 (glibc 2.35) und enthält Tesseract für die Texterkennung.
+  Das ARM64-AppImage benötigt glibc 2.39 und die Tesseract-5-Bibliothek der Distribution.
+  Bei den Debian-Paketen installiert APT Tesseract mit. Für ein Update installieren Sie das neue Paket. In der
   <a href="https://github.com/tstone-1/tpdf#download">Liste der getesteten Linux-Distributionen</a>
   stehen auch die benötigten Pakete.</p>
   <p class="small">Das Windows-Installationsprogramm ist signiert; als Herausgeber steht

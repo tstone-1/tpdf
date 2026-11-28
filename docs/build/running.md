@@ -1146,9 +1146,9 @@ applies the same rule for the tool; before 2026-10-14 the installed `tpdf-cli` l
 `/usr/bin` and could read no document. The desktop entry is `src-tauri/linux/tpdf.desktop`.
 
 The deb depends on `libtesseract5` and `p11-kit-modules` as well as WebKitGTK and GTK, because
-tpdf opens both at run time, where `dpkg-shlibdeps` cannot see them. **The AppImage carries
-no Tesseract**. Direct launch uses the host's FUSE support, and OCR loads the host's
-Tesseract 5 library. The AppImage carries the English and German language data.
+tpdf opens both at run time, where `dpkg-shlibdeps` cannot see them. Direct launch of an AppImage uses the desktop's FUSE support.
+The plain Tauri build and the ARM64 AppImage load the distribution's Tesseract 5
+library. All packages carry the English and German language data.
 
 Checked on 2026-10-14 under WSL (Ubuntu 24.04), with `vendor/` out of the way of both:
 the installed `tpdf-cli` answered `info` and `text`, and `render`, `images --paper a4` and
@@ -1159,12 +1159,25 @@ neither. The first GTK application in a fresh WSL session waited 25 s in
 `g_application_register` while D-Bus started `xdg-desktop-portal`; the next started in
 0.12 s. That is the session, not tpdf, and a desktop session has the portal running.
 
-`release.yml` builds the deb and AppImage on native Ubuntu 24.04 runners for x86_64 and
-ARM64 and attaches all four packages to the draft. Linux updates use the downloaded package,
-so both jobs disable `includeUpdaterJson`. Each checks the deb's dependencies and
-`Exec=tpdf %F`, then runs the Python client against the CLI extracted from each package,
-including the missing-engine control. `publish_release.py` requires package reports from
-both Linux architectures, macOS and Windows.
+For the x86-64 release AppImage, use Ubuntu 22.04. Install the packages listed in
+the `appimage-x64` job of `release.yml`, run `npm ci` and fetch PDFium and the
+language data as above. Then run:
+
+```sh
+packaging/appimage/build-x86_64.sh
+packaging/appimage/verify-x86_64.sh src-tauri/target/release/bundle/appimage/*.AppImage
+```
+
+The script builds Tesseract against a private static Leptonica, checks its source and
+packaging-tool downloads by SHA-256, and includes both licenses and the AppStream metadata.
+The release check reads the glibc imports from both executables and WebKitGTK, reads the
+viewer under Xvfb, and confirms that its bundled engine makes both the English and German
+invoice numbers searchable.
+
+Native Ubuntu 24.04 jobs build both debs and the ARM64 AppImage. The x86-64 job
+retrieves the tested 22.04 image and checks its digest. Both architectures run the Python
+client against the CLIs extracted from their final packages, including the missing-engine
+control. The publication check compares the package reports to the draft's assets.
 
 To check another distribution, take the Ubuntu-built package into a fresh VM and record its
 SHA-256, the guest release and the architecture. Install the deb with APT, or launch the

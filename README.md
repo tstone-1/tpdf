@@ -34,7 +34,8 @@ Take the file for your computer from the
 | Mac with Apple silicon, macOS 13 or later | `tpdf_<version>_aarch64.dmg` | Signed and notarized. Or `brew install --cask tstone-1/tpdf/tpdf` |
 | Windows, 64-bit | `tpdf_<version>_x64-setup.exe` | Installs for your user account, no administrator rights. Code-signed, see below. Or `winget install tstone-1.tpdf` |
 | Linux: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives (including Linux Mint 22.3) | `_amd64.deb` (Intel/AMD) or `_arm64.deb` (ARM64) | Install the downloaded file with APT to include Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
-| Linux: any other distribution with glibc 2.39 or newer (Fedora 40 or newer, for example) | `_amd64.AppImage` (Intel/AMD) or `_aarch64.AppImage` (ARM64) | Make the downloaded file executable with `chmod +x` and run it. |
+| Linux desktop, Intel/AMD | `_amd64.AppImage` | Make executable with `chmod +x` and run. Through 26.11.16 this requires glibc 2.39. From 26.11.17 it runs on Ubuntu 22.04 with glibc 2.35. <!-- appimage-x64-glibc-floor: 2.35 --> |
+| Linux desktop, ARM64 with glibc 2.39 or newer | `_aarch64.AppImage` | Available from 26.11.17. Make executable and run. |
 
 The `.sig`, `.tar.gz` and `latest.json` files beside them belong to the built-in updater;
 you do not need them. There is no native build for Intel Macs or Windows on ARM. On
@@ -46,12 +47,11 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 <!-- linux-differences: each item names the code it describes, and `scripts/check_platform_arms.py` holds the two equal -->
 - **No updates of its own.** tpdf on Linux never checks for a new version: install the new
   package over the old one when a release comes out. <!-- linux-difference: updates -->
-- **Text recognition needs the system's Tesseract.** The `.deb` installs `libtesseract5` and
-  carries the English and German language data. The AppImage does not carry Tesseract: install
-  your distribution's Tesseract 5 library (`libtesseract5` on Debian and Ubuntu,
-  `tesseract-libs` on Fedora). Without it there is no text recognition, and every redaction is
-  reported as not verified, because the check that a removed area is unreadable reads it with
-  Tesseract. <!-- linux-difference: tesseract -->
+- **Text recognition uses Tesseract 5.** From 26.11.17 the x86-64 AppImage includes the OCR
+  library. The Debian packages install it with APT. For the ARM64 AppImage and older x86-64
+  AppImages, install your distribution's library (`libtesseract5` on Debian and Ubuntu,
+  `tesseract-libs` on Fedora). All packages carry English and German language data.
+  Without the engine, OCR is unavailable and redaction checks report *not verified*. <!-- linux-difference: tesseract -->
 - **Signing** uses a smart card or token through PKCS#11 (p11-kit), where the key stays on the
   card, or a certificate file with an ECDSA key, which tpdf decrypts with the password you give
   it for each signature. A certificate file with an RSA key is refused. <!-- linux-difference: signing -->
@@ -65,8 +65,9 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
   Windows turns into shapes and text boxes. <!-- windows-only: page-copy -->
 <!-- /windows-only-list -->
 
-tpdf does not start on an older Linux, such as Ubuntu 22.04 or Debian 12: it needs glibc 2.39
-or newer. <!-- glibc-floor: 2.39 --> The Linux packages are tested on Ubuntu 24.04.
+The Debian packages and the ARM64 AppImage require glibc 2.39 or newer. <!-- glibc-floor: 2.39 -->
+AppImages use the desktop graphics libraries and FUSE for direct launch. On Ubuntu 22.04
+install `libfuse2` if the x86-64 AppImage reports a missing FUSE library.
 On Ubuntu 26.04.1 LTS and 26.10, both the published 26.11.16 amd64 package and
 a prerelease ARM64 build installed with APT and displayed a PDF in the desktop viewer.
 Prerelease packages also passed desktop tests on Debian 13.8 and Fedora 45 on both

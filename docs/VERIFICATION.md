@@ -4,6 +4,57 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### AppImageHub compatibility (2026-11-28)
+
+AppImageHub's [submission test](https://github.com/AppImage/appimage.github.io/blob/99ce91de193d9d10ecdfb2b1e9adc039126c3d06/.github/workflows/test.yml#L42)
+runs on Ubuntu 22.04, which supplies glibc 2.35. The published 26.11.16 amd64
+AppImage matched the GitHub release digest. After SquashFS extraction,
+`readelf --dyn-syms -W usr/bin/tpdf` showed imports of `pidfd_spawnp` and
+`pidfd_getpid` at `GLIBC_2.39`. The image contains neither `libc.so.6` nor
+the ELF loader. The bundled WebKitGTK library also imports glibc 2.38 symbols,
+so rebuilding only the tpdf executables would leave a second incompatibility.
+
+An experimental x86-64 AppImage from `0bff690c` was built on Ubuntu 22.04.5
+with WebKitGTK 2.50.4. The highest glibc symbol imported by the viewer, CLI and
+WebKitGTK was 2.35. A separate Ubuntu 22.04.5 VM (kernel 5.15.0-203, glibc
+2.35) ran the image directly through FUSE under X11. On a minimal cloud
+installation the graphics stack needed EGL, GBM and GLES (`libegl1`,
+`libegl-mesa0`, `libgbm1`, `libgles2`). The VM had no system WebKitGTK.
+
+The ordinary Jammy build displayed both fixture lines, saved a comment with
+Ctrl+S and displayed the comment on reopening the saved PDF. The CLI read
+the same comment from disk. Its OCR command reported that Tesseract 5 was
+missing. Jammy supplies Tesseract 4.1.1.
+
+The second package added `usr/lib/libtesseract.so.5.5` from Tesseract 5.5.5,
+the upstream notices and AppStream metadata. Leptonica 1.87.0 was linked
+statically into that library with PNG and zlib enabled. Check its ELF
+`NEEDED` entries when rebuilding: a system `liblept.so.5` can otherwise
+satisfy the link unnoticed. The system on the test VM still had only
+Tesseract 4. The same view, save and reopen checks passed. The CLI from the
+live mount recognized 80 words in the image-only invoice. Poppler then read
+`INV-2026-0417` from the output PDF, a string absent from the input text layer.
+
+AppImageHub's `appdir-lint.sh` passed, including AppStream validation.
+With Firejail 0.9.66, `--noprofile --net=none --appimage` and the catalog's
+800x600 Xvfb display and WebKit software-rendering settings, the empty window
+displayed “Open a PDF”. The experimental package's SHA-256 was
+`82104abec731cbf2ce9f1dffb86d10fa2e98f249d01406447d8d83519a62d63c`.
+The release scripts subsequently built the x86-64 AppImage from the pinned
+OCR sources and packaging tools on Ubuntu 22.04.5. SHA-256 for the rehearsal
+was `0b304f1e30bac42666262df65f96ccd69db21537633873e1d37a676685bbde0e`.
+Ubuntu 22.04.5 and Fedora 45 both launched these bytes through FUSE, displayed
+the fixture text, saved and reopened the comment, and made the scan searchable.
+The Jammy check read the English and German invoice numbers and confirmed from
+the dynamic loader that the worker used the bundled library for each language.
+Leptonica's internal font is TIFF. Its TIFF reader also needs JPEG enabled or
+OCR writes a font error even when it recovers all 80 English words.
+
+The catalog's AppDir linter and offline startup check passed on the test VM.
+The installed Python client passed all 70 tests per package on Ubuntu 24.04
+against this AppImage and the native 24.04 deb. The public catalog submission
+follows the first compatible release as described in `BUILD.md`.
+
 ### Linux distribution desktop checks (2026-11-28)
 
 Native Ubuntu 24.04 builds of commit `0fe26098` produced one deb and one AppImage per

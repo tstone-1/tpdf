@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "linux": {
+      "appimage": {
+        "files": {
+          "/usr/lib/libtesseract.so.5": "../scratch/appimage-ocr/libtesseract.so.5",
+          "/usr/share/doc/tesseract-ocr/LICENSE": "../scratch/appimage-ocr/tesseract-LICENSE",
+          "/usr/share/doc/leptonica/LICENSE": "../scratch/appimage-ocr/leptonica-LICENSE",
+          "/usr/share/metainfo/com.timostein.tpdf.appdata.xml": "../packaging/appimage/com.timostein.tpdf.appdata.xml"
+        }
+      }
+    }
+  }
+}

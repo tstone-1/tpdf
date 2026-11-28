@@ -6,8 +6,9 @@
 //!
 //! ## What is the system's and what is tpdf's
 //!
-//! * **The library is the system's**: `libtesseract.so.5`, Ubuntu's package
-//!   `libtesseract5`. It is opened at run time, in the OCR worker only and
+//! * **The worker loads Tesseract 5**. The x86-64 release AppImage bundles
+//!   `libtesseract.so.5`; other Linux packages use the distribution's library.
+//!   It is opened at run time, in the OCR worker only and
 //!   before that worker's boundary, the way PDFium is opened in the parser
 //!   worker. So the application itself never maps it, and a machine without it
 //!   starts tpdf normally and is told what is missing when it asks for OCR.

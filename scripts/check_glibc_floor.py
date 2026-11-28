@@ -15,15 +15,17 @@ start where the README says it does, and a lower one is a README that turns
 people away for nothing. A runner image moving to a newer Ubuntu is how the
 first would happen without anybody changing a line here.
 
-    scripts/check_glibc_floor.py BINARY [BINARY ...]
+    scripts/check_glibc_floor.py [--appimage-x64] BINARY [BINARY ...]
 
 Reads each binary's dynamic symbol table with `objdump -T` (binutils, on every
 Ubuntu runner). Linux only; CI runs it on the window it builds, and release.yml
-on the binaries inside the deb.
+on the binaries inside the deb. The x86-64 AppImage job uses its own README
+marker for the Ubuntu 22.04 build.
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
@@ -32,7 +34,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 README = ROOT / "README.md"
 
-MARKER = re.compile(r"<!-- glibc-floor: (\d+\.\d+) -->")
 NEEDED = re.compile(r"\(GLIBC_(\d+(?:\.\d+)+)\)")
 
 
@@ -40,10 +41,10 @@ def version(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in text.split("."))
 
 
-def stated(readme: str) -> str:
-    found = MARKER.findall(readme)
+def stated(readme: str, marker: str = "glibc-floor") -> str:
+    found = re.findall(rf"<!-- {marker}: (\d+\.\d+) -->", readme)
     if len(found) != 1:
-        raise SystemExit(f"[FAIL] README.md has {len(found)} glibc-floor markers, expected 1")
+        raise SystemExit(f"[FAIL] README.md has {len(found)} {marker} markers, expected 1")
     return found[0]
 
 
@@ -54,13 +55,14 @@ def needed(symbols: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
-        print(__doc__.strip().splitlines()[0])
-        print("usage: check_glibc_floor.py BINARY [BINARY ...]")
-        return 2
-    floor = stated(README.read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--appimage-x64", action="store_true", help="check the x86-64 AppImage floor")
+    parser.add_argument("binaries", nargs="+")
+    args = parser.parse_args(argv)
+    marker = "appimage-x64-glibc-floor" if args.appimage_x64 else "glibc-floor"
+    floor = stated(README.read_text(encoding="utf-8"), marker)
     failed = False
-    for binary in argv:
+    for binary in args.binaries:
         run = subprocess.run(["objdump", "-T", binary], capture_output=True, text=True)
         need = needed(run.stdout) if run.returncode == 0 else None
         # A binary with no GLIBC_ version at all was not read: objdump refuses

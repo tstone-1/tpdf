@@ -2479,6 +2479,11 @@ starts at 0 and increments within the month.
       https://github.com/tstone-1/tpdf/releases/download/vYY.M.MICRO/<asset>   # expect 200
     ```
 
+    After the first release with the Ubuntu 22.04 x86-64 AppImage is public, submit
+    `data/tpdf` to [AppImageHub](https://github.com/AppImage/appimage.github.io#how-to-submit-appimages-to-the-catalog).
+    Its single line is `https://github.com/tstone-1/tpdf`. Check for an existing entry
+    or pull request first. The catalog follows subsequent releases at the same URL.
+
     **Read the body before publishing, and if you correct it, send `tag_name` with the
     correction.** It is a literal in `release.yml`, so nothing can make it go stale except
     nobody reading it, and on 2026-08-23 it listed *stamps* under "what it is not, yet" one
