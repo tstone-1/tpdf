@@ -4,9 +4,11 @@
 uv run --with-requirements scripts/pdfium-fixture-tools.txt scripts/build_pdfium.py \
     --work /path/to/empty/build --output /path/to/artifacts
 
-Only native mac-arm64, win-x64 and linux-x64 are supported: those are tpdf's
-architectures. Requires full Xcode on macOS, or VS 2022 with the C++ workload
-on Windows. --install-windows-sdk installs Microsoft's digest-checked SDK
+mac-arm64, win-x64 and linux-x64 build natively. For linux-arm64, build on
+Linux x64 with --linux-arm64-python pointing to an ARM64 Python interpreter.
+Chromium pins an x64 Linux compiler. QEMU runs the target tests and Python
+with Ubuntu's libc6-arm64-cross runtime. macOS needs full Xcode, and Windows
+needs VS 2022 with the C++ workload. --install-windows-sdk installs Microsoft's digest-checked SDK
 installer on a disposable CI runner; it is never implicit on a user's machine.
 On Linux the library is built against Chromium's Debian system root, so it
 needs no newer glibc than that root's; --install-linux-deps runs Chromium's
@@ -166,19 +168,23 @@ def windows_bash(git):
     raise ValueError("Git Bash is absent from the Git for Windows installation")
 
 
-def build(work, output, install_sdk, install_linux_deps=False):
+def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_python=None):
     pins = json.loads(CONFIG.read_text(encoding="utf-8"))
     key = {("darwin", "arm64"): "mac-arm64", ("win32", "amd64"): "win-x64",
            ("linux", "x86_64"): "linux-x64"}.get((sys.platform, platform.machine().lower()))
     if key is None:
         raise ValueError("Build on a native mac-arm64, win-x64 or linux-x64 host")
+    if linux_arm64_python is not None:
+        if key != "linux-x64" or not linux_arm64_python.is_file():
+            raise ValueError("--linux-arm64-python requires a Linux x64 host and an ARM64 Python")
+        key = "linux-arm64"
     if work.exists() and any(work.iterdir()):
         raise ValueError("Build directory must be empty; no existing work is reset")
     if output.exists() and any(output.iterdir()):
         raise ValueError("Artifact directory must be empty; stale artifacts are not reusable")
     work.mkdir(parents=True, exist_ok=True)
     windows = key == "win-x64"
-    linux = key == "linux-x64"
+    linux = key.startswith("linux-")
     target_os, target_cpu = key.split("-")
     env = dict(os.environ, DEPOT_TOOLS_UPDATE="0", DEPOT_TOOLS_WIN_TOOLCHAIN="0",
                VPYTHON_BYPASS="", GCLIENT_PY3="1")
@@ -223,11 +229,16 @@ def build(work, output, install_sdk, install_linux_deps=False):
     client = depot / ("gclient.bat" if windows else "gclient")
     run([client, "config", "--unmanaged", "https://pdfium.googlesource.com/pdfium.git",
          "--custom-var", "checkout_configuration=minimal"], work, env)
+    if linux_arm64_python is not None:
+        # Parallel DEPS downloads can outlast depot_tools' 30-second lock on
+        # the first gsutil install. Finish that bootstrap before starting them.
+        run([depot / "vpython3", depot / "gsutil.py", "version"], work, env)
     run([client, "sync", "-r", pins["pdfium"], "--no-history", "--shallow"], work, env)
     source = work / "pdfium"
     if run(["git", "rev-parse", "HEAD"], source, env, capture=True).strip() != pins["pdfium"]:
         raise ValueError("PDFium checkout differs from source pin")
     run([client, "revinfo", "--actual", "--output-json", work / "dependencies.json"], work, env)
+    target_runner = []
     if linux:
         # The builder's Linux recipe (steps/04-install-extras.sh): the host's
         # build packages, then the system root the library links against.
@@ -235,6 +246,14 @@ def build(work, output, install_sdk, install_linux_deps=False):
             run(["bash", "build/install-build-deps.sh", "--no-prompt"], source, env)
         run([sys.executable, "build/linux/sysroot_scripts/install-sysroot.py", f"--arch={target_cpu}"], source, env)
         sdk["glibc_host"] = run(["ldd", "--version"], work, env, capture=True).splitlines()[0]
+        if linux_arm64_python is not None:
+            # GN builds some tools for the x64 host too.
+            run([sys.executable, "build/linux/sysroot_scripts/install-sysroot.py", "--arch=x64"], source, env)
+            # Chromium's link sysroot contains stripped loader stubs. Execute
+            # against the Ubuntu ARM64 runtime, as the application will.
+            runtime = env.get("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
+            target_runner = ["qemu-aarch64-static", "-L", runtime]
+            run([*target_runner, linux_arm64_python, "-c", "import ctypes"], work, env)
         sdk["sysroot"] = sorted(p.name for p in (source / "build/linux").glob("*-sysroot"))
     patches = [("shared_library.patch", source), ("public_headers.patch", source),
                ("clang_rt.patch", source / "build")]
@@ -285,11 +304,11 @@ def build(work, output, install_sdk, install_linux_deps=False):
     if windows:
         # This platform-specific test is disabled in the upstream source.
         test_filter += "-FPDFTextEmbedderTest.DISABLED_TextSearchLatinExtended"
-    run([build_dir / ("pdfium_embeddertests.exe" if windows else "pdfium_embeddertests"),
+    run([*target_runner, build_dir / ("pdfium_embeddertests.exe" if windows else "pdfium_embeddertests"),
          f"--gtest_filter={test_filter}", f"--gtest_output=json:{test_report}"], source, env)
     check_upstream_report(test_report, pins["upstream_text_tests"].get(key))
     record = work / "observed.json"
-    probe = subprocess.run([sys.executable, str(ROOT / "scripts/pdfium_rtl_check.py"),
+    probe = subprocess.run([*target_runner, linux_arm64_python or sys.executable, str(ROOT / "scripts/pdfium_rtl_check.py"),
                             "--lib", str(library_dir / filename), "--fixtures", str(work / "fixtures"),
                             "--record", str(record)], cwd=ROOT, env=env, timeout=120)
     if probe.returncode != 1:
@@ -363,8 +382,10 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--install-windows-sdk", action="store_true")
     parser.add_argument("--install-linux-deps", action="store_true")
+    parser.add_argument("--linux-arm64-python", type=Path)
     args = parser.parse_args()
-    build(args.work.resolve(), args.output.resolve(), args.install_windows_sdk, args.install_linux_deps)
+    build(args.work.resolve(), args.output.resolve(), args.install_windows_sdk, args.install_linux_deps,
+          args.linux_arm64_python)
 
 
 if __name__ == "__main__":

@@ -64,6 +64,9 @@ jobs:
           - runner: ubuntu-24.04
             platform: linux-x64
             extra: '--install-linux-deps'
+          - runner: ubuntu-24.04
+            platform: linux-arm64
+            extra: '--install-linux-deps'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 180
     steps:
@@ -88,6 +91,15 @@ jobs:
       - name: Select Xcode
         if: runner.os == 'macOS'
         run: echo "DEVELOPER_DIR=/Applications/Xcode_26.0.1.app/Contents/Developer" >> "$GITHUB_ENV"
+      - name: Install the ARM64 test runtime
+        if: matrix.platform == 'linux-arm64'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y qemu-user-static libc6-arm64-cross libstdc++6-arm64-cross
+          uv python install --no-bin --install-dir "$RUNNER_TEMP/arm-python" 3.13-linux-aarch64-gnu
+          python="$RUNNER_TEMP/arm-python/cpython-3.13-linux-aarch64-gnu/bin/python3.13"
+          test -x "$python"
+          echo "ARM64_PYTHON=$python" >> "$GITHUB_ENV"
       - name: Build, verify, package
         shell: bash
         env:
@@ -95,8 +107,10 @@ jobs:
           PDFIUM_ARTIFACTS: ${{ runner.temp }}/pdfium-artifacts
         run: |
           set -euo pipefail
+          target=()
+          if [[ -n "${ARM64_PYTHON:-}" ]]; then target=(--linux-arm64-python "$ARM64_PYTHON"); fi
           uv run --python 3.13 --with-requirements scripts/pdfium-fixture-tools.txt \
-            scripts/build_pdfium.py --work "$PDFIUM_WORK" --output "$PDFIUM_ARTIFACTS" ${{ matrix.extra }}
+            scripts/build_pdfium.py --work "$PDFIUM_WORK" --output "$PDFIUM_ARTIFACTS" ${{ matrix.extra }} "${target[@]}"
       - name: Upload verified candidate and evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
