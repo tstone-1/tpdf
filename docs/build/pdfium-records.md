@@ -28,6 +28,12 @@ socket binds under the worker profile and rendered pixel-identically; `window_ch
 18 of 18. The prerelease's evidence archive is the run's three artifacts without their
 archives, 51 files.
 
+Linux ARM64 was added to this pin on 2026-11-28. The local build used the inputs at
+`b78d2d13`, including the same PDFium revision as the original three builds. It passed
+64 upstream text tests and all 11 RTL expectations under QEMU. The dependency prerelease
+provides the archive, its SHA-256 file and the [ARM64 build evidence](https://github.com/tstone-1/tpdf/releases/download/pdfium-8154-tpdf.1/pdfium-8154-tpdf.1-linux-arm64-evidence.zip).
+The [package verification record](../VERIFICATION.md#linux-arm64-packages-2026-11-28) covers native Ubuntu.
+
 **PDFium 8127-tpdf.3 (2026-11-15).** The push of `0c944fca` turned `Audit` red: `chromium/8127`
 had gained *[M158] Add BlockingScope in AlertIfPossible()* (`65a1784f`) after the pin.
 `pdfium-bump` opened issue #10 and started

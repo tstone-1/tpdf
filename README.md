@@ -33,11 +33,11 @@ Take the file for your computer from the
 |---|---|---|
 | Mac with Apple silicon, macOS 13 or later | `tpdf_<version>_aarch64.dmg` | Signed and notarized. Or `brew install --cask tstone-1/tpdf/tpdf` |
 | Windows, 64-bit | `tpdf_<version>_x64-setup.exe` | Installs for your user account, no administrator rights. Code-signed, see below. Or `winget install tstone-1.tpdf` |
-| Linux, x86-64: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives | `tpdf_<version>_amd64.deb` | `sudo apt install ./tpdf_<version>_amd64.deb` installs tpdf and Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
-| Linux, x86-64: any other distribution with glibc 2.39 or newer (Fedora 40 or newer, for example) | `tpdf_<version>_amd64.AppImage` | `chmod +x` it and run it; nothing is installed |
+| Linux: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives | `_amd64.deb` (Intel/AMD) or `_arm64.deb` (ARM64) | Install the downloaded file with APT to include Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
+| Linux: any other distribution with glibc 2.39 or newer (Fedora 40 or newer, for example) | `_amd64.AppImage` (Intel/AMD) or `_aarch64.AppImage` (ARM64) | Make the downloaded file executable with `chmod +x` and run it. |
 
 The `.sig`, `.tar.gz` and `latest.json` files beside them belong to the built-in updater;
-you do not need them. There is no build for Intel Macs, Windows on ARM or ARM Linux. On
+you do not need them. There is no native build for Intel Macs or Windows on ARM. On
 Windows on ARM the 64-bit Windows installer works under Windows' own emulation: it was
 installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 
@@ -67,8 +67,8 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 
 tpdf does not start on an older Linux, such as Ubuntu 22.04 or Debian 12: it needs glibc 2.39
 or newer. <!-- glibc-floor: 2.39 --> The Linux packages are tested on Ubuntu 24.04.
-On Ubuntu 26.04.1 LTS and 26.10, the published 26.11.16 `.deb` installed with APT,
-and tpdf opened and displayed a PDF in an amd64 virtual machine for each release.
+On Ubuntu 26.04.1 LTS and 26.10, both the published 26.11.16 amd64 package and
+a prerelease ARM64 build installed with APT and displayed a PDF in the desktop viewer.
 Reports from other distributions and desktops are welcome.
 
 **The Windows installer is code-signed since 26.10.11**: the publisher reads *Open Source
@@ -82,13 +82,13 @@ public [release workflow](.github/workflows/release.yml);
 
 ### Install tpdf on Ubuntu 26
 
-These steps are for Ubuntu 26.04 LTS and 26.10 on 64-bit Intel or AMD computers.
+These steps are for Ubuntu 26.04 LTS and 26.10 on 64-bit Intel, AMD or ARM computers.
 
 1. **Check your computer.** Press **Ctrl+Alt+T** to open Terminal and run
-   `dpkg --print-architecture`. Continue if it prints `amd64`. If it prints
-   `arm64`, tpdf has no Linux package for your processor yet.
+   `dpkg --print-architecture`. Use the result to choose your download.
 2. **Download the installer.** Open the [latest tpdf release](https://github.com/tstone-1/tpdf/releases/latest).
-   Under **Assets**, click the file whose name starts with `tpdf_` and ends in `_amd64.deb`.
+   Under **Assets**, choose the tpdf file ending in `_amd64.deb` for `amd64`
+   or `_arm64.deb` for `arm64`. Releases through 26.11.16 only include the `amd64` package.
 3. **Install it.** In **Files**, open the folder containing the download. Right-click
    an empty space and choose **Open in Terminal**. Run `sudo apt update`. Then type
    `sudo apt install ./tpdf_` and press **Tab** to complete the filename. If you

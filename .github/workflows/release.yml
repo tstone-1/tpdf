@@ -81,8 +81,8 @@ jobs:
   # 25.1 and 11.3 min on the same SHA.
   #
   # `passed` is 'true' only for a verified yes: a `push` run of `ci.yml` on
-  # exactly this SHA, concluded `success`, with exactly three `Gates (...)` jobs
-  # and all three `success`. Anything else -- no run, a failed one, a pull-request
+  # exactly this SHA, concluded `success`, with exactly four `Gates (...)` jobs
+  # and all four `success`. Anything else -- no run, a failed one, a pull-request
   # run, an API error -- leaves it unset, and `gates` below runs in full. A
   # failure of THIS job runs the gates too, because `gates` asks `!cancelled()`
   # rather than for this job's success. The error path is the old behaviour,
@@ -107,13 +107,13 @@ jobs:
           for id in $runs; do
             gates=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
               --jq '[.jobs[] | select(.name | startswith("Gates (")) | .conclusion] | "\(length) \(all(. == "success"))"') || continue
-            if [ "$gates" = "3 true" ]; then
-              echo "CI run $id passed all three gate legs on $SHA; the gates below are skipped."
+            if [ "$gates" = "4 true" ]; then
+              echo "CI run $id passed all four gate legs on $SHA; the gates below are skipped."
               echo "passed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
-          echo "No CI run with all three gate legs green on $SHA; running the gates."
+          echo "No CI run with all four gate legs green on $SHA; running the gates."
 
   # A tag on a broken commit must not produce artifacts. This runs
   # `scripts/gates.py` rather than restating its commands in YAML: that script
@@ -135,7 +135,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [macos-latest, windows-2025, ubuntu-24.04]
+        platform: [macos-latest, windows-2025, ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
@@ -469,7 +469,7 @@ jobs:
         if: runner.os == 'Linux'
         run: python3 scripts/check_glibc_floor.py src-tauri/target/debug/tpdf
 
-  # Creates the one draft release all three build legs upload into, and hands them
+  # Creates the one draft release all four build legs upload into, and hands them
   # its id.
   #
   # WHY THIS JOB EXISTS. `tauri-action` resolves the release itself when given a
@@ -1253,6 +1253,10 @@ jobs:
             label: Linux (x64)
             bundle-dir: src-tauri/target/release/bundle
             signs-windows: false
+          - platform: ubuntu-24.04-arm
+            label: Linux (ARM64)
+            bundle-dir: src-tauri/target/release/bundle
+            signs-windows: false
 
     runs-on: ${{ matrix.platform }}
     # The Certum login is in this environment and in no other place, and the
@@ -1695,6 +1699,7 @@ jobs:
           set -euo pipefail
           DEB=$(ls ${{ matrix.bundle-dir }}/deb/*.deb)
           ls ${{ matrix.bundle-dir }}/appimage/*.AppImage
+          test "$(dpkg-deb -f "$DEB" Architecture)" = "$(dpkg --print-architecture)"
           DEPENDS=$(dpkg-deb -f "$DEB" Depends)
           echo "Depends: $DEPENDS"
           for package in libtesseract5 p11-kit-modules; do

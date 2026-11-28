@@ -576,8 +576,10 @@ On Windows the gate runner defaults `CARGO_BUILD_JOBS` to 2, respecting an expli
 override. Concurrent example builds exhausted commit memory with OS error 1455
 and allocation aborts; use the same bound for local Cargo verification outside
 the runner. This limits compilation concurrency, not the Rust test threads.
-On Linux it sets one job per 2 GiB of memory when that is fewer than the CPUs:
-a 7.5 GB WSL VM linked twelve test binaries at once and swapped for 15 minutes.
+On Linux the default is one job per 2 GiB of RAM on x86-64 and per 4 GiB on
+ARM64, capped by the CPU count. A 7.5 GB x86-64 WSL VM linked twelve test
+binaries at once and swapped for 15 minutes. On Ubuntu ARM64, five parallel
+jobs exhausted the RAM of a 12 GiB guest and the kernel killed the test compiler.
 
 
 An outer execution sandbox can prevent PDFium loading in tpdf's Windows worker.

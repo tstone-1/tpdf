@@ -107,10 +107,10 @@ jobs:
           PDFIUM_ARTIFACTS: ${{ runner.temp }}/pdfium-artifacts
         run: |
           set -euo pipefail
-          target=()
-          if [[ -n "${ARM64_PYTHON:-}" ]]; then target=(--linux-arm64-python "$ARM64_PYTHON"); fi
+          set -- ${{ matrix.extra }}
+          if [[ -n "${ARM64_PYTHON:-}" ]]; then set -- "$@" --linux-arm64-python "$ARM64_PYTHON"; fi
           uv run --python 3.13 --with-requirements scripts/pdfium-fixture-tools.txt \
-            scripts/build_pdfium.py --work "$PDFIUM_WORK" --output "$PDFIUM_ARTIFACTS" ${{ matrix.extra }} "${target[@]}"
+            scripts/build_pdfium.py --work "$PDFIUM_WORK" --output "$PDFIUM_ARTIFACTS" "$@"
       - name: Upload verified candidate and evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

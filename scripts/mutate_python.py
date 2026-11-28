@@ -404,19 +404,19 @@ MUTATIONS = [
         "workflows: the publish asking for fewer CI legs than ci.yml has",
         "workflows",
         ".github/workflows/pypi.yml",
+        'if [ "$gates" = "4 true" ]; then',
         'if [ "$gates" = "3 true" ]; then',
-        'if [ "$gates" = "2 true" ]; then',
         red=True,
-        says='pypi.yml asks for "2 true"',
+        says='pypi.yml asks for "3 true"',
     ),
     Mutation(
         "workflows: the release skip asking for more CI legs than ci.yml has",
         "workflows",
         ".github/workflows/release.yml",
-        'if [ "$gates" = "3 true" ]; then',
         'if [ "$gates" = "4 true" ]; then',
+        'if [ "$gates" = "5 true" ]; then',
         red=True,
-        says='release.yml asks for "4 true"',
+        says='release.yml asks for "5 true"',
     ),
     # --- the platform set: no arm written as "not these platforms" ------------
     Mutation(

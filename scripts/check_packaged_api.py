@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import plistlib
 import shutil
 import subprocess
@@ -198,7 +199,7 @@ def main() -> int:
             package_work.mkdir()
             print(f'[CHECK] {artifact.name}', flush=True)
             reports.append(check_package(artifact, package_work, python, tests, version))
-        report = dict(schema=1, platform=sys.platform, wheel=wheel.name,
+        report = dict(schema=1, platform=sys.platform, machine=platform.machine().lower(), wheel=wheel.name,
                       wheel_sha256=digest(wheel), packages=reports)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')

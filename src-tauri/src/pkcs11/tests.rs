@@ -11,8 +11,9 @@ use super::*;
 use crate::integrity::test_tsa::TestCa;
 
 /// Where Debian, Ubuntu and Fedora install SoftHSM's module.
-const SOFTHSM: [&str; 3] = [
+const SOFTHSM: [&str; 4] = [
     "/usr/lib/x86_64-linux-gnu/softhsm/libsofthsm2.so",
+    "/usr/lib/aarch64-linux-gnu/softhsm/libsofthsm2.so",
     "/usr/lib/softhsm/libsofthsm2.so",
     "/usr/lib64/pkcs11/libsofthsm2.so",
 ];

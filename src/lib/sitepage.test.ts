@@ -35,8 +35,10 @@ const SHARED = [
   "is 276 ms, measured warm on an Apple silicon Mac",
   "brew install --cask tstone-1/tpdf/tpdf",
   "Open Source Developer Timo Stein",
-  "There is no build for Intel Macs, Windows on ARM or ARM Linux",
+  "There is no native build for Intel Macs or Windows on ARM",
   "sudo apt install ./tpdf",
+  "arm64.deb",
+  "aarch64.AppImage",
   "Recognition is local and temporary: the PDF stays unchanged, and editing or leaving the view discards it",
   "INV-2026-0417",
 ];
@@ -46,6 +48,8 @@ const SHARED_GERMAN = [
   "brew install --cask tstone-1/tpdf/tpdf",
   "Open Source Developer Timo Stein",
   "sudo apt install ./tpdf",
+  "arm64.deb",
+  "aarch64.AppImage",
 ];
 
 const FIGURE = /\d[\d.,]*\s?(?:ms|MB|GB)\b/g;

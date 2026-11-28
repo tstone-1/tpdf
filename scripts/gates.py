@@ -497,12 +497,12 @@ def main() -> int:
         os.environ.setdefault("CARGO_BUILD_JOBS", "2")
         print(f"[INFO] Cargo build jobs: {os.environ['CARGO_BUILD_JOBS']}", flush=True)
     elif sys.platform.startswith("linux"):
-        # One job per 2 GiB of memory, when that is fewer than the CPUs. A test
-        # binary links at about 460 MB, and on 2026-10-15 a WSL VM with 7.5 GB
-        # and 12 CPUs linked twelve at once and swapped for over 15 minutes in
-        # `cargo test`, with 73 MB free. A hosted runner (16 GB, 4 CPUs) is not
-        # bounded. An explicit caller setting still takes precedence.
-        jobs = max(1, linux_memory_gib() // 2)
+        # A 7.5 GB x86-64 WSL guest with 12 CPUs linked twelve test binaries
+        # at once and swapped for over 15 minutes in `cargo test`.
+        # The ARM64 GNU linker used over 2.4 GiB per process on Ubuntu
+        # 24.04. Five parallel builds exhausted a guest with 12 GiB of RAM.
+        gib_per_job = 4 if os.uname().machine in ("arm64", "aarch64") else 2
+        jobs = max(1, linux_memory_gib() // gib_per_job)
         if jobs < (os.cpu_count() or 1):
             os.environ.setdefault("CARGO_BUILD_JOBS", str(jobs))
         if "CARGO_BUILD_JOBS" in os.environ:

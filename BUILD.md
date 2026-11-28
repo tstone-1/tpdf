@@ -75,9 +75,11 @@ by design and is then the newest `Audit` run of its commit, so start `audit.yml`
 once more without the input before publishing from that commit.
 
 The build is defined by `.github/workflows/pdfium.yml` and `scripts/build_pdfium.py`,
-with source/tool revisions in `scripts/pdfium_build.json`. It builds one unpatched
-native engine each for mac-arm64 and win-x64, and emits an archive only after the engine
-passes the RTL observation `scripts/pdfium_verify.py` pins and upstream's text tests.
+with source/tool revisions in `scripts/pdfium_build.json`. It builds unpatched engines
+for macOS ARM64, Windows x64 and Linux x64 and ARM64. The Linux ARM64 build uses
+Chromium's pinned x64 compiler and ARM64 sysroot. QEMU runs the ARM64 upstream
+tests and the ARM64 Python process that loads the resulting library for the RTL
+checks. Each archive requires both checks to pass.
 The supplier's license collector omits libyuv; the wrapper adds its permissive
 notice from the pinned source, includes the builder's own `LICENSE`, and refuses
 any other unknown library. **The builder pin moves with the PDFium branch**: the
@@ -2442,7 +2444,7 @@ starts at 0 and increments within the month.
 
     Use `scripts/publish_release.py` for publication. It requires the latest
     `release.yml` run for the exact tag and commit to have completed successfully,
-    with a successful packaged CLI/API step in all three platform jobs. Stable
+    with a successful packaged CLI/API step in all four platform jobs. Stable
     publication also requires the tagged package version to match and both macOS
     notarization and verification steps to have passed. RC tags support rehearsal only. An older
     green run, a skipped step or an empty job list cannot authorize publication.
@@ -2453,11 +2455,10 @@ starts at 0 and increments within the month.
     bypass this helper through the website or direct API calls; do not publish
     a failed draft that way.
 
-    **Check the draft assets before publishing.** The publication helper checks their exact names and count on the selected stable draft. It compares the SHA-256 digests of all five distributed packages with the package-test reports from the selected release run. It reads the draft updater manifest and verifies the macOS and Windows packages with `minisign` on PATH, the public key at the tagged commit and the version in each signed comment. For a manual check, use GraphQL. A complete release
-    is **8** files: the `.dmg`, `tpdf_aarch64.app.tar.gz` and its `.sig`, the
-    `-setup.exe` and its `.sig`, `latest.json`, and since 26.10.19 the `.deb` and the
-    AppImage. It was 8 up to 26.10.10, the last release with an `.msi`, and 6 from 26.10.11
-    to 26.10.18. Fewer than that is half a
+    **Check the draft assets before publishing.** The publication helper checks their exact names and count on the selected stable draft. It compares the SHA-256 digests of all seven distributed packages with the package-test reports from the selected release run. It reads the draft updater manifest and verifies the macOS and Windows packages with `minisign` on PATH, the public key at the tagged commit and the version in each signed comment. For a manual check, use GraphQL. A complete release
+    has **10** files. macOS contributes the `.dmg`, `tpdf_aarch64.app.tar.gz` and its `.sig`.
+    Windows contributes the `-setup.exe` and its `.sig`. Linux contributes a `.deb` and
+    an AppImage for each architecture. The tenth file is `latest.json`. A missing asset is an incomplete
     release, and the two instruments that look right for this both fail: `gh release view
     <tag>` returns *a* release for the tag with no way to say which, so with two drafts it
     reports one of them as though it were the release; and `gh api

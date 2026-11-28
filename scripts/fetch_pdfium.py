@@ -84,11 +84,13 @@ TAG = "pdfium-8154-tpdf.1"
 # asset name -> sha256 of the archive as published under TAG.
 #
 # Verified artifacts from PDFium candidate run 44631377520, commit 3ed43655, all
-# three platforms from the one run.
+# original three platforms from the one run. The Linux ARM64 archive uses
+# the same pinned source and its own upstream and RTL verification.
 # Only tpdf's architectures are built and published.
 PINS = {
     "mac-arm64": "31108dbdb326849a1963c474e7da278dd5e4404ca9597ff66303ca787a8c56a4",
     "win-x64": "42ef1b74d1a89531e3c257e7dd0b63db3e40f50e0289c804e22070d25eb25ba5",
+    "linux-arm64": "4a26d8265710c93509a552f37ece3fe0a91c9de494bc03ff6220a641e68f4b07",
     "linux-x64": "1f8827a3b3272d7d29988cbd8b933689cc01a3121a59484012dff0f3e8be63ff",
 }
 
@@ -104,6 +106,8 @@ def host_platform() -> str:
         return "mac-arm64"
     if sys.platform in ("win32", "cygwin") and machine in ("amd64", "x86_64"):
         return "win-x64"
+    if sys.platform.startswith("linux") and arm:
+        return "linux-arm64"
     if sys.platform.startswith("linux") and machine in ("amd64", "x86_64"):
         return "linux-x64"
 

@@ -1,6 +1,6 @@
 // Points the page's Mac and Windows download buttons at the installers of the
 // latest release. The Linux button keeps its link to the release page: there
-// are two Linux files, the `.deb` and the AppImage, and the note under the
+// are two Linux formats, the `.deb` and the AppImage, and the note under the
 // buttons says which to take, so there is no one file to point at.
 //
 // WHY THE PAGE ASKS AT ALL. An installer's file name carries its version

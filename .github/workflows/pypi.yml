@@ -90,12 +90,12 @@ jobs:
           for id in $runs; do
             gates=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=50" \
               --jq '[.jobs[] | select(.name | startswith("Gates (")) | .conclusion] | "\(length) \(all(. == "success"))"') || continue
-            if [ "$gates" = "3 true" ]; then
-              echo "CI run $id passed all three gate legs on $GITHUB_SHA"
+            if [ "$gates" = "4 true" ]; then
+              echo "CI run $id passed all four gate legs on $GITHUB_SHA"
               exit 0
             fi
           done
-          echo "::error::no ci.yml run with all three gate legs green on $GITHUB_SHA; wait for CI, then start this again"
+          echo "::error::no ci.yml run with all four gate legs green on $GITHUB_SHA; wait for CI, then start this again"
           exit 1
 
       # The two test files that need no tool.

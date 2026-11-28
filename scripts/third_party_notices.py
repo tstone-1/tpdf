@@ -83,6 +83,7 @@ TARGETS = [
     # Landlock and seccomp sandbox, the certificate check) were in neither the
     # notices nor the licence scan below.
     "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
 ]
 
 # Licence families that end the build. MPL-2.0 is deliberately absent: it is

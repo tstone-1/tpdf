@@ -206,7 +206,7 @@ each provisional choice and the verdict is recorded per row (see `docs/PLAN.md` 
 | Shell | Tauri 2 | Settled |
 | Frontend | Svelte 5 (runes), TypeScript `strict: true`, Vite | Settled |
 | Backend | Rust | Settled |
-| Platforms | macOS + Windows; Linux since 26.10.19 (deb and AppImage, no updater) | Ubuntu 24.04 is the build floor (glibc 2.39, `check_glibc_floor.py`). The README records additional Ubuntu releases tested with the published deb. |
+| Platforms | macOS + Windows; Linux since 26.10.19 (deb and AppImage, no updater) | Ubuntu 24.04 is the build floor (glibc 2.39, `check_glibc_floor.py`). See the README for deb installation tests. |
 | Rendering + text extraction | PDFium via [`pdfium-render`](https://docs.rs/pdfium-render) (BSD-3-Clause) | **Settled** — renders, extracts and sandboxes correctly; not usable for redaction (spikes 0.1, 0.3, 0.5) |
 | Object graph + content streams | [`lopdf`](https://docs.rs/lopdf) (MIT) | **Settled** — surgical rewriting and sanitation both work, with our own mark-and-sweep and an encryption guard (spikes 0.3, 0.4, 0.6) |
 | Hardened structural rewrite | [QPDF](https://qpdf.readthedocs.io/) (Apache-2.0) | Candidate — not required for the rewrite, and **no longer wanted for encryption either**: `lopdf`'s own `Document::encrypt` preserves it, measured against `qpdf` field for field (2026-08-28). Object streams remain |
@@ -222,7 +222,7 @@ verified by digest. TPDF builds the unpatched 8154 source through
 licensing notices. Our RTL report (PDFium issue 561066233) was fixed upstream by a
 revert, so 8044's patch went; `scripts/pdfium_verify.py` pins the two known
 mixed-direction limitations to upstream's exact output.
-The pin covers mac-arm64, win-x64 and linux-x64. Engine releases are prereleases with
+The pin covers mac-arm64, win-x64, linux-x64 and linux-arm64. Engine releases are prereleases with
 Latest disabled so they do not replace the application updater's release.
 Phase 0 measurements used `chromium/7881`; they remain historical evidence.
 On a pin change, re-run the compatibility probes in `docs/build/pdfium-probes.md`.
@@ -359,7 +359,7 @@ run it triggers finishes, so it is authoritative about the code and structurally
 build; and on a three-platform repository the machine that files it cannot compile the
 platform-specific code of the other two. Establishing green first costs one command, and it converts every later
 failure into a statement about your own change. Select the workflow rather than taking the newest
-run, and read the job count beside the conclusion — three jobs (macOS, Windows, Ubuntu), not one.
+run, and read the job count beside the conclusion — four jobs (macOS, Windows, Ubuntu x64 and ARM64).
 
 **Ask `--workflow=audit.yml` too.** A release needs both green (`BUILD.md` step 9), and `Audit`
 turns red with no commit of ours: on 2026-10-16 a yank of `zip` made it fail all day while

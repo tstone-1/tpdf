@@ -25,7 +25,7 @@ REPO = 'tstone-1/tpdf'
 PACKAGE_STEP = 'Test packaged CLI and installed Python API'
 MAC_STEPS = ('Notarize and staple the macOS DMG',
              'Verify the macOS build is signed, notarized and stapled')
-PLATFORMS = {'macOS (Apple Silicon)', 'Windows (x64)', 'Linux (x64)'}
+PLATFORMS = {'macOS (Apple Silicon)', 'Windows (x64)', 'Linux (x64)', 'Linux (ARM64)'}
 
 
 def gh(*args):
@@ -91,7 +91,8 @@ def tested_packages(run_id):
                         '--pattern', 'packaged-api-*', '--dir', temp], check=True, timeout=120)
         reports = [json.loads(path.read_text(encoding='utf-8'))
                    for path in Path(temp).glob('packaged-api-*/packaged-api.json')]
-    if sorted(report['platform'] for report in reports) != ['darwin', 'linux', 'win32']:
+    if sorted((r['platform'], r['machine']) for r in reports) != [
+            ('darwin', 'arm64'), ('linux', 'aarch64'), ('linux', 'x86_64'), ('win32', 'amd64')]:
         raise RuntimeError('incomplete platform package evidence')
     return [package for report in reports for package in report['packages']]
 
@@ -146,7 +147,8 @@ def require_assets(draft, version, packages, sha):
     updater = 'tpdf_aarch64.app.tar.gz'
     expected = {'latest.json', installer, installer + '.sig', updater, updater + '.sig',
                 f'tpdf_{version}_aarch64.dmg', f'tpdf_{version}_amd64.deb',
-                f'tpdf_{version}_amd64.AppImage'}
+                f'tpdf_{version}_amd64.AppImage', f'tpdf_{version}_arm64.deb',
+                f'tpdf_{version}_aarch64.AppImage'}
     # The macOS bundler calls its updater tpdf.app.tar.gz locally. The release
     # action adds the architecture to that name when it uploads the same bytes.
     digests = {}
@@ -160,7 +162,7 @@ def require_assets(draft, version, packages, sha):
         digests[name] = 'sha256:' + digest
     tested = expected - {'latest.json', installer + '.sig', updater + '.sig'}
     if set(digests) != tested:
-        raise RuntimeError('package evidence does not cover the five release packages')
+        raise RuntimeError('package evidence does not cover all release packages')
     assets = draft['releaseAssets']
     actual = {item['name'] for item in assets['nodes']}
     if actual != expected or assets['totalCount'] != len(expected):

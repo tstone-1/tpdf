@@ -20,6 +20,7 @@ have the binary.)
 ## [26.11.17] - Unreleased
 
 - Changing the zoom turns off *Scroll wheel turns pages*, so you can scroll within the current page or pair.
+- Linux builds now include a native ARM64 Debian package and AppImage.
 - Copied page links keep their destination across an in-place save. Signing a PDF with shared annotation and field lists adds the signature once.
 - In-place saves verify the proposed revision before appending it and recheck the destination on Windows rename retries. Split files use one private copy of the source, and Save a Copy protects documents supplying inserted pages.
 - Inserting a layered PDF reports the unsupported visibility settings immediately. Redaction reports account for inherited page resources and distinguish a shared reference from visible text.

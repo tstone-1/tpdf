@@ -4,6 +4,28 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### Linux ARM64 packages (2026-11-28)
+
+The ARM64 build of the pinned PDFium passed all 64 upstream text tests. The nine ordinary
+RTL fixtures and the two known text-order limitations matched the existing expectations.
+The compiler used Chromium's ARM64 link sysroot. Running the ARM64 Python interpreter
+against that sysroot crashed before startup. Ubuntu's `libc6-arm64-cross` runtime ran
+the same interpreter and both engine checks under QEMU.
+
+On native Ubuntu 24.04 ARM64, `npm run tauri build -- --bundles deb,appimage` produced
+both packages. The viewer and CLI each required glibc 2.39. The installed Python client
+passed 70 tests against each packaged CLI. Hiding the bundled engine made the render
+test fail in both cases. All 39 quality gates passed using the hosted CI fixture set.
+The Rust test gate passed on retry with two compiler jobs and 6 GiB of swap. It ran
+3,864 unit tests (11 ignored) and 697 CLI checks (13 skipped). The debug build ran
+under Xvfb and passed all 430 applicable viewer checks (32 did not apply).
+
+On clean Ubuntu 26.04.1 and 26.10 ARM64 guests, APT installed the same prerelease deb.
+Each installed desktop entry launched the viewer, its file chooser opened a one-page PDF,
+and OCR read both expected lines from its window. On 26.10 the AppImage displayed the
+same PDF after the deb was removed. A fresh application profile kept the previous
+session's document from satisfying that check.
+
 ### Annotation commands during Save (2026-11-28)
 
 On macOS the thumbnail-menu window check reopened six annotations after two successive group pastes,

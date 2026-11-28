@@ -114,11 +114,10 @@ class PackageGateTests(unittest.TestCase):
         for jobs in [[], run['jobs'][:1], [run['jobs'][0]] * 2]:
             with self.assertRaises(RuntimeError):
                 require_passed({**run, 'jobs': jobs}, 'v26.9.22', 'abc')
-        # A run from before Linux shipped, macOS and Windows only, is not enough.
-        two = [job for job in run['jobs'] if job['name'] != 'Linux (x64)']
-        self.assertEqual(len(two), 2)
-        with self.assertRaises(RuntimeError):
-            require_passed({**run, 'jobs': two}, 'v26.9.22', 'abc')
+        for platform in PLATFORMS:
+            partial = [job for job in run['jobs'] if job['name'] != platform]
+            with self.subTest(platform=platform), self.assertRaises(RuntimeError):
+                require_passed({**run, 'jobs': partial}, 'v26.9.22', 'abc')
         for step in publish_release.MAC_STEPS:
             wrong = deepcopy(run)
             mac = next(job for job in wrong['jobs'] if job['name'] == 'macOS (Apple Silicon)')
@@ -135,6 +134,24 @@ class PackageGateTests(unittest.TestCase):
             wrong['jobs'][index]['steps'] = []
             with self.assertRaises(RuntimeError):
                 require_passed(wrong, 'v26.9.22', 'abc')
+
+    def test_package_evidence_requires_both_linux_architectures(self):
+        def download(args, **kwargs):
+            dest = Path(args[args.index('--dir') + 1])
+            targets = [('darwin', 'arm64'), ('win32', 'amd64'), ('linux', 'x86_64'),
+                       ('linux', second_linux)]
+            for index, (platform, machine) in enumerate(targets):
+                folder = dest / f'packaged-api-{index}'
+                folder.mkdir()
+                (folder / 'packaged-api.json').write_text(json.dumps({
+                    'platform': platform, 'machine': machine, 'packages': [index]}))
+
+        with patch.object(subprocess, 'run', side_effect=download):
+            second_linux = 'aarch64'
+            self.assertCountEqual(publish_release.tested_packages(1), range(4))
+            second_linux = 'x86_64'
+            with self.assertRaisesRegex(RuntimeError, 'incomplete platform'):
+                publish_release.tested_packages(1)
 
     def test_publish_guard_requires_the_newest_audit_run_to_have_passed(self):
         green = dict(databaseId=7, headSha='abc', event='push', status='completed',
@@ -185,7 +202,8 @@ class PackageGateTests(unittest.TestCase):
                      'wrong-sidecar', 'invalid-signature', 'wrong-signed-version']:
             tag = 'v26.9.22-rc1' if mode.startswith('rc-') else 'v26.9.22'
             packages = ['tpdf.app.tar.gz', 'tpdf_26.9.22_aarch64.dmg', 'tpdf_26.9.22_x64-setup.exe',
-                        'tpdf_26.9.22_amd64.deb', 'tpdf_26.9.22_amd64.AppImage']
+                        'tpdf_26.9.22_amd64.deb', 'tpdf_26.9.22_amd64.AppImage',
+                        'tpdf_26.9.22_arm64.deb', 'tpdf_26.9.22_aarch64.AppImage']
             evidence = [dict(package=p, sha256='a' * 64) for p in packages]
             calls = []
             reads = 0
@@ -225,7 +243,8 @@ class PackageGateTests(unittest.TestCase):
                     self.assertIn('releaseAssets', args[-1])
                     assets = ['latest.json', 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
                               'tpdf_26.9.22_aarch64.dmg', 'tpdf_26.9.22_amd64.deb',
-                              'tpdf_26.9.22_amd64.AppImage', 'tpdf_26.9.22_x64-setup.exe',
+                              'tpdf_26.9.22_amd64.AppImage', 'tpdf_26.9.22_arm64.deb',
+                              'tpdf_26.9.22_aarch64.AppImage', 'tpdf_26.9.22_x64-setup.exe',
                               'tpdf_26.9.22_x64-setup.exe.sig']
                     if mode in ('missing-sig', 'substituted'):
                         assets.pop()
