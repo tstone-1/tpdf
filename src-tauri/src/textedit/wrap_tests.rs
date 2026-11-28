@@ -2648,3 +2648,128 @@ fn wrapped_clipped_line_has_the_same_hit_bounds_after_reopening() {
         assert_eq!(hit[3] - hit[1], 15.);
     }
 }
+
+#[test]
+fn wrapping_keeps_a_fill_and_sign_rule_in_place() {
+    let body = content(52., "");
+    let rule = "0 g 20 170 21.6 0.8 re f";
+    for protected in [false, true] {
+        let paint = if protected {
+            format!("/ADBE_FillSign BMC {rule} EMC")
+        } else {
+            rule.into()
+        };
+        let mut doc = tagged(&format!("{body} {paint}"), &[&[0, 1, 2], &[3]]);
+        let before = inspect(&doc, 0).unwrap().graphics;
+        let change = in_default_box(&doc, index_of(&doc, WIDEST), LONGER);
+        let objects = doc.objects.clone();
+        if write(&mut doc, &[change]).is_err() {
+            assert!(protected);
+            assert_eq!(doc.objects, objects);
+        } else {
+            assert_eq!(before == inspect(&doc, 0).unwrap().graphics, protected);
+        }
+    }
+}
+
+fn check_pinned_baseline(mut doc: Document, name: &str) {
+    let baseline = |doc: &Document| {
+        inspect(doc, 0)
+            .unwrap()
+            .preserved
+            .into_iter()
+            .find(|run| run.text == name)
+            .unwrap()
+            .matrix[5]
+    };
+    let old = baseline(&doc);
+    let change = in_default_box(&doc, index_of(&doc, WIDEST), LONGER);
+    let objects = doc.objects.clone();
+    if write(&mut doc, &[change]).is_ok() {
+        assert_eq!(baseline(&doc), old);
+    } else {
+        assert_eq!(doc.objects, objects);
+    }
+}
+
+#[test]
+fn wrapping_keeps_an_untagged_pages_footer_at_its_baseline() {
+    let mut body = content(52., "").replace(" EMC", "");
+    for slot in 0..4 {
+        body = body.replace(&format!("/P <</MCID {slot}>> BDC "), "");
+    }
+    let footer = format!("({LAST}) Tj");
+    let body = body.replace(
+        &footer,
+        &format!("/Artifact <</Type /Pagination /Subtype /Footer>> BDC {footer} EMC"),
+    );
+    check_pinned_baseline(super::layout_tests::synthetic(&body), LAST);
+}
+
+#[test]
+fn wrapping_cannot_move_a_span_out_of_its_figure() {
+    let body = content(28., "").replace("/P <</MCID 3>>", "/Span <</MCID 3>>");
+    let mut doc = tagged(&body, &[&[0, 1, 2], &[3]]);
+    let page = crate::pagetree::ordered_pages(&doc)[0];
+    let root = doc
+        .catalog()
+        .unwrap()
+        .get(b"StructTreeRoot")
+        .unwrap()
+        .as_reference()
+        .unwrap();
+    let parent = doc
+        .get_dictionary(root)
+        .unwrap()
+        .get(b"ParentTree")
+        .unwrap()
+        .as_reference()
+        .unwrap();
+    let mut nums = doc
+        .get_dictionary(parent)
+        .unwrap()
+        .get(b"Nums")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .clone();
+    let slots = nums[1].as_array_mut().unwrap();
+    let figure = slots[3].as_reference().unwrap();
+    let span = doc.add_object(dictionary! { "Type" => "StructElem", "S" => "Span", "P" => figure, "Pg" => page, "K" => 3 });
+    slots[3] = span.into();
+    doc.get_dictionary_mut(parent).unwrap().set("Nums", nums);
+    let element = doc.get_dictionary_mut(figure).unwrap();
+    element.set("S", "Figure");
+    element.set("K", span);
+    element.set("A", dictionary! { "O" => "Layout", "BBox" => vec![18.into(), 140.into(), 180.into(), 156.into()] });
+    check_pinned_baseline(doc, NEXT);
+}
+
+#[test]
+fn a_clipped_groups_full_width_is_reserved_when_wrapping() {
+    let body = format!(
+        "BT /F1 12 Tf 20 200 Td /P <</MCID 0>> BDC ({FIRST}) Tj EMC ET          BT /F1 12 Tf 20 186 Td /P <</MCID 1>> BDC ({WIDEST}) Tj EMC ET          q 0 100 300 74 re W n BT /F1 12 Tf 20 172 Td /P <</MCID 2>> BDC (T) Tj 7.2 0 Td (EN) Tj EMC ET Q          BT /F1 12 Tf 20 120 Td /P <</MCID 3>> BDC ({NEXT}) Tj EMC ET");
+    for obstacle in ["", "q 35 155 3 4 re f Q"] {
+        let mut doc = tagged(&format!("{body} {obstacle}"), &[&[0, 1, 2], &[3]]);
+        let operator = run(&doc, LAST).operator;
+        let change = in_default_box(&doc, index_of(&doc, WIDEST), LONGER);
+        if obstacle.is_empty() {
+            let hit = placements(&doc, 0, std::slice::from_ref(&change)).unwrap()[&operator];
+            write(&mut doc, &[change]).unwrap();
+            let a = run(&doc, "T").display_rect;
+            let b = run(&doc, "EN").display_rect;
+            for (pending, saved) in hit.into_iter().zip([
+                a[0].min(b[0]),
+                a[1].min(b[1]),
+                a[2].max(b[2]),
+                a[3].max(b[3]),
+            ]) {
+                assert!((pending - saved).abs() < 0.0001);
+            }
+        } else {
+            let objects = doc.objects.clone();
+            write(&mut doc, &[change]).unwrap_err();
+            assert_eq!(doc.objects, objects);
+        }
+    }
+}

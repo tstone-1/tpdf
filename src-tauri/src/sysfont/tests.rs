@@ -420,13 +420,23 @@ fn an_fc_list_line_counts_only_for_the_exact_name() {
 #[cfg(target_os = "linux")]
 #[test]
 fn an_installed_font_is_found_by_its_postscript_name() {
-    let Ok(out) = std::process::Command::new("fc-list")
+    let out = match std::process::Command::new("fc-list")
         .arg("--format=%{file}\t%{postscriptname}\n")
         .output()
-    else {
-        eprintln!("[SKIP] no fc-list on this machine");
-        return;
+    {
+        Ok(out) => out,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!("[SKIP] no fc-list on this machine");
+            return;
+        }
+        Err(err) => panic!("could not start fc-list: {err}"),
     };
+    assert!(
+        out.status.success(),
+        "fc-list {}: {}",
+        out.status,
+        String::from_utf8_lossy(&out.stderr)
+    );
     let listed = String::from_utf8_lossy(&out.stdout);
     let Some(name) = listed.lines().find_map(|line| {
         let (_, name) = line.split_once('\t')?;

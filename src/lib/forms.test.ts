@@ -4,6 +4,7 @@ import {
   ringFrom,
   type FormWidget,
 } from "./forms";
+import { emptySignatureFields } from "./signfield";
 import { controlRect } from "./savedfields";
 import { FakeElement, installFakeDom, type FakeDom } from "./testdom";
 
@@ -248,6 +249,30 @@ describe("Tab in the form's controls", () => {
     };
     return { layer, inputs, revealed, tab };
   }
+
+  it("tabs through visible signature fields in either direction and signs the selected field", () => {
+    const signature: FormWidget = { ...text, name: "Witness", object: [70, 0], value: "",
+      reason: "This field type is not supported yet", control: { kind: "signature", signed: false } };
+    const hidden: FormWidget = { ...signature, name: "Invisible approval", object: [71, 0], hidden: true };
+    const form = { widgets: [text, hidden, signature, { ...text, name: "Last" }] };
+    expect(emptySignatureFields(form).map(field => field.name)).toEqual(["Invisible approval", "Witness"]);
+    const signed: string[] = [];
+    const layer = new FormLayer(dom.root as unknown as HTMLElement, form,
+      () => ({ left: 10, right: 110, top: 20, bottom: 40 }), async () => {}, () => {}, () => {},
+      field => signed.push(field.name));
+    const node = dom.root.children[0]!;
+    node.clientHeight = 700;
+    layer.layout();
+    expect(node.children.map(child => child.getAttribute("aria-label"))).toEqual([text.name, "Sign Witness", "Last"]);
+    for (const [from, to] of [[0, 1], [1, 2], [2, 1], [1, 0]] as const) {
+      const next = node.children[to]!;
+      next.focused = false;
+      node.children[from]!.dispatch("keydown", { key: "Tab", shiftKey: from > to });
+      expect(next.focused).toBe(true);
+    }
+    node.children[1]!.dispatch("click", {});
+    expect(signed).toEqual(["Witness"]);
+  });
 
   it("offers only a signature field that can be signed by its unique name", () => {
     const signature: FormWidget = { ...text, name: "Witness", value: "", reason: "This field type is not supported yet",

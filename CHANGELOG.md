@@ -17,6 +17,13 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.11.17] - Unreleased
+
+- Wrapping text preserves footers, bounded figure labels and Fill & Sign marks, and checks every fragment of a clipped line for collisions. Editing respects PDF 2.0 paragraph alignment.
+- A trailing comment inside an embedded form no longer prevents editing surrounding text. The editor detects an unclosed optional-content layer.
+- Tab and Shift+Tab reach visible signature fields in page order. Hidden fields remain available for invisible signing.
+- Imported signatures and pictures retain fine strokes when scaled by a fractional amount.
+
 ## [26.11.16] - 2026-11-28
 
 - Switching tabs keeps unfinished drawings and navigation history. Keyboard navigation stays within its split pane, and closing other documents leaves the current document's form draft alone.

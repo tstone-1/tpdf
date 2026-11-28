@@ -707,47 +707,68 @@ fn attributes(doc: &Document, tag: &[u8], value: &Object) -> Result<bool, String
 
 // The TextAlign an element declares, in its own attributes before its
 // classes'. Every object here has already passed `attributes`.
-fn declared_alignment<'a>(
-    doc: &'a Document,
-    classes: Option<&'a Dictionary>,
-    element: &'a Dictionary,
-) -> Option<&'a [u8]> {
-    let read = |value: &'a Object| -> Option<&'a [u8]> {
-        let objects = match crate::encoding::resolve(doc, value) {
-            Object::Array(objects) => objects.as_slice(),
-            value => std::slice::from_ref(value),
-        };
-        objects.iter().find_map(|object| {
-            crate::encoding::resolve(doc, object)
-                .as_dict()
-                .ok()?
-                .get(b"TextAlign")
-                .and_then(Object::as_name)
-                .ok()
-        })
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Alignment {
+    Start,
+    Center,
+    Fixed,
+}
+
+fn declared_alignment(
+    doc: &Document,
+    classes: Option<&Dictionary>,
+    element: &Dictionary,
+    ordered: bool,
+) -> Option<Alignment> {
+    fn values<'a>(doc: &'a Document, value: &'a Object) -> &'a [Object] {
+        match crate::encoding::resolve(doc, value) {
+            Object::Array(items) => items,
+            item => std::slice::from_ref(item),
+        }
+    }
+    // PDF 2.0 gives the last declaration precedence. Earlier files with
+    // competing declarations keep their original text placement.
+    let combine = |first, next| {
+        if ordered || first == next {
+            next
+        } else {
+            Alignment::Fixed
+        }
+    };
+    let read = |value: &Object| {
+        values(doc, value)
+            .iter()
+            .filter_map(|item| {
+                let attrs = crate::encoding::resolve(doc, item).as_dict().ok()?;
+                Some(
+                    match attrs.get(b"TextAlign").and_then(Object::as_name).ok()? {
+                        b"Start" => Alignment::Start,
+                        b"Center" => Alignment::Center,
+                        _ => Alignment::Fixed,
+                    },
+                )
+            })
+            .reduce(combine)
     };
     element.get(b"A").ok().and_then(read).or_else(|| {
-        let names = match crate::encoding::resolve(doc, element.get(b"C").ok()?) {
-            Object::Array(names) => names.as_slice(),
-            name => std::slice::from_ref(name),
-        };
-        names
+        values(doc, element.get(b"C").ok()?)
             .iter()
-            .filter_map(|name| classes?.get(name.as_name().ok()?).ok())
-            .find_map(read)
+            .filter_map(|name| read(classes?.get(name.as_name().ok()?).ok()?))
+            .reduce(combine)
     })
 }
 
 // TextAlign for the content claimed by `id` is inherited (ISO
 // 32000-1 14.8.5.2), so the nearest element that declares one decides.
-fn alignment<'a>(
-    doc: &'a Document,
-    classes: Option<&'a Dictionary>,
+fn alignment(
+    doc: &Document,
+    classes: Option<&Dictionary>,
     mut id: ObjectId,
-) -> Option<&'a [u8]> {
+    ordered: bool,
+) -> Option<Alignment> {
     for _ in 0..64 {
         let element = node(doc, id).ok()?;
-        if let Some(alignment) = declared_alignment(doc, classes, element) {
+        if let Some(alignment) = declared_alignment(doc, classes, element, ordered) {
             return Some(alignment);
         }
         id = reference(element.get(b"P").ok()?).ok()?;
@@ -1074,13 +1095,19 @@ fn bounding_box(doc: &Document, attributes: &Dictionary) -> Result<Option<[f64; 
 // enclosing table or list label. Their coordinates survive a text edit.
 fn structure_bounds(
     doc: &Document,
-    classes: Option<&Dictionary>,
+    scope: &Scope,
     mut id: ObjectId,
     tag: &[u8],
 ) -> Option<[f64; 4]> {
     for _ in 0..64 {
         let element = node(doc, id).ok()?;
-        if element.get(b"S").and_then(Object::as_name).ok() != Some(tag) {
+        if role(
+            scope.roles,
+            element.get(b"S").and_then(Object::as_name).ok()?,
+        )
+        .ok()?
+            != tag
+        {
             id = reference(element.get(b"P").ok()?).ok()?;
             continue;
         }
@@ -1092,9 +1119,9 @@ fn structure_bounds(
         let named = element.get(b"C").ok().map(listed).unwrap_or_default();
         let classed = named
             .iter()
-            .filter_map(|name| classes?.get(name.as_name().ok()?).ok())
+            .filter_map(|name| scope.classes?.get(name.as_name().ok()?).ok())
             .flat_map(listed);
-        return own
+        let bounds = own
             .into_iter()
             .chain(classed)
             .filter_map(|object| {
@@ -1109,6 +1136,10 @@ fn structure_bounds(
                     held[3].min(next[3]),
                 ]
             });
+        if bounds.is_some() {
+            return bounds;
+        }
+        id = reference(element.get(b"P").ok()?).ok()?;
     }
     None
 }
@@ -1208,7 +1239,7 @@ pub(super) struct Tags {
     // stands (`element`), a list label's ink bounds among it, so their text
     // must stay as it is.
     bounded: BTreeSet<usize>,
-    fixed_labels: BTreeSet<usize>,
+    fixed_slots: BTreeSet<usize>,
     // MCIDs under a table that states its ink bounds, with those bounds. They
     // are kept on save, so the text is edited only inside them (ISO 32000-1
     // Table 344, `structure_bounds`).
@@ -1440,6 +1471,7 @@ impl Tags {
             classes,
             roles,
         };
+        let ordered = crate::docinfo::version_of(doc, &[]) == "2.0";
         let mut assigned = 0;
         let mut ids = page_ids.clone();
         ids.insert(root_id);
@@ -1449,7 +1481,7 @@ impl Tags {
             .map(|child| (child, root_id, 0, false))
             .collect();
         let mut bounded_slots: BTreeMap<ObjectId, BTreeSet<usize>> = BTreeMap::new();
-        let mut fixed_labels = BTreeSet::new();
+        let mut fixed_slots = BTreeSet::new();
         let mut centred_slots: BTreeMap<ObjectId, BTreeSet<usize>> = BTreeMap::new();
         let mut table_slots: BTreeMap<ObjectId, BTreeMap<usize, [f64; 4]>> = BTreeMap::new();
         let mut actual_slots: BTreeMap<ObjectId, BTreeMap<usize, ObjectId>> = BTreeMap::new();
@@ -1708,20 +1740,21 @@ impl Tags {
                     blocks[mcid] = Some(block);
                     if owner == page
                         && pinned
-                        && structure_bounds(doc, classes, id, b"Lbl").is_some()
+                        && (structure_bounds(doc, &scope, id, b"Lbl").is_some()
+                            || structure_bounds(doc, &scope, id, b"Figure").is_some())
                     {
-                        fixed_labels.insert(mcid);
+                        fixed_slots.insert(mcid);
                     }
-                    let alignment = alignment(doc, classes, id);
-                    if pinned || matches!(alignment, Some(b"End" | b"Justify")) {
+                    let alignment = alignment(doc, classes, id, ordered);
+                    if pinned || alignment == Some(Alignment::Fixed) {
                         bounded_slots.entry(owner).or_default().insert(mcid);
-                    } else if alignment == Some(b"Center") {
+                    } else if alignment == Some(Alignment::Center) {
                         centred_slots.entry(owner).or_default().insert(mcid);
                     }
                     if actual {
                         actual_slots.entry(owner).or_default().insert(mcid, id);
                     }
-                    if let Some(bounds) = structure_bounds(doc, classes, id, b"Table") {
+                    if let Some(bounds) = structure_bounds(doc, &scope, id, b"Table") {
                         table_slots.entry(owner).or_default().insert(mcid, bounds);
                     }
                 }
@@ -1759,7 +1792,7 @@ impl Tags {
         Ok(Self {
             names,
             blocks,
-            fixed_labels,
+            fixed_slots,
             bounded: bounded_slots.remove(&page).unwrap_or_default(),
             centred: centred_slots.remove(&page).unwrap_or_default(),
             tables: table_slots.remove(&page).unwrap_or_default(),
@@ -1977,10 +2010,12 @@ impl Tags {
             .is_some_and(|mcid| self.names[mcid] == b"Lbl")
     }
 
-    pub(super) fn fixed_label(&self) -> bool {
-        self.active
-            .flatten()
-            .is_some_and(|mcid| self.fixed_labels.contains(&mcid))
+    pub(super) fn fixed_position(&self) -> bool {
+        self.active == Some(None)
+            || self
+                .active
+                .flatten()
+                .is_some_and(|mcid| self.fixed_slots.contains(&mcid))
     }
 
     /// Whether the marked content now open is centred in its block.

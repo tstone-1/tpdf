@@ -233,9 +233,13 @@ export function answerError(widget: FormWidget, value: FormValue): string | null
   return null;
 }
 
-interface Mounted {
+interface TabTarget {
   widget: FormWidget;
   frame: HTMLElement;
+  input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
+}
+
+interface Mounted extends TabTarget {
   input: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
   accepted: FormValue;
   /** The DOM may normalize a PDF string when displaying it (for example CRLF). */
@@ -316,6 +320,7 @@ let nextLayerId = 0;
 /** Native page controls. Editing commits once on blur; pending text survives repaint. */
 export class FormLayer {
   private readonly node = document.createElement("div");
+  private readonly tabOrder: TabTarget[] = [];
   private readonly controls: Mounted[] = [];
   /** A button over each empty signature field, which signs it. */
   private readonly places: { widget: FormWidget; button: HTMLButtonElement }[] = [];
@@ -345,6 +350,7 @@ export class FormLayer {
     for (const widget of form.widgets) {
       // A place for a signature is pressed, not typed into.
       if (signable.has(widget)) {
+        if (widget.hidden) continue;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "form-sign";
@@ -354,6 +360,12 @@ export class FormLayer {
         button.style.cssText = "position:absolute;box-sizing:border-box;margin:0;pointer-events:auto;cursor:pointer;border:1px dashed #4674be;border-radius:1px;background:#4674be1f;color:#27508f;font:12px Helvetica,Arial,sans-serif;min-width:0;min-height:0;overflow:hidden";
         button.addEventListener("pointerdown", (event) => event.stopPropagation());
         button.addEventListener("click", () => { if (!this.disposed) this.sign?.(widget); });
+        const target = { widget, input: button, frame: button };
+        this.tabOrder.push(target);
+        button.addEventListener("keydown", (event) => {
+          if (!(event.metaKey || event.ctrlKey)) event.stopPropagation();
+          if (event.key === "Tab") this.tabFrom(target, event);
+        });
         this.places.push({ widget, button });
         this.node.append(button);
         continue;
@@ -396,6 +408,7 @@ export class FormLayer {
       const control: Mounted = { widget, frame, input, accepted: widget.value, displayed: "", pending: 0, choices: [], list };
       if (kind.kind === "choice") this.offer(control, kind.options.map((option, index) => ({ label: option.label, index })));
       this.controls.push(control);
+      this.tabOrder.push(control);
       this.put(control, widget.value);
       input.addEventListener("pointerdown", (event) => event.stopPropagation());
       const handleKey = (raw: Event) => {
@@ -422,12 +435,7 @@ export class FormLayer {
         }
         const withinCombo = frame !== input && (event.shiftKey ? event.currentTarget === list : event.currentTarget === input);
         if (event.key === "Tab" && !withinCombo) {
-          const stop = this.stopIn(this.controls, this.controls.indexOf(control), event.shiftKey ? -1 : 1);
-          if (stop.further) event.preventDefault();
-          if (stop.to) stop.to.input.focus({ preventScroll: true });
-          // Looking for one scrolled the page. Back to the control the
-          // keyboard is still in, so the reader sees where they are.
-          else if (stop.moved) { this.reveal(widget); this.layout(); }
+          this.tabFrom(control, event);
         }
         if (event.key === "Escape" && (frame === input || event.currentTarget !== list)) { input.blur(); event.preventDefault(); }
       };
@@ -488,12 +496,19 @@ export class FormLayer {
     this.layout();
   }
 
+  private tabFrom(target: TabTarget, event: KeyboardEvent): void {
+    const stop = this.stopIn(this.tabOrder, this.tabOrder.indexOf(target), event.shiftKey ? -1 : 1);
+    if (stop.further) event.preventDefault();
+    if (stop.to) stop.to.input.focus({ preventScroll: true });
+    else if (stop.moved) { this.reveal(target.widget); this.layout(); }
+  }
+
   /**
    * The next control in `order` that can take the keyboard: one with a place
    * on the page, shown once the page has been brought to it, and not
    * withheld. Tab and a radio group's arrow keys both ask here.
    */
-  private stopIn(order: readonly Mounted[], at: number, step: 1 | -1) {
+  private stopIn<T extends TabTarget>(order: readonly T[], at: number, step: 1 | -1) {
     return tabStop(order, at, step,
       (one) => this.anchor(one.widget) !== null,
       (one) => { this.reveal(one.widget); this.layout(); return one.frame.style.display !== "none" && !one.input.disabled; });

@@ -440,31 +440,34 @@ fn averaged(
 ) -> Image {
     let (w, h) = (right - left, bottom - top);
     let mut out = Vec::with_capacity(out_w as usize * out_h as usize * 4);
-    let span = |i: u32, from: u32, to: u32| {
-        let start = u64::from(i) * u64::from(from) / u64::from(to);
-        let end = (u64::from(i + 1) * u64::from(from)).div_ceil(u64::from(to));
-        (start as u32, (end as u32).max(start as u32 + 1).min(from))
+    // In units of 1/to of a source pixel, both edges are integers.
+    let samples = |i: u32, from: u32, to: u32| {
+        let step = u64::from(to);
+        let start = u64::from(i) * u64::from(from);
+        let end = start + u64::from(from);
+        (start / step..end.div_ceil(step)).map(move |source| {
+            let overlap = end.min((source + 1) * step) - start.max(source * step);
+            (source as u32, overlap)
+        })
     };
+    let area = u64::from(w) * u64::from(h);
     for y in 0..out_h {
-        let (y0, y1) = span(y, h, out_h);
         for x in 0..out_w {
-            let (x0, x1) = span(x, w, out_w);
             let (mut sum, mut alpha) = ([0_u64; 3], 0_u64);
-            for sy in y0..y1 {
-                for sx in x0..x1 {
+            for (sy, dy) in samples(y, h, out_h) {
+                for (sx, dx) in samples(x, w, out_w) {
                     let at = ((top + sy) as usize * width as usize + (left + sx) as usize) * 4;
-                    let a = u64::from(rgba[at + 3]);
+                    let weight = u64::from(rgba[at + 3]) * dx * dy;
                     for (total, value) in sum.iter_mut().zip(&rgba[at..at + 3]) {
-                        *total += u64::from(*value) * a;
+                        *total += u64::from(*value) * weight;
                     }
-                    alpha += a;
+                    alpha += weight;
                 }
             }
-            let count = u64::from(y1 - y0) * u64::from(x1 - x0);
             for total in sum {
                 out.push((total + alpha / 2).checked_div(alpha).unwrap_or(0) as u8);
             }
-            out.push(((alpha + count / 2) / count) as u8);
+            out.push(((alpha + area / 2) / area) as u8);
         }
     }
     Image {

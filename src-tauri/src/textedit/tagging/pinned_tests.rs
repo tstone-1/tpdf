@@ -408,3 +408,57 @@ fn textedit_table_of_contents_groups_editable_entries() {
         refused(doc);
     }
 }
+
+#[test]
+fn conflicting_alignment_uses_pdf_two_precedence_and_pins_older_files() {
+    for ordered in [true, false] {
+        for (a, b) in [("Start", "End"), ("End", "Start")] {
+            let attr = |align: &str| {
+                Object::Dictionary(dictionary! { "O" => "Layout", "TextAlign" => align })
+            };
+            let pair = Object::Array(vec![attr(a), attr(b)]);
+            for source in ["direct", "classes", "class array", "override"] {
+                let (mut doc, ids) = fixture(CONTENT);
+                doc.version = "1.7".into();
+                if ordered {
+                    if source == "direct" {
+                        doc.version = "2.0".into();
+                    } else {
+                        doc.catalog_mut().unwrap().set("Version", "2.0");
+                    }
+                }
+                doc.get_dictionary_mut(ids[1]).unwrap().set(
+                    "ClassMap",
+                    dictionary! {
+                        "First" => attr(a), "Last" => attr(b), "Pair" => pair.clone()
+                    },
+                );
+                let p = doc.get_dictionary_mut(ids[3]).unwrap();
+                match source {
+                    "direct" => p.set("A", pair.clone()),
+                    "classes" => p.set(
+                        "C",
+                        vec![
+                            Object::Name(b"First".to_vec()),
+                            Object::Name(b"Last".to_vec()),
+                        ],
+                    ),
+                    "class array" => p.set("C", "Pair"),
+                    _ => {
+                        p.set("C", "Pair");
+                        p.set("A", attr("Start"));
+                    }
+                }
+                let editable = source == "override" || ordered && b == "Start";
+                let expected = if editable {
+                    vec!["FIRST", "SECOND"]
+                } else {
+                    vec!["SECOND"]
+                };
+                assert_eq!(offered(&doc), expected, "{ordered} {a} {b} {source}");
+                edit(&mut doc, "SECOND").unwrap();
+                assert!(offered(&doc).contains(&"IN".into()));
+            }
+        }
+    }
+}

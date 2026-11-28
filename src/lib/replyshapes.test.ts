@@ -62,7 +62,7 @@ import type { GraphicFound } from "./graphicexport";
 import Image_ from "../../src-tauri/testdata/replies/Image.json";
 import type { TextRuns } from "./textedit";
 import PageRuns_ from "../../src-tauri/testdata/replies/PageRuns.json";
-import type { Form } from "./forms";
+import type { Form, FormControl } from "./forms";
 import Form_ from "../../src-tauri/testdata/replies/Form.json";
 import type { Comments } from "./comments";
 import type { CropGeometry } from "./crop";
@@ -614,6 +614,42 @@ function kindOf(value: unknown): Kind {
   if (found === "string" || found === "number" || found === "boolean") return found;
   return "object";
 }
+
+// Widen erases the discriminator of an imported JSON string. Check each
+// control against the required fields of the variant its producer named.
+function checkControl(control: Record<string, unknown>): void {
+  const shapes = {
+    text: {}, checkbox: {}, unsupported: {},
+    signature: { signed: "boolean" },
+    radio: { index: "number", states: "array", unison: "boolean", no_toggle_off: "boolean" },
+    choice: { options: "array", combo: "boolean", editable: "boolean", multiple: "boolean" },
+  } satisfies { [K in FormControl["kind"]]: Record<Exclude<keyof (FormControl & { kind: K }), "kind" | "exports">, Kind> };
+  const tag = control.kind;
+  if (typeof tag !== "string" || !Object.hasOwn(shapes, tag)) throw new Error("Unknown form control");
+  for (const [key, type] of Object.entries(shapes[tag as keyof typeof shapes])) {
+    expect(kindOf(control[key]), tag + "." + key).toBe(type);
+  }
+  if (tag === "choice") {
+    for (const option of control.options as unknown[]) {
+      expect(option).toMatchObject({ export: expect.any(String), label: expect.any(String) });
+    }
+  }
+  if (tag === "radio") {
+    for (const state of control.states as unknown[]) {
+      expect(Array.isArray(state) && state.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)).toBe(true);
+    }
+    if (control.exports !== undefined) {
+      expect(Array.isArray(control.exports) && control.exports.every(value => typeof value === "string")).toBe(true);
+    }
+  }
+}
+
+it("checks the fields required by each sampled form control", () => {
+  for (const { control } of Form_.widgets) checkControl(control);
+  const choice = Form_.widgets.find(widget => widget.control.kind === "choice")!.control;
+  const { options: _removed, ...incomplete } = choice;
+  expect(() => checkControl(incomplete)).toThrow("choice.options");
+});
 
 describe("the committed reply samples against the mirrors in ipc.ts", () => {
   // The refusal beneath everything else. Both tables are written by hand, and

@@ -38,6 +38,7 @@ export default {
   "a repeated page object is not editable": "Ein mehrfach verwendetes Seitenobjekt lässt sich nicht bearbeiten",
   "text operator count exceeds its limit": "Die Anzahl der Textoperatoren überschreitet ihre Grenze",
   "unterminated ActualText marked content": "Nicht abgeschlossener markierter ActualText-Inhalt",
+  "unterminated optional-content layer": "Nicht abgeschlossene optionale Inhaltsebene",
   "unterminated placed-artwork marked content": "Nicht abgeschlossener markierter Inhalt einer platzierten Grafik",
   "unterminated Fill & Sign marked content": "Nicht abgeschlossener markierter Fill-&-Sign-Inhalt",
   "unterminated text block": "Nicht abgeschlossener Textblock",

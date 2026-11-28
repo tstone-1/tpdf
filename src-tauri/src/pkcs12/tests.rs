@@ -1,31 +1,54 @@
 //! `pkcs12.rs` against files the system's `openssl` writes: modern (PBES2 with
 //! AES, a SHA-256 MAC) and legacy (RC2 certificates, a triple-DES key, a SHA-1
-//! MAC), P-256 and P-384, a chain, RSA, a wrong password, no key. Each case is
-//! a `[SKIP]` where `openssl` cannot write it.
+//! MAC), P-256 and P-384, a chain, RSA, a wrong password and missing key material.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 
 use super::*;
 
-/// A folder of this test's own, under the temporary folder.
-fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("tpdf-p12-{}-{name}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
+/// Each test owns its key material until the guard drops.
+fn workspace() -> Option<tempfile::TempDir> {
+    let dir = tempfile::tempdir().expect("temporary certificate directory");
+    match Command::new("openssl")
+        .arg("version")
+        .current_dir(dir.path())
+        .output()
+    {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            println!("[SKIP] openssl is not installed");
+            None
+        }
+        output => {
+            let output = output.expect("start openssl");
+            assert!(
+                output.status.success(),
+                "openssl version {}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            );
+            Some(dir)
+        }
+    }
 }
 
-/// Runs `openssl` in `dir`; `false` when it is absent or refuses.
-fn openssl(dir: &Path, args: &[&str]) -> bool {
-    Command::new("openssl")
+fn openssl(dir: &Path, args: &[&str]) {
+    let output = Command::new("openssl")
         .args(args)
         .current_dir(dir)
         .output()
-        .is_ok_and(|out| out.status.success())
+        .expect("start openssl");
+    assert!(
+        output.status.success(),
+        "openssl {} {}: {}",
+        args[0],
+        output.status,
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 /// A self-signed certificate and key in `dir`, as `cert.pem` and `key.pem`.
-fn self_signed(dir: &Path, key_options: &[&str]) -> bool {
+fn self_signed(dir: &Path, key_options: &[&str]) {
     let mut args = vec![
         "req",
         "-x509",
@@ -55,7 +78,29 @@ fn export(dir: &Path, out: &str, extra: &[&str]) -> Option<Vec<u8>> {
         out,
     ];
     args.extend_from_slice(extra);
-    openssl(dir, &args).then(|| std::fs::read(dir.join(out)).unwrap())
+    if extra.contains(&"-legacy") {
+        let output = Command::new("openssl")
+            .args(&args)
+            .current_dir(dir)
+            .output()
+            .expect("start openssl");
+        let stderr = String::from_utf8_lossy(&output.stderr).to_ascii_lowercase();
+        if !output.status.success()
+            && (stderr.contains("unable to load provider legacy")
+                || stderr.contains("unknown option") && stderr.contains("legacy")
+                || stderr.contains("unsupported") && stderr.contains("rc2"))
+        {
+            return None;
+        }
+        assert!(
+            output.status.success(),
+            "openssl pkcs12 {}: {stderr}",
+            output.status
+        );
+    } else {
+        openssl(dir, &args);
+    }
+    Some(std::fs::read(dir.join(out)).unwrap())
 }
 
 /// Whether `opened` signs a digest its own certificate's key verifies.
@@ -87,17 +132,15 @@ fn signs(opened: &Opened) -> bool {
 
 #[test]
 fn ecdsa_files_open_and_sign_and_the_rest_are_refused_by_name() {
-    let dir = scratch("cases");
-    if !self_signed(
-        &dir,
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
+    self_signed(
+        dir,
         &["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"],
-    ) {
-        println!("[SKIP] openssl cannot write a P-256 certificate here");
-        return;
-    }
+    );
 
     // Modern: OpenSSL 3's defaults.
-    let modern = export(&dir, "modern.p12", &[]).expect("a default export");
+    let modern = export(dir, "modern.p12", &[]).expect("a default export");
     let opened = open(&modern, "geheim").expect("modern P-256 opens");
     assert_eq!(opened.kind(), KeyKind::P256);
     assert!(
@@ -124,7 +167,7 @@ fn ecdsa_files_open_and_sign_and_the_rest_are_refused_by_name() {
     );
 
     // Legacy: RC2-40 certificates, a triple-DES key, a SHA-1 MAC.
-    match export(&dir, "legacy.p12", &["-legacy"]) {
+    match export(dir, "legacy.p12", &["-legacy"]) {
         Some(legacy) => {
             let opened = open(&legacy, "geheim").expect("legacy P-256 opens");
             assert!(signs(&opened), "the legacy file's key signs");
@@ -135,7 +178,7 @@ fn ecdsa_files_open_and_sign_and_the_rest_are_refused_by_name() {
 
     // Certificates in the clear, the key under triple DES, a SHA-256 MAC.
     let mixed = export(
-        &dir,
+        dir,
         "mixed.p12",
         &[
             "-certpbe",
@@ -149,21 +192,29 @@ fn ecdsa_files_open_and_sign_and_the_rest_are_refused_by_name() {
     .expect("a mixed export");
     assert!(signs(&open(&mixed, "geheim").expect("mixed opens")));
 
-    // A key file with no certificate in it.
-    let keyless_args = [
-        "pkcs12",
-        "-export",
-        "-nocerts",
-        "-inkey",
-        "key.pem",
-        "-passout",
-        "pass:geheim",
-        "-out",
-        "keyless.p12",
-    ];
-    assert!(openssl(&dir, &keyless_args), "a key-only export");
-    let keyless = std::fs::read(dir.join("keyless.p12")).unwrap();
-    assert_eq!(open(&keyless, "geheim").err(), Some(Refusal::NoKey));
+    // These exports reach different refusal paths: either the key or its
+    // matching certificate is absent.
+    for (name, excluded, input, pem) in [
+        ("key-only.p12", "-nocerts", "-inkey", "key.pem"),
+        ("cert-only.p12", "-nokeys", "-in", "cert.pem"),
+    ] {
+        openssl(
+            dir,
+            &[
+                "pkcs12",
+                "-export",
+                excluded,
+                input,
+                pem,
+                "-passout",
+                "pass:geheim",
+                "-out",
+                name,
+            ],
+        );
+        let bytes = std::fs::read(dir.join(name)).unwrap();
+        assert_eq!(open(&bytes, "geheim").err(), Some(Refusal::NoKey), "{name}");
+    }
 
     assert!(matches!(
         open(b"not a certificate file", "geheim"),
@@ -173,15 +224,13 @@ fn ecdsa_files_open_and_sign_and_the_rest_are_refused_by_name() {
 
 #[test]
 fn a_p384_key_signs_a_sha256_digest() {
-    let dir = scratch("p384");
-    if !self_signed(
-        &dir,
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
+    self_signed(
+        dir,
         &["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-384"],
-    ) {
-        println!("[SKIP] openssl cannot write a P-384 certificate here");
-        return;
-    }
-    let file = export(&dir, "p384.p12", &[]).expect("a P-384 export");
+    );
+    let file = export(dir, "p384.p12", &[]).expect("a P-384 export");
     let opened = open(&file, "geheim").expect("P-384 opens");
     assert_eq!(opened.kind(), KeyKind::P384);
     assert!(signs(&opened));
@@ -189,12 +238,10 @@ fn a_p384_key_signs_a_sha256_digest() {
 
 #[test]
 fn an_rsa_key_is_refused_and_says_what_can_sign_instead() {
-    let dir = scratch("rsa");
-    if !self_signed(&dir, &["-newkey", "rsa:2048"]) {
-        println!("[SKIP] openssl cannot write an RSA certificate here");
-        return;
-    }
-    let file = export(&dir, "rsa.p12", &[]).expect("an RSA export");
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
+    self_signed(dir, &["-newkey", "rsa:2048"]);
+    let file = export(dir, "rsa.p12", &[]).expect("an RSA export");
     let refused = open(&file, "geheim").err();
     assert_eq!(refused, Some(Refusal::Rsa));
     assert!(Refusal::Rsa.sentence().contains("smart card"));
@@ -202,9 +249,10 @@ fn an_rsa_key_is_refused_and_says_what_can_sign_instead() {
 
 #[test]
 fn the_matching_leaf_is_selected_even_when_its_issuer_comes_first() {
-    let dir = scratch("chain");
-    let made = openssl(
-        &dir,
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
+    openssl(
+        dir,
         &[
             "req",
             "-x509",
@@ -222,8 +270,9 @@ fn the_matching_leaf_is_selected_even_when_its_issuer_comes_first() {
             "-out",
             "ca.pem",
         ],
-    ) && openssl(
-        &dir,
+    );
+    openssl(
+        dir,
         &[
             "req",
             "-new",
@@ -239,23 +288,20 @@ fn the_matching_leaf_is_selected_even_when_its_issuer_comes_first() {
             "-out",
             "leaf.csr",
         ],
-    ) && openssl(
-        &dir,
+    );
+    openssl(
+        dir,
         &[
             "x509", "-req", "-in", "leaf.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-days", "2",
             "-out", "cert.pem",
         ],
     );
-    if !made {
-        println!("[SKIP] openssl cannot write a chain here");
-        return;
-    }
     // OpenSSL always writes the certificate that matches the key first, so a
     // reader that took the first one would pass on its files by accident.
     // Certificates in the clear and no MAC, so the bags can be put in the
     // other order here: the root first.
     let file = export(
-        &dir,
+        dir,
         "chain.p12",
         &["-certfile", "ca.pem", "-certpbe", "NONE", "-nomac"],
     )
@@ -275,17 +321,15 @@ fn the_matching_leaf_is_selected_even_when_its_issuer_comes_first() {
 #[test]
 fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
     use cms::{content_info::ContentInfo, signed_data::SignedData};
-    let dir = scratch("compressed");
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
     let options = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"];
-    if !self_signed(&dir, &options) {
-        println!("[SKIP] openssl cannot write a P-256 certificate here");
-        return;
-    }
+    self_signed(dir, &options);
     std::fs::rename(dir.join("cert.pem"), dir.join("unrelated.pem")).unwrap();
-    assert!(self_signed(&dir, &options));
-    let original = open(&export(&dir, "plain.p12", &[]).unwrap(), "geheim").unwrap();
-    assert!(openssl(
-        &dir,
+    self_signed(dir, &options);
+    let original = open(&export(dir, "plain.p12", &[]).unwrap(), "geheim").unwrap();
+    openssl(
+        dir,
         &[
             "ec",
             "-in",
@@ -293,11 +337,11 @@ fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
             "-conv_form",
             "compressed",
             "-out",
-            "compressed.key"
-        ]
-    ));
-    assert!(openssl(
-        &dir,
+            "compressed.key",
+        ],
+    );
+    openssl(
+        dir,
         &[
             "req",
             "-x509",
@@ -309,10 +353,10 @@ fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
             "-subj",
             "/CN=Compressed",
             "-out",
-            "cert.pem"
-        ]
-    ));
-    let file = export(&dir, "compressed.p12", &["-certfile", "unrelated.pem"]).unwrap();
+            "cert.pem",
+        ],
+    );
+    let file = export(dir, "compressed.p12", &["-certfile", "unrelated.pem"]).unwrap();
     let opened = open(&file, "geheim").unwrap();
     let signer = x509_cert::Certificate::from_der(&opened.certificate).unwrap();
     assert_eq!(
@@ -354,8 +398,8 @@ fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
     );
 
     // Rows written before issuer selection cached every extra certificate.
-    assert!(openssl(
-        &dir,
+    openssl(
+        dir,
         &[
             "x509",
             "-in",
@@ -363,9 +407,9 @@ fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
             "-outform",
             "DER",
             "-out",
-            "unrelated.der"
-        ]
-    ));
+            "unrelated.der",
+        ],
+    );
     let unrelated = std::fs::read(dir.join("unrelated.der")).unwrap();
     assert!(!matches_key(
         &x509_cert::Certificate::from_der(&unrelated).unwrap(),
@@ -383,21 +427,19 @@ fn compressed_points_sign_and_unrelated_certificates_stay_out_of_cms() {
 fn two_private_key_bags_require_a_separate_export() {
     use cms::content_info::ContentInfo;
     use der::asn1::OctetString;
-    let dir = scratch("several");
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
     let options = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"];
-    if !self_signed(&dir, &options) {
-        println!("[SKIP] openssl cannot write a P-256 certificate here");
-        return;
-    }
-    let first = export(&dir, "one.p12", &["-nomac"]).unwrap();
+    self_signed(dir, &options);
+    let first = export(dir, "one.p12", &["-nomac"]).unwrap();
     let mut pfx = pkcs12::pfx::Pfx::from_der(&first).unwrap();
     let contents = |pfx: &pkcs12::pfx::Pfx| {
         let raw = pfx.auth_safe.content.decode_as::<OctetString>().unwrap();
         Vec::<ContentInfo>::from_der(raw.as_bytes()).unwrap()
     };
     let mut safes = contents(&pfx);
-    assert!(self_signed(&dir, &options));
-    let second = export(&dir, "two.p12", &["-nomac"]).unwrap();
+    self_signed(dir, &options);
+    let second = export(dir, "two.p12", &["-nomac"]).unwrap();
     safes.extend(contents(&pkcs12::pfx::Pfx::from_der(&second).unwrap()));
     let inner = OctetString::new(safes.to_der().unwrap()).unwrap();
     pfx.auth_safe.content = der::Any::encode_from(&inner).unwrap();
@@ -409,15 +451,13 @@ fn two_private_key_bags_require_a_separate_export() {
 
 #[test]
 fn an_added_file_is_listed_reopened_and_refused_once_replaced() {
-    let dir = scratch("remembered");
-    if !self_signed(
-        &dir,
+    let Some(workspace) = workspace() else { return };
+    let dir = workspace.path();
+    self_signed(
+        dir,
         &["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"],
-    ) {
-        println!("[SKIP] openssl cannot write a P-256 certificate here");
-        return;
-    }
-    export(&dir, "mine.p12", &[]).expect("an export");
+    );
+    export(dir, "mine.p12", &[]).expect("an export");
     let file = dir.join("mine.p12");
     let store = dir.join("config").join("certificate-files.json");
 
@@ -467,11 +507,11 @@ fn an_added_file_is_listed_reopened_and_refused_once_replaced() {
     }
 
     // Another certificate and key under the same name.
-    assert!(self_signed(
-        &dir,
-        &["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"]
-    ));
-    export(&dir, "mine.p12", &[]).expect("a second export");
+    self_signed(
+        dir,
+        &["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256"],
+    );
+    export(dir, "mine.p12", &[]).expect("a second export");
     let refused = crate::certfiles::reopen(&added, "geheim")
         .err()
         .unwrap_or_default();

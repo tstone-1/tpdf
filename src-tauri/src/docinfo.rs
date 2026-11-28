@@ -867,7 +867,7 @@ fn text_of(document: &Document, dict: &Dictionary, key: &[u8]) -> String {
 /// version without rewriting the first line. The later of the two wins, and
 /// "later" is a string comparison only because every version is `1.n` with a
 /// single digit; a document claiming `2.0` sorts correctly under it anyway.
-fn version_of(document: &Document, bytes: &[u8]) -> String {
+pub(crate) fn version_of(document: &Document, bytes: &[u8]) -> String {
     let header = if document.version.is_empty() {
         // `lopdf` fills this from the header, so an empty one means it could not
         // read the line. Take it from the bytes rather than reporting nothing.

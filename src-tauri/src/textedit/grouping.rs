@@ -83,12 +83,23 @@ pub(super) fn collect(page: &mut Inspection) {
             }
             first.text.push_str(&next.text);
             first.advance = offset + next.advance;
-            for dimension in 0..2 {
-                first.display_rect[dimension] =
-                    first.display_rect[dimension].min(next.display_rect[dimension]);
-                first.display_rect[dimension + 2] =
-                    first.display_rect[dimension + 2].max(next.display_rect[dimension + 2]);
+            if page.unclipped.contains_key(&first.operator)
+                || page.unclipped.contains_key(&next.operator)
+            {
+                let first_full = page
+                    .unclipped
+                    .get(&first.operator)
+                    .copied()
+                    .unwrap_or(first.display_rect);
+                let next_full = page
+                    .unclipped
+                    .get(&next.operator)
+                    .copied()
+                    .unwrap_or(next.display_rect);
+                page.unclipped
+                    .insert(first.operator, union(first_full, next_full));
             }
+            first.display_rect = union(first.display_rect, next.display_rect);
             groups
                 .entry(first.operator)
                 .or_default()
@@ -101,12 +112,12 @@ pub(super) fn collect(page: &mut Inspection) {
     page.groups = groups;
 }
 
-fn union(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
+fn union<T: Copy + PartialOrd>(a: [T; 4], b: [T; 4]) -> [T; 4] {
     [
-        a[0].min(b[0]),
-        a[1].min(b[1]),
-        a[2].max(b[2]),
-        a[3].max(b[3]),
+        if a[0] < b[0] { a[0] } else { b[0] },
+        if a[1] < b[1] { a[1] } else { b[1] },
+        if a[2] > b[2] { a[2] } else { b[2] },
+        if a[3] > b[3] { a[3] } else { b[3] },
     ]
 }
 

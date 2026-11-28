@@ -76,7 +76,7 @@ impl<'a> Graphics<'a> {
         &mut self,
         content: &Content,
         index: usize,
-        tags: &mut tagging::Tags,
+        marked: &mut Marked,
         found: &mut Found,
     ) -> Result<usize, String> {
         let path_until;
@@ -89,11 +89,12 @@ impl<'a> Graphics<'a> {
                 self.stroke_components,
             )?;
             if content.operations[index + rectangles_consumed - 1].operator != "n" {
-                tags.paint();
+                marked.tags.paint();
             }
             self.record_path(
                 &content.operations[index..index + rectangles_consumed],
                 index,
+                marked,
                 found,
             )?;
             path_until = index + rectangles_consumed;
@@ -116,7 +117,7 @@ impl<'a> Graphics<'a> {
         &mut self,
         content: &Content,
         index: usize,
-        tags: &mut tagging::Tags,
+        marked: &mut Marked,
         found: &mut Found,
     ) -> Result<usize, String> {
         // A rotated or skewed path may be painted; clipping with one
@@ -147,9 +148,14 @@ impl<'a> Graphics<'a> {
             self.stroke_components,
         )?;
         if content.operations[index + consumed - 1].operator != "n" {
-            tags.paint();
+            marked.tags.paint();
         }
-        self.record_path(&content.operations[index..index + consumed], index, found)?;
+        self.record_path(
+            &content.operations[index..index + consumed],
+            index,
+            marked,
+            found,
+        )?;
         Ok(index + consumed)
     }
 
@@ -157,6 +163,7 @@ impl<'a> Graphics<'a> {
         &self,
         ops: &[Operation],
         index: usize,
+        marked: &Marked,
         found: &mut Found,
     ) -> Result<(), String> {
         let (paint, path) = ops
@@ -231,7 +238,8 @@ impl<'a> Graphics<'a> {
             let filled = !matches!(paint.operator.as_str(), "S" | "s");
             let solid = (!filled || matches!(self.fill_components, patterns::Colour::Solid(_)))
                 && (!stroked || matches!(self.stroke_components, patterns::Colour::Solid(_)));
-            if single
+            if !marked.fixed_position()
+                && single
                 && solid
                 && (!stroked || simple_line)
                 && !self.turned_clip
@@ -446,6 +454,10 @@ pub(super) struct Marked {
 }
 
 impl Marked {
+    fn fixed_position(&self) -> bool {
+        self.filled || self.placed > 0 || self.layer || self.tags.fixed_position()
+    }
+
     pub fn new(tags: tagging::Tags) -> Self {
         Marked {
             tags,
@@ -922,8 +934,7 @@ impl Found {
         // draws back over itself, a pattern's paint (anchored to the page, so
         // the same glyphs lower down would show another part of it), placed
         // artwork, a Fill & Sign addition.
-        let fixed = marked.tags.fixed_label()
-            || marked.layer
+        let fixed = marked.fixed_position()
             || state.turned_clip
             || backtracks
             || !diagonal(state.page_transform)
@@ -932,9 +943,7 @@ impl Found {
             || (matches!(state.render, 0 | 2)
                 && !matches!(state.fill_components, patterns::Colour::Solid(_)))
             || (matches!(state.render, 1 | 2)
-                && !matches!(state.stroke_components, patterns::Colour::Solid(_)))
-            || marked.placed > 0
-            || marked.filled;
+                && !matches!(state.stroke_components, patterns::Colour::Solid(_)));
         let read_only = kept || fixed;
         // The colours the mode paints with; an invisible run paints nothing.
         if let Some(paint) = [Some("f"), Some("S"), Some("B"), None][state.render as usize] {

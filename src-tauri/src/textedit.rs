@@ -1038,10 +1038,10 @@ fn inspect_pinning(
             ("q", []) if !object.inside => state.save(&mut saved)?,
             ("Q", []) if !object.inside => state.restore(&mut saved)?,
             ("re", _) if !object.inside => {
-                path_until = state.rectangle(&content, index, &mut marked.tags, &mut found)?
+                path_until = state.rectangle(&content, index, &mut marked, &mut found)?
             }
             ("m", _) if !object.inside => {
-                path_until = state.path(&content, index, &mut marked.tags, &mut found)?
+                path_until = state.path(&content, index, &mut marked, &mut found)?
             }
             // Every accepted path is consumed as a complete sequence, so an
             // isolated n outside BT has no pending path or clip to apply.
@@ -1117,6 +1117,9 @@ fn inspect_pinning(
     }
     if marked.placed > 0 {
         return Err(said!("unterminated placed-artwork marked content"));
+    }
+    if marked.layer {
+        return Err(said!("unterminated optional-content layer"));
     }
     if marked.filled {
         return Err(said!("unterminated Fill & Sign marked content"));
@@ -2693,6 +2696,15 @@ pub(crate) mod tests {
             ocg(),
         );
         assert_eq!(text(&doc), ["FIRST"]);
+        let open = format!("{body} /OC /L1 BDC 0 0 10 10 re f");
+        assert_eq!(
+            text(&layered(format!("{open} EMC").as_bytes(), ocg())),
+            ["FIRST"]
+        );
+        assert_eq!(
+            scan(&layered(open.as_bytes(), ocg()), 0).unwrap_err(),
+            "unterminated optional-content layer"
+        );
         let doc = layered(
             b"/OC /L1 BDC 0 0 10 10 re f EMC",
             dictionary! { "Type" => "OCMD" },

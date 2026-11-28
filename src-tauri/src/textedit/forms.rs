@@ -185,9 +185,11 @@ fn visit(
         Ok(value) => dictionary(doc, value)?,
         Err(_) => inherited,
     };
-    let bytes = filters::decode(form, budget.content.min(budget.remaining))?;
+    let mut bytes = filters::decode(form, budget.content.min(budget.remaining))?;
     budget.content -= bytes.len();
     budget.remaining -= bytes.len();
+    // A trailing PDF comment also ends at the stream boundary.
+    bytes.push(b'\n');
     let content = Content::decode_strict(&bytes).map_err(|_| invalid())?;
     budget.operations += content.operations.len();
     if budget.operations > MAX_FORM_OPERATIONS {

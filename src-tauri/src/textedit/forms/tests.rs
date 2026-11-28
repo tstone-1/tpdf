@@ -43,8 +43,14 @@ fn fixture(text: bool) -> (Document, ObjectId, ObjectId) {
 
 #[test]
 fn textedit_preserved_forms_roundtrip_without_rewriting_or_offering_their_text() {
-    for text in [false, true] {
-        let (mut doc, page, _) = fixture(text);
+    for (text, suffix) in [(false, " % note"), (false, " % note\n"), (true, "")] {
+        let (mut doc, page, form) = fixture(text);
+        doc.get_object_mut(form)
+            .unwrap()
+            .as_stream_mut()
+            .unwrap()
+            .content
+            .extend_from_slice(suffix.as_bytes());
         let before = textedit::scan(&doc, 0).unwrap();
         assert_eq!(before.runs.len(), 1);
         assert_eq!(before.runs[0].text, "FIRST");

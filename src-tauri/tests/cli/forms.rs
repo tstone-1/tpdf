@@ -1020,82 +1020,110 @@ pub(super) fn fill_round_trips(report: &mut Report) {
             &s(&every),
             &s(&encrypted),
         ])
-        .status()
-        .is_ok_and(|status| status.success());
-    if made {
-        let password = [("TPDF_IT_PASSWORD", "swordfish")];
-        let out = dir.join("encrypted-filled.pdf");
-        let (code, stdout, stderr) = tool(
-            &[
-                "fill",
-                &s(&encrypted),
-                "-o",
-                &s(&out),
-                "--values",
-                &s(&answers_file),
-                "--password-env",
-                "TPDF_IT_PASSWORD",
-            ],
-            &password,
-        );
-        report.check(
-            "an encrypted form is filled with its password from the environment",
-            code == 0
-                && says(
-                    &out,
-                    &answers(),
-                    &password,
-                    &["--password-env", "TPDF_IT_PASSWORD"],
-                )
-                .is_ok()
-                && !stdout.contains("swordfish")
-                && !stderr.contains("swordfish"),
-            &format!("exit {code}: {stderr}"),
-        );
-        let (locked, _, why) = tool(&["fields", &s(&out)], &[]);
-        let still = Command::new("qpdf")
-            .args(["--is-encrypted", &s(&out)])
-            .status()
-            .ok()
-            .and_then(|status| status.code());
-        report.check(
-            "and the filled copy is still encrypted: locked without the password",
-            locked == 3 && why.contains("--password-env") && still == Some(0),
-            &format!("exit {locked}: {why}; qpdf {still:?}"),
-        );
-        let (code, _, stderr) = tool(
-            &[
-                "fill",
-                &s(&encrypted),
-                "-o",
-                &s(&dir.join("nopw.pdf")),
-                "--values",
-                &s(&answers_file),
-            ],
-            &[],
-        );
-        report.check(
-            "without its password, fill refuses it (3) and writes nothing",
-            code == 3 && stderr.contains("--password-env") && !dir.join("nopw.pdf").exists(),
-            &format!("exit {code}: {stderr}"),
-        );
-    } else {
-        report.skip("the encrypted form", "qpdf is not installed");
+        .output();
+    match made {
+        Ok(output) if output.status.success() => {
+            let password = [("TPDF_IT_PASSWORD", "swordfish")];
+            let out = dir.join("encrypted-filled.pdf");
+            let (code, stdout, stderr) = tool(
+                &[
+                    "fill",
+                    &s(&encrypted),
+                    "-o",
+                    &s(&out),
+                    "--values",
+                    &s(&answers_file),
+                    "--password-env",
+                    "TPDF_IT_PASSWORD",
+                ],
+                &password,
+            );
+            report.check(
+                "an encrypted form is filled with its password from the environment",
+                code == 0
+                    && says(
+                        &out,
+                        &answers(),
+                        &password,
+                        &["--password-env", "TPDF_IT_PASSWORD"],
+                    )
+                    .is_ok()
+                    && !stdout.contains("swordfish")
+                    && !stderr.contains("swordfish"),
+                &format!("exit {code}: {stderr}"),
+            );
+            let (locked, _, why) = tool(&["fields", &s(&out)], &[]);
+            let still = Command::new("qpdf")
+                .args(["--is-encrypted", &s(&out)])
+                .status()
+                .ok()
+                .and_then(|status| status.code());
+            report.check(
+                "and the filled copy is still encrypted: locked without the password",
+                locked == 3 && why.contains("--password-env") && still == Some(0),
+                &format!("exit {locked}: {why}; qpdf {still:?}"),
+            );
+            let (code, _, stderr) = tool(
+                &[
+                    "fill",
+                    &s(&encrypted),
+                    "-o",
+                    &s(&dir.join("nopw.pdf")),
+                    "--values",
+                    &s(&answers_file),
+                ],
+                &[],
+            );
+            report.check(
+                "without its password, fill refuses it (3) and writes nothing",
+                code == 3 && stderr.contains("--password-env") && !dir.join("nopw.pdf").exists(),
+                &format!("exit {code}: {stderr}"),
+            );
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            report.skip("the encrypted form", "qpdf is not installed")
+        }
+        Err(error) => report.check("start qpdf to encrypt the form", false, &error.to_string()),
+        Ok(output) => report.check(
+            "qpdf encrypts the form",
+            false,
+            &format!(
+                "{}: {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            ),
+        ),
     }
 
+    let blocked_export = export_probe(&every, &[]);
+    report.check(
+        "the probe refuses a regular file as its output directory",
+        blocked_export.is_err_and(|why| why.contains(s(&every).as_str())),
+        "",
+    );
     if let Some(probe) = probe {
-        let _ = std::fs::create_dir_all(&probe);
-        for (from, to) in [
+        let files: [(&Path, &str); 6] = [
             (&every, "every-control.pdf"),
             (&filled, "every-control-filled.pdf"),
             (&answers_file, "every-control-answers.json"),
             (&acme, "acme.pdf"),
             (&acme_filled, "acme-filled.pdf"),
             (&then_signed, "acme-filled-signed.pdf"),
-        ] {
-            let _ = std::fs::copy(from, probe.join(to));
+        ];
+        match export_probe(&probe, &files) {
+            Ok(()) => println!("[INFO] filled files left in {}", probe.display()),
+            Err(error) => report.check("export filled form probe files", false, &error),
         }
-        println!("[INFO] filled files left in {}", probe.display());
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+fn export_probe(dir: &Path, files: &[(&Path, &str)]) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|err| format!("{}: {err}", dir.display()))?;
+    for (source, name) in files {
+        let destination = dir.join(name);
+        std::fs::copy(source, &destination)
+            .map_err(|err| format!("{} -> {}: {err}", source.display(), destination.display()))?;
+    }
+    Ok(())
 }

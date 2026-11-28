@@ -464,6 +464,8 @@ as does `/Artifact BMC` (LibreOffice's TOC dot leaders). An artifact without an
 MCID needs no structure tree, so an untagged page may carry one (Acrobat's page
 stamps on scans); its text is read-only there too (`Tags::read_only` answers
 `Some(None)` with true on every page, not only tagged ones).
+Wrapping keeps artifact text, additions inside Fill & Sign, placed artwork, optional layers, and labels inside a bounded Figure at their original positions. The collision check uses the full ink of every fragment in a clipped, grouped run.
+
 THead/TBody/TFoot, lists directly in lists or cells, figures in cells, missing
 `/K`, figure Width/Height, and the PDF 1.7/2.0 standard namespaces (types common
 to both) are accepted. `tagging/producer_tests.rs`,
@@ -487,7 +489,7 @@ attributes may omit `Placement` and carry `LineHeight` (number >= 0, Normal,
 Auto); inline Span/NonStruct leaves accept only `O` + `LineHeight`. `TOC`/`TOCI`
 group blocks (TOC holds TOCI or TOC; TOCI sits in a TOC). `Form` may carry
 `O /PrintField` with standard Role/checked/Desc. `tagging/pinned_tests.rs` covers
-these. Flatness (`i`, ExtGState `/FL`, 0-100) and smoothness (`/SM`, 0-1) are
+these. In PDF 2.0 the last applicable alignment in an attribute array or class list wins. Direct attributes override classes. Conflicting values within either source in an older PDF keep the paragraph read-only. Flatness (`i`, ExtGState `/FL`, 0-100) and smoothness (`/SM`, 0-1) are
 preserved rendering tolerances (`graphics::tolerance`).
 
 Text render modes 0-3 are accepted (fill, stroke, both, invisible; OCR text

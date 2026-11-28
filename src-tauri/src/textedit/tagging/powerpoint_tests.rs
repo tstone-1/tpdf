@@ -602,8 +602,6 @@ fn textedit_a_span_whose_actual_text_is_not_its_words_stays_read_only() {
     }
 }
 
-// A Span holding a sequence on each of two pages: the ActualText is the text of
-// both, and neither page alone may rewrite it.
 #[test]
 fn a_spans_actual_text_covering_a_nested_leaf_stays_read_only() {
     let source = std::str::from_utf8(CONTENT).unwrap().replace(
@@ -629,6 +627,8 @@ fn a_spans_actual_text_covering_a_nested_leaf_stays_read_only() {
     assert_eq!(spoken_text(&doc, ids[6]), "FIRST");
 }
 
+// A Span holding a sequence on each of two pages: the ActualText is the text of
+// both, and neither page alone may rewrite it.
 #[test]
 fn textedit_a_span_across_two_pages_stays_read_only() {
     let (mut doc, ids) = super::tests::multipage();

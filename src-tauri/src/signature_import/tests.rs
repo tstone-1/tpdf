@@ -506,3 +506,20 @@ fn placed_png_converts_calibrated_samples_to_srgb_and_preserves_alpha() {
     );
     assert_eq!(srgb[3], 91);
 }
+
+#[test]
+fn fractional_resizing_weights_both_the_ink_and_its_opacity_by_area() {
+    let image = decode(&rgba(513, 1, |x, _| {
+        if x == 0 {
+            [0, 0, 0, 255]
+        } else {
+            [255; 4]
+        }
+    }))
+    .unwrap();
+    assert_eq!(image.width, 512);
+    assert_eq!(&image.rgba[..8], &[0, 0, 0, 255, 255, 255, 255, 255]);
+    let pixels = [255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255];
+    let scaled = averaged(1, &pixels, [0, 0, 1, 3], (1, 2));
+    assert_eq!(scaled.rgba, [255, 0, 0, 170, 0, 0, 255, 170]);
+}

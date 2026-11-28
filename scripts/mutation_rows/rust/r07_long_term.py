@@ -1653,8 +1653,8 @@ ROWS += [
     Mutation(
         "fill and sign: the text it added is offered",
         "src/textedit/inspect.rs",
-        "            || marked.placed > 0\n            || marked.filled;\n",
-        "            || marked.placed > 0;\n",
+        "self.filled || self.placed > 0",
+        "self.placed > 0",
         "textedit_fill_and_sign_additions_are_kept_and_the_page_is_edited",
     ),
     Mutation(
