@@ -26,7 +26,7 @@ redacted information as potentially disclosed. See the notices for
 [26.11.9](SECURITY.md#redactions-made-with-26119-or-earlier) and
 [26.11.5 and earlier](SECURITY.md#redactions-made-with-26115-or-earlier).
 
-On Ubuntu with an Intel or AMD 64-bit processor, install tpdf from the
+On Ubuntu for x86-64 or ARM64, install tpdf from the
 [Snap Store](https://snapcraft.io/tpdf) with `sudo snap install tpdf`.
 Open tpdf from the applications menu or run `tpdf.cli` for the command-line tools.
 

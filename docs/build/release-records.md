@@ -2,6 +2,43 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.11.17 verification and publication, 2026-11-29.** The stable tag points to `4463c809`.
+All four jobs passed in [CI run 46254947336](https://github.com/tstone-1/tpdf/actions/runs/46254947336).
+The [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/46254947312) passed on the same commit.
+
+The review ledger records a full read for all 757 application and client files. At the
+release tag, 316 (41.7%) still matched the reviewed contents.
+
+All 39 local gates passed. macOS and Windows each passed 19 window checks and 11
+screen-reader checks. LibreOffice Impress reopened the exported slide with all
+six shapes and its three editable text elements. The selected mutation checks caught
+301 Rust mutations across the three operating systems, 118 frontend mutations,
+41 Python mutations and five viewer mutations. Two Rust entries now name the tests
+that caught them, for nested figure text and an empty PDF object graph. The NVDA
+driver now waits for the opening page announcement before it sends a shortcut.
+
+The [release rehearsal](https://github.com/tstone-1/tpdf/actions/runs/46258089270)
+and [stable build](https://github.com/tstone-1/tpdf/actions/runs/46263207717) passed the
+packaged CLI and Python checks on all four targets. All ten draft assets matched
+their SHA-256 digests and both updater signatures verified. The macOS disk
+image passed stapling and Gatekeeper checks. The Windows installer had a valid
+Certum timestamp and passed all 26 installation checks. All ten public downloads
+returned HTTP 200 without credentials and the public updater manifest matched the
+verified draft byte for byte.
+
+Updating from 26.11.16 passed 12/12 checks on macOS and 18/18 on Windows.
+On both systems the first launch reported that 26.11.16 was current. Both offered
+26.11.17 on the second launch and installed it. The interrupted Windows update
+preserved pending edits and passed 33/33.
+The control detected an extra rotation before and after the update.
+
+The Homebrew cask passed the online audit and livecheck at `757e231e`. Windows
+validated the [WinGet update](https://github.com/microsoft/winget-pkgs/pull/492410). The [AppImageHub submission](https://github.com/AppImage/appimage.github.io/pull/12811)
+passed the catalog checks. Its screenshot showed the main window and the
+26.11.17 version number. Native Ubuntu systems tested both snaps before
+publication. The Snap Store reported the tested SHA3-384 digests on
+`latest/stable` for amd64 revision 2 and arm64 revision 3.
+
 **26.11.16 verification and publication, 2026-11-28.** The stable tag points to `3e176a0f`.
 All three CI jobs in run 46084360432 passed, as did Audit run 46084360355.
 Gatekeeper accepted the application from the macOS updater archive as notarized,

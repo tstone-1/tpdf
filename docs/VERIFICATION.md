@@ -52,10 +52,17 @@ OCR writes a font error even when it recovers all 80 English words.
 
 The catalog's AppDir linter and offline startup check passed on the test VM.
 The installed Python client passed all 70 tests per package on Ubuntu 24.04
-against this AppImage and the native 24.04 deb. The public catalog submission
-follows the first compatible release as described in `BUILD.md`.
+against this AppImage and the native 24.04 deb. AppImageHub tested the published
+26.11.17 x86-64 AppImage and captured its main window in
+[submission 12811](https://github.com/AppImage/appimage.github.io/pull/12811).
 
-### Ubuntu snap (2026-11-28)
+### Ubuntu snap
+
+For 26.11.17 both native Ubuntu builders verified the published deb and tested
+the installed snap under strict confinement. The Snap Store returned matching
+SHA3-384 digests on `latest/stable` for amd64 revision 2 and arm64 revision 3.
+
+#### First publication (2026-11-28)
 
 The [Snap Store listing](https://snapcraft.io/tpdf) opened with amd64 revision 1
 on `latest/stable`. The public API returned version 26.11.16 and the same size
