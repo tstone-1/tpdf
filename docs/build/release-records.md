@@ -36,9 +36,10 @@ The Homebrew cask passed the online audit and livecheck at `fd5ad5e9`. Windows
 validated the three manifests in the [WinGet update](https://github.com/microsoft/winget-pkgs/pull/492566).
 Both Ubuntu architectures passed the snap installation, OCR and annotation checks.
 The Snap Store published amd64 revision 4. The ARM64 upload needs a renewed
-publisher login. Microsoft Partner Center rejected the GitHub Releases URL
-because it redirects. The Microsoft Store submission needs a direct HTTPS URL
-for the verified offline installer.
+publisher login. Microsoft Partner Center rejected the redirect from GitHub
+Releases. The versioned mirror served all 353,053,992 bytes directly with HTTP
+200, and its SHA-256 matched the signed release. Partner Center confirmed
+submission for certification while the optional package validation was running.
 
 **26.11.17 verification and publication, 2026-11-29.** The stable tag points to `4463c809`.
 All four jobs passed in [CI run 46254947336](https://github.com/tstone-1/tpdf/actions/runs/46254947336).
