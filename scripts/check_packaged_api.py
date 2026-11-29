@@ -5,7 +5,8 @@ Requires uv, plus hdiutil on macOS, 7z on Windows, or dpkg-deb on Linux, where
 the deb and the AppImage are both checked. No installer is
 registered and no existing installation is changed. Run after Tauri bundling:
   python scripts/check_packaged_api.py --bundle-dir src-tauri/target/release/bundle
-The release workflow also passes --updater to require the macOS updater archive.
+The release workflow passes --updater to require the macOS updater archive and
+to build the AppImageUpdate control file beside each tested Linux AppImage.
 All extraction, builds and virtual environments live outside the checkout.
 """
 from __future__ import annotations
@@ -18,6 +19,7 @@ import os
 from pathlib import Path
 import platform
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -152,6 +154,37 @@ def check_package(artifact: Path, work: Path, python: Path, tests: Path,
                     **json.loads(result.read_text(encoding='utf-8')))
 
 
+def appimage_update(image: Path, version: str) -> str:
+    """Build the zsync table from the final bytes after checking the embedded feed."""
+    arch = {'x86_64': 'amd64', 'aarch64': 'aarch64'}[platform.machine()]
+    if image.name != f'tpdf_{version}_{arch}.AppImage':
+        raise RuntimeError(f'unexpected AppImage name for {arch}: {image.name}')
+    feed = f'gh-releases-zsync|tstone-1|tpdf|latest|tpdf_*_{arch}.AppImage.zsync'
+    section = subprocess.run(['readelf', '-p', '.upd_info', image], check=True,
+                             capture_output=True, text=True, timeout=30)
+    if re.findall(r'^\s*\[\s*0\]\s+(.+)$', section.stdout, re.MULTILINE) != [feed]:
+        raise RuntimeError(f'{image.name} does not advertise the expected AppImageUpdate feed')
+
+    # Some appimagetool builds skip zsyncmake; others write the table in their
+    # working directory. Always generate the published file beside the tested image.
+    sidecar = image.with_suffix('.AppImage.zsync')
+    with tempfile.TemporaryDirectory(dir=image.parent) as tmp:
+        output = Path(tmp) / sidecar.name
+        run(['zsyncmake', '-u', image.name, '-o', output, image.name], cwd=image.parent)
+        header, _, blocks = output.read_bytes().partition(b'\n\n')
+        fields = header.decode('ascii').splitlines()
+        with image.open('rb') as stream:
+            checksum = hashlib.file_digest(stream, 'sha1').hexdigest()
+        for key, value in [('Filename', image.name), ('URL', image.name),
+                           ('Length', str(image.stat().st_size)), ('SHA-1', checksum)]:
+            if [line for line in fields if line.startswith(key + ':')] != [f'{key}: {value}']:
+                raise RuntimeError(f'{sidecar.name}: incorrect {key}')
+        if not blocks:
+            raise RuntimeError(f'{sidecar.name}: missing block checksums')
+        output.replace(sidecar)
+    return digest(sidecar)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle-dir', type=Path, required=True)
@@ -168,8 +201,6 @@ def main() -> int:
     elif sys.platform == 'win32':
         artifacts = [one((bundle / 'nsis').glob('*-setup.exe'), 'NSIS setup')]
     elif sys.platform == 'linux':
-        # No updater archive on Linux: `release.yml` leaves Linux out of
-        # `latest.json`, so `--updater` has nothing to require here.
         artifacts = [one((bundle / 'deb').glob('*.deb'), 'deb'),
                      one((bundle / 'appimage').glob('*.AppImage'), 'AppImage')]
     else:
@@ -198,7 +229,10 @@ def main() -> int:
             package_work = work / f'package-{index}'
             package_work.mkdir()
             print(f'[CHECK] {artifact.name}', flush=True)
-            reports.append(check_package(artifact, package_work, python, tests, version))
+            package = check_package(artifact, package_work, python, tests, version)
+            if args.updater and artifact.suffix == '.AppImage':
+                package['zsync_sha256'] = appimage_update(artifact, version)
+            reports.append(package)
         report = dict(schema=1, platform=sys.platform, machine=platform.machine().lower(), wheel=wheel.name,
                       wheel_sha256=digest(wheel), packages=reports)
     args.report.parent.mkdir(parents=True, exist_ok=True)

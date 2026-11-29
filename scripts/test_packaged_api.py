@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -197,7 +198,9 @@ class PackageGateTests(unittest.TestCase):
                             publish_release.download_asset(asset, output)
 
     def test_publish_entry_point_calls_the_guard_before_mutating(self):
-        for mode in ['passed', 'failed', 'moved', 'dry-run', 'unaudited', 'audit-red', 'mismatch', 'rc-check', 'rc-publish', 'unsigned', 'missing-sig', 'substituted', 'stale',
+        for mode in ['passed', 'failed', 'moved', 'dry-run', 'unaudited', 'audit-red', 'mismatch',
+                     'rc-check', 'rc-publish', 'unsigned', 'missing-sig', 'substituted', 'stale',
+                     'missing-zsync', 'stale-zsync',
                      'empty-manifest', 'half-manifest', 'wrong-version', 'wrong-url',
                      'wrong-sidecar', 'invalid-signature', 'wrong-signed-version']:
             tag = 'v26.9.22-rc1' if mode.startswith('rc-') else 'v26.9.22'
@@ -205,6 +208,10 @@ class PackageGateTests(unittest.TestCase):
                         'tpdf_26.9.22_amd64.deb', 'tpdf_26.9.22_amd64.AppImage',
                         'tpdf_26.9.22_arm64.deb', 'tpdf_26.9.22_aarch64.AppImage']
             evidence = [dict(package=p, sha256='a' * 64) for p in packages]
+            controls = [p + '.zsync' for p in packages if p.endswith('.AppImage')]
+            for package in evidence:
+                if package['package'].endswith('.AppImage'):
+                    package['zsync_sha256'] = 'c' * 64
             calls = []
             reads = 0
             def fake_gh(*args):
@@ -240,24 +247,33 @@ class PackageGateTests(unittest.TestCase):
                         mac['steps'][-1]['conclusion'] = 'skipped'
                     return run
                 if args[:2] == ('api', 'graphql'):
-                    self.assertIn('releaseAssets', args[-1])
+                    page_size = re.search(r'releaseAssets\(first: (\d+)\)', args[-1])
+                    self.assertGreaterEqual(int(page_size[1]), 12)
                     assets = ['latest.json', 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
                               'tpdf_26.9.22_aarch64.dmg', 'tpdf_26.9.22_amd64.deb',
                               'tpdf_26.9.22_amd64.AppImage', 'tpdf_26.9.22_arm64.deb',
                               'tpdf_26.9.22_aarch64.AppImage', 'tpdf_26.9.22_x64-setup.exe',
-                              'tpdf_26.9.22_x64-setup.exe.sig']
+                              'tpdf_26.9.22_x64-setup.exe.sig', 'tpdf_26.9.22_amd64.AppImage.zsync',
+                              'tpdf_26.9.22_aarch64.AppImage.zsync']
                     if mode in ('missing-sig', 'substituted'):
-                        assets.pop()
+                        assets.remove('tpdf_26.9.22_x64-setup.exe.sig')
+                    if mode == 'missing-zsync':
+                        assets.remove('tpdf_26.9.22_aarch64.AppImage.zsync')
                     if mode == 'substituted':
                         assets.append('unexpected.sig')
                     remote = dict(totalCount=len(assets), nodes=[dict(name=name) for name in assets])
                     return dict(data=dict(repository=dict(releases=dict(nodes=[
                         dict(databaseId=2, tagName=tag, isDraft=True, releaseAssets=remote)]))))
                 if args == ('api', 'repos/tstone-1/tpdf/releases/2/assets?per_page=100'):
-                    names = [*packages[1:], 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
+                    names = [*packages[1:], *controls, 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
                              'tpdf_26.9.22_x64-setup.exe.sig', 'latest.json']
-                    return [dict(name=p, digest='sha256:' + ('b' if mode == 'stale' and p.endswith('.deb') else 'a') * 64)
-                            for p in names]
+                    stale = {'stale': 'tpdf_26.9.22_amd64.deb',
+                             'stale-zsync': 'tpdf_26.9.22_amd64.AppImage.zsync'}.get(mode)
+                    remote_digests = dict.fromkeys(names, 'a' * 64)
+                    remote_digests.update(dict.fromkeys(controls, 'c' * 64))
+                    if stale:
+                        remote_digests[stale] = 'b' * 64
+                    return [dict(name=p, digest='sha256:' + h) for p, h in remote_digests.items()]
                 if args[:3] == ('api', '--method', 'PATCH'):
                     return dict(draft=False)
                 raise AssertionError(args)
@@ -308,7 +324,8 @@ class PackageGateTests(unittest.TestCase):
                 elif mode == 'empty-manifest':
                     with self.assertRaisesRegex(RuntimeError, 'latest.json is unreadable'):
                         publish_release.main()
-                elif mode in ['failed', 'moved', 'unaudited', 'audit-red', 'mismatch', 'unsigned', 'missing-sig', 'substituted', 'stale',
+                elif mode in ['failed', 'moved', 'unaudited', 'audit-red', 'mismatch', 'unsigned',
+                              'missing-sig', 'substituted', 'stale', 'missing-zsync', 'stale-zsync',
                               'half-manifest', 'wrong-version', 'wrong-url', 'wrong-sidecar', 'invalid-signature',
                               'wrong-signed-version']:
                     with self.assertRaises(RuntimeError):

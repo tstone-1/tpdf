@@ -2455,10 +2455,11 @@ starts at 0 and increments within the month.
     bypass this helper through the website or direct API calls; do not publish
     a failed draft that way.
 
-    **Check the draft assets before publishing.** The publication helper checks their exact names and count on the selected stable draft. It compares the SHA-256 digests of all seven distributed packages with the package-test reports from the selected release run. It reads the draft updater manifest and verifies the macOS and Windows packages with `minisign` on PATH, the public key at the tagged commit and the version in each signed comment. For a manual check, use GraphQL. A complete release
-    has **10** files. macOS contributes the `.dmg`, `tpdf_aarch64.app.tar.gz` and its `.sig`.
-    Windows contributes the `-setup.exe` and its `.sig`. Linux contributes a `.deb` and
-    an AppImage for each architecture. The tenth file is `latest.json`. A missing asset is an incomplete
+    **Check the draft assets before publishing.** The publication helper checks their exact names and count on the selected stable draft. It compares the SHA-256 digests of all seven distributed packages and both zsync files with the package-test reports from the selected release run. It reads the draft updater manifest and verifies the macOS and Windows packages with `minisign` on PATH, the public key at the tagged commit and the version in each signed comment. For a manual check, use GraphQL. A complete release
+    has **12** files. macOS contributes the `.dmg`, `tpdf_aarch64.app.tar.gz` and its `.sig`.
+    Windows contributes the `-setup.exe` and its `.sig`. Linux contributes a `.deb`, an
+    AppImage and its matching `.AppImage.zsync` for each architecture. The remaining file is
+    `latest.json`. A missing asset is an incomplete
     release, and the two instruments that look right for this both fail: `gh release view
     <tag>` returns *a* release for the tag with no way to say which, so with two drafts it
     reports one of them as though it were the release; and `gh api

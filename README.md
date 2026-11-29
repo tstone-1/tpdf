@@ -49,8 +49,10 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 **On Linux, four things differ from the other two.**
 
 <!-- linux-differences: each item names the code it describes, and `scripts/check_platform_arms.py` holds the two equal -->
-- **Updates.** Snap installations update through snapd. For a downloaded deb or AppImage,
-  install the new release yourself. <!-- linux-difference: updates -->
+- **Updates.** Snap installations update through snapd. For AppImages newer than 26.11.17,
+  open your x86-64 or ARM64 AppImage in AppImageUpdate to download changed blocks.
+  With 26.11.17 or earlier, download a newer AppImage once to enable future delta updates.
+  For a downloaded deb, install the new package yourself. <!-- linux-difference: updates -->
 - **Text recognition uses Tesseract 5.** From 26.11.17 the x86-64 AppImage includes the OCR
   library. The Debian packages install it with APT. For the ARM64 AppImage and older x86-64
   AppImages, install your distribution's library (`libtesseract5` on Debian and Ubuntu,

@@ -1177,7 +1177,14 @@ invoice numbers searchable.
 Native Ubuntu 24.04 jobs build both debs and the ARM64 AppImage. The x86-64 job
 retrieves the tested 22.04 image and checks its digest. Both architectures run the Python
 client against the CLIs extracted from their final packages, including the missing-engine
-control. The publication check compares the package reports to the draft's assets.
+control. For a release, the x86-64 build script sets `UPDATE_INFORMATION`. When
+building the ARM64 AppImage locally, set it to
+`gh-releases-zsync|tstone-1|tpdf|latest|tpdf_*_aarch64.AppImage.zsync`.
+Install the Ubuntu `zsync` package and run `scripts/check_packaged_api.py` with
+`--bundle-dir src-tauri/target/release/bundle --updater` on the native Linux
+builder. It checks the architecture-specific feed and generates the matching
+`.AppImage.zsync` beside the tested image. Upload both under their original names.
+The publication check compares the package and zsync digests to the draft assets.
 
 To check another distribution, take the Ubuntu-built package into a fresh VM and record its
 SHA-256, the guest release and the architecture. Install the deb with APT, or launch the
@@ -2913,7 +2920,9 @@ python scripts/check_packaged_api.py --bundle-dir src-tauri/target/release/bundl
 
 The directory must contain exactly one current package of each required kind;
 use a separate directory when old build outputs are present. Omit `--updater`
-for a local macOS build that produced only a DMG. Windows additionally needs
+for a local macOS build that produced only a DMG or a Linux build without an
+AppImageUpdate feed. On Linux the release check needs `readelf` and `zsyncmake`.
+Windows additionally needs
 7-Zip on PATH; MSI extraction uses `msiexec /a`, without installing the product.
 The ordinary `packages` gate tests the runner's empty-suite, skipped-test,
 failure and wrong-import controls, plus release wiring and publication refusal.

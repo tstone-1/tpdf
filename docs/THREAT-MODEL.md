@@ -3732,11 +3732,14 @@ It also changes a property that held until 26.8.2: **tpdf made no network reques
 That was worth something and it is now spent. It is spent narrowly, and the narrowness is
 the mitigation rather than a footnote — see below.
 
-**Linux has no updater, since its packages were first attached to a release (2026-10-14).**
-The deb and the AppImage are not in `latest.json` and carry no update signature, and an
-installed Linux copy never checks: `Updates` is built with `inApp` false there, so neither
-the launch check nor *Check for updates* reaches the network (`update.ts`). A Linux user
-updates by installing the new package, so this section's threats do not arise there.
+**Linux uses external update tools.** The Linux build sets `inApp` to false
+in `update.ts`. The Tauri updater manifest and its signing key cover macOS and
+Windows. For AppImages built after 26.11.17, AppImageUpdate reads an embedded
+GitHub Releases feed for the image's architecture. It retrieves the zsync
+control file and changed blocks over HTTPS when the user runs it. The block
+checksums detect transfer errors. Publisher authenticity depends on control of
+the GitHub release. The release gate checks the image and control file digests
+against the bytes tested before publication.
 
 **Since 26.11.5 a check is bounded, and each one leaves a line in the log.** The plugin sets
 no timeout of its own, so a stalled request kept the state machine busy for the session and

@@ -65,5 +65,6 @@ export LDAI_RUNTIME_FILE="$work/runtime-x86_64"
 download https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 \
     2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d "$LDAI_RUNTIME_FILE"
 chmod +x "$tools/"* "$LDAI_RUNTIME_FILE"
+export UPDATE_INFORMATION='gh-releases-zsync|tstone-1|tpdf|latest|tpdf_*_amd64.AppImage.zsync'
 export APPIMAGE_EXTRACT_AND_RUN=1
 npm run tauri -- build --bundles appimage --config src-tauri/tauri.appimage-x64.conf.json -- --locked

@@ -56,6 +56,21 @@ against this AppImage and the native 24.04 deb. AppImageHub tested the published
 26.11.17 x86-64 AppImage and captured its main window in
 [submission 12811](https://github.com/AppImage/appimage.github.io/pull/12811).
 
+### AppImageUpdate
+
+On 2026-11-29 the upstream `appimageupdatetool` updated two test builds of
+tpdf 26.11.16 to 26.11.17 on native x86-64 and ARM64 Linux. Each source
+image pointed to a local HTTP server holding the new image and its zsync
+file. Each target advertised the stable GitHub release feed for its own
+architecture. Older public images require a manual download to start using
+that feed.
+
+Both updates reconstructed the target byte for byte. The extracted CLIs
+reported 26.11.17, and a second check against the same server reported that
+the image was current. The client reused 8,019,968 bytes on x86-64 and
+82,399,232 on ARM64. The x86-64 builds span the switch to the Ubuntu 22.04
+base and bundled OCR.
+
 ### Ubuntu snap
 
 For 26.11.17 both native Ubuntu builders verified the published deb and tested

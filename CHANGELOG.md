@@ -17,6 +17,10 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.11.18] - Unreleased
+
+- Linux AppImages for x86-64 and ARM64 support delta updates with AppImageUpdate.
+
 ## [26.11.17] - 2026-11-29
 
 - Changing the zoom turns off *Scroll wheel turns pages*, so you can scroll within the current page or pair.

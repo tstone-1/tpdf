@@ -148,7 +148,8 @@ def require_assets(draft, version, packages, sha):
     expected = {'latest.json', installer, installer + '.sig', updater, updater + '.sig',
                 f'tpdf_{version}_aarch64.dmg', f'tpdf_{version}_amd64.deb',
                 f'tpdf_{version}_amd64.AppImage', f'tpdf_{version}_arm64.deb',
-                f'tpdf_{version}_aarch64.AppImage'}
+                f'tpdf_{version}_aarch64.AppImage', f'tpdf_{version}_amd64.AppImage.zsync',
+                f'tpdf_{version}_aarch64.AppImage.zsync'}
     # The macOS bundler calls its updater tpdf.app.tar.gz locally. The release
     # action adds the architecture to that name when it uploads the same bytes.
     digests = {}
@@ -160,6 +161,11 @@ def require_assets(draft, version, packages, sha):
         if name in digests or not re.fullmatch(r'[a-f0-9]{64}', digest):
             raise RuntimeError(f'invalid package evidence for {name}')
         digests[name] = 'sha256:' + digest
+        if name.endswith('.AppImage'):
+            control_digest = package.get('zsync_sha256', '')
+            if not re.fullmatch(r'[a-f0-9]{64}', control_digest):
+                raise RuntimeError(f'missing or invalid zsync evidence for {name}')
+            digests[name + '.zsync'] = 'sha256:' + control_digest
     tested = expected - {'latest.json', installer + '.sig', updater + '.sig'}
     if set(digests) != tested:
         raise RuntimeError('package evidence does not cover all release packages')
@@ -223,7 +229,7 @@ def main():
     # duplicates instead of silently publishing whichever lookup found first.
     query = '''{ repository(owner: "tstone-1", name: "tpdf") {
       releases(first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
-        nodes { databaseId tagName isDraft releaseAssets(first: 10) { totalCount nodes { name } } }
+        nodes { databaseId tagName isDraft releaseAssets(first: 20) { totalCount nodes { name } } }
       }
     } }'''
     releases = gh('api', 'graphql', '-f', 'query=' + query)['data']['repository']['releases']['nodes']
