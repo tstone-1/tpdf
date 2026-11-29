@@ -1,6 +1,6 @@
 {
   "name": "tpdf",
-  "version": "26.11.17",
+  "version": "26.11.18",
   "private": true,
   "description": "Fast, lightweight PDF viewer and editor",
   "type": "module",

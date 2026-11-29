@@ -565,8 +565,8 @@ jobs:
           PDFium parsing and rendering run in worker processes. On macOS,
           workers cannot read arbitrary user files or access the network;
           Windows workers use low integrity and resource-limited jobs; Linux
-          workers run under Landlock and seccomp. The Linux packages (deb
-          and AppImage) do not update themselves: install the new one.
+          workers run under Landlock and seccomp. Linux AppImages can be updated
+          with AppImageUpdate. For the Debian package, install the new version.
 
           **Redactions made with 26.11.14 or earlier.** A QR code could
           retain an accented name after verification reported success. Marking
@@ -583,6 +583,11 @@ jobs:
           original with 26.11.15 or later and use the new file. If the older
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
+
+          **New in 26.11.18.** AppImageUpdate can download just the changes
+          for both x86-64 and ARM64 Linux AppImages. On Windows, choose
+          `tpdf_26.11.18_x64-setup.exe` for the standard installer. The
+          separate Store installer includes the offline WebView2 runtime.
 
           **New in 26.11.17.** The x86-64 AppImage runs on Ubuntu 22.04 and
           includes the OCR engine. Native ARM64 deb and AppImage packages
@@ -1695,6 +1700,15 @@ jobs:
           # reaches first wins. The body is in the `draft` job now, which is the
           # only thing that creates a release.
 
+      - name: Build and verify the offline Microsoft Store installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP: ${{ secrets.CERTUM_OTP_URI }}
+          TPDF_SIGN_SCRIPT: ${{ github.workspace }}/scripts/sign-windows.ps1
+        run: ./scripts/build_store_installer.ps1 -Sign
+
       # ssign keeps its session in a file for twenty minutes, under %HOME%\.cache
       # where HOME is set and under the temporary folder where it is not.
       # Nothing after the build signs, so it goes, whether the build passed or not.
@@ -1912,6 +1926,20 @@ jobs:
             files+=("${images[0]}")
           fi
           gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload the tested Microsoft Store installer
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq 'select(.draft) | .tag_name')" = "$TAG"
+          files=(${{ matrix.bundle-dir }}/store/*_store-x64-setup.exe)
+          test "${#files[@]}" -eq 1
+          test -f "${files[0]}"
+          gh release upload "$TAG" "${files[0]}" --repo "$GITHUB_REPOSITORY" --clobber
 
       - name: Preserve packaged API evidence
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

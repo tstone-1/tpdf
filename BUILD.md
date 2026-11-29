@@ -829,6 +829,26 @@ still holds: updater signatures and `latest.json` are made from the final instal
 after Authenticode signing, because replacing an installer afterwards would invalidate its
 updater signature.
 
+### Microsoft Store installer
+
+The Store uses the versioned `tpdf_<version>_store-x64-setup.exe` release asset
+with silent argument `/S`. It includes the x64 WebView2 offline installer. The
+ordinary `_x64-setup.exe` downloads WebView2 when it is missing. In Partner
+Center, select **EXE or MSI app** and supply the Store asset's versioned HTTPS
+download URL for each release. The English and German listing text and Windows
+screenshots are in `packaging/microsoft-store/`. Both listings use the 1080 x 1080
+`logo.png` rendered from `design/icon.svg` and link to the MIT license. [Microsoft package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements)
+
+After building the regular x64 release with Explorer support, run
+`./scripts/build_store_installer.ps1` from the repository root on Windows with
+7-Zip on PATH. The tag workflow adds `-Sign` and tests the packaged CLI in both
+installers. The Store build signs the extra NSIS plugin used by the PATH and
+Explorer hooks in a private copy of the packaging tools. It verifies the
+extracted runtime against the x64 offline download and checks its Microsoft
+publisher signature. The runtime also carries an internal EdgeBuild signature,
+so requiring every Microsoft signature to chain to a public root would reject
+the authentic binary.
+
 ### Signing with the Certum certificate
 
 Since 2026-10-07 there is a certificate: Certum *Open Source Code Signing in the Cloud*,

@@ -1,0 +1,14 @@
+tpdf
+
+PDFs auf dem eigenen Computer lesen, kommentieren, schwärzen und unterschreiben.
+
+Öffnen Sie ein PDF und finden Sie die gewünschte Stelle über die Seitenübersicht oder die Textsuche. Markieren Sie einen Absatz, schreiben Sie einen Kommentar, füllen Sie ein Formular aus oder ändern Sie die Reihenfolge der Seiten. Über die Befehlspalette finden Sie ein Werkzeug, indem Sie seinen Namen eingeben.
+
+Bevor Sie ein Dokument weitergeben, können Sie vertrauliche Inhalte schwärzen und das Ergebnis prüfen. Sie können eine sichtbare Unterschrift einfügen oder mit einem Zertifikat digital signieren. Für wiederkehrende Aufgaben ist ein Kommandozeilenwerkzeug enthalten.
+
+Funktionen
+- Seitenübergreifend suchen und mehrere Dokumente in Tabs öffnen.
+- Text markieren, zeichnen und formatierte Kommentare einfügen.
+- Formulare ausfüllen und sichtbar oder mit Zertifikat unterschreiben.
+- Seiten umsortieren oder drehen und PDFs teilen oder zusammenführen.
+- Vertrauliche Inhalte schwärzen und das Ergebnis vor der Weitergabe prüfen.

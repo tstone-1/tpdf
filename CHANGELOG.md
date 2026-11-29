@@ -17,7 +17,9 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.11.18] - Unreleased
+## [26.11.18] - 2026-11-29
+
+- Windows has a separate offline installer for the Microsoft Store with the WebView2 runtime included.
 
 - Linux AppImages for x86-64 and ARM64 support delta updates with AppImageUpdate.
 

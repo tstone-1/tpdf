@@ -3901,7 +3901,9 @@ and the same call gates the Windows *install*, which ends the process just as su
    lets somebody sign their own program under this name and does not let them update
    anybody's tpdf. The protocol is reverse-engineered, so Certum can end it without notice;
    the cost of that is a release that fails to build, not one that ships unsigned, because
-   the Windows leg reads every signature back.
+   the Windows leg reads every signature back. The separate Microsoft Store installer embeds the standalone
+   WebView2 runtime. The build checks its Microsoft publisher and timestamp, checks the
+   signatures of the extracted executables and DLLs, and verifies the signed outer installer.
 
 **The read-back after signing, corrected 2026-10-09.** Four statements, from an independent
 read-only review of the signing path and what was changed after it. `finish` reopens the

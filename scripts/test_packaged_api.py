@@ -21,6 +21,8 @@ def passing_steps(platform):
     names = [PACKAGE_STEP]
     if platform == 'macOS (Apple Silicon)':
         names.extend(publish_release.MAC_STEPS)
+    if platform == 'Windows (x64)':
+        names.append(publish_release.WINDOWS_STORE_STEP)
     return [dict(name=name, conclusion='success') for name in names]
 
 
@@ -125,6 +127,11 @@ class PackageGateTests(unittest.TestCase):
             next(item for item in mac['steps'] if item['name'] == step)['conclusion'] = 'skipped'
             with self.assertRaisesRegex(RuntimeError, step):
                 require_passed(wrong, 'v26.9.22', 'abc')
+        skipped = deepcopy(run)
+        windows = next(job for job in skipped['jobs'] if job['name'] == 'Windows (x64)')
+        windows['steps'][-1]['conclusion'] = 'skipped'
+        with self.assertRaisesRegex(RuntimeError, publish_release.WINDOWS_STORE_STEP):
+            require_passed(skipped, 'v26.9.22', 'abc')
         for index in range(len(PLATFORMS)):
             for state in ['skipped', 'failure', 'cancelled']:
                 wrong = deepcopy(run)
@@ -200,13 +207,14 @@ class PackageGateTests(unittest.TestCase):
     def test_publish_entry_point_calls_the_guard_before_mutating(self):
         for mode in ['passed', 'failed', 'moved', 'dry-run', 'unaudited', 'audit-red', 'mismatch',
                      'rc-check', 'rc-publish', 'unsigned', 'missing-sig', 'substituted', 'stale',
-                     'missing-zsync', 'stale-zsync',
+                     'missing-zsync', 'stale-zsync', 'stale-store',
                      'empty-manifest', 'half-manifest', 'wrong-version', 'wrong-url',
                      'wrong-sidecar', 'invalid-signature', 'wrong-signed-version']:
             tag = 'v26.9.22-rc1' if mode.startswith('rc-') else 'v26.9.22'
             packages = ['tpdf.app.tar.gz', 'tpdf_26.9.22_aarch64.dmg', 'tpdf_26.9.22_x64-setup.exe',
                         'tpdf_26.9.22_amd64.deb', 'tpdf_26.9.22_amd64.AppImage',
-                        'tpdf_26.9.22_arm64.deb', 'tpdf_26.9.22_aarch64.AppImage']
+                        'tpdf_26.9.22_arm64.deb', 'tpdf_26.9.22_aarch64.AppImage',
+                        'tpdf_26.9.22_store-x64-setup.exe']
             evidence = [dict(package=p, sha256='a' * 64) for p in packages]
             controls = [p + '.zsync' for p in packages if p.endswith('.AppImage')]
             for package in evidence:
@@ -248,13 +256,13 @@ class PackageGateTests(unittest.TestCase):
                     return run
                 if args[:2] == ('api', 'graphql'):
                     page_size = re.search(r'releaseAssets\(first: (\d+)\)', args[-1])
-                    self.assertGreaterEqual(int(page_size[1]), 12)
                     assets = ['latest.json', 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
                               'tpdf_26.9.22_aarch64.dmg', 'tpdf_26.9.22_amd64.deb',
                               'tpdf_26.9.22_amd64.AppImage', 'tpdf_26.9.22_arm64.deb',
                               'tpdf_26.9.22_aarch64.AppImage', 'tpdf_26.9.22_x64-setup.exe',
                               'tpdf_26.9.22_x64-setup.exe.sig', 'tpdf_26.9.22_amd64.AppImage.zsync',
-                              'tpdf_26.9.22_aarch64.AppImage.zsync']
+                              'tpdf_26.9.22_aarch64.AppImage.zsync', 'tpdf_26.9.22_store-x64-setup.exe']
+                    self.assertGreaterEqual(int(page_size[1]), len(assets))
                     if mode in ('missing-sig', 'substituted'):
                         assets.remove('tpdf_26.9.22_x64-setup.exe.sig')
                     if mode == 'missing-zsync':
@@ -268,6 +276,7 @@ class PackageGateTests(unittest.TestCase):
                     names = [*packages[1:], *controls, 'tpdf_aarch64.app.tar.gz', 'tpdf_aarch64.app.tar.gz.sig',
                              'tpdf_26.9.22_x64-setup.exe.sig', 'latest.json']
                     stale = {'stale': 'tpdf_26.9.22_amd64.deb',
+                             'stale-store': 'tpdf_26.9.22_store-x64-setup.exe',
                              'stale-zsync': 'tpdf_26.9.22_amd64.AppImage.zsync'}.get(mode)
                     remote_digests = dict.fromkeys(names, 'a' * 64)
                     remote_digests.update(dict.fromkeys(controls, 'c' * 64))
@@ -325,7 +334,7 @@ class PackageGateTests(unittest.TestCase):
                     with self.assertRaisesRegex(RuntimeError, 'latest.json is unreadable'):
                         publish_release.main()
                 elif mode in ['failed', 'moved', 'unaudited', 'audit-red', 'mismatch', 'unsigned',
-                              'missing-sig', 'substituted', 'stale', 'missing-zsync', 'stale-zsync',
+                              'missing-sig', 'substituted', 'stale', 'missing-zsync', 'stale-zsync', 'stale-store',
                               'half-manifest', 'wrong-version', 'wrong-url', 'wrong-sidecar', 'invalid-signature',
                               'wrong-signed-version']:
                     with self.assertRaises(RuntimeError):

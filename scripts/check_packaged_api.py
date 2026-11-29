@@ -200,6 +200,8 @@ def main() -> int:
             artifacts.append(one((bundle / 'macos').glob('*.app.tar.gz'), 'updater archive'))
     elif sys.platform == 'win32':
         artifacts = [one((bundle / 'nsis').glob('*-setup.exe'), 'NSIS setup')]
+        if args.updater:
+            artifacts.append(one((bundle / 'store').glob('*_store-x64-setup.exe'), 'Store setup'))
     elif sys.platform == 'linux':
         artifacts = [one((bundle / 'deb').glob('*.deb'), 'deb'),
                      one((bundle / 'appimage').glob('*.AppImage'), 'AppImage')]

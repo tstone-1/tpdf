@@ -56,6 +56,23 @@ against this AppImage and the native 24.04 deb. AppImageHub tested the published
 26.11.17 x86-64 AppImage and captured its main window in
 [submission 12811](https://github.com/AppImage/appimage.github.io/pull/12811).
 
+### Microsoft Store installer
+
+On 2026-11-29 the x64 Windows Store packaging rehearsal used the application,
+CLI, PDFium and Explorer binaries from the public 26.11.17 installer. The
+resulting 336.62 MiB installer contained the full 294,302,984-byte x64 WebView2
+runtime. The extracted runtime matched the Microsoft download by SHA-256 and
+Windows validated its timestamped Microsoft publisher signature. All 70
+packaged-client tests passed separately against the regular and offline
+installers. The rehearsal used an unsigned outer installer. Production
+Authenticode signing runs in the tag workflow.
+
+Windows Graphics Capture, selecting the tpdf window by handle, produced the
+1442 x 852 Store screenshots. The desktop capture included a system notification
+over the PDF. The screenshot harness also reported five hidden-text rows for
+the sample letter, where it expects four. The address under one box was split
+across two rows. The four selected screenshots show earlier states.
+
 ### AppImageUpdate
 
 On 2026-11-29 the upstream `appimageupdatetool` updated two test builds of

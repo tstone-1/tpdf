@@ -1,0 +1,23 @@
+tpdf
+
+Read, annotate, redact and sign PDFs on your own computer.
+
+Open a PDF and use the page thumbnails or text search to find what you need. Highlight a passage, add a comment, fill in a form or rearrange pages. The command palette lets you find a tool by typing its name.
+
+When you need to share a document, remove sensitive text with verified redaction. You can also add a visible signature or sign with a digital certificate. The included command-line tool supports repeatable document tasks.
+
+Features
+- Search text across pages and open multiple documents in tabs.
+- Add highlights, drawings and formatted comments.
+- Fill forms and add visual or certificate-based signatures.
+- Reorder, rotate, split and merge pages.
+- Redact sensitive content and check the result before sharing.
+
+Website
+https://tstone-1.github.io/tpdf/
+Privacy
+https://github.com/tstone-1/tpdf#privacy
+Support
+https://github.com/tstone-1/tpdf/issues
+Category
+Productivity

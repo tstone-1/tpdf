@@ -25,6 +25,7 @@ REPO = 'tstone-1/tpdf'
 PACKAGE_STEP = 'Test packaged CLI and installed Python API'
 MAC_STEPS = ('Notarize and staple the macOS DMG',
              'Verify the macOS build is signed, notarized and stapled')
+WINDOWS_STORE_STEP = 'Build and verify the offline Microsoft Store installer'
 PLATFORMS = {'macOS (Apple Silicon)', 'Windows (x64)', 'Linux (x64)', 'Linux (ARM64)'}
 
 
@@ -56,6 +57,8 @@ def require_passed(run, tag, sha):
         required = [PACKAGE_STEP]
         if job['name'] == 'macOS (Apple Silicon)' and '-rc' not in tag:
             required.extend(MAC_STEPS)
+        if job['name'] == 'Windows (x64)':
+            required.append(WINDOWS_STORE_STEP)
         if job['conclusion'] != 'success':
             raise RuntimeError(f'{job["name"]}: job did not pass')
         for name in required:
@@ -146,6 +149,7 @@ def require_assets(draft, version, packages, sha):
     installer = f'tpdf_{version}_x64-setup.exe'
     updater = 'tpdf_aarch64.app.tar.gz'
     expected = {'latest.json', installer, installer + '.sig', updater, updater + '.sig',
+                f'tpdf_{version}_store-x64-setup.exe',
                 f'tpdf_{version}_aarch64.dmg', f'tpdf_{version}_amd64.deb',
                 f'tpdf_{version}_amd64.AppImage', f'tpdf_{version}_arm64.deb',
                 f'tpdf_{version}_aarch64.AppImage', f'tpdf_{version}_amd64.AppImage.zsync',
