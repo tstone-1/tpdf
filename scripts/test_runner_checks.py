@@ -220,6 +220,15 @@ def git(folder, *args):
 
 
 class RemoteCheckout(unittest.TestCase):
+    def test_standard_and_store_installer_names_carry_the_version(self):
+        for name in ("tpdf_12.3.4_x64-setup.exe", "tpdf_12.3.4_store-x64-setup.exe"):
+            with self.subTest(name=name):
+                self.assertEqual(windows.INSTALLER.fullmatch(name).group(1), "12.3.4")
+        for name in ("tpdf_store-x64-setup.exe", "tpdf_12.3.4_store-arm64-setup.exe",
+                     "tpdf_12.3.4_store-x64-setup.exe.bak"):
+            with self.subTest(name=name):
+                self.assertIsNone(windows.INSTALLER.fullmatch(name))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

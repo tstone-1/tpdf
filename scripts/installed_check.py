@@ -89,7 +89,7 @@ from win_modules import mapped_engines, windows_path
 
 UNINSTALL_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\tpdf"
 PDF_CLASS = r"HKCU\Software\Classes\.pdf"
-NAME = re.compile(r"^tpdf_(\d+\.\d+\.\d+)_x64-setup\.exe$")
+NAME = re.compile(r"^tpdf_(\d+\.\d+\.\d+)_(?:store-)?x64-setup\.exe\Z")
 
 APP_KEY = r"HKCU\Software\Timo Stein\tpdf"
 

@@ -836,9 +836,12 @@ with silent argument `/S`. It includes the x64 WebView2 offline installer. The r
 verifies and reuses the publisher signatures on binaries from the standard build.
 Certum's signing client rejects a second signature on the same file. The
 ordinary `_x64-setup.exe` downloads WebView2 when it is missing. In Partner
-Center, select **EXE or MSI app** and supply the Store asset's versioned HTTPS
-download URL for each release. The English and German listing text and Windows
-screenshots are in `packaging/microsoft-store/`. Both listings use the 1080 x 1080
+Center, select **EXE or MSI app**. Host each signed Store asset at a permanent,
+versioned HTTPS URL that serves the installer directly. Partner Center rejected
+the GitHub Releases link because it redirects to an expiring download URL.
+Before submitting, download the hosted file without following redirects, check
+for HTTP 200 and compare its SHA-256 with the signed release asset. The English
+and German listing text and Windows screenshots are in `packaging/microsoft-store/`. Both listings use the 1080 x 1080
 `logo.png` rendered from `design/icon.svg` and link to the MIT license. [Microsoft package requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/app-package-requirements)
 
 After building the regular x64 release with Explorer support, run

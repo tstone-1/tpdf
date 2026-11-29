@@ -122,11 +122,11 @@ import uuid
 import shlex
 from pathlib import Path
 
+from installed_check import NAME as INSTALLER
+
 ROOT = Path(__file__).resolve().parent.parent
 RUN_ID = uuid.uuid4().hex
 MARKER = f"TPDF-REMOTE-EXIT {RUN_ID}"
-# The name `installed_check.py` and `update_check.py` read the version from.
-INSTALLER = re.compile(r"^tpdf_\d+\.\d+\.\d+_x64-setup\.exe$")
 REF = f"refs/tpdf-remote/{RUN_ID}"
 
 SUITES = {
@@ -724,7 +724,7 @@ def main() -> int:
                         help="build the checks binary and run nvda_check.py there, "
                              "instead of the tests")
     parser.add_argument("--installed", type=Path, metavar="INSTALLER",
-                        help="send this tpdf_<version>_x64-setup.exe and run installed_check.py "
+                        help="send the standard or Store x64 installer and run installed_check.py "
                              "on it there, instead of the tests")
     parser.add_argument("--update", type=Path, metavar="INSTALLER",
                         help="send the installer of the release before the published one and run "
@@ -749,8 +749,8 @@ def main() -> int:
         return 2
     installer = args.installed or args.update or args.update_edits
     if installer is not None and not INSTALLER.match(installer.name):
-        print(f"[FAIL] {installer.name} is not named tpdf_<version>_x64-setup.exe, and both "
-              "checks read the version from the name")
+        print(f"[FAIL] expected tpdf_<version>_x64-setup.exe or "
+              f"tpdf_<version>_store-x64-setup.exe, got {installer.name}")
         return 2
     if installer is not None and not installer.is_file():
         print(f"[FAIL] no {installer}")

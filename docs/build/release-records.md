@@ -2,6 +2,44 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.11.18 verification and publication, 2026-11-29.** The stable tag points to
+`bc95c5f8`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/46288151883)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/46288151926)
+passed on that commit. The review ledger records full reads of all 757 application
+and client files. Of those, 316 (41.7%) matched their reviewed contents at release.
+
+All 39 local gates and all 19 window checks on each of macOS and Windows passed.
+The Windows clipboard check needed the application in the foreground. The
+selected mutation checks caught 41 Python changes and one frontend change.
+No Rust source changed and no viewer mutation was selected.
+
+The first rehearsal caught a second attempt to sign an already-signed CLI.
+The Store bundler now verifies the existing publisher signature and timestamp
+before reusing a binary. A signed installer from a different publisher failed the
+control. The [second rehearsal](https://github.com/tstone-1/tpdf/actions/runs/46291857106)
+and the [stable build](https://github.com/tstone-1/tpdf/actions/runs/46297400760)
+passed the packaged CLI and Python checks on all four targets.
+
+All 13 draft assets matched their SHA-256 digests, including both AppImage zsync
+files. Both updater signatures verified. Gatekeeper accepted the notarized macOS
+app. Each Windows installer had a valid Certum timestamp and passed all 26
+installation checks. The public updater manifest matched the draft byte for byte.
+All 13 public download URLs returned HTTP 200 after redirects. The public offline
+installer also matched the tested binary on a fresh download.
+
+Updating from 26.11.17 passed 12/12 checks on macOS and 18/18 on Windows.
+Both offered the update on the second launch. The interrupted Windows download
+preserved the pending edits and passed 33/33 checks.
+The negative control detected the extra rotation both before and after the update.
+
+The Homebrew cask passed the online audit and livecheck at `fd5ad5e9`. Windows
+validated the three manifests in the [WinGet update](https://github.com/microsoft/winget-pkgs/pull/492566).
+Both Ubuntu architectures passed the snap installation, OCR and annotation checks.
+The Snap Store published amd64 revision 4. The ARM64 upload needs a renewed
+publisher login. Microsoft Partner Center rejected the GitHub Releases URL
+because it redirects. The Microsoft Store submission needs a direct HTTPS URL
+for the verified offline installer.
+
 **26.11.17 verification and publication, 2026-11-29.** The stable tag points to `4463c809`.
 All four jobs passed in [CI run 46254947336](https://github.com/tstone-1/tpdf/actions/runs/46254947336).
 The [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/46254947312) passed on the same commit.
