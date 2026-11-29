@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.11.17] - Unreleased
+## [26.11.17] - 2026-11-29
 
 - Changing the zoom turns off *Scroll wheel turns pages*, so you can scroll within the current page or pair.
 - Linux builds now include a native ARM64 Debian package and AppImage. The x86-64 AppImage runs on Ubuntu 22.04 and includes English and German text recognition without a separate Tesseract installation.

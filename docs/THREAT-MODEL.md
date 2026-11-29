@@ -173,9 +173,8 @@ pixel-identically to an unsandboxed one.
 **The coordinator's "never parses PDF syntax itself" became true on 2026-07-28 on macOS and
 2026-07-29 on Windows**, and not before. Until then the boundary existed and was measured,
 but the viewer's own render path still opened documents in the app process; this table
-described the architecture rather than the running program. `Backend::default_here` now
-returns `Backend::Worker` on both — one `cfg!(any(target_os = "macos", windows))`, which is
-the line that keeps this row.
+described the architecture rather than the running program. In `render.rs`,
+`Backend::default_here` returns `Self::Worker` on macOS, Windows and Linux.
 
 What says so is not a comment, and the two platforms are attested differently:
 

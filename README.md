@@ -26,7 +26,11 @@ redacted information as potentially disclosed. See the notices for
 [26.11.9](SECURITY.md#redactions-made-with-26119-or-earlier) and
 [26.11.5 and earlier](SECURITY.md#redactions-made-with-26115-or-earlier).
 
-Take the file for your computer from the
+On Ubuntu with an Intel or AMD 64-bit processor, install tpdf from the
+[Snap Store](https://snapcraft.io/tpdf) with `sudo snap install tpdf`.
+Open tpdf from the applications menu or run `tpdf.cli` for the command-line tools.
+
+For a standalone installer, take the file for your computer from the
 [latest release](https://github.com/tstone-1/tpdf/releases/latest):
 
 | Computer | File | Notes |
@@ -45,8 +49,8 @@ installed, opened a document and updated itself on an ARM64 Windows 11 machine.
 **On Linux, four things differ from the other two.**
 
 <!-- linux-differences: each item names the code it describes, and `scripts/check_platform_arms.py` holds the two equal -->
-- **No updates of its own.** tpdf on Linux never checks for a new version: install the new
-  package over the old one when a release comes out. <!-- linux-difference: updates -->
+- **Updates.** Snap installations update through snapd. For a downloaded deb or AppImage,
+  install the new release yourself. <!-- linux-difference: updates -->
 - **Text recognition uses Tesseract 5.** From 26.11.17 the x86-64 AppImage includes the OCR
   library. The Debian packages install it with APT. For the ARM64 AppImage and older x86-64
   AppImages, install your distribution's library (`libtesseract5` on Debian and Ubuntu,

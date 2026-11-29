@@ -586,7 +586,11 @@ jobs:
 
           **New in 26.11.17.** The x86-64 AppImage runs on Ubuntu 22.04 and
           includes the OCR engine. Native ARM64 deb and AppImage packages
-          require glibc 2.39 or newer.
+          require glibc 2.39 or newer. Changing the zoom turns off scroll-wheel
+          paging so you can scroll within the page. Saving immediately after
+          a multi-page highlight or paste keeps the whole edit. Internal page
+          links keep their destinations on save, and in-place redaction checks
+          the reopened file against the verified output.
 
           **New in 26.11.16.** Comments and replies support bold, italic,
           underline, strikethrough, subscript and superscript. The View menu

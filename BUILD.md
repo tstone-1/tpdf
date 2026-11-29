@@ -2484,6 +2484,16 @@ starts at 0 and increments within the month.
     Its single line is `https://github.com/tstone-1/tpdf`. Check for an existing entry
     or pull request first. The catalog follows subsequent releases at the same URL.
 
+    For the Snap Store, build one snap per architecture from the published
+    amd64 and arm64 debs for this tag. Follow the [snap build and installed
+    package checks](docs/build/running.md#linux-packages-the-deb-and-the-appimage)
+    for each. After both pass, upload each tested file with
+    `snapcraft upload --release=stable "$snap"`. Query the public
+    [Snap Store API](https://api.snapcraft.io/v2/snaps/info/tpdf) with the header
+    `Snap-Device-Series: 16`. In `channel-map`, verify that `latest/stable` for
+    each architecture has the expected version and that `download.sha3-384`
+    matches the local file. Record the published revisions for both architectures.
+
     **Read the body before publishing, and if you correct it, send `tag_name` with the
     correction.** It is a literal in `release.yml`, so nothing can make it go stale except
     nobody reading it, and on 2026-08-23 it listed *stamps* under "what it is not, yet" one
