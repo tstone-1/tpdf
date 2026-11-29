@@ -18,6 +18,14 @@ $log = Join-Path $env:RUNNER_TEMP 'ssign.log'
 $name = Split-Path $Path -Leaf
 Add-Content $log "---- $name"
 
+# The Store bundle uses the signed output of the standard installer build.
+# ssign refuses to add a second signature. Reuse an existing one only after
+# the same publisher, timestamp and Windows trust checks used for release.
+if ($env:TPDF_REUSE_SIGNED_FILES -eq '1' -and (Get-AuthenticodeSignature -LiteralPath $Path).SignerCertificate) {
+    & "$PSScriptRoot/verify_signature.ps1" -Signer 'Open Source Developer Timo Stein' -Path $Path *>> $log
+    exit $LASTEXITCODE
+}
+
 $signed = Join-Path $env:RUNNER_TEMP ("signed-" + [guid]::NewGuid().ToString('N'))
 ssign --verbose --output-dir $signed $Path *>> $log
 if ($LASTEXITCODE -ne 0) { Add-Content $log "ssign exit code $LASTEXITCODE"; exit 1 }

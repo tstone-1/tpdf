@@ -832,7 +832,9 @@ updater signature.
 ### Microsoft Store installer
 
 The Store uses the versioned `tpdf_<version>_store-x64-setup.exe` release asset
-with silent argument `/S`. It includes the x64 WebView2 offline installer. The
+with silent argument `/S`. It includes the x64 WebView2 offline installer. The rebundle
+verifies and reuses the publisher signatures on binaries from the standard build.
+Certum's signing client rejects a second signature on the same file. The
 ordinary `_x64-setup.exe` downloads WebView2 when it is missing. In Partner
 Center, select **EXE or MSI app** and supply the Store asset's versioned HTTPS
 download URL for each release. The English and German listing text and Windows

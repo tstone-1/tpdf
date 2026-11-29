@@ -10,6 +10,7 @@ $destination = Join-Path $source 'bundle/store'
 $asset = "tpdf_${version}_store-x64-setup.exe"
 $temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid()))
 $oldTarget = $env:CARGO_TARGET_DIR
+$oldReuse = $env:TPDF_REUSE_SIGNED_FILES
 try {
     $env:CARGO_TARGET_DIR = $temp.FullName
     $release = New-Item -ItemType Directory -Path (Join-Path $temp 'release')
@@ -17,6 +18,8 @@ try {
     $configs = @('--config', 'src-tauri/tauri.explorer.conf.json',
                  '--config', 'src-tauri/tauri.microsoftstore.conf.json')
     if ($Sign) {
+        # Tauri asks the signer about binaries and resources again when rebundling.
+        $env:TPDF_REUSE_SIGNED_FILES = '1'
         # Our installer hooks use this extra NSIS plugin. Tauri signs its own
         # plugins; nsExec from the stock NSIS distribution is unsigned.
         $tools = New-Item -ItemType Directory -Path (Join-Path $temp '.tauri')
@@ -67,5 +70,6 @@ try {
     Write-Output "[OK] $asset"
 } finally {
     $env:CARGO_TARGET_DIR = $oldTarget
+    $env:TPDF_REUSE_SIGNED_FILES = $oldReuse
     Remove-Item -LiteralPath $temp.FullName -Recurse -Force
 }
