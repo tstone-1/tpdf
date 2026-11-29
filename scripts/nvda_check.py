@@ -264,7 +264,18 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
         steps.append(Step("open", time.time(), expect=["Page 1 of 8, printed as i"]))
         app = subprocess.Popen([str(binary), str(pdf)],
                                env={**os.environ, "TPDF_SESSION_FILE": str(scratch / "session.json")})
-        time.sleep(12)
+        # A foreground window can still be loading. Sending the palette shortcut
+        # then loses it, and the subsequent Enter can open the page's text editor.
+        opening = steps[-1]
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if log.is_file():
+                said = utterances(log.read_text(encoding="utf-8", errors="replace"), datetime.now())
+                if any(at >= opening.at and opening.expect[0] in text for at, text in said):
+                    break
+            time.sleep(0.5)
+        else:
+            raise Lost(f"NVDA did not announce {opening.expect[0]!r} within 45 seconds")
         ensure_front()
 
         steps.append(Step("palette", time.time(), expect=["Run a command"]))

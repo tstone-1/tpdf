@@ -27644,6 +27644,11 @@ The driver became `scripts/nvda_check.py`, which presses keys only in focus mode
 Escape until the field has lost the focus, and stops with exit 2 when the foreground window is
 not tpdf.
 
+On 2026-11-29 the opening page announcement arrived after the driver's 12-second wait.
+The first palette shortcut was lost and Enter opened the text editor. NVDA duly read
+the replacement text while the check expected a page range. Wait for the opening page
+announcement in the speech log before sending the shortcut.
+
 ### VoiceOver drops what is announced while the window is not key, and does not speak a focused field's new name
 
 Measured with `scripts/voiceover_check.py` on macOS 27.2, 2026-11-15, after the NVDA fixes of

@@ -313,7 +313,7 @@ ROWS += [
         "src/verify.rs",
         "            } else if doc.objects.is_empty() {",
         "            } else if false {",
-        "a_scan_that_decoded_no_object_is_not_verified",
+        "a_scan_of_an_empty_document_is_not_verified",
     ),
     Mutation(
         # Stage beside the name rather than beside the document. On a link whose
