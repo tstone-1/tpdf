@@ -35,8 +35,10 @@ The negative control detected the extra rotation both before and after the updat
 The Homebrew cask passed the online audit and livecheck at `fd5ad5e9`. Windows
 validated the three manifests in the [WinGet update](https://github.com/microsoft/winget-pkgs/pull/492566).
 Both Ubuntu architectures passed the snap installation, OCR and annotation checks.
-The Snap Store published amd64 revision 4. The ARM64 upload needs a renewed
-publisher login. Microsoft Partner Center rejected the redirect from GitHub
+The Snap Store published amd64 revision 4 on 29 November and arm64 revision 5
+on 30 November. The public `latest/stable` channel reported 26.11.18 for both
+architectures, and both SHA3-384 digests matched the tested packages.
+Microsoft Partner Center rejected the redirect from GitHub
 Releases. The versioned mirror served all 353,053,992 bytes directly with HTTP
 200, and its SHA-256 matched the signed release. Partner Center confirmed
 submission for certification while the optional package validation was running.
