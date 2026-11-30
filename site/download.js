@@ -1,16 +1,16 @@
-// Points the page's Mac and Windows download buttons at the installers of the
-// latest release. The Linux button keeps its link to the release page: there
-// are two Linux formats, the `.deb` and the AppImage, and the note under the
-// buttons says which to take, so there is no one file to point at.
+// Points the page's download links at the files of the latest release. The
+// Linux button leads to the Linux part of the page instead: there are a snap,
+// a `.deb` and an AppImage for two processors each, and a browser does not say
+// which distribution it runs on, so there is no one file to point at.
 //
 // WHY THE PAGE ASKS AT ALL. An installer's file name carries its version
 // (`tpdf_26.10.13_aarch64.dmg`), so no fixed link reaches it, and the release
 // page lists it among the updater's `.sig`, `.tar.gz` and `latest.json` files,
 // which a reader does not need and has to tell apart. The page asks GitHub's
-// public API which files the latest release has and links the two installers.
+// public API which files the latest release has and links them.
 //
 // IF THE ANSWER DOES NOT COME, or does not hold exactly one file for a
-// platform, the button keeps the link it was written with: the release page.
+// link, the link stays the one it was written with: the release page.
 // That is why `installers` answers `null` instead of guessing.
 //
 // To look at the page before it is published: copy `site/index.html`,
@@ -24,8 +24,22 @@ export const LATEST = "https://api.github.com/repos/tstone-1/tpdf/releases/lates
 const DOWNLOADS = "https://github.com/tstone-1/tpdf/releases/download/";
 
 // The end of each installer's name. Whole endings, so that
-// `..._x64-setup.exe.sig` is not taken for the installer it signs.
-const ENDING = { mac: "_aarch64.dmg", windows: "_x64-setup.exe" };
+// `..._x64-setup.exe.sig` is not taken for the installer it signs, and with
+// the `_` before `x64`, so that the much larger `..._store-x64-setup.exe` is
+// not taken for the regular one. Each name is the end of a link's id on the
+// page: `download-` and the name.
+const ENDING = {
+  mac: "_aarch64.dmg",
+  windows: "_x64-setup.exe",
+  "windows-offline": "_store-x64-setup.exe",
+  "deb-amd64": "_amd64.deb",
+  "deb-arm64": "_arm64.deb",
+  "appimage-amd64": "_amd64.AppImage",
+  "appimage-arm64": "_aarch64.AppImage",
+};
+
+/** The files the page links, by the name in their link's id. */
+export const FILES = Object.keys(ENDING);
 
 /** The one link among `assets` whose name ends with `ending`, or `null`. */
 function only(assets, ending) {
@@ -37,16 +51,14 @@ function only(assets, ending) {
 }
 
 /**
- * The installers of one release, as GitHub's API describes it.
- * A platform is `null` when the release does not hold exactly one installer
- * for it; `version` is `null` when the tag is not `v` and a version.
+ * The files of one release that the page links, as GitHub's API describes it.
+ * A link is `null` when the release does not hold exactly one file for it; `version` is `null` when the tag is not `v` and a version.
  */
 export function installers(release) {
   const assets = Array.isArray(release?.assets) ? release.assets : [];
   const tag = typeof release?.tag_name === "string" ? release.tag_name : "";
   return {
-    mac: only(assets, ENDING.mac),
-    windows: only(assets, ENDING.windows),
+    links: Object.fromEntries(FILES.map((file) => [file, only(assets, ENDING[file])])),
     version: /^v\d+\.\d+\.\d+$/.test(tag) ? tag.slice(1) : null,
   };
 }
@@ -68,9 +80,9 @@ async function fill() {
   const reply = await fetch(LATEST, { headers: { Accept: "application/vnd.github+json" } });
   if (!reply.ok) return;
   const found = installers(await reply.json());
-  for (const platform of ["mac", "windows"]) {
-    const link = found[platform];
-    const button = document.getElementById(`download-${platform}`);
+  for (const file of FILES) {
+    const link = found.links[file];
+    const button = document.getElementById(`download-${file}`);
     if (link && button) button.href = link;
   }
   const version = document.getElementById("version");

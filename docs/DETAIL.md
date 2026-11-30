@@ -646,8 +646,8 @@ cargo **feature**, not by the profile. Both are in `docs/TRAPS.md`.
   checks the repository out holds `contents: read`; `pages: write` and `id-token: write`
   are on the job that runs no repository code. The page restates facts the README owns,
   and `src/lib/sitepage.test.ts` holds them to the README, which is the original.
-  `src/lib/sitedownload.test.ts` holds the rule that picks the two installers out of a
-  release's files.
+  `src/lib/sitedownload.test.ts` holds the rule that picks the linked files out of a
+  release's files, and the ids that join both pages to it.
 - The fork threat model in `AGENTS.md` is about tokens. Its other half is what a job on
   `main` can hand to a job that holds a secret, and the one such thing is a cache: saving
   one needs no more than running in a job. `check_workflow_parity.py` refuses a job that

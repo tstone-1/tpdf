@@ -39,6 +39,11 @@ const SHARED = [
   "sudo apt install ./tpdf",
   "arm64.deb",
   "aarch64.AppImage",
+  "sudo snap install tpdf",
+  "winget install tstone-1.tpdf",
+  "store-x64-setup.exe",
+  "AppImageUpdate",
+  "WebView2",
   "Recognition is local and temporary: the PDF stays unchanged, and editing or leaving the view discards it",
   "INV-2026-0417",
 ];
@@ -50,6 +55,11 @@ const SHARED_GERMAN = [
   "sudo apt install ./tpdf",
   "arm64.deb",
   "aarch64.AppImage",
+  "sudo snap install tpdf",
+  "winget install tstone-1.tpdf",
+  "store-x64-setup.exe",
+  "AppImageUpdate",
+  "WebView2",
 ];
 
 const FIGURE = /\d[\d.,]*\s?(?:ms|MB|GB)\b/g;
@@ -99,5 +109,14 @@ describe("the German landing page", () => {
   test("names the German invoice's number, which differs from the English one", () => {
     expect(shown.includes("RE-2026-0417")).toBe(true);
     expect(shown.includes("INV-2026-0417")).toBe(false);
+  });
+});
+
+// The Microsoft Store submission of 26.11.18 is not certified as far as this
+// repository records. When `docs/build/release-records.md` records that it is,
+// add the listing to both pages and turn this into a check that it is there.
+describe.each([["English", page], ["German", german]])("the %s page's shops", (_language, shown) => {
+  test("offers no Microsoft Store listing before one is published", () => {
+    expect(shown).not.toMatch(/Microsoft[\s-]+Store|apps\.microsoft\.com/i);
   });
 });

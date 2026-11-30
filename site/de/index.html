@@ -52,6 +52,11 @@
   .download.here { background: var(--button); color: var(--button-text); }
   .small { font-size: 0.9rem; color: var(--quiet); }
   .downloads + .small { margin-top: 1rem; }
+  .ways { display: grid; gap: 1.5rem; margin: 1.5rem 0; text-align: left; }
+  @media (min-width: 52rem) { .ways { grid-template-columns: repeat(3, 1fr); } }
+  .ways h2 { font-size: 1rem; color: var(--text); }
+  .ways p { margin: 0 0 0.6rem; }
+  .ways strong { color: var(--text); }
   code { font: 0.9em ui-monospace, "SF Mono", Consolas, monospace; overflow-wrap: anywhere; }
   img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; display: block; }
   .task { display: grid; gap: 1.5rem; padding: 3rem 0; border-top: 1px solid var(--line); align-items: center; }
@@ -77,22 +82,45 @@
       Für Mac herunterladen<span>Apple Silicon, signiert und notarisiert</span></a>
     <a class="download" id="download-windows" href="https://github.com/tstone-1/tpdf/releases/latest">
       Für Windows herunterladen<span>64 Bit, ohne Administratorrechte</span></a>
-    <a class="download" id="download-linux" href="https://github.com/tstone-1/tpdf/releases/latest">
-      Für Linux herunterladen<span>.deb oder AppImage</span></a>
+    <a class="download" id="download-linux" href="#linux">
+      Für Linux herunterladen<span>Snap, .deb oder AppImage</span></a>
   </div>
-  <p class="small"><span id="version"></span>Auf einem Mac geht auch
-  <code>brew install --cask tstone-1/tpdf/tpdf</code>. Für Intel-Macs und Windows auf ARM gibt es keine native Version.</p>
-  <p class="small">Das <code>.deb</code> eignet sich für Linux Mint 22.3, Ubuntu ab 24.04 und Debian ab 13.
-  Auf anderen Linux-Distributionen nehmen Sie das AppImage. Wählen Sie die Datei für Ihren Prozessor: <code>amd64</code> für
-  Intel oder AMD, <code>arm64.deb</code> oder <code>aarch64.AppImage</code> für ARM64.
-  Bis einschließlich Version 26.11.16 gibt es die Linux-Pakete nur für x86-64.
-  Geben Sie im Downloadordner <code>sudo apt install ./tpdf_</code> ein und ergänzen Sie den Dateinamen mit der Tabulatortaste.
-  Bis einschließlich 26.11.16 benötigen die Linux-Pakete glibc 2.39. Ab 26.11.17 läuft das
-  AppImage für Intel und AMD unter Ubuntu 22.04 (glibc 2.35) und enthält Tesseract für die Texterkennung.
-  Das ARM64-AppImage benötigt glibc 2.39 und die Tesseract-5-Bibliothek der Distribution.
-  Bei den Debian-Paketen installiert APT Tesseract mit. Für ein Update installieren Sie das neue Paket. In der
-  <a href="https://github.com/tstone-1/tpdf#download">Liste der getesteten Linux-Distributionen</a>
-  stehen auch die benötigten Pakete.</p>
+  <p class="small"><span id="version"></span>Für Intel-Macs und Windows auf ARM gibt es keine native Version.</p>
+
+  <div class="ways small">
+    <div id="mac">
+      <h2>Mac</h2>
+      <p>Die Schaltfläche lädt das Installationsprogramm. tpdf bietet Updates selbst an.</p>
+      <p><strong>Homebrew:</strong> <code>brew install --cask tstone-1/tpdf/tpdf</code></p>
+    </div>
+    <div id="windows">
+      <h2>Windows</h2>
+      <p>Die Schaltfläche lädt das Installationsprogramm. tpdf bietet Updates selbst an.</p>
+      <p><strong>WinGet:</strong> <code>winget install tstone-1.tpdf</code></p>
+      <p><strong>Computer ohne Internet?</strong> Nehmen Sie das
+      <a id="download-windows-offline" href="https://github.com/tstone-1/tpdf/releases/latest">Offline-Installationsprogramm</a> (<code>_store-x64-setup.exe</code>).
+      Es ist größer, weil es WebView2 von Microsoft enthält. Das normale
+      Installationsprogramm lädt WebView2 herunter, falls es fehlt.</p>
+    </div>
+    <div id="linux">
+      <h2>Linux</h2>
+      <p><strong>Ubuntu:</strong> <code>sudo snap install tpdf</code>, oder öffnen Sie den
+      <a href="https://snapcraft.io/tpdf">Snap Store</a>. Updates kommen automatisch.</p>
+      <p><strong>Ab Debian 13, Ubuntu 24.04 oder Linux Mint 22.3:</strong>
+      <a id="download-deb-amd64" href="https://github.com/tstone-1/tpdf/releases/latest">.deb für Intel oder AMD</a> oder <a id="download-deb-arm64" href="https://github.com/tstone-1/tpdf/releases/latest">.deb für ARM64</a>
+      (<code>arm64.deb</code>). Geben Sie im Downloadordner <code>sudo apt install ./tpdf_</code>
+      ein und ergänzen Sie den Dateinamen mit der Tabulatortaste. Für ein Update installieren
+      Sie das neue Paket.</p>
+      <p><strong>Andere Distributionen:</strong>
+      <a id="download-appimage-amd64" href="https://github.com/tstone-1/tpdf/releases/latest">AppImage für Intel oder AMD</a> oder <a id="download-appimage-arm64" href="https://github.com/tstone-1/tpdf/releases/latest">AppImage für ARM64</a>
+      (<code>aarch64.AppImage</code>). Machen Sie es mit <code>chmod +x</code> ausführbar und
+      starten Sie es. Für ein Update öffnen Sie es in
+      <a href="https://github.com/AppImageCommunity/AppImageUpdate">AppImageUpdate</a>.
+      Haben Sie 26.11.17 oder älter, laden Sie einmal ein neueres herunter.</p>
+      <p>In der <a href="https://github.com/tstone-1/tpdf#download">Liste der getesteten Linux-Distributionen</a>
+      stehen auch die benötigten Pakete.</p>
+    </div>
+  </div>
   <p class="small">Das Windows-Installationsprogramm ist signiert; als Herausgeber steht
   dort <em>Open Source Developer Timo Stein</em>. Das Zertifikat ist neu, deshalb kann
   Windows beim ersten Start „Der Computer wurde durch Windows geschützt“ anzeigen: Wählen Sie

@@ -37,6 +37,7 @@ For a standalone installer, take the file for your computer from the
 |---|---|---|
 | Mac with Apple silicon, macOS 13 or later | `tpdf_<version>_aarch64.dmg` | Signed and notarized. Or `brew install --cask tstone-1/tpdf/tpdf` |
 | Windows, 64-bit | `tpdf_<version>_x64-setup.exe` | Installs for your user account, no administrator rights. Code-signed, see below. Or `winget install tstone-1.tpdf` |
+| Windows, 64-bit, without internet access | `tpdf_<version>_store-x64-setup.exe` | Available from 26.11.18. Larger, because it includes Microsoft's WebView2, which the regular installer downloads if it is missing. |
 | Linux: Ubuntu 24.04 or newer, Debian 13 or newer, and their relatives (including Linux Mint 22.3) | `_amd64.deb` (Intel/AMD) or `_arm64.deb` (ARM64) | Install the downloaded file with APT to include Tesseract for text recognition. [Ubuntu installation guide](#install-tpdf-on-ubuntu-26) |
 | Linux desktop, Intel/AMD | `_amd64.AppImage` | Make executable with `chmod +x` and run. Through 26.11.16 this requires glibc 2.39. From 26.11.17 it runs on Ubuntu 22.04 with glibc 2.35. <!-- appimage-x64-glibc-floor: 2.35 --> |
 | Linux desktop, ARM64 with glibc 2.39 or newer | `_aarch64.AppImage` | Available from 26.11.17. Make executable and run. |
