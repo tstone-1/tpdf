@@ -5,6 +5,11 @@ A fast, lightweight PDF viewer and editor for macOS, Windows and Linux.
 As quick to open as SumatraPDF, with the editing an office needs: redaction that is verified,
 signatures, forms and comments, and a UI where you never hunt for a tool.
 
+[![CI status on main](https://img.shields.io/github/actions/workflow/status/tstone-1/tpdf/ci.yml?branch=main&style=flat&label=CI)](https://github.com/tstone-1/tpdf/actions/workflows/ci.yml?query=branch%3Amain)
+[![Latest release](https://img.shields.io/github/v/release/tstone-1/tpdf?style=flat&color=356a96&label=release)](https://github.com/tstone-1/tpdf/releases/latest)
+[![Supported platforms: Windows, macOS, Linux](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-59636e?style=flat)](#download)
+[![MIT license](https://img.shields.io/badge/license-MIT-59636e?style=flat)](LICENSE)
+
 ![tpdf finding a command, marking up a page, marking text for redaction and showing two signatures](docs/img/demo.gif)
 
 Free, MIT-licensed, no account, no telemetry; your documents are not uploaded anywhere.
