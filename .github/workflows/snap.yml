@@ -112,12 +112,14 @@ jobs:
           python3 -c "import json,sys; f=json.load(open(sys.argv[1]))['files'][0]; assert f['matches']==[] and f['pages_without_text']==[1], f" "$work/before.json"
           tpdf.cli ocr "$work/scan.pdf" -o "$work/ocr.pdf"
           tpdf.cli search "$work/ocr.pdf" --text INV-2026-0417 --json > "$work/after.json"
-          python3 -c "import json,sys; m=json.load(open(sys.argv[1]))['files'][0]['matches']; assert len(m)==1 and m[0]['hit']=='INV-2026-0417', m" "$work/after.json"
+          # The number is on the page twice (heading and footer); Tesseract may read one or both.
+          matches=$(python3 -c "import json,sys; m=json.load(open(sys.argv[1]))['files'][0]['matches']; assert m and all(x['hit']=='INV-2026-0417' for x in m), m; print(len(m))" "$work/after.json")
+          echo "matches after OCR: $matches"
           tpdf.cli search "$work/ocr.pdf" --text INV-2026-0417 --annotate highlight \
             | tpdf.cli edit "$work/ocr.pdf" --plan - -o "$work/marked.pdf"
           highlights=$(qpdf --qdf --object-streams=disable "$work/marked.pdf" - | grep -c '/Subtype /Highlight' || true)
           echo "highlights in the saved file: $highlights"
-          test "$highlights" -eq 1
+          test "$highlights" -eq "$matches"
           tpdf.cli search "$work/marked.pdf" --text INV-2026-0417 --json > /dev/null
 
       - name: The viewer opens the saved file and stays up
