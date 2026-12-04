@@ -35,6 +35,10 @@ On Ubuntu for x86-64 or ARM64, install tpdf from the
 [Snap Store](https://snapcraft.io/tpdf) with `sudo snap install tpdf`.
 Open tpdf from the applications menu or run `tpdf.cli` for the command-line tools.
 
+On Windows, install tpdf from the
+[Microsoft Store](https://apps.microsoft.com/detail/XP89LWZPF8W69V). The Store installs
+the signed `tpdf_<version>_store-x64-setup.exe` from the table below.
+
 For a standalone installer, take the file for your computer from the
 [latest release](https://github.com/tstone-1/tpdf/releases/latest):
 

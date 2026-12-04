@@ -112,11 +112,13 @@ describe("the German landing page", () => {
   });
 });
 
-// The Microsoft Store submission of 26.11.18 is not certified as far as this
-// repository records. When `docs/build/release-records.md` records that it is,
-// add the listing to both pages and turn this into a check that it is there.
+// The Microsoft Store listing is public since the 26.11.18 submission was
+// certified (docs/build/release-records.md, 26.12.0). Both pages link to it, by
+// the Store id, and to no other Store page.
+const STORE_LISTING = "https://apps.microsoft.com/detail/XP89LWZPF8W69V";
 describe.each([["English", page], ["German", german]])("the %s page's shops", (_language, shown) => {
-  test("offers no Microsoft Store listing before one is published", () => {
-    expect(shown).not.toMatch(/Microsoft[\s-]+Store|apps\.microsoft\.com/i);
+  test("links the Microsoft Store listing, and only that one", () => {
+    const links = [...shown.matchAll(/https:\/\/apps\.microsoft\.com\/[^"'\s<]*/g)].map((m) => m[0]);
+    expect(links).toEqual([STORE_LISTING]);
   });
 });
