@@ -93,7 +93,10 @@ jobs:
           sudo snap install --dangerous "$SNAP"
           snap list tpdf
           test "$(snap list tpdf | awk 'NR==2 {print $2}')" = "$VERSION"
-          test "$(snap info --verbose tpdf | awk '/^confinement:/ {print $2}')" = strict
+          # `snap list` names devmode, classic or jailmode in Notes; strict shows none.
+          notes=$(snap list tpdf | awk 'NR==2 {print $6}')
+          case "$notes" in *devmode*|*classic*|*jailmode*) echo "not strictly confined: $notes"; exit 1;; esac
+          snap connections tpdf
           tpdf.cli --version | tee /dev/stderr | grep -qx "tpdf $VERSION"
 
       - name: OCR and a saved highlight through the installed CLI
