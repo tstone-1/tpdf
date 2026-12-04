@@ -186,7 +186,7 @@ pub fn apply(_identifier: &str) -> Result<String, String> {
     if let Ok(done) = said(current().as_deref(), DESKTOP_ID, true) {
         return Ok(done);
     }
-    let ours = gtk::gio::DesktopAppInfo::new(DESKTOP_ID).ok_or_else(|| {
+    let ours = gio_unix::DesktopAppInfo::new(DESKTOP_ID).ok_or_else(|| {
         said!(
             "this copy of tpdf is not installed, so there is no tpdf.desktop to name: install \
              the tpdf package and run it from the applications menu"

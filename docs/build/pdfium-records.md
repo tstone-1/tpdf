@@ -2,6 +2,20 @@
 
 Each engine pin since 8044: what moved, the candidate run that built it, the probes that cleared it, and the release verifications that turned on the engine. Newest first; the record of a new pin goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**PDFium 8154-tpdf.2 (2026-12-04).** `check_pdfium_age.py`, run in step 1 of the 26.12.0
+release, was red: `chromium/8154` had gained *[M159] Check FT_Outline point and contour limits
+in CFX_Face::RenderGlyph()* (`0e1e2a6f`) after the pin. No `Audit` run had seen it yet, so the
+candidate was started by hand: [run 47291723036](https://github.com/tstone-1/tpdf/actions/runs/47291723036)
+at `307849da` built all four platforms, Linux ARM64 for the first time in the same run: 64
+upstream text tests on macOS and both Linux architectures, 63 on Windows, no failures, and the
+right-to-left observations equal to 8154-tpdf.1's on every platform. The binaries were compared
+first. **The compiled code did not move.** Against `8154-tpdf.1`, every file of the macOS and
+both Linux archives is byte-identical, `DEPENDENCIES.json` and `PROVENANCE.json` aside, and the
+Windows DLL has the same `.text`, `.data` and `.pdata` sections and differs only in `.rdata` and
+`.rsrc`. So the compatibility probes were not re-run, and the engine's sections of
+`THIRD-PARTY-NOTICES.md` do not change. The prerelease's evidence archive is the run's four
+artifacts without their archives, 76 files.
+
 **PDFium 8154-tpdf.1 (2026-11-20).** `check_pdfium_age.py`, run in step 1 of the 26.11.10
 release, was red: Chrome stable 159 had moved to `chromium/8154`. No `Audit` run had seen it
 yet, so the candidate was started by hand, and it took three builds. The first

@@ -17,6 +17,24 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.0] - 2026-12-04
+
+### Fixed
+
+- Updated the Rust dependency `pin-project-lite` to 0.2.19, which fixes a
+  memory-safety bug in the withdrawn 0.2.18 release.
+
+### Changed
+
+- The PDF engine is PDFium 8154 at the head of its branch again. The one upstream commit
+  since the last build adds a limit check to glyph drawing. It leaves the compiled engine
+  unchanged: the macOS and Linux libraries are byte for byte the same.
+- Tauri 2.13. On Linux it moves the window toolkit bindings to GTK 0.19 and GLib 0.22,
+  which leaves the unmaintained `proc-macro-error` and the unsound GLib 0.18 iterator
+  behind.
+- Dependency updates within their ranges: `tauri-plugin-dialog` 2.9.0, `zip` 9.9.0,
+  `sha2` 0.11.3, `svelte-check` 4.7.9 and other packages. The Rust toolchain is 1.100.1.
+
 ## [26.11.18] - 2026-11-29
 
 - Windows has a separate offline installer for the Microsoft Store with the WebView2 runtime included.

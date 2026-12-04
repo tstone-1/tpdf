@@ -1,6 +1,6 @@
 [package]
 name = "tpdf"
-version = "26.11.18"
+version = "26.12.0"
 description = "Fast, lightweight PDF viewer and editor"
 authors = ["tstone-1"]
 edition = "2021"
@@ -529,7 +529,11 @@ cryptoki = "0.12"
 cryptoki-sys = "0.5"
 # The PIN dialog (`pin_prompt.rs`). Already in the tree through Tauri, so no new
 # package.
-gtk = "0.18"
+gtk = "0.19"
+# `DesktopAppInfo` for making tpdf the default PDF application (`defaultapp.rs`).
+# It moved out of `gio` into this crate in the gtk-rs 0.21 split; two new
+# packages, gio-unix and gio-unix-sys, both MIT, on the same 0.22 as `gio`.
+gio-unix = "0.22"
 # Certificate files (`pkcs12.rs`), ECDSA keys only. On the RustCrypto
 # generation of `cms`/`der`/`spki` above. New packages: pkcs12, pkcs5, pbkdf2,
 # scrypt and salsa20 (which `pkcs5`'s PBES2 brings), des and rc2; aes, cbc and

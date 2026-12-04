@@ -316,7 +316,7 @@ Verify an existing install without touching the network:
 scripts/fetch_pdfium.py --check
 ```
 
-The pin is `pdfium-8154-tpdf.1` since 2026-11-20; Phase 0 measurements in `AGENTS.md` and
+The pin is `pdfium-8154-tpdf.2` since 2026-12-04; Phase 0 measurements in `AGENTS.md` and
 `docs/PLAN.md` used `chromium/7881`. Bumping it means `scripts/check_pdfium_age.py --repin
 <version> <commit>` for `scripts/pdfium_build.json`, editing `TAG` and the whole `PINS`
 table in `scripts/fetch_pdfium.py` together, then re-running the checks that a digest
@@ -1069,7 +1069,11 @@ starts at 0 and increments within the month.
      RUSTSEC-2026-0387. The earlier requirement to hold them together was wrong.
      The Linux certificate-file reader's `pkcs5`, `des`, `rc2`, `cbc` and `hmac` belong to the same
      generation (`Cargo.toml` says so beside `pkcs12`) and move with it (26.10.20).
-   - **`gtk` 0.19** is held by Tauri: `muda` and `tao` name 0.18. Take it when they do.
+   - **`gtk` moved to 0.19 with Tauri 2.13** (26.12.0): `tao` 0.38 and `muda` 0.22 name
+     0.19, and `tauri-plugin-dialog` 2.9 brings `rfd` 0.18 on it, so tpdf's own `gtk` range
+     has to move in the same update, or the two `gtk-sys` copies refuse to link. The move
+     takes `glib` from 0.18 to 0.22 and removed RUSTSEC-2024-0370 and RUSTSEC-2024-0429
+     from `.cargo/audit.toml`.
    The fuzz package has a lockfile of its own, and `Audit` reads both. 26.10.19 updated only
    the application's: rustls moved to 0.23.46 there and stayed at 0.23.45 in the fuzz one,
    and four advisories published that week failed `Audit` on the release commit.

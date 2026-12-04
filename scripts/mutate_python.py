@@ -333,7 +333,7 @@ MUTATIONS = [
         "pdfium: a TAG the installed tree was not built from",
         "pdfium",
         "scripts/fetch_pdfium.py",
-        'TAG = "pdfium-8154-tpdf.1"',
+        'TAG = "pdfium-8154-tpdf.2"',
         'TAG = "chromium/9999"',
         red=True,
         says="chromium/9999",

@@ -3076,7 +3076,7 @@ SOFTWARE.
 
 ## Rust crates
 
-539 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
+529 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -3099,16 +3099,15 @@ SOFTWARE.
 | async-signal | 0.2.14 | Apache-2.0 OR MIT |
 | async-task | 4.7.1 | Apache-2.0 OR MIT |
 | async-trait | 0.1.92 | MIT OR Apache-2.0 |
-| atk | 0.18.2 | MIT |
-| atk-sys | 0.18.2 | MIT |
+| atk | 0.19.0 | MIT |
+| atk-sys | 0.19.0 | MIT |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT |
 | base16ct | 1.0.0 | Apache-2.0 OR MIT |
 | base64 | 0.21.7 | MIT OR Apache-2.0 |
 | base64 | 0.23.1 | MIT OR Apache-2.0 |
 | base64ct | 1.8.3 | Apache-2.0 OR MIT |
-| bit-set | 0.8.0 | Apache-2.0 OR MIT |
-| bit-vec | 0.8.0 | Apache-2.0 OR MIT |
-| bitflags | 1.3.2 | MIT/Apache-2.0 |
+| bit-set | 0.11.1 | Apache-2.0 OR MIT |
+| bit-vec | 0.10.2 | Apache-2.0 OR MIT |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 |
@@ -3118,17 +3117,17 @@ SOFTWARE.
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
 | brotli | 9.1.3 | BSD-3-Clause AND MIT |
 | brotli-decompressor | 5.0.3 | BSD-3-Clause/MIT |
-| brotli-decompressor | 6.4.0 | BSD-3-Clause/MIT |
+| brotli-decompressor | 6.4.1 | BSD-3-Clause/MIT |
 | bs58 | 0.5.1 | MIT/Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | byteorder | 1.5.0 | Unlicense OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.2 | MIT |
-| cairo-rs | 0.18.5 | MIT |
-| cairo-sys-rs | 0.18.2 | MIT |
+| cairo-rs | 0.22.11 | MIT |
+| cairo-sys-rs | 0.22.9 | MIT |
 | camino | 1.2.6 | MIT OR Apache-2.0 |
-| cargo-platform | 0.1.9 | MIT OR Apache-2.0 |
-| cargo_metadata | 0.19.2 | MIT |
+| cargo-platform | 0.3.3 | MIT OR Apache-2.0 |
+| cargo_metadata | 0.23.1 | MIT |
 | caseless | 0.2.2 | MIT |
 | cbc | 0.1.2 | MIT OR Apache-2.0 |
 | cbc | 0.2.1 | MIT OR Apache-2.0 |
@@ -3165,7 +3164,7 @@ SOFTWARE.
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 |
 | cryptoki | 0.12.1 | Apache-2.0 |
 | cryptoki-sys | 0.5.0 | Apache-2.0 |
-| cssparser | 0.37.0 | MPL-2.0 |
+| cssparser | 0.38.0 | MPL-2.0 |
 | cssparser-macros | 0.7.1 | MPL-2.0 |
 | ctor | 1.0.14 | Apache-2.0 OR MIT |
 | ctutils | 0.4.8 | Apache-2.0 OR MIT |
@@ -3188,7 +3187,7 @@ SOFTWARE.
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | dlopen2 | 0.8.2 | MIT |
 | dlopen2_derive | 0.4.3 | MIT |
-| dom_query | 0.28.0 | MIT |
+| dom_query | 0.30.0 | MIT |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 |
 | dtoa-short | 0.3.5 | MPL-2.0 |
@@ -3231,36 +3230,37 @@ SOFTWARE.
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 |
-| gdk | 0.18.2 | MIT |
-| gdk-pixbuf | 0.18.5 | MIT |
-| gdk-pixbuf-sys | 0.18.0 | MIT |
-| gdk-sys | 0.18.2 | MIT |
-| gdkwayland-sys | 0.18.2 | MIT |
-| gdkx11 | 0.18.2 | MIT |
-| gdkx11-sys | 0.18.2 | MIT |
+| gdk | 0.19.0 | MIT |
+| gdk-pixbuf | 0.22.11 | MIT |
+| gdk-pixbuf-sys | 0.22.9 | MIT |
+| gdk-sys | 0.19.0 | MIT |
+| gdkwayland-sys | 0.19.0 | MIT |
+| gdkx11 | 0.19.0 | MIT |
+| gdkx11-sys | 0.19.0 | MIT |
 | generic-array | 0.14.7 | MIT |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
 | getrandom | 0.4.3 | MIT OR Apache-2.0 |
-| gio | 0.18.4 | MIT |
-| gio-sys | 0.18.1 | MIT |
-| glib | 0.18.5 | MIT |
-| glib-macros | 0.18.5 | MIT |
-| glib-sys | 0.18.1 | MIT |
+| gio | 0.22.11 | MIT |
+| gio-sys | 0.22.11 | MIT |
+| gio-unix | 0.22.11 | MIT |
+| gio-unix-sys | 0.22.11 | MIT |
+| glib | 0.22.11 | MIT |
+| glib-macros | 0.22.11 | MIT |
+| glib-sys | 0.22.11 | MIT |
 | glob | 0.3.4 | MIT OR Apache-2.0 |
-| gobject-sys | 0.18.0 | MIT |
+| gobject-sys | 0.22.9 | MIT |
 | group | 0.14.0 | MIT/Apache-2.0 |
-| gtk | 0.18.2 | MIT |
-| gtk-sys | 0.18.2 | MIT |
-| gtk3-macros | 0.18.2 | MIT |
+| gtk | 0.19.0 | MIT |
+| gtk-sys | 0.19.0 | MIT |
+| gtk3-macros | 0.19.0 | MIT |
 | hashbrown | 0.12.3 | MIT OR Apache-2.0 |
 | hashbrown | 0.17.2 | MIT OR Apache-2.0 |
-| heck | 0.4.1 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
 | hex | 0.4.3 | MIT OR Apache-2.0 |
 | hmac | 0.12.1 | MIT OR Apache-2.0 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 |
-| html5ever | 0.39.0 | MIT OR Apache-2.0 |
+| html5ever | 0.40.1 | MIT OR Apache-2.0 |
 | http | 1.5.0 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
@@ -3287,11 +3287,11 @@ SOFTWARE.
 | infer | 0.22.0 | MIT |
 | inout | 0.1.4 | MIT OR Apache-2.0 |
 | inout | 0.2.6 | MIT OR Apache-2.0 |
-| ipnet | 2.12.2 | MIT OR Apache-2.0 |
+| ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | itertools | 0.15.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 |
-| javascriptcore-rs | 1.1.2 | MIT |
-| javascriptcore-rs-sys | 1.1.1 | MIT |
+| javascriptcore-rs | 2.0.0 | MIT |
+| javascriptcore-rs-sys | 2.0.0 | MIT |
 | jiff | 0.2.46 | Unlicense OR MIT |
 | jiff | 1.0.3 | Unlicense OR MIT |
 | jiff-core | 0.1.8 | Unlicense OR MIT |
@@ -3300,17 +3300,16 @@ SOFTWARE.
 | jiff-tzdb | 1.0.0 | Unlicense OR MIT |
 | jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT |
 | jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT |
-| json-patch | 4.2.0 | MIT/Apache-2.0 |
-| jsonptr | 0.7.1 | MIT OR Apache-2.0 |
+| json-patch | 5.0.0 | MIT/Apache-2.0 |
+| jsonptr | 0.8.2 | MIT OR Apache-2.0 |
 | keccak | 0.1.6 | Apache-2.0 OR MIT |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 |
 | landlock | 0.4.8 | MIT OR Apache-2.0 |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 |
-| libappindicator | 0.9.0 | Apache-2.0 OR MIT |
-| libappindicator-sys | 0.9.0 | Apache-2.0 OR MIT |
+| libappindicator | 0.10.0 | Apache-2.0 OR MIT |
+| libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT |
 | libc | 0.2.191 | MIT OR Apache-2.0 |
 | libdbus-sys | 0.2.7 | Apache-2.0/MIT |
-| libloading | 0.7.4 | ISC |
 | libloading | 0.8.9 | ISC |
 | libloading | 0.9.1 | ISC |
 | libm | 0.2.16 | MIT |
@@ -3319,7 +3318,7 @@ SOFTWARE.
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
 | lopdf | 0.46.0 | MIT |
-| markup5ever | 0.39.0 | MIT OR Apache-2.0 |
+| markup5ever | 0.40.0 | MIT OR Apache-2.0 |
 | maybe-owned | 0.3.4 | MIT OR Apache-2.0 |
 | md-5 | 0.11.0 | MIT OR Apache-2.0 |
 | memchr | 2.8.3 | Unlicense OR MIT |
@@ -3330,7 +3329,7 @@ SOFTWARE.
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| muda | 0.20.0 | Apache-2.0 OR MIT |
+| muda | 0.22.0 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | new_debug_unreachable | 1.0.6 | MIT |
 | nom | 8.0.0 | MIT |
@@ -3359,6 +3358,7 @@ SOFTWARE.
 | objc2-osa-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-pdf-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
+| objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-vision | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
@@ -3368,8 +3368,8 @@ SOFTWARE.
 | osakit | 0.3.1 | MIT OR Apache-2.0 |
 | p256 | 0.14.0 | Apache-2.0 OR MIT |
 | p384 | 0.14.0 | Apache-2.0 OR MIT |
-| pango | 0.18.3 | MIT |
-| pango-sys | 0.18.0 | MIT |
+| pango | 0.22.9 | MIT |
+| pango-sys | 0.22.11 | MIT |
 | parking | 2.2.1 | Apache-2.0 OR MIT |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
@@ -3377,11 +3377,11 @@ SOFTWARE.
 | pdfium-render | 0.9.6 | MIT OR Apache-2.0 |
 | pem-rfc7468 | 0.7.0 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
-| phf | 0.13.1 | MIT |
-| phf_generator | 0.13.1 | MIT |
-| phf_macros | 0.13.1 | MIT |
-| phf_shared | 0.13.1 | MIT |
-| pin-project-lite | 0.2.18 | Apache-2.0 OR MIT |
+| phf | 0.14.0 | MIT |
+| phf_generator | 0.14.0 | MIT |
+| phf_macros | 0.14.0 | MIT |
+| phf_shared | 0.14.0 | MIT |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT |
 | piper | 0.2.5 | MIT OR Apache-2.0 |
 | piston-float | 1.0.1 | MIT |
 | pkcs1 | 0.7.5 | Apache-2.0 OR MIT |
@@ -3389,7 +3389,7 @@ SOFTWARE.
 | pkcs5 | 0.7.1 | Apache-2.0 OR MIT |
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
-| plist | 1.10.4 | MIT |
+| plist | 1.10.5 | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | polling | 3.11.0 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.6 | Unicode-3.0 |
@@ -3398,11 +3398,7 @@ SOFTWARE.
 | precomputed-hash | 0.1.1 | MIT |
 | primefield | 0.14.0 | Apache-2.0 OR MIT |
 | primeorder | 0.14.0 | Apache-2.0 OR MIT |
-| proc-macro-crate | 1.3.1 | MIT OR Apache-2.0 |
-| proc-macro-crate | 2.0.2 | MIT OR Apache-2.0 |
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
-| proc-macro-error | 1.0.4 | MIT OR Apache-2.0 |
-| proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | quick-xml | 0.42.0 | MIT |
@@ -3424,7 +3420,7 @@ SOFTWARE.
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 |
 | rfc6979 | 0.6.0 | Apache-2.0 OR MIT |
-| rfd | 0.17.2 | MIT |
+| rfd | 0.18.0 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
 | rsa | 0.9.10 | MIT OR Apache-2.0 |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT |
@@ -3448,7 +3444,7 @@ SOFTWARE.
 | secrecy | 0.10.3 | Apache-2.0 OR MIT |
 | security-framework | 3.7.0 | MIT OR Apache-2.0 |
 | security-framework-sys | 2.17.0 | MIT OR Apache-2.0 |
-| selectors | 0.38.0 | MPL-2.0 |
+| selectors | 0.41.0 | MPL-2.0 |
 | semver | 1.0.28 | MIT OR Apache-2.0 |
 | serde | 1.0.229 | MIT OR Apache-2.0 |
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 |
@@ -3457,17 +3453,16 @@ SOFTWARE.
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 |
 | serde_json | 1.0.154 | MIT OR Apache-2.0 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 |
-| serde_spanned | 0.6.9 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 |
 | serde_with | 3.25.0 | MIT OR Apache-2.0 |
 | serde_with_macros | 3.25.0 | MIT OR Apache-2.0 |
 | serdect | 0.4.3 | Apache-2.0 OR MIT |
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 |
-| servo_arc | 0.4.3 | MIT OR Apache-2.0 |
+| servo_arc | 0.5.0 | MIT OR Apache-2.0 |
 | sha1 | 0.10.7 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
-| sha2 | 0.11.1 | MIT OR Apache-2.0 |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 |
 | sha3 | 0.10.9 | MIT OR Apache-2.0 |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 |
 | signature | 2.2.0 | Apache-2.0 OR MIT |
@@ -3479,43 +3474,40 @@ SOFTWARE.
 | smallvec | 1.16.6 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
 | softbuffer | 0.4.8 | MIT OR Apache-2.0 |
-| soup3 | 0.5.0 | MIT |
-| soup3-sys | 0.5.0 | MIT |
+| soup3 | 0.9.0 | MIT |
+| soup3-sys | 0.9.0 | MIT |
 | spin | 0.9.9 | MIT |
 | spki | 0.7.3 | Apache-2.0 OR MIT |
 | spki | 0.8.1 | Apache-2.0 OR MIT |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 |
-| string_cache | 0.9.0 | MIT OR Apache-2.0 |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 |
 | stringprep | 0.1.5 | MIT/Apache-2.0 |
 | strsim | 0.11.1 | MIT |
 | subsetter | 0.2.6 | MIT OR Apache-2.0 |
 | subtle | 2.6.1 | BSD-3-Clause |
 | swift-rs | 1.0.9 | MIT OR Apache-2.0 |
-| syn | 1.0.109 | MIT OR Apache-2.0 |
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.10 | MIT OR Apache-2.0 |
 | sync_wrapper | 1.0.2 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
 | system-configuration | 0.7.0 | MIT OR Apache-2.0 |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 |
-| tao | 0.37.3 | Apache-2.0 |
+| tao | 0.38.0 | Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
-| tauri | 2.12.7 | Apache-2.0 OR MIT |
-| tauri-codegen | 2.7.6 | Apache-2.0 OR MIT |
-| tauri-macros | 2.7.6 | Apache-2.0 OR MIT |
-| tauri-plugin-dialog | 2.8.4 | Apache-2.0 OR MIT |
-| tauri-plugin-fs | 2.7.1 | Apache-2.0 OR MIT |
+| tauri | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT |
+| tauri-macros | 2.8.0 | Apache-2.0 OR MIT |
+| tauri-plugin-dialog | 2.9.0 | Apache-2.0 OR MIT |
+| tauri-plugin-fs | 2.8.0 | Apache-2.0 OR MIT |
 | tauri-plugin-process | 2.4.0 | Apache-2.0 OR MIT |
 | tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT |
 | tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT |
-| tauri-runtime | 2.12.4 | Apache-2.0 OR MIT |
-| tauri-runtime-wry | 2.12.5 | Apache-2.0 OR MIT |
-| tauri-utils | 2.10.4 | Apache-2.0 OR MIT |
+| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT |
+| tauri-utils | 2.11.0 | Apache-2.0 OR MIT |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
 | tendril | 0.5.1 | MIT OR Apache-2.0 |
-| thiserror | 1.0.69 | MIT OR Apache-2.0 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
-| thiserror-impl | 1.0.69 | MIT OR Apache-2.0 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
 | time | 0.3.55 | MIT OR Apache-2.0 |
 | time-core | 0.1.9 | MIT OR Apache-2.0 |
@@ -3528,10 +3520,7 @@ SOFTWARE.
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-util | 0.7.20 | MIT |
 | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_datetime | 0.6.3 | MIT OR Apache-2.0 |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |
-| toml_edit | 0.19.15 | MIT OR Apache-2.0 |
-| toml_edit | 0.20.2 | MIT OR Apache-2.0 |
 | toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 |
 | toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 |
@@ -3542,7 +3531,7 @@ SOFTWARE.
 | tracing | 0.1.44 | MIT |
 | tracing-attributes | 0.1.31 | MIT |
 | tracing-core | 0.1.36 | MIT |
-| tray-icon | 0.25.1 | MIT OR Apache-2.0 |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 |
 | try-lock | 0.2.5 | MIT |
 | ttf-parser | 0.25.1 | MIT OR Apache-2.0 |
 | typed-path | 0.13.0 | MIT OR Apache-2.0 |
@@ -3564,9 +3553,9 @@ SOFTWARE.
 | walkdir | 2.5.1 | Unlicense/MIT |
 | want | 0.3.2 | MIT |
 | web-time | 1.1.0 | MIT OR Apache-2.0 |
-| web_atoms | 0.2.6 | MIT OR Apache-2.0 |
-| webkit2gtk | 2.0.2 | MIT |
-| webkit2gtk-sys | 2.0.2 | MIT |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 |
+| webkit2gtk | 3.0.0 | MIT |
+| webkit2gtk-sys | 3.0.0 | MIT |
 | webview2-com | 0.39.1 | MIT |
 | webview2-com-macros | 0.8.1 | MIT |
 | webview2-com-sys | 0.39.1 | MIT |
@@ -3579,19 +3568,20 @@ SOFTWARE.
 | windows-future | 0.3.2 | MIT OR Apache-2.0 |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
 | windows-registry | 0.6.1 | MIT OR Apache-2.0 |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 |
-| winnow | 0.5.40 | MIT |
 | winnow | 1.0.5 | MIT |
 | wnaf | 0.14.1 | Apache-2.0 OR MIT |
 | writeable | 0.6.4 | Unicode-3.0 |
-| wry | 0.57.4 | Apache-2.0 OR MIT |
+| wry | 0.58.2 | Apache-2.0 OR MIT |
 | x11 | 2.21.0 | MIT |
 | x11-dl | 2.21.0 | MIT |
 | x509-cert | 0.2.5 | Apache-2.0 OR MIT |
@@ -3611,10 +3601,10 @@ SOFTWARE.
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
-| zip | 9.8.2 | MIT |
+| zip | 9.9.0 | MIT |
 | zlib-rs | 0.6.9 | Zlib |
 | zmij | 1.0.23 | MIT |
-| zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib |
+| zune-core | 0.5.4 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
 | zvariant | 5.15.1 | MIT |
 | zvariant_derive | 5.15.1 | MIT |
@@ -3768,7 +3758,6 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright (c) 2019 The CryptoCorrosion Contributors
 - Copyright (c) 2019 Tokio Contributors
 - Copyright (c) 2019 Tower Contributors
-- Copyright (c) 2019-2020 CreepySkeleton
 - Copyright (c) 2019-2021 Tower Contributors
 - Copyright (c) 2019-2024 iqlusion
 - Copyright (c) 2019-2025 Frank Denis
@@ -3868,7 +3857,6 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright 2019 Jeffrey Parsons
 - Copyright 2019 The CryptoCorrosion Contributors
 - Copyright 2019 The Fuchsia Authors.
-- Copyright 2019-2020 CreepySkeleton <creepy-skeleton@yandex.ru>
 - Copyright 2019-2022 Jeff Parsons, and [contributors](https://github.com/jeffparsons/rangemap/contributors)
 - Copyright 2020 Andrew Straw
 - Copyright 2020 Mickaël Salaün
@@ -12144,31 +12132,26 @@ limitations under the License.
 #### MIT/Apache-2.0 — LICENSE-MIT
 
 ```
-Copyright (c) 2014 The Rust Project Developers
+MIT License
+Copyright (c) 2016 The roaring-rs developers.
 
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
 
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 #### MPL-2.0 — LICENSE
@@ -13462,8 +13445,8 @@ Packages whose code is compiled into `dist/`. This list is read from the build's
 
 | Package | Version | Licence |
 |---|---|---|
-| @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT |
-| @tauri-apps/plugin-dialog | 2.8.4 | MIT OR Apache-2.0 |
+| @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT |
+| @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
 | svelte | 5.59.2 | MIT |

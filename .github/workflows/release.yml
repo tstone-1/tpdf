@@ -584,6 +584,11 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.0.** A maintenance release: Tauri 2.13, and a Rust
+          dependency that replaces a withdrawn version with a memory-safety bug.
+          On Linux the window toolkit bindings move to GTK 0.19. The PDF engine
+          is rebuilt from the head of its branch, with its code unchanged.
+
           **New in 26.11.18.** AppImageUpdate can download just the changes
           for both x86-64 and ARM64 Linux AppImages. On Windows, choose
           `tpdf_26.11.18_x64-setup.exe` for the standard installer. The
