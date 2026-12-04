@@ -22,9 +22,15 @@ try {
         $env:TPDF_REUSE_SIGNED_FILES = '1'
         # Our installer hooks use this extra NSIS plugin. Tauri signs its own
         # plugins; nsExec from the stock NSIS distribution is unsigned.
+        # The folder is the bundler's NSIS_CACHE_DIRECTORY, named after the NSIS
+        # version since Tauri 2.13 (`NSIS` before); a missing folder means the
+        # bundler moved to another NSIS, so read its source and check nsExec again.
+        $nsis = 'NSIS-3.13'
+        $cached = Join-Path $env:LOCALAPPDATA "tauri/$nsis"
+        if (!(Test-Path $cached)) { throw "No NSIS toolset at $cached" }
         $tools = New-Item -ItemType Directory -Path (Join-Path $temp '.tauri')
-        Copy-Item (Join-Path $env:LOCALAPPDATA 'tauri/NSIS') $tools -Recurse
-        $plugin = Join-Path $tools 'NSIS/Plugins/x86-unicode/nsExec.dll'
+        Copy-Item $cached $tools -Recurse
+        $plugin = Join-Path $tools "$nsis/Plugins/x86-unicode/nsExec.dll"
         if ((Get-AuthenticodeSignature $plugin).Status -eq 'NotSigned') {
             if ((Get-FileHash $plugin).Hash -ne '1DEE37F6ABB2DEC9E767BD022D29386B6B295BBD55BF316D2649B8D298F89E9D') {
                 throw 'Unrecognized unsigned NSIS nsExec plugin'
