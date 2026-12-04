@@ -2,6 +2,41 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.0 verification and publication, 2026-12-04.** The stable tag points to
+`b525a25e`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/47327342725)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/47327342305)
+passed on that commit. The release takes Tauri 2.13 with GTK 0.19 and GLib 0.22,
+replaces the yanked `pin-project-lite` 0.2.18, and pins PDFium 8154-tpdf.2.
+
+All 39 local gates passed on the release commit, and Linux clippy passed in WSL on
+the Windows build machine; the GTK move needed `gio-unix` for `DesktopAppInfo`,
+which only that run found. Windows clippy passed from macOS through `check_windows.py`.
+All 19 window checks passed on Windows. On the Mac mini the first run failed one
+check of `compare` (*page recognition did not happen*); `compare` alone and a second
+full run passed, 19 of 19, on the same tree. The menu and save checks passed against
+a separately identified bundle. The selected mutation checks caught 41 Python changes,
+13 frontend changes and the one Rust mutation in `defaultapp.rs`; `--near` selected no
+Rust mutation, so `--since` ran it.
+
+The [first tag run](https://github.com/tstone-1/tpdf/actions/runs/47318130416), on
+`7499414e`, failed in the signed Store installer: Tauri 2.13 caches NSIS under
+`NSIS-3.13`, and `build_store_installer.ps1` still copied `NSIS`. Nothing was
+published. The draft and tag were deleted, `b525a25e` reads the new folder, and the
+[second run](https://github.com/tstone-1/tpdf/actions/runs/47333442197) passed. The
+`store-nsis` gate, added after the tag in `fa7ed5fb`, reads the folder name out of the
+Windows CLI on CI's Windows leg; it fails on CLI 2.11.0 and with the folder set back
+to `NSIS`.
+
+All 13 public assets matched their SHA-256 digests. Gatekeeper accepted the notarized
+macOS app from the draft disk image, and its staple validated. Each Windows installer
+passed all 26 installation checks. `publish_release.py` passed the four packaged API
+checks and the audit before publishing. Five public download URLs, the Store installer
+and `latest.json` among them, returned HTTP 200, and the public `latest.json` offers
+26.12.0. Updating from 26.11.18 passed 12/12 checks on macOS (on the Mac mini) and
+18/18 on Windows. The Homebrew cask is at 26.12.0 with audit and livecheck passing,
+and winget update [#497039](https://github.com/microsoft/winget-pkgs/pull/497039)
+passed `winget validate`. The Snap Store and Microsoft Partner Center were not done.
+
 **26.11.18 verification and publication, 2026-11-29.** The stable tag points to
 `bc95c5f8`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/46288151883)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/46288151926)
