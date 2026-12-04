@@ -2525,15 +2525,23 @@ starts at 0 and increments within the month.
     Its single line is `https://github.com/tstone-1/tpdf`. Check for an existing entry
     or pull request first. The catalog follows subsequent releases at the same URL.
 
-    For the Snap Store, build one snap per architecture from the published
-    amd64 and arm64 debs for this tag. Follow the [snap build and installed
-    package checks](docs/build/running.md#linux-packages-the-deb-and-the-appimage)
-    for each. After both pass, upload each tested file with
-    `snapcraft upload --release=stable "$snap"`. Query the public
-    [Snap Store API](https://api.snapcraft.io/v2/snaps/info/tpdf) with the header
-    `Snap-Device-Series: 16`. In `channel-map`, verify that `latest/stable` for
-    each architecture has the expected version and that `download.sha3-384`
-    matches the local file. Record the published revisions for both architectures.
+    For the Snap Store, run the snap workflow, first without and then with upload:
+
+    ```
+    gh workflow run snap.yml --ref main -f release=vYY.M.MICRO
+    gh workflow run snap.yml --ref main -f release=vYY.M.MICRO -f upload=true
+    ```
+
+    It packs one snap per architecture from this tag's amd64 and arm64 debs, verified
+    against their release digests, on Ubuntu 24.04 x64 and ARM runners, and runs the
+    installed-snap checks under strict confinement: OCR, a highlight saved through
+    `tpdf.cli edit`, and the viewer opening that file under Xvfb. Saving a comment
+    through the window ([running.md](docs/build/running.md#linux-packages-the-deb-and-the-appimage))
+    is not driven there. With `upload=true` both tested files go to `latest/stable`, and
+    the run passes only when the [Snap Store API](https://api.snapcraft.io/v2/snaps/info/tpdf)
+    serves each architecture's version with the local file's `download.sha3-384`. Record
+    the published revisions it prints. The upload reads the repository secret
+    `SNAPCRAFT_STORE_CREDENTIALS`, whose expiry date is set when it is exported.
 
     **Read the body before publishing, and if you correct it, send `tag_name` with the
     correction.** It is a literal in `release.yml`, so nothing can make it go stale except

@@ -17,8 +17,10 @@ name: Snap
 # and is still running ten seconds later. Saving a comment through the window
 # (docs/build/running.md) is not driven here.
 #
-# Upload needs the repository secret SNAPCRAFT_STORE_CREDENTIALS, from
-#   snapcraft export-login --snaps tpdf --channels stable --acls package_upload <file>
+# Upload needs the repository secret SNAPCRAFT_STORE_CREDENTIALS, the output of
+#   snapcraft export-login --snaps tpdf --channels stable \
+#     --acls package_access,package_push,package_update,package_release --expires <YYYY-MM-DD> <file>
+# It expires on the date given; an expired one fails the upload step at login.
 #
 # Start it by hand:
 #   gh workflow run snap.yml --ref main -f release=v26.12.0                 # build and test

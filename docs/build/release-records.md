@@ -35,7 +35,7 @@ and `latest.json` among them, returned HTTP 200, and the public `latest.json` of
 26.12.0. Updating from 26.11.18 passed 12/12 checks on macOS (on the Mac mini) and
 18/18 on Windows. The Homebrew cask is at 26.12.0 with audit and livecheck passing,
 and winget update [#497039](https://github.com/microsoft/winget-pkgs/pull/497039)
-passed `winget validate`. The Snap Store and Microsoft Partner Center were not done.
+passed `winget validate`. The Microsoft Store update was submitted the same day and is in review. The snaps were built, tested and published by the new snap workflow: run 47370247083 (build and test, both architectures green), then run 47371592156 with upload; `latest/stable` serves 26.12.0 as revision 6 (amd64) and 7 (arm64), each with the tested file's SHA3-384.
 
 **26.11.18 verification and publication, 2026-11-29.** The stable tag points to
 `bc95c5f8`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/46288151883)
