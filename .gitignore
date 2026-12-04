@@ -15,6 +15,8 @@ vendor/tessdata/
 
 # Local agent overrides (per shared-memory policy)
 AGENTS.local.md
+# Machine-local release tooling (credentials and hosts of one machine)
+local/
 # The machine-local half of the Claude Code settings: tool permissions granted on
 # one box. Named rather than ignoring `.claude/` wholesale, because the sibling
 # `.claude/settings.json` is the *shared* half and should stay committable.
