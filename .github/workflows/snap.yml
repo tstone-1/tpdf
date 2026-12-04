@@ -125,9 +125,18 @@ jobs:
       - name: The viewer opens the saved file and stays up
         run: |
           set -eu
-          sudo apt-get install -y --no-install-recommends xvfb xdotool dbus > /dev/null
+          sudo apt-get install -y --no-install-recommends xvfb xdotool > /dev/null
+          # `snap run` moves a desktop app into its own cgroup through systemd on the
+          # session bus, and refuses to start it when that fails ("is not a snap
+          # cgroup"). dbus-run-session's bare bus has no systemd, so start the
+          # runner user's own systemd instance and use its bus.
+          sudo loginctl enable-linger "$(id -un)"
+          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          for _ in $(seq 30); do test -S "$XDG_RUNTIME_DIR/bus" && break; sleep 1; done
+          test -S "$XDG_RUNTIME_DIR/bus"
+          export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           # The Linux window is titled `tpdf` (tauri.conf.json); only Windows adds the version.
-          xvfb-run -a dbus-run-session -- sh -eu -c '
+          xvfb-run -a sh -eu -c '
             tpdf "$HOME/snapcheck/marked.pdf" > "$RUNNER_TEMP/viewer.log" 2>&1 &
             pid=$!
             for _ in $(seq 90); do
