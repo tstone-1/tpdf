@@ -185,6 +185,12 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "vendor/pdfium is absent or is not the pinned build",
         ),
         (
+            "store-nsis",
+            [sys.executable, str(ROOT / "scripts" / "check_store_nsis.py")],
+            "the Windows Tauri CLI caches NSIS under another folder than the one "
+            "build_store_installer.ps1 copies to sign nsExec (SKIP off Windows)",
+        ),
+        (
             "traps",
             [sys.executable, str(ROOT / "scripts" / "check_trap_index.py")],
             "the docs/TRAPS.md table of contents disagrees with its entries or with "

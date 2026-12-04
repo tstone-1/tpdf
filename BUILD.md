@@ -848,7 +848,11 @@ After building the regular x64 release with Explorer support, run
 `./scripts/build_store_installer.ps1` from the repository root on Windows with
 7-Zip on PATH. The tag workflow adds `-Sign` and tests the packaged CLI in both
 installers. The Store build signs the extra NSIS plugin used by the PATH and
-Explorer hooks in a private copy of the packaging tools. It verifies the
+Explorer hooks in a private copy of the packaging tools. That copy is taken from
+the bundler's NSIS cache folder, `NSIS-3.13` since Tauri 2.13 (`NSIS` before),
+and only a tag runs that branch: the first v26.12.0 run failed there and the
+tag was cut again. The `store-nsis` gate now reads the folder name out of the
+Windows CLI on CI's Windows leg. It verifies the
 extracted runtime against the x64 offline download and checks its Microsoft
 publisher signature. The runtime also carries an internal EdgeBuild signature,
 so requiring every Microsoft signature to chain to a public root would reject
