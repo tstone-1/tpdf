@@ -836,7 +836,14 @@ with silent argument `/S`. It includes the x64 WebView2 offline installer. The r
 verifies and reuses the publisher signatures on binaries from the standard build.
 Certum's signing client rejects a second signature on the same file. The
 ordinary `_x64-setup.exe` downloads WebView2 when it is missing. In Partner
-Center, select **EXE or MSI app**. Host each signed Store asset at a permanent,
+Center, select **EXE or MSI app**. Since 26.12.0 a release is submitted with
+`scripts/store_submit.py submit --url <versioned URL> --sha256 <release digest>`
+through Microsoft's submission API for EXE apps, not the web form; `status`
+shows the draft and the submission in review. It needs an Entra ID application
+with the Manager role in the Partner Center account, and reads its ids and secret
+from the environment (the script's docstring lists them). It refuses a URL that
+redirects or serves other bytes than the release asset, and a second submission
+while one is in review. Host each signed Store asset at a permanent,
 versioned HTTPS URL that serves the installer directly. Partner Center rejected
 the GitHub Releases link because it redirects to an expiring download URL.
 Before submitting, download the hosted file without following redirects, check
