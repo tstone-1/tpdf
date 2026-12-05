@@ -211,7 +211,7 @@ export interface Chain {
 }
 
 /** The most certificates tpdf judges on one chain: `revocation::chain::MAX_CHAIN`. */
-export const MAX_CHAIN = 8;
+const MAX_CHAIN = 8;
 
 /** What a trust or authority sentence is worded from. */
 interface TrustWords {
@@ -1377,7 +1377,7 @@ export const GAP: Record<Gap, (moment: string) => string> = wordsFor(
 );
 
 /** The moment a revocation was judged at, and whose clock it is. */
-export function momentPhrase(revocation: Revocation): string {
+function momentPhrase(revocation: Revocation): string {
   return TEXT().moment(revocation.basis, revocation.moment);
 }
 

@@ -239,8 +239,8 @@ describe("Search.unsearchablePages", () => {
     });
     const searcher = new Search(1, 1, () => {});
     await searcher.run("cat", 0);
-    searcher.ensureMapping();
-    searcher.ensureMapping();
+    void searcher.ensureMapping();
+    void searcher.ensureMapping();
     await searcher.run("dog", 0);
     // Flush the fetch the second scan may have started.
     await Promise.resolve();

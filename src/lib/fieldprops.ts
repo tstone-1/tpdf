@@ -128,8 +128,8 @@ export interface Typed {
 }
 
 /** The least and the most text size a field is given, in points. */
-export const MIN_TEXT_SIZE = 4;
-export const MAX_TEXT_SIZE = 144;
+const MIN_TEXT_SIZE = 4;
+const MAX_TEXT_SIZE = 144;
 
 /** A producer's label can itself span lines. JSON keeps those lines within one option. */
 function hasMultilineLabel(now: FieldProperties): boolean {

@@ -211,7 +211,7 @@ export async function addValidationData(shell: ValidationShell): Promise<string 
 }
 
 /** What the dialog says before the reader chooses. */
-export const HELP = TEXT().help;
+const HELP = TEXT().help;
 
 /** What the dialog says when *Add* is pressed with no authority chosen. */
 export const CHOOSE = TEXT().choose;

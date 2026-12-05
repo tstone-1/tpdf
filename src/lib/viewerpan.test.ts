@@ -21,7 +21,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pageId, type MarkView } from "./pages";
-import { installFakeDom, type FakeDom, type FakeElement } from "./testdom";
+import { installFakeDom, type FakeDom } from "./testdom";
 import { Viewer } from "./viewer";
 import type { Anchor } from "./popup";
 
@@ -410,7 +410,7 @@ describe("Middle-button panning", () => {
     // The track is the child pinned to the right-hand edge. Asserted to be
     // exactly one, because a finder that matched nothing would make every
     // assertion below pass without the guard being exercised at all.
-    const tracks = (dom.root.children as FakeElement[]).filter((child) =>
+    const tracks = dom.root.children.filter((child) =>
       (child.style.cssText ?? "").includes("bottom:0"),
     );
     expect(tracks).toHaveLength(1);
@@ -432,7 +432,7 @@ describe("Middle-button panning", () => {
 
   it("lets a cancelled scrollbar drag go, so the thumb stops following", () => {
     const viewer = build();
-    const tracks = (dom.root.children as FakeElement[]).filter((child) =>
+    const tracks = dom.root.children.filter((child) =>
       (child.style.cssText ?? "").includes("bottom:0"),
     );
     expect(tracks).toHaveLength(1);

@@ -5,7 +5,6 @@ export interface Installers {
   version: string | null;
 }
 
-export const LATEST: string;
 export const FILES: string[];
 export function installers(release: unknown): Installers;
 export function platformOf(agent: string): "windows" | "mac" | "linux" | null;

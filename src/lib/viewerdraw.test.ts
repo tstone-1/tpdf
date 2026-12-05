@@ -825,8 +825,8 @@ describe("placing a comment", () => {
     expect(right - left).toBeCloseTo(ICON_SIZE, 6);
     expect(bottom - top).toBeCloseTo(ICON_SIZE, 6);
     // Moved from the press by the drag, on both axes.
-    expect(left - pressLeft!).toBeGreaterThan(ICON_SIZE);
-    expect(top - pressTop!).toBeGreaterThan(ICON_SIZE);
+    expect(left - pressLeft).toBeGreaterThan(ICON_SIZE);
+    expect(top - pressTop).toBeGreaterThan(ICON_SIZE);
     viewer.destroy();
   });
 

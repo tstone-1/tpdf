@@ -109,7 +109,7 @@ export interface MarkListOptions {
 const SWATCH = 9;
 
 /** The panel's line for a row nobody could place, or "" when they all were. */
-export function noticeFor(rows: readonly MarkRow[]): string {
+function noticeFor(rows: readonly MarkRow[]): string {
   const lost = rows.filter((row) => row.page === null).length;
   if (lost === 0) return "";
   return TEXT().lost(lost);

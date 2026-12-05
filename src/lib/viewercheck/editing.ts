@@ -448,7 +448,7 @@ export async function printChecks(path: string, doc: DocumentInfo): Promise<void
 }
 
 /** Exercise the Windows chooser with a removable printer and one drawing slot. */
-export async function printDialogChecks(record: typeof check): Promise<void> {
+async function printDialogChecks(record: typeof check): Promise<void> {
   const host = document.createElement("div");
   document.body.append(host);
   const dialog = new PrintPreviewDialog(host);

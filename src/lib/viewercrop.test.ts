@@ -437,7 +437,7 @@ describe("a cropped page", () => {
       viewer.setZoom(2);
       viewer.goToPage(0);
       const start = viewer.offset;
-      viewer.showForm({ page: 0, display_rect: [400, 110, 450, 125] } as import("./forms").FormWidget);
+      viewer.showForm({ page: 0, display_rect: [400, 110, 450, 125] });
       expect((viewer.offset - start) / viewer.currentZoom).toBeCloseTo(394);
     } finally {
       viewer.destroy();
@@ -470,7 +470,7 @@ describe("a cropped page", () => {
     viewer.showRegion(0, rect);
     const region = viewer.position;
     viewer.goToDestination(1, 0);
-    viewer.showForm({ page: 0, display_rect: rect } as unknown as import("./forms").FormWidget);
+    viewer.showForm({ page: 0, display_rect: rect });
     expect(viewer.position).toEqual(region);
     // And the region is not at the raw top, so the equality says something.
     expect(region.top).toBeLessThan(rect[1] - 1);

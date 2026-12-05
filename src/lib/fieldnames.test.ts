@@ -137,7 +137,7 @@ describe("the field a drag places", () => {
   const mark = (id: number, note: string, field?: PlacedField): MarkView => ({
     id, kind: field ? "field" : "square", stamp: null, page: pageId(5), quads: [0, 0, 10, 10], strokes: [],
     color: [0, 0, 0], width: 1, note, lines: [], ...(field ? { field } : {}),
-  } as MarkView);
+  });
   const radio = (id: number, group: string, value: string) => mark(id, group, { kind: "radio", border: false, options: [value] });
   const bytes = (text: string) => [...new TextEncoder().encode(text)];
   const saved = (name: string, states: string[]): FormWidget => ({

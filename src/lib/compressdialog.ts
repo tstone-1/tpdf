@@ -87,11 +87,11 @@ const TEXT = catalog({
 });
 
 /** Said beside a choice while its size is worked out; `compresscheck.ts` waits for it to go. */
-export const WORKING = TEXT().working;
+const WORKING = TEXT().working;
 const FAILED = TEXT().failed;
 
 /** The button that saves; `compresscheck.ts` presses it by this text. */
-export const CHOOSE_WHERE = TEXT().chooseWhere;
+const CHOOSE_WHERE = TEXT().chooseWhere;
 
 /** One row's state: not asked yet, asked, answered, or failed with a reason. */
 type Known = { shrinkage: Shrinkage } | { problem: string } | "working" | null;

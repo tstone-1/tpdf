@@ -24,7 +24,7 @@ import { describe, expect, it } from "vitest";
 
 import reading from "../../src-tauri/testdata/cli/reading.json";
 import regions from "../../src-tauri/testdata/cli/regions.json";
-import { MAX_MATCHES_TO_MARK, matchHalves, type Match } from "./search";
+import { MAX_MATCHES_TO_MARK, matchHalves } from "./search";
 import { MIN_REDACTION_SIDE, areasFrom } from "./selection";
 import { runsFor, type PageText } from "./text";
 
@@ -85,7 +85,7 @@ describe("the command-line tool's regions", () => {
   });
 
   it("splits a hit over a page break as matchHalves does", () => {
-    const halves = matchHalves(regions.matches as unknown as Match[]);
+    const halves = matchHalves(regions.matches);
     expect(halves.length).toBe(regions.halves.length);
     expect(halves.length).toBeGreaterThan((regions.matches as unknown[]).length);
     expect(

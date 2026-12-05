@@ -43,11 +43,11 @@
 
 import { describe, expect, it } from "vitest";
 
-const sources = import.meta.glob("./**/*.ts", {
+const sources = import.meta.glob<string>("./**/*.ts", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 /** Files that keep a roving focus mirror, by the two markers that define it. */
 function panels(): string[] {

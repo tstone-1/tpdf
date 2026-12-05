@@ -164,7 +164,7 @@ export interface CommentRow {
  * broken rather than absent. Points rather than pixels: the slack should be the
  * same physical size at every zoom, and at 400% an exact test is already easy.
  */
-export const HIT_SLACK_PT = 3;
+const HIT_SLACK_PT = 3;
 
 /** The word a reader sees for a kind. Ours, in their language, not the file's. */
 export function labelFor(kind: CommentKind): string {
@@ -466,7 +466,7 @@ export function summaryOf(
  * comment whose words are fetched and never arrive --- which is why the
  * `comments` corpus check reads a highlight's line rather than trusting either.
  */
-export function coversText(kind: CommentKind): boolean {
+function coversText(kind: CommentKind): boolean {
   return (
     kind === "highlight" ||
     kind === "underline" ||

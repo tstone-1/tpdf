@@ -177,7 +177,7 @@ describe("the authority dialog", () => {
           },
         });
       return node as unknown as HTMLElement;
-    }) as typeof document.createElement);
+    }));
     const answer = askAuthority(storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);

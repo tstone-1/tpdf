@@ -623,7 +623,7 @@ export class Search {
     /** Asks about one page and files what comes back. */
     const visit = async (page: number): Promise<boolean> => {
       const carry = carried?.page === page - 1 ? carried.carry : undefined;
-      let result: PageMatches | null = null;
+      let result: PageMatches | null;
       // A slot with no page behind it, which a scan planned before an edit can
       // still reach. Skipped rather than asked about: the alternative is asking
       // the backend about a page number that means something else now.
@@ -683,7 +683,7 @@ export class Search {
       const first = slots[0];
       if (first === undefined || doc === undefined) return 0;
       const carry = carried?.page === first - 1 ? carried.carry : undefined;
-      let reply: PageMatches | null = null;
+      let reply: PageMatches | null;
       try {
         reply = await this.ask({
           doc,

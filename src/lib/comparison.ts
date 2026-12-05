@@ -30,7 +30,7 @@ export interface PageCodes {
 }
 
 /** A run of changed characters on one page. `Span` in `compare.rs`. */
-export interface Span {
+interface Span {
   page: number;
   start: number;
   end: number;
@@ -42,7 +42,7 @@ export interface Place {
   index: number;
 }
 
-export type ChangeKind = "removed" | "added" | "replaced";
+type ChangeKind = "removed" | "added" | "replaced";
 
 /** One change, from the left document to the right. `Change` in `compare.rs`. */
 export interface Change {

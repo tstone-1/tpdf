@@ -1053,7 +1053,7 @@
   async function showPanes(failed: string | null = null): Promise<void> {
     const plan = panes.plan();
     for (const { id } of plan.unmount) {
-      asDocument(id, () => { commitPopups(); keepActiveTab(); unmountDocument(); });
+      asDocument(id, () => { void commitPopups(); keepActiveTab(); unmountDocument(); });
     }
     let refused: string | null = null;
     // The page area a document is about to be mounted in is hidden until the
@@ -2722,6 +2722,7 @@
     event.preventDefault();
     const file = pastedPicture(event.clipboardData);
     void into.requestPicture(async () => {
+      // eslint-disable-next-line @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error)
       if (!file) throw TEXT().noPictureToPaste;
       return readPicture(await call("picture_decode", await pastedBytes(file)));
     }, () => stillIn(view, model, into));
@@ -3344,6 +3345,7 @@
             try { result = await current.replaceText(page.id, change); return result; }
             catch (error) { failure = error; throw error; }
           }, view);
+          // eslint-disable-next-line @typescript-eslint/only-throw-error -- rethrows what replaceText threw, unchanged
           if (!result) throw failure ?? new Error(TEXT().textEditUnavailable);
           return result;
         }, () => { editor.destroy(); asDocument(view, () => { if (textEditor === editor) textEditor = null; }); },
@@ -3635,7 +3637,7 @@
       // which is nothing about what a removal would take --- and the
       // command that actually redacts asks again and reports its own
       // failures, so a reader is never left acting on this silence.
-      failed: (e) => console.warn(`could not read what a removal would take: ${e}`),
+      failed: (e) => console.warn(`could not read what a removal would take: ${String(e)}`),
     });
   }
 
@@ -4740,6 +4742,7 @@
    */
   async function askWindowsForRoot(): Promise<Properties> {
     const wanted = openDoc, view = openView, model = edits, source = openPathName;
+    // eslint-disable-next-line @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error)
     if (wanted < 0 || !source) throw TEXT().noDocumentToAsk;
     const answer = await call("fetch_signature_roots", { doc: wanted, source });
     if (stillIn(view, model)) asDocument(view, () => { properties = answer; });
@@ -5896,7 +5899,9 @@
       // animation on macOS, and the resizes during it come before the window
       // says it is full screen. Taking one of those for a way out would undo
       // the change that caused it.
-      await getCurrentWindow().onResized(async () => {
+      // Tauri drops the handler's result, so a failed isFullscreen is logged here
+      // instead of escaping as an unhandled rejection; the window stays as it was.
+      const followFullscreen = async () => {
         if (await getCurrentWindow().isFullscreen()) {
           windowWasFull = true;
           return;
@@ -5906,6 +5911,11 @@
         if (screen.mode === "window") return;
         screen.left();
         showScreen();
+      };
+      await getCurrentWindow().onResized(() => {
+        followFullscreen().catch((e: unknown) =>
+          console.warn(`could not read the full-screen state: ${String(e)}`),
+        );
       });
       await getCurrentWindow().onCloseRequested(async (event) => {
         event.preventDefault();
@@ -6401,8 +6411,10 @@
     const panel = () => nativeSaveDialog(options);
     const path = __TPDF_CHECKS__ && signSaves ? await signSaves.ask(options.defaultPath, panel) : await panel();
     if (!path) return null;
+    /* eslint-disable @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error) */
     const open = await matchingTab(path, undefined, true).catch(() => { throw TEXT().destinationUnknown; });
     if (open) throw TEXT().destinationOpen;
+    /* eslint-enable @typescript-eslint/only-throw-error */
     return path;
   }
 
@@ -7295,7 +7307,7 @@
       await tabRecorder.opened(path, matchingFile);
 
       for (const twin of twins) {
-        asDocument(twin.view, () => { if (!discard) commitPopups(); keepActiveTab(); unmountDocument(); });
+        asDocument(twin.view, () => { if (!discard) void commitPopups(); keepActiveTab(); unmountDocument(); });
       }
       replaced = true;
       // Everything about the outgoing document goes here, the answers about
@@ -7412,7 +7424,7 @@
       <details class="zoom-menu" bind:this={zoomMenu}>
         <summary title={describeFit(status.fit)}>{percentOf(status.zoom)}%<span class="chevron" aria-hidden="true"></span></summary>
         <div class="zoom-options">
-          {#each ['view.fitWidth', 'view.fitPage', 'view.fitHeight', 'view.fitContent', 'view.actualSize', 'view.zoomIn', 'view.zoomOut', 'view.zoomTo'] as id}
+          {#each ['view.fitWidth', 'view.fitPage', 'view.fitHeight', 'view.fitContent', 'view.actualSize', 'view.zoomIn', 'view.zoomOut', 'view.zoomTo'] as id (id)}
             <button disabled={!toolState[id]?.enabled} onclick={(event) => {
               event.currentTarget.closest('details')?.removeAttribute('open');
               runToolbarCommand(id);
@@ -7428,9 +7440,9 @@
       <details class="zoom-menu" bind:this={windowMenu}>
         <summary title={TEXT().menuHint}>{TEXT().menu}<span class="chevron" aria-hidden="true"></span></summary>
         <div class="zoom-options window-options">
-          {#each WINDOW_MENU as section}
+          {#each WINDOW_MENU as section (section.label)}
             <p class="menu-heading">{section.label}</p>
-            {#each section.items as id}
+            {#each section.items as id (id)}
               <button disabled={!toolState[id]?.enabled} onclick={(event) => {
                 event.currentTarget.closest('details')?.removeAttribute('open');
                 runToolbarCommand(id);
@@ -7554,7 +7566,7 @@
           break as a text node of its own, so the element's text is the message
           character for character: the window checks read it.
         -->
-        <p class="error message-lines">{#each errorLines as line, at}{#if at > 0}{"\n"}{/if}{#if line.label === null}<span class="message-line">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{:else}<span class="message-label">{line.label}{LABEL_END}</span><span class="message-value">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{/if}{/each}</p>
+        <p class="error message-lines">{#each errorLines as line, at (at)}{#if at > 0}{"\n"}{/if}{#if line.label === null}<span class="message-line">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{:else}<span class="message-label">{line.label}{LABEL_END}</span><span class="message-value">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{/if}{/each}</p>
       {/if}
       {#if offers.includes("rasterCopy")}
         <p class="error">{TEXT().rasterOffer}</p>
@@ -7683,7 +7695,6 @@
           </div>
         {/each}
         {#if paneLayout.split}
-          <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
           <div class="pane-divider" role="separator" aria-orientation="vertical"
             aria-label={TEXT().divider} title={TEXT().dividerHint}
             aria-valuemin="20" aria-valuemax="80" aria-valuenow={Math.round(paneShare * 100)}

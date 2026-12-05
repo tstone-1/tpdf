@@ -773,7 +773,7 @@ export function touchedIndices(
  * share exactly one edge touch, and the alternative is a glyph dropped for
  * being flush with the boundary somebody dragged to it.
  */
-export function overlapsBox(
+function overlapsBox(
   quads: readonly number[],
   base: number,
   box: { left: number; top: number; right: number; bottom: number },

@@ -88,7 +88,7 @@ describe("MarkList", () => {
     // could sit and watch.
     const list = panel();
     expect(list.rowCount).toBe(0);
-    const text = (dom.root.children[1]?.children[0]?.textContent ?? "") as string;
+    const text = dom.root.children[1]?.children[0]?.textContent ?? "";
     expect(text).toContain("not marked anything");
   });
 

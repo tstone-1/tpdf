@@ -345,7 +345,7 @@ export interface Choice {
 }
 
 /** A certificate with a key that is not offered. Mirrors `sign_cms::Skipped`. */
-export interface Skipped {
+interface Skipped {
   subject: string;
   /** A clause: "it has expired". */
   why: string;
@@ -358,7 +358,7 @@ export interface Choices {
 }
 
 /** One signature in the written file. Mirrors `sign_cms::Checked`. */
-export interface Checked {
+interface Checked {
   field: string;
   integrity: Integrity | null;
   ours: boolean;
@@ -383,7 +383,7 @@ export interface Signed {
  * A signing whose timestamp, or whose long-term data, did not come. Mirrors
  * `commands::sign::Unstamped`.
  */
-export interface Unstamped {
+interface Unstamped {
   /** Why, as a sentence. */
   why: string;
   /** The signature the backend holds, for `sign_resume` and `sign_discard`. */
@@ -428,7 +428,7 @@ export interface Chosen {
 }
 
 /** What the reader chose after a timestamp, or the long-term data, did not come. */
-export type AfterStamp = "retry" | "without" | null;
+type AfterStamp = "retry" | "without" | null;
 
 /**
  * What the sentence after signing adds for a signature that read back as
@@ -463,6 +463,8 @@ export interface Placement {
  * Said in the message area as well as the status line's short label, because
  * the chooser that asked for it has just closed and nothing else on screen says
  * the next drag is a signature.
+ *
+ * @public `App.svelte` reads it through `import * as signing`, which knip cannot follow.
  */
 export const PLACE = TEXT().place;
 
@@ -969,6 +971,8 @@ export function askIdentity(
  * not asked again. Cancel is the default, and Escape is Cancel: a reader who
  * reads nothing gets no file rather than a signature without the timestamp
  * they asked for.
+ *
+ * @public Called from `App.svelte` as `signing.askAfterStampFailed`.
  */
 export function askAfterStampFailed(why: string): Promise<AfterStamp> {
   const said = TEXT();
@@ -987,6 +991,8 @@ export function askAfterStampFailed(why: string): Promise<AfterStamp> {
  * it, or cancel --- {@link askAfterStampFailed}'s question one step later.
  * Without it, the signature keeps its timestamp; neither the key nor the
  * authority is asked again. Cancel is the default, and Escape is Cancel.
+ *
+ * @public Called from `App.svelte` as `signing.askAfterLongTermFailed`.
  */
 export function askAfterLongTermFailed(why: string): Promise<AfterStamp> {
   const said = TEXT();

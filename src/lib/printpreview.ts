@@ -227,7 +227,7 @@ const KEPT_KEY = "tpdf.print-settings";
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 /** What `value` is, when it is settings tpdf wrote; `null` for anything else. */
-export function asKept(value: unknown): Kept | null {
+function asKept(value: unknown): Kept | null {
   if (typeof value !== "object" || value === null) return null;
   const v = value as Record<string, unknown>;
   const scale = v["scale"] as Record<string, unknown> | undefined;

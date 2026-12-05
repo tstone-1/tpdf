@@ -61,11 +61,11 @@ import { describe, expect, it } from "vitest";
  */
 const SOURCES: Record<string, string> = Object.fromEntries(
   Object.entries(
-    import.meta.glob("./**/*.ts", {
+    import.meta.glob<string>("./**/*.ts", {
       query: "?raw",
       import: "default",
       eager: true,
-    }) as Record<string, string>,
+    }),
   )
     .map(([path, text]) => [path.replace(/^\.\//, ""), text] as const)
     .filter(([name]) => !name.endsWith(".test.ts")),

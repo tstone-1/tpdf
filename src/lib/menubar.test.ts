@@ -378,8 +378,8 @@ describe("the page layouts", () => {
     const set: unknown[] = [];
     const viewer = { searchScoped: false, hasSelection: false, spread: { ...FACING, rightToLeft: true }, setSpread: (spread: unknown) => set.push(spread) };
     const commands = registry({ viewer: () => viewer });
-    commands.find("view.book")?.run?.();
-    commands.find("view.rightToLeft")?.run?.();
+    void commands.find("view.book")?.run?.();
+    void commands.find("view.rightToLeft")?.run?.();
     expect(set).toEqual([
       { columns: 2, coverAlone: true, rightToLeft: true, continuous: true },
       { columns: 2, coverAlone: false, rightToLeft: false, continuous: true },

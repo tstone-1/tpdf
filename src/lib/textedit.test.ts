@@ -21,7 +21,7 @@ beforeEach(() => {
       return walk(node).filter((child) => ["button", "input", "textarea", "select"].includes(child.tagName));
     };
     return node as unknown as HTMLElement;
-  }) as typeof document.createElement);
+  }));
 });
 afterEach(() => { vi.restoreAllMocks(); dom.restore(); });
 

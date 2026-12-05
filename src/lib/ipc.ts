@@ -40,7 +40,7 @@
  * second, drifting copy of each.
  */
 
-import { invoke, type InvokeArgs } from "@tauri-apps/api/core";
+import { invoke } from "@tauri-apps/api/core";
 
 import type { CommentBody } from "./commentformat";
 import type { ToolState } from "./clitoolstate";
@@ -791,7 +791,7 @@ export function call<K extends keyof Commands>(
   const [args] = rest as [Commands[K]["args"]?];
   return invoke<Commands[K]["reply"]>(
     command,
-    args as InvokeArgs | undefined,
+    args,
   );
 }
 

@@ -104,7 +104,7 @@ function directionOf(text: PageText, index: number): number {
 }
 
 /** A run of characters read consecutively, and where it sits. */
-export interface Fragment {
+interface Fragment {
   /** Index ranges, in reading order within the fragment. */
   ranges: IndexRange[];
   /** The bounding box of every character in it. */
@@ -659,7 +659,7 @@ function rangesOf(indices: number[]): IndexRange[] {
  * the failure this degrades to, and it is worth knowing it is not "the page
  * comes out backwards".
  */
-export function blocksOf(
+function blocksOf(
   fragments: Fragment[],
   axes: Axes,
   gap: number,

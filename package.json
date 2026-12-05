@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "check": "tsc --noEmit --project tsconfig.json && svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint . --max-warnings 0",
+    "deadcode": "knip"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -21,13 +23,18 @@
     "@tauri-apps/plugin-updater": "2.14.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@sveltejs/vite-plugin-svelte": "^7.2.0",
     "@tauri-apps/cli": "^2",
     "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.15.0",
+    "knip": "^6.50.0",
     "svelte": "^5",
     "svelte-check": "^4.7.4",
-    "tslib": "^2",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.2.0",
     "vitest": "^5.0.0"
   }

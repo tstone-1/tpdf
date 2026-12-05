@@ -65,7 +65,7 @@ export async function readingChecks(doc: DocumentInfo): Promise<void> {
     check(
       "a page reads in the order its generator laid it out",
       false,
-      `unreadable manifest: ${e}`,
+      `unreadable manifest: ${String(e)}`,
     );
     return;
   }

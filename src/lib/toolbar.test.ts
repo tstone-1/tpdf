@@ -349,7 +349,7 @@ describe("where there is no menu bar", () => {
     const { registry } = harness();
     const snapshot = toolbarState(registry);
     const listed = WINDOW_MENU.flatMap((section) => section.items);
-    expect(listed.filter((id) => !snapshot[id] || snapshot[id]!.title === "Unavailable")).toEqual([]);
+    expect(listed.filter((id) => !snapshot[id] || snapshot[id].title === "Unavailable")).toEqual([]);
     expect(snapshot["app.about"]).toEqual({ enabled: true, title: "About tpdf" });
   });
 });

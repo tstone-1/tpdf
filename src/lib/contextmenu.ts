@@ -42,7 +42,7 @@ import type { Command, CommandRegistry } from "./commands";
 export const SEPARATOR = "---";
 
 /** One entry: a command id, or a separator. */
-export type Entry = string | typeof SEPARATOR;
+export type Entry = string;
 
 /**
  * The page operations, for a right-click on a thumbnail in the page strip.

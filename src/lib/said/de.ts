@@ -25,7 +25,7 @@ const MODULES = import.meta.glob<Area>(["./*.ts", "!./de.ts"], { eager: true });
 /** Each area's entries, by file name. */
 export const AREAS = Object.fromEntries(Object.entries(MODULES).map(([file, area]) => [file, area.default]));
 
-export const GERMAN: Record<string, Wording> = Object.assign({}, ...Object.values(AREAS));
+export const GERMAN: Record<string, Wording> = Object.assign({}, ...Object.values(AREAS)) as Record<string, Wording>;
 
 /** The "Sie" wordings of every area that has them. */
-export const SIE: Record<string, Wording> = Object.assign({}, ...Object.values(MODULES).map((area) => area.sie ?? {}));
+export const SIE: Record<string, Wording> = Object.assign({}, ...Object.values(MODULES).map((area) => area.sie ?? {})) as Record<string, Wording>;

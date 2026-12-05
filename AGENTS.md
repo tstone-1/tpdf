@@ -311,7 +311,7 @@ report full/current percentages and resume with `--list remaining` or `--list re
 `check_windows.py`, only after it finishes.
 
 Use `CARGO_BUILD_JOBS=2` for local Windows builds, as the gate runner does.
-The memory measurements and Linux bound are in the detailed gate notes below.
+Its memory measurements and Linux bound: `docs/DETAIL.md`.
 
 For Windows DLL initialization failures under an outer execution sandbox, see
 `docs/DETAIL.md`, *Quality gates: release workflow and Windows measurements*.
@@ -334,7 +334,7 @@ scripts/gates.py --list
 
 **What each gate guards, and why it exists, is indexed in [`docs/DETAIL.md`](docs/DETAIL.md)**
 *Quality gates*, together with the ordering (`toolchain` first, `notices` last), the `save.rs`
-directory split, and the README and reply-shape checks. Gates on one platform never compile another's `cfg` lines: before pushing a change
+directory split, the README and reply-shape checks, and what knip cannot see. Gates on one platform never compile another's `cfg` lines: before pushing a change
 that touches one, and before a tag, run `scripts/check_windows.py` on a Mac or `scripts/check_linux.py`
 on Windows (`BUILD.md` step 5). `scripts/run_on_windows.py` runs tests.
 

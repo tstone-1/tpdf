@@ -21,7 +21,7 @@ import type { Side } from "./panes";
 export const SLOP = 6;
 
 /** The page area of the window, in the pointer's coordinates. */
-export interface DropArea {
+interface DropArea {
   left: number;
   top: number;
   width: number;

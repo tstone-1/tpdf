@@ -30,7 +30,7 @@ export async function signatureCheck(host: OpenCheckHost, expected: string, repo
   };
   host.run("edit.addSignature");
   if (!await settle(() => !!dialog(), 3000)) throw new Error("signature dialog did not open");
-  check("the dialog states the visual signature limitation", dialog()!.textContent!.includes("does not verify your identity or create a certificate-based digital signature"));
+  check("the dialog states the visual signature limitation", dialog()!.textContent.includes("does not verify your identity or create a certificate-based digital signature"));
   check("an empty signature cannot be placed", button("Place signature image").disabled);
   const canvas = dialog()!.querySelector("canvas")!, bounds = canvas.getBoundingClientRect();
   pointer(canvas, "pointerdown", bounds.left+30, bounds.top+60);
@@ -90,9 +90,9 @@ export async function signatureCheck(host: OpenCheckHost, expected: string, repo
     host.run("edit.addSignature");
     if (!await settle(() => !!dialog(), 3000)) throw new Error("signature dialog did not open");
     check("Linux offers drawing and import without local reuse controls",
-      !dialog()!.textContent!.includes("Use saved signature") &&
-      !dialog()!.textContent!.includes("Remember on this device") &&
-      !dialog()!.textContent!.includes("Forget saved signature"));
+      !dialog()!.textContent.includes("Use saved signature") &&
+      !dialog()!.textContent.includes("Remember on this device") &&
+      !dialog()!.textContent.includes("Forget saved signature"));
     button("Cancel").click();
   } else {
     // The app uses an isolated test identifier. Restore even an existing saved value.

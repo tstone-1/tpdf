@@ -135,7 +135,7 @@ function mark(id: number, note: string, field?: PlacedField): MarkView {
   return {
     id, kind: field ? "field" : "square", stamp: null, page: pageId(5), quads: [20, 20, 120, 40], strokes: [],
     color: [0, 0, 0], width: 1, note, lines: [], ...(field ? { field } : {}),
-  } as MarkView;
+  };
 }
 
 const MARKS: MarkView[] = [

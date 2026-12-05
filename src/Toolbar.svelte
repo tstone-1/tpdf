@@ -281,13 +281,13 @@
         {#if group.id === "highlight" && selected === 0}
           <p class="hint">{TEXT().selectTextFirst}</p>
         {/if}
-        {#each group.items as item}
+        {#each group.items as item (item.id)}
           {@render itemButton(item, option)}
         {/each}
         {#if group.id === "highlight"}
           <p class="hint">{colors.label}: {selectedSwatch.name}</p>
           <div class="swatches" role="group" aria-label={colors.label}>
-            {#each colors.items as item}
+            {#each colors.items as item (item.id)}
               <button class="swatch-button" data-choice={item.id} aria-pressed={item.swatch!.id === selectedSwatch.id}
                 aria-label={item.label} title={item.swatch!.id === "default" ? message("defaultColorHint") : item.label}
                 onclick={() => choose(item.id)}>
@@ -303,7 +303,7 @@
 
 <div class="tools" bind:this={host} role="toolbar" aria-label={TEXT().documentTools}>
   <!-- Keep Document visible at narrow widths too: Windows has no native File menu. -->
-  {#each TOOL_GROUPS.filter((group) => group.id === "document") as group}
+  {#each TOOL_GROUPS.filter((group) => group.id === "document") as group (group.id)}
     {@render dropdown(group)}
   {/each}
   <div class="history">
@@ -311,31 +311,31 @@
     <button disabled={!enabled("edit.redo")} title={commandState["edit.redo"]?.title ?? TEXT().redo} aria-label={TEXT().redo} onclick={() => invoke("edit.redo")}><span class="icon" use:icon={"redo"}></span></button>
   </div>
   <button class:pressed={!inTool} aria-pressed={!inTool} disabled={unfinished} title={unfinished ? TEXT().finishDrawingFirst : TEXT().selectHint} onclick={cancel}><span class="icon" use:icon={"select"}></span>{TEXT().select}</button>
-  {#each basicGroups.filter((group) => group.id === "highlight") as group}
+  {#each basicGroups.filter((group) => group.id === "highlight") as group (group.id)}
     {@render dropdown(group)}
   {/each}
-  {#each TOOL_ACTIONS as action}
+  {#each TOOL_ACTIONS as action (action.id)}
     <button class:pressed={toolPressed(action.id)} aria-pressed={toolPressed(action.id)} disabled={!enabled(action.id)} title={commandState[action.id]?.title ?? action.label} onclick={() => invoke(action.id)}>{#if action.icon}<span class="icon" use:icon={action.icon}></span>{/if}{action.label}</button>
   {/each}
-  {#each basicGroups.filter((group) => group.id === "draw") as group}
+  {#each basicGroups.filter((group) => group.id === "draw") as group (group.id)}
     {@render dropdown(group)}
   {/each}
   <div class="secondary">
-    {#each otherGroups as group}{@render dropdown(group)}{/each}
+    {#each otherGroups as group (group.id)}{@render dropdown(group)}{/each}
   </div>
   <div class="compact dropdown">
     <button data-group="More tools" aria-expanded={open === "More tools"} onclick={() => toggle("More tools")}>{TEXT().more}<span class="chevron" aria-hidden="true"></span></button>
     {#if open === "More tools"}
       <div class="popup more">
-        {#each moreGroups as group}
+        {#each moreGroups as group (group.id)}
           <p class="hint">{group.label}</p>
-          {#each group.items as item}
+          {#each group.items as item (item.id)}
             <button disabled={!enabled(item.id)} title={commandState[item.id]?.title ?? item.label} onclick={() => invoke(item.id)}>{item.label}</button>
           {/each}
         {/each}
-        {#each options as group}
+        {#each options as group (group.id)}
           <p class="hint">{group.label}: {group.id === "color" ? selectedSwatch.name : widthLabel}</p>
-          {#each group.items as item}
+          {#each group.items as item (item.id)}
             {@render itemButton(item, true)}
           {/each}
         {/each}
@@ -361,7 +361,7 @@
       <!-- What the armed tool draws with, in the row that names it; see `styleOptions`. -->
       {#if offered.color || offered.width}
         <div class="options">
-          {#each options.filter((group) => group.id === "color" ? offered.color : offered.width) as group}{@render dropdown(group, true)}{/each}
+          {#each options.filter((group) => group.id === "color" ? offered.color : offered.width) as group (group.id)}{@render dropdown(group, true)}{/each}
         </div>
       {/if}
     </div>

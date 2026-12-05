@@ -413,7 +413,7 @@ export function inkBounds(text: {
   let right = -Infinity;
   let bottom = -Infinity;
   for (let at = 0; at < text.boxes.length; at += 4) {
-    const quad = text.boxes.slice(at, at + 4) as number[];
+    const quad = text.boxes.slice(at, at + 4);
     // Four zeroes is "PDFium gave this character no box", and taking it as a
     // corner would drag the extent to the page's origin.
     if (quad[2]! <= quad[0]! || quad[3]! <= quad[1]!) continue;

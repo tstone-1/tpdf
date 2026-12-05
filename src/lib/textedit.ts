@@ -116,6 +116,7 @@ export function changedTextPages(before: readonly TextChange[], after: readonly 
 }
 
 export function replacementError(value: string, wrap = false): string | null {
+  // eslint-disable-next-line no-control-regex -- control characters are what this refuses
   return Array.from(value).length > 4096 || /[\x00-\x1f\x7f-\x9f\ud800-\udfff\u2028\u2029]/u.test(wrap ? value.replaceAll("\n", "") : value)
     ? TEXT().tooLong
     : null;
@@ -339,6 +340,7 @@ export class TextEditor {
       if (!this.disposed) { this.failure = error; this.message.textContent = spokenError(error); }
     }).finally(() => { this.saving = false; if (!this.disposed) this.setBusy(this.busy); });
   }
+  // eslint-disable-next-line @typescript-eslint/only-throw-error -- rethrows the save's own failure, unchanged
   async settle(): Promise<void> { await this.pending; if (this.failure) throw this.failure; }
   get hasDraft(): boolean { return this.active !== null && this.dirtyDraft(); }
   private dirtyDraft(): boolean { return this.input.value !== this.accepted || JSON.stringify(this.controls.read()) !== this.acceptedLayout; }

@@ -131,6 +131,17 @@ named there and absent from disk is an error, and an exclusion matching nothing
 is a warning. Cheap and static, so it runs beside the other prose gates rather
 than needing the window the sweep itself does.
 
+`lint` is ESLint with typescript-eslint's type-aware rules and
+eslint-plugin-svelte (`eslint.config.js`), at zero warnings. It is what
+`npm run check` cannot see: a promise nobody awaits, a value printed as
+`[object Object]`, an unkeyed `{#each}`, and the global `confirm`, which a
+Tauri webview replaces with an async function that lib.dom still types as
+synchronous. A rule switched off, or disabled on one line, says why beside it.
+`deadcode` is knip: a file nothing imports, an export nobody else uses, a
+dependency nothing needs. What it cannot see is declared in `knip.json`, and
+why is in `docs/DETAIL.md`, *Quality gates*. Both were adopted on 2026-12-05;
+there is no formatter, and `BACKLOG.md` says why.
+
 `vitest` covers the front-end logic that has an answer which can be *wrong*
 rather than merely ugly: command ranking and matching, the viewer's lifetime and
 status plumbing, the scroller's geometry, thumbnails, the outline tree, the a11y
@@ -419,6 +430,18 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "check",
             [npm(), "run", "check"],
             "svelte-check or tsc found a type error",
+        ),
+        (
+            # Type-aware, so after `check`: a type error makes its findings
+            # noise. `npm run lint` carries `--max-warnings 0`.
+            "lint",
+            [npm(), "run", "lint"],
+            "ESLint found a problem in the frontend (warnings count as failures)",
+        ),
+        (
+            "deadcode",
+            [npm(), "run", "deadcode"],
+            "knip found an unused file, export or dependency in the frontend",
         ),
         (
             "vitest",

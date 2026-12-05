@@ -14,11 +14,11 @@
 
 import { describe, expect, it } from "vitest";
 
-const sources = import.meta.glob(["../**/*.svelte", "./**/*.ts", "!./**/*.test.ts"], {
+const sources = import.meta.glob<string>(["../**/*.svelte", "./**/*.ts", "!./**/*.test.ts"], {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 /** The least opacity text may have: 4.76:1 on white. */
 const LEAST = 0.55;

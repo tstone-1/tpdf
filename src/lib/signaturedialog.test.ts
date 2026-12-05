@@ -80,7 +80,7 @@ beforeEach(() => {
         },
       });
     return node as unknown as HTMLElement;
-  }) as typeof document.createElement);
+  }));
 });
 afterEach(() => { vi.restoreAllMocks(); store.remember.mockReset(); store.load.mockReset(); store.decode.mockReset(); dom.restore(); });
 

@@ -120,7 +120,7 @@ function frontTab(session: Session, tabs: readonly [string, ...string[]] | strin
   const active = session.active_tab;
   if (active && tabs.includes(active)) return active;
   const recent = session.places.find((place) => tabs.includes(place.path));
-  return recent?.path ?? (tabs[0] as string);
+  return recent?.path ?? tabs[0];
 }
 
 /**

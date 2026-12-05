@@ -19,7 +19,7 @@ function scripted(opened: string | null = "10:1") {
   let elapsed = 0;
   const state = {
     opened,
-    now: opened as string | null,
+    now: opened,
     differs: true as boolean | null,
     reads: 0,
     failing: false,

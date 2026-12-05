@@ -95,7 +95,7 @@ function menuOf(open: Record<string, boolean> = {}) {
 
 /** The menu's own children: its rows and rules, in order. */
 function drawn(host: unknown): FakeElement[] {
-  return ((host as FakeElement).children[0]?.children ?? []) as FakeElement[];
+  return (host as FakeElement).children[0]?.children ?? [];
 }
 
 /** Every entry in a surface list that is a command id. */

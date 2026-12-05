@@ -28,12 +28,6 @@ export const spreadTitles = catalog({
   },
 });
 
-/**
- * What the palette and the menu call each layout, in the language chosen at
- * startup (a change of language takes a restart, so this is read once).
- */
-export const SPREAD_TITLES: Record<SpreadKind, string> = spreadTitles();
-
 /** Which of the offered layouts `spread` is. */
 export function kindOf(spread: Spread): SpreadKind {
   if (spread.columns === 1) return "single";

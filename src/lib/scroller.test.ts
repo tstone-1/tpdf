@@ -313,7 +313,7 @@ describe("Scroller teardown", () => {
     tiles.fetchTile.mockImplementation(
       () =>
         new Promise((resolve) =>
-          late.push(resolve as (value: unknown) => void),
+          late.push(resolve),
         ),
     );
 
@@ -344,7 +344,7 @@ describe("Scroller teardown", () => {
     tiles.fetchTile.mockImplementation(
       () =>
         new Promise((resolve) =>
-          late.push(resolve as (value: unknown) => void),
+          late.push(resolve),
         ),
     );
 
@@ -520,7 +520,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     tiles.fetchTile.mockImplementation(
       () =>
         new Promise((resolve) =>
-          late.push(resolve as (value: unknown) => void),
+          late.push(resolve),
         ),
     );
     const scroller = new Scroller(
@@ -982,7 +982,7 @@ describe("Scroller page turns", () => {
       const bitmap = { close: vi.fn(), width: 64, height: 64 };
       closes.push(bitmap.close);
       return Promise.resolve({
-        bitmap: bitmap as unknown as ImageBitmap,
+        bitmap,
         bytes: 1,
         renderUs: 1,
         decodeMs: 1,
@@ -1242,7 +1242,7 @@ describe("Scroller when the page order changes", () => {
     const late: Array<(value: unknown) => void> = [];
     tiles.fetchTile.mockImplementation(
       () =>
-        new Promise((resolve) => late.push(resolve as (value: unknown) => void)),
+        new Promise((resolve) => late.push(resolve)),
     );
     const held = new Scroller(dom.root as unknown as HTMLElement, threePages());
     held.frame(0, performance.now());
@@ -1280,7 +1280,7 @@ describe("Scroller when the page order changes", () => {
     const late: Array<(value: unknown) => void> = [];
     tiles.fetchTile.mockImplementation(
       () =>
-        new Promise((resolve) => late.push(resolve as (value: unknown) => void)),
+        new Promise((resolve) => late.push(resolve)),
     );
     const held = new Scroller(dom.root as unknown as HTMLElement, threePages());
     held.frame(0, performance.now());

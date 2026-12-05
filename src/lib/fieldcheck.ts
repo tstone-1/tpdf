@@ -133,7 +133,7 @@ export async function fieldCheck(host: OpenCheckHost, expected: string, report: 
     check(
       "dragging its corner makes it larger and leaves its upper left where it was",
       now[0] === was[0] && now[1] === was[1] && (now[2] ?? 0) > (was[2] ?? 0) && (now[3] ?? 0) > (was[3] ?? 0),
-      `${was.map((v) => v.toFixed(1))} to ${now.map((v) => v.toFixed(1))}`,
+      `${was.map((v) => v.toFixed(1)).join(",")} to ${now.map((v) => v.toFixed(1)).join(",")}`,
     );
     host.run("edit.undo");
     await host.idle();
@@ -311,7 +311,7 @@ export async function fieldCheck(host: OpenCheckHost, expected: string, report: 
         && copy()?.note !== placed?.note && !names().split(", ").slice(0, 3).includes(copy()?.note ?? "")
         && Math.abs((copy()?.quads[0] ?? 0) - (from[0] ?? 0) - 12) < 0.01
         && Math.abs((copy()?.quads[1] ?? 0) - (from[1] ?? 0) - 12) < 0.01,
-      `${JSON.stringify(copy()?.field)}; ${copy()?.note}; ${copy()?.quads.map((v) => v.toFixed(1))} from ${from.map((v) => v.toFixed(1))}`,
+      `${JSON.stringify(copy()?.field)}; ${copy()?.note}; ${copy()?.quads.map((v) => v.toFixed(1)).join(",")} from ${from.map((v) => v.toFixed(1)).join(",")}`,
     );
     check("and picks the copy", viewer.pickedMarks().join() === String(copy()?.id), viewer.pickedMarks().join());
     const left = copy()?.quads[0] ?? 0;
@@ -536,7 +536,7 @@ export async function fieldCheck(host: OpenCheckHost, expected: string, report: 
       "dragging it moves the field, at the size it had",
       changed().length === 1 && to[0] > was[0] && to[1] > was[1]
         && Math.abs((to[2] - to[0]) - (was[2] - was[0])) < 0.01,
-      `${was.map((v) => v.toFixed(1))} to ${to.map((v) => v.toFixed(1))}`,
+      `${was.map((v) => v.toFixed(1)).join(",")} to ${to.map((v) => v.toFixed(1)).join(",")}`,
     );
     host.run("edit.undo");
     await host.idle();
@@ -661,7 +661,7 @@ export async function fieldCheck(host: OpenCheckHost, expected: string, report: 
     check(
       "and the save writes the field where it was dropped",
       Math.abs(saved[0] - to[0]) < 0.01 && Math.abs(saved[1] - to[1]) < 0.01,
-      `${saved.map((v) => v.toFixed(1))} against ${to.map((v) => v.toFixed(1))}`,
+      `${saved.map((v) => v.toFixed(1)).join(",")} against ${to.map((v) => v.toFixed(1)).join(",")}`,
     );
 
     // New choices and a new alignment, offered for filling before the save:

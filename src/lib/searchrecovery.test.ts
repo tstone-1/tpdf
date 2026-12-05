@@ -15,7 +15,7 @@ beforeEach(() => vi.mocked(call).mockReset());
 it("replaces the garbled source for search and cached selection, without combining readings", async () => {
   const recovery = new SearchRecovery();
   const cache = new TextCache(3, recovery.text);
-  vi.mocked(call).mockResolvedValue({ ...recovered, codes: [0xf046] } as never);
+  vi.mocked(call).mockResolvedValue({ ...recovered, codes: [0xf046] });
   expect((await cache.load(filePage(1)))?.codes).toEqual([0xf046]);
   recovery.put(3, 1, recovered);
   cache.invalidatePage(filePage(1));

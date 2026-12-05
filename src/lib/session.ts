@@ -114,7 +114,7 @@ export interface Session {
  * before they quit. The residual --- quitting inside the window --- is covered
  * by {@link SessionWriter.flush}, not by making this smaller.
  */
-export const SAVE_INTERVAL_MS = 1000;
+const SAVE_INTERVAL_MS = 1000;
 
 /**
  * Fits a remembered place to the document as it is now.
@@ -238,7 +238,7 @@ export class SessionWriter {
         wrote = true;
       }
       if (wrote) this.schedule();
-    }, this.interval) as unknown as number;
+    }, this.interval);
   }
 
   /**

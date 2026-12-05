@@ -89,7 +89,7 @@ export interface OutlineItem {
 }
 
 /** What the walk's bounds cut off. */
-export interface OutlineLimits {
+interface OutlineLimits {
   cycles: number;
   too_deep: number;
   over_budget: boolean;
@@ -287,7 +287,7 @@ export class Expansion implements ExpansionState {
 }
 
 /** Ignores collapse entirely. `allRows` is `flatten` through this. */
-export const EXPAND_ALL: ExpansionState = { isExpanded: () => true };
+const EXPAND_ALL: ExpansionState = { isExpanded: () => true };
 
 /** Flattens the tree into the rows that are currently visible. */
 export function flatten(items: OutlineItem[], expansion: ExpansionState): Row[] {

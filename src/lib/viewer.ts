@@ -184,6 +184,7 @@ import {
   runsFor,
   TextCache,
   type TextPlacement,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- named by {@link turnQuad} in the doc comments below
   turnQuad,
   unturnQuad,
   wordAt,
@@ -900,7 +901,7 @@ const NUDGES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 /** How soon a second press on a rectangle must follow the first to open its box, in milliseconds. */
 const DOUBLE_PRESS_MS = 450;
 /** How far an arrow key with Shift moves them, in points. */
-export const NUDGE_FAR = 10;
+const NUDGE_FAR = 10;
 /** How far down and to the right of a mark its copy is placed, in points. */
 const COPY_STEP = 12;
 
@@ -2678,7 +2679,7 @@ export class Viewer {
     this.retryTimer = 0;
     const wait = this.scroller.nextRetryMs(now);
     if (wait === null) return;
-    this.retryTimer = setTimeout(() => this.wake(), wait) as unknown as number;
+    this.retryTimer = setTimeout(() => this.wake(), wait);
   }
 
   private readonly tick = (): void => {
@@ -6508,7 +6509,7 @@ export class Viewer {
 
   /** One rectangle of a slot's page, on screen. Both anchors' whole body. */
   private anchorIn(slot: number, rect: readonly [number, number, number, number]): (Anchor & { clip: string; scale: number }) | null {
-    const box = this.viewRectOn(slot, rect as [number, number, number, number]);
+    const box = this.viewRectOn(slot, rect);
     const origin = this.scroller.pageOrigin(slot);
     const size = this.laidSize(slot);
     if (box.right <= 0 || box.bottom <= 0 || box.left >= size.width || box.top >= size.height) return null;

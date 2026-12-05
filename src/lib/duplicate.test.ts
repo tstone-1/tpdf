@@ -11,7 +11,7 @@ function mark(id: number, kind: MarkKind, note: string, field?: PlacedField): Ma
   return {
     id, kind, stamp: null, page: pageId(5), quads: [20, 20, 120, 40], strokes: [],
     color: [0.2, 0.4, 0.6], width: 3, note, lines: [], ...(field ? { field } : {}),
-  } as MarkView;
+  };
 }
 
 function widget(n: number, name: string, extra: Partial<FormWidget> = {}): FormWidget {

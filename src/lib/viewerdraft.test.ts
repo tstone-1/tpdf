@@ -58,7 +58,7 @@ beforeEach(() => {
   // No tile ever arrives: these tests are about the overlay, which is drawn
   // every frame whether or not there is a page under it.
   tiles.fetchTile.mockImplementation(() => new Promise(() => {}));
-  const recorder = new Proxy({} as Record<string, unknown>, {
+  const recorder = new Proxy<Record<string, unknown>>({}, {
     get: (held, name: string) =>
       name in held
         ? held[name]

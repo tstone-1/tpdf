@@ -132,7 +132,7 @@ export async function geometryChecks(
       throw new Error("invalid page geometry");
     }
   } catch (e) {
-    for (const name of names) check(name, false, `unreadable geometry sidecar: ${e}`);
+    for (const name of names) check(name, false, `unreadable geometry sidecar: ${String(e)}`);
     return;
   }
 

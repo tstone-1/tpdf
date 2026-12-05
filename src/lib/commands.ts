@@ -78,7 +78,7 @@ interface CommandBase {
  * *what* is wrong, and showing what will happen when it is right, is the same
  * argument that puts the keybinding next to every command.
  */
-export interface CommandArgument {
+interface CommandArgument {
   /** Shown in the palette's input while the value is being typed. */
   placeholder: string;
   /**

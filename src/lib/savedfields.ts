@@ -283,7 +283,7 @@ export interface FieldProperties {
  * The value a radio button of the file gives its group: the one a reader has
  * just given it, or the name of the state the file has for it being chosen.
  */
-export function buttonValue(widget: FormWidget, state: Pick<EditState, "fields">): string {
+function buttonValue(widget: FormWidget, state: Pick<EditState, "fields">): string {
   const given = editOf(widget, state)?.value;
   if (given !== undefined) return given;
   const control = widget.control;

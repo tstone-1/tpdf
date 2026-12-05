@@ -17,7 +17,7 @@
 // `site/download.js` and `docs/img/` (as `img/`) into one folder and serve it,
 // which is what `.github/workflows/pages.yml` does.
 
-export const LATEST = "https://api.github.com/repos/tstone-1/tpdf/releases/latest";
+const LATEST = "https://api.github.com/repos/tstone-1/tpdf/releases/latest";
 
 // Where an installer of this project is downloaded from. A link that does not
 // start here is not put on the page.

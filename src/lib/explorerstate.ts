@@ -34,7 +34,7 @@ const TEXT = catalog({
 });
 
 /** `explorer::Owner` in `src-tauri/src/explorer.rs`. */
-export type ExplorerOwner = { kind: "nobody" } | { kind: "tpdf" } | { kind: "other"; name: string };
+type ExplorerOwner = { kind: "nobody" } | { kind: "tpdf" } | { kind: "other"; name: string };
 
 /** `explorer::Handlers` in `src-tauri/src/explorer.rs`. */
 export interface ExplorerState {

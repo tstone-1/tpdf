@@ -53,7 +53,7 @@ describe("judge", () => {
       [{ pages: "9" }, "This document has 4 pages"],
     ] as [Partial<Typed>, string][]) {
       const got = judge("numbers", typed(over), 4);
-      expect(typeof got === "string" && got.includes(said), `${JSON.stringify(over)}: ${String(got)}`).toBe(true);
+      expect(typeof got === "string" && got.includes(said), `${JSON.stringify(over)}: ${JSON.stringify(got)}`).toBe(true);
     }
     expect(judge("watermark", typed({ extra: "0" }), 1)).toContain("opacity");
     expect(judge("watermark", typed({ text: "x".repeat(200) }), 1)).toMatchObject({ text: "x".repeat(200) });

@@ -284,7 +284,7 @@ function open(overrides: Partial<Parameters<typeof askAppearance>[0]> = {}) {
         },
       });
     return node as unknown as HTMLElement;
-  }) as typeof document.createElement);
+  }));
   const storage = memory();
   const previews: { image: SignatureImage | null; options: AppearanceOptions }[] = [];
   const painted: SignaturePreview[] = [];

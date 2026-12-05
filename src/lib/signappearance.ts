@@ -151,7 +151,7 @@ export interface Preference {
  * The rectangle the preview is drawn for, in points: three to one, the shape a
  * signature line leaves room for, and the size `sign-probe` measures by default.
  */
-export const PREVIEW_SIZE: [number, number] = [240, 80];
+const PREVIEW_SIZE: [number, number] = [240, 80];
 
 /** Where {@link Preference} lives. */
 export const PREFERENCE_KEY = "tpdf.signatureAppearance";
@@ -576,14 +576,15 @@ export function askAppearance(shell: AskShell): Promise<Appearance | null> {
       resolve(answer);
     };
     cancel.addEventListener("click", () => finish(null));
-    place.addEventListener("click", async () => {
+    const placeChosen = async (): Promise<void> => {
       if (typing !== undefined) redraw();
       const validating = pending;
       await validating;
       // A cancellation or a later change supersedes the choices accepted here.
       if (settled || typing !== undefined || validating !== pending || panel.state.kind !== "shown") return;
       finish(panel.finish());
-    });
+    };
+    place.addEventListener("click", () => void placeChosen());
     dialog.addEventListener("cancel", (event) => {
       event.preventDefault();
       finish(null);

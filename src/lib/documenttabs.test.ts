@@ -383,7 +383,7 @@ describe("tab commands", () => {
     actions.busyOpening = () => true;
     handleWindowKey(key("w"), deps);
     expect(calls).toHaveLength(6);
-    expect(matches("view.nextTab", { ...key("Tab"), ctrlKey: false, metaKey: true } as KeyboardEvent)).toBe(false);
+    expect(matches("view.nextTab", { ...key("Tab"), ctrlKey: false, metaKey: true })).toBe(false);
   });
 });
 

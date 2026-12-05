@@ -123,7 +123,7 @@ const EDGE_ZONE = 48;
 const EDGE_SPEED = 14;
 
 /** What the strip reads out of the viewer's tier-1 cache. */
-export interface Tier1Access {
+interface Tier1Access {
   /** A page's placeholder bitmap, or `null` if it has not been rendered. */
   placeholderFor(page: number): ImageBitmap | null;
 }

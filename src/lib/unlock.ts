@@ -27,7 +27,7 @@
  *   would hang a headless run at a dialog nobody can see.
  */
 
-import { isOpenRefusal, type OpenRefusal } from "./ipc";
+import { isOpenRefusal } from "./ipc";
 
 /** Opens `path`, with a password when one has been supplied. */
 export type Open<T> = (password: string | undefined) => Promise<T>;
@@ -57,7 +57,7 @@ export async function openWithPassword<T>(open: Open<T>, ask: Ask): Promise<T> {
       // for the word "password" in a backend string is one rewording away from
       // prompting for the wrong refusal --- and this increment reworded it twice.
       if (!isOpenRefusal(e) || !e.locked || !ask) throw e;
-      const typed = await ask((e as OpenRefusal).reason);
+      const typed = await ask(e.reason);
       if (typed === null) throw e;
       password = typed;
     }

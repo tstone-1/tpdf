@@ -472,20 +472,20 @@ function deField(kind: FieldKind): string {
 }
 
 /** One `/Info` entry, as `docinfo.rs` reports it. */
-export interface Field {
+interface Field {
   name: string;
   value: string;
   standard: boolean;
 }
 
 /** One permission, named rather than a bit. */
-export interface Permission {
+interface Permission {
   what: string;
   allowed: boolean;
 }
 
 /** The document's encryption, as `docinfo.rs` reports it. */
-export interface Encryption {
+interface Encryption {
   method: string;
   revision: number;
   opened_without_password: boolean;

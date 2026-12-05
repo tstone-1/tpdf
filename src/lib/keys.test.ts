@@ -115,7 +115,7 @@ describe("matches and AltGr", () => {
     return {
       ...event(key, { ctrl: true, alt: true, accel: meta }),
       getModifierState: (name: string) => name === "AltGraph" && held,
-    } as KeyboardEvent;
+    };
   }
 
   it("refuses an accel+Alt chord when the browser says the key was AltGr", () => {

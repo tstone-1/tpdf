@@ -24,10 +24,10 @@ const DIALOG_MS = 5000;
 const WRITE_MS = 30_000;
 
 /** Typed into the dialog; `tabs_check.py` looks for it on page 1 of the copy. */
-export const NUMBERED_TEXT = "Seite {page} von {pages}";
+const NUMBERED_TEXT = "Seite {page} von {pages}";
 
 /** Typed into the dialog: a script Helvetica cannot draw, set in the embedded Noto Sans. */
-export const GREEK_TEXT = "\u03a3\u03b5\u03bb\u03af\u03b4\u03b1 {page} \u03b1\u03c0\u03cc {pages}";
+const GREEK_TEXT = "\u03a3\u03b5\u03bb\u03af\u03b4\u03b1 {page} \u03b1\u03c0\u03cc {pages}";
 
 export async function addTextCheck(host: OpenCheckHost, expected: string, report: Report): Promise<void> {
   const [source, directory] = expected.split("|");

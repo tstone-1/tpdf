@@ -94,7 +94,7 @@ const TEXT = catalog({
 export const SEPARATOR = "---";
 
 /** One entry in a menu: a command id, or a separator. */
-export type LayoutEntry = string | typeof SEPARATOR;
+type LayoutEntry = string;
 
 /** One menu in the bar. */
 export interface LayoutSection {
@@ -605,7 +605,7 @@ export const NOT_IN_MENU: { prefix: string; reason: string }[] = [
  * outside one. The bindings themselves are untouched --- `handleWindowKey` and
  * the surface still match them, and they still know what has focus.
  */
-export const NO_ACCELERATOR: Record<string, string> = {
+const NO_ACCELERATOR: Record<string, string> = {
   "edit.undo": "⌘Z is text undo inside the find field; handleWindowKey guards it",
   "edit.redo": "⇧⌘Z, the same guard as undo",
   "edit.copy": "⌘C copies the find field's text when the field has focus",
@@ -616,7 +616,7 @@ export const NO_ACCELERATOR: Record<string, string> = {
 };
 
 /** One item as the Rust side wants it. */
-export type ItemSpec =
+type ItemSpec =
   | { kind: "separator" }
   | {
       kind: "command";

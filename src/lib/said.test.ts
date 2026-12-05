@@ -14,11 +14,11 @@ import { describe, expect, it } from "vitest";
 import { parse, recognise, spoken } from "./said";
 import { AREAS, GERMAN, SIE } from "./said/de";
 
-const sources = import.meta.glob("../../src-tauri/src/**/*.rs", {
+const sources = import.meta.glob<string>("../../src-tauri/src/**/*.rs", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 /** Reads the Rust string literal starting at `at` (its opening quote). */
 function literal(text: string, at: number): { value: string; end: number } | null {

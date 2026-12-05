@@ -40,7 +40,7 @@ import { DETAIL_START, LABEL_END } from "./messagelines";
 export type ReasonKind = "found" | "pictures" | "unchecked";
 
 /** The order the groups are shown in: what the reader can fix comes first. */
-export const REVIEW_ORDER: readonly ReasonKind[] = ["found", "pictures", "unchecked"];
+const REVIEW_ORDER: readonly ReasonKind[] = ["found", "pictures", "unchecked"];
 
 /** The reasons of one kind, in the order they arrived. */
 export interface ReviewGroup {

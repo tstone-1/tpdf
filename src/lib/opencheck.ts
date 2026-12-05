@@ -276,7 +276,7 @@ function sideProbe(host: OpenCheckHost) {
     Array.from(document.querySelectorAll<HTMLElement>(`.${SIDEBAR_CLASS}`))
       .filter((panel) => panel.style.display !== "none").length;
   const check = (name: string, ok: boolean) => report.check(name, ok,
-    `left [${rows("left")}] front ${frontOf("left")}, right [${rows("right")}] front ${frontOf("right")}, ` +
+    `left [${rows("left").join(",")}] front ${frontOf("left")}, right [${rows("right").join(",")}] front ${frontOf("right")}, ` +
     `in ${focusedSide()}, document ${host.edits()?.doc ?? -1}, page ${host.status()?.page ?? 0}` +
     `${host.edits()?.state.dirty ? ", edited" : ""}`);
   const settled = async (what: string, when: () => boolean) => {
@@ -301,6 +301,7 @@ function sideProbe(host: OpenCheckHost) {
  * viewers and this harness hand over functions of theirs.
  */
 function failNextFrameWait(): { fired: () => boolean } {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- saved to be put back on the same object; called through .call(window)
   const real = window.requestAnimationFrame;
   let fired = false;
   window.requestAnimationFrame = (callback) => {
@@ -321,6 +322,7 @@ function failNextFrameWait(): { fired: () => boolean } {
  * no pointer and is hidden from a screen reader.
  */
 function failNextViewer(): { fired: () => boolean } {
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- saved to be put back on the same object; called through .apply(this)
   const real = HTMLCanvasElement.prototype.getContext;
   let fired = false;
   HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args: unknown[]) {
@@ -1163,7 +1165,7 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
       host.run("file.save");
       const dialog = () => document.querySelector<HTMLDialogElement>(".signed-save-dialog[open]");
       if (!await settle(() => !!dialog(), 5000)) throw new Error("the signature warning did not appear");
-      report.check("the warning states possible signature invalidation", dialog()!.textContent!.includes("Saving can invalidate them"), "signed save");
+      report.check("the warning states possible signature invalidation", dialog()!.textContent.includes("Saving can invalidate them"), "signed save");
       const buttons = [...dialog()!.querySelectorAll("button")];
       report.check("Cancel has initial focus", document.activeElement === buttons.find((b)=>b.textContent === "Cancel"), "signed save");
       const accepted = phase.endsWith("accept");
@@ -1723,6 +1725,7 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
       check("right-clicking a background tab keeps the active document", host.edits()?.doc === b.id);
       check("the header does not repeat the document filename", !document.querySelector("header .title"));
       let copiedPath = "";
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- saved to be put back on the same object
       const clipboardWrite = navigator.clipboard.writeText;
       try {
         navigator.clipboard.writeText = async (value) => { copiedPath = value; };
@@ -2187,7 +2190,7 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
         await host.idle();
         return { nearly, shown, after: dropMark() };
       };
-      const sides = () => `${rows("left")}|${rows("right")}|${focusedSide()}|${host.edits()?.doc ?? -1}`;
+      const sides = () => `${rows("left").join(",")}|${rows("right").join(",")}|${focusedSide()}|${host.edits()?.doc ?? -1}`;
 
       let carried = await carry(a.id, over(0.75), "drop");
       await settled("the dragged split", () => split() && mountedAreas() === 2 && host.edits()?.doc === a.id);
@@ -2422,6 +2425,7 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
         key: "c", code: "KeyC", metaKey: isMac(), ctrlKey: !isMac(), bubbles: true, cancelable: true,
       }));
       const copied: string[] = [];
+      // eslint-disable-next-line @typescript-eslint/unbound-method -- saved to be put back on the same object
       const clipboardWrite = navigator.clipboard.writeText;
       try {
         navigator.clipboard.writeText = async (value) => { copied.push(value); };

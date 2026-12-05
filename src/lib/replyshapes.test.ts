@@ -492,11 +492,11 @@ const SAMPLES: Record<keyof typeof SCHEMA, Record<string, unknown>> = {
  * a hand-written eleventh import would not. `mod.rs` is in it and carries no
  * command, which costs nothing and is one fewer name to keep right.
  */
-const COMMAND_SOURCES = import.meta.glob("../../src-tauri/src/commands/*.rs", {
+const COMMAND_SOURCES = import.meta.glob<string>("../../src-tauri/src/commands/*.rs", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 /**
  * Return shapes a TypeScript mirror cannot get interestingly wrong.

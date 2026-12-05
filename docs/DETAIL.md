@@ -389,7 +389,7 @@ corpus-classification check, `cargo fmt --check`,
 `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`,
 a locked build of all fuzz targets, `cargo build --locked --bins --examples`, a webview-sink check, a viewer-wiring check, a
 doc-comment check, a command-classification check, a file-writer check, `npm run check`,
-`npm run test`, both frontend build profiles (leaving normal assets), a bundle-share check, and a third-party-notices check. Three of them are
+`npm run lint`, `npm run deadcode`, `npm run test`, both frontend build profiles (leaving normal assets), a bundle-share check, and a third-party-notices check. Three of them are
 ordered rather than merely present: `toolchain` runs **first**, because every result after it
 is a statement about whichever compiler actually ran, and `notices` runs **last**, because it
 reads the build's own sourcemaps to see which npm packages shipped — with `bundleshare`
@@ -500,6 +500,26 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   AcroForm traversal; rewrite inputs include form answers and signature rasters.
 - `bundleshare` — require zero harness implementation across all normal-build
   chunks; `--checks` verifies the separate native-check build includes every entry.
+- `lint` — ESLint (`eslint.config.js`): `@eslint/js` recommended, typescript-eslint
+  `recommendedTypeChecked` with the project service, eslint-plugin-svelte recommended, zero
+  warnings, and an unused disable comment is an error. It bans the global `confirm`, `alert` and
+  `prompt`: in the Tauri webview they are async replacements that lib.dom types as synchronous,
+  so `if (!confirm(...))` type-checks and never asks. Every rule switched off in the config, and
+  every line disabled in the source, carries its reason beside it. Adopted on 2026-12-05 from
+  175 findings: type assertions the compiler already knew, method signatures for what are
+  arrow functions, intentionally unawaited calls, arrays printed in check messages, unkeyed
+  `{#each}` blocks over fixed lists, and the localized refusal sentences `App.svelte` throws as
+  strings, which stay strings because catch sites print `String(error)`. No formatter runs
+  beside it: `BACKLOG.md` has why.
+- `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
+  dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
+  so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`
+  reads it as text into a generated page, so nothing imports it. `site/download.d.ts` is in
+  `ignore`: it types `site/download.js` for `src/lib/sitedownload.test.ts`, and knip resolves that
+  import to the `.js`. knip does not follow `import * as signing` in `App.svelte`, so the exports
+  read that way are tagged `@public` in `src/lib/signing.ts`; a new namespace import from a
+  `.svelte` file needs the same tag, or knip reports its exports as unused. An export used only
+  in its own file loses the `export` keyword.
 
 
 **`save.rs` is a directory module since 2026-09-01**, and the reason to know that before

@@ -59,7 +59,7 @@ const TEXT = catalog({
 });
 
 /** Class on the backdrop, so the check harness can find it. */
-export const DIALOG_CLASS = "tpdf-properties";
+const DIALOG_CLASS = "tpdf-properties";
 
 /**
  * A modal readout of a document's properties.

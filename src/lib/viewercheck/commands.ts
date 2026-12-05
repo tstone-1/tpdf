@@ -2110,7 +2110,7 @@ export async function appCommandChecks(
     navigator.clipboard ?? {};
   const realWrite = clipboard.writeText?.bind(navigator.clipboard);
   let written: string | null = null;
-  let installed = false;
+  let installed: boolean;
   try {
     clipboard.writeText = (text: string) => {
       written = text;

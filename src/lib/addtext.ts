@@ -128,9 +128,9 @@ export function defaults(kind: Kind): AddedText {
 }
 
 /** `MAX_CHARS` and `SIZES` in `addedtext.rs`. */
-export const MAX_CHARS = 200;
-export const MIN_SIZE = 4;
-export const MAX_SIZE = 300;
+const MAX_CHARS = 200;
+const MIN_SIZE = 4;
+const MAX_SIZE = 300;
 
 /** What the dialog's fields hold, as typed. */
 export interface Typed {

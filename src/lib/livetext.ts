@@ -57,7 +57,7 @@ export function windowClock(): FocusClock {
 /** A held writer, and how to stop it: {@link whenHeard}'s answer. */
 export type Heard = ((text: string) => void) & {
   /** Stops listening for the focus, and drops a text still held. */
-  stop(): void;
+  stop: () => void;
 };
 
 /**

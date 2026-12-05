@@ -145,7 +145,7 @@ export async function confirmAndOpen(
     // so a `message` is preferred where there is one.
     const said = spoken(
       e && typeof e === "object" && "message" in e
-        ? String((e as { message: unknown }).message)
+        ? String(e.message)
         : String(e),
     );
     deps.onError(said || TEXT().couldNotOpen);

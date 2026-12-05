@@ -83,7 +83,7 @@ export class NewPasswordDialog {
     buttons.style.cssText =
       "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
     const cancel = this.button(TEXT().cancel, () => this.settle(null));
-    const save = this.button(TEXT().chooseWhere, () => this.submit());
+    const save = this.button(TEXT().chooseWhere, () => void this.submit());
     save.style.fontWeight = "600";
     buttons.append(cancel, save);
 
@@ -95,7 +95,7 @@ export class NewPasswordDialog {
     this.backdrop.addEventListener("click", (event) => {
       if (event.target === this.backdrop) this.settle(null);
     });
-    passwordKeys(this.backdrop, [this.first, this.second], save, () => this.settle(null), () => this.submit());
+    passwordKeys(this.backdrop, [this.first, this.second], save, () => this.settle(null), () => void this.submit());
   }
 
   /** Whether it is on screen. */

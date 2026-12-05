@@ -77,7 +77,7 @@ const TEXT = catalog({
 export interface SignatureDialogWords { title: string; action: string }
 
 /** The words for placing a visual mark, which is what the dialog was built for. */
-export const PLACE_WORDS: SignatureDialogWords = { title: TEXT().place, action: TEXT().place };
+const PLACE_WORDS: SignatureDialogWords = { title: TEXT().place, action: TEXT().place };
 
 /** The words for choosing the image a digital signature's appearance shows. */
 export const APPEARANCE_WORDS: SignatureDialogWords = { title: TEXT().image, action: TEXT().useImage };

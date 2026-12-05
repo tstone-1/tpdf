@@ -505,7 +505,7 @@ export class Sidebar {
   private readonly onTabKey = (event: KeyboardEvent): void => {
     const order: Tab[] = [...this.tabs.keys()];
     const at = order.indexOf(this.showing);
-    let next = at;
+    let next: number;
     if (event.key === "ArrowRight") next = (at + 1) % order.length;
     else if (event.key === "ArrowLeft") next = (at + order.length - 1) % order.length;
     else return;

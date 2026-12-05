@@ -193,7 +193,7 @@ export function turnedFor(
  * because a footnote marker and the sentence it sits in differ in height by more
  * than any constant that also works on a heading.
  */
-export const SAME_LINE_OVERLAP = 0.5;
+const SAME_LINE_OVERLAP = 0.5;
 
 /**
  * Every link in the order a reader meets them: page, then line, then across.
@@ -510,7 +510,7 @@ export interface Place {
  * leaves above it. Half a page is far enough that a genuine jump always counts
  * and a near-miss never does.
  */
-export const SAME_PLACE_PT = 360;
+const SAME_PLACE_PT = 360;
 
 /** Whether two places are close enough that moving between them is not a jump. */
 export function samePlace(a: Place, b: Place): boolean {

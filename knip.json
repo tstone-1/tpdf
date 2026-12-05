@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/text_edit_fonts.js"],
+  "ignore": ["site/download.d.ts"]
+}

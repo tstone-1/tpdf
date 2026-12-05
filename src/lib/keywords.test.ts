@@ -34,7 +34,7 @@ function everyCommand(locale?: UiLocale): Command[] {
   ) as AppActions;
   const registry = new CommandRegistry();
   registerAppCommands(registry, actions, locale);
-  return registry.all().map((command) => ({ ...command, enabled: () => true }) as Command);
+  return registry.all().map((command) => ({ ...command, enabled: () => true }));
 }
 
 /** A typed word, and the id of the command it must find. */

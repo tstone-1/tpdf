@@ -613,7 +613,7 @@ describe("the chooser", () => {
           },
         });
       return node as unknown as HTMLElement;
-    }) as typeof document.createElement);
+    }));
     const answer = askIdentity(choices, storage, into, hidden);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
@@ -975,7 +975,7 @@ describe("the chooser's timestamp", () => {
           },
         });
       return node as unknown as HTMLElement;
-    }) as typeof document.createElement);
+    }));
     const answer = askIdentity(choices, storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
@@ -1229,7 +1229,7 @@ describe("the chooser's long-term checkbox", () => {
           },
         });
       return node as unknown as HTMLElement;
-    }) as typeof document.createElement);
+    }));
     const answer = askIdentity([choice], storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);

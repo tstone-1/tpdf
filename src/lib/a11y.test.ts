@@ -95,7 +95,7 @@ describe("AccessibleText and a page whose text means nothing", () => {
           walk(child as { textContent: string; children: unknown[] });
         }
       };
-      walk(dom.root as unknown as { textContent: string; children: unknown[] });
+      walk(dom.root);
       // Joined with nothing: the layer emits one element per *line*, so a
       // two-character page arrives as "H" and "i" and any separator would break
       // a word the assertion is looking for.
@@ -351,7 +351,7 @@ describe("AccessibleText and links", () => {
         tags.push(element.tagName.toLowerCase());
         for (const child of element.children) walk(child as never);
       };
-      walk(dom.root as never);
+      walk(dom.root);
       expect(tags).not.toContain("a");
       expect(tags).not.toContain("iframe");
       expect(tags).toContain("span");
@@ -377,7 +377,7 @@ describe("AccessibleText and links", () => {
           if (element.attributes.get("role") === "link") into.push("link");
           for (const child of element.children) walk(child as never);
         };
-        walk(dom.root as never);
+        walk(dom.root);
       };
       collect(before);
       expect(before).toHaveLength(0);
@@ -459,7 +459,7 @@ describe("AccessibleText and a paragraph the producer wrapped", () => {
       if (element.children.length === 0) text += element.textContent;
       for (const child of element.children) walk(child as never);
     };
-    walk(dom.root as never);
+    walk(dom.root);
     return { dom, text, blocks };
   }
 
@@ -536,7 +536,7 @@ describe("AccessibleText names a page by the number printed on it", () => {
       const layer = new AccessibleText(dom.root as never, 3, (slot) => labels[slot] ?? null);
       layer.sync([1], () => page([72, 105]) as never);
       layer.announce(1);
-      const nodes = all(dom.root as never);
+      const nodes = all(dom.root);
       const status = nodes.find((node) => node.getAttribute("role") === "status");
       const article = nodes.find((node) => node.tagName === "article");
       expect(status?.textContent).toBe("Page 2 of 3, printed as ii");

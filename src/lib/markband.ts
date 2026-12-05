@@ -60,7 +60,7 @@ export const LINE_FRACTION = 0.07;
  * two is what makes a squiggle distinguishable from an underline rather than a
  * wobbly one, and every check that tells the kinds apart reads inside it.
  */
-export const SQUIGGLE_HEIGHT = 0.18;
+const SQUIGGLE_HEIGHT = 0.18;
 
 /**
  * One full cycle of a squiggle, as a multiple of its band's height.
@@ -196,19 +196,6 @@ export function isText(kind: MarkKind): boolean {
 }
 
 /**
- * Whether a kind is a stamp: a border round its quad and a word across it.
- *
- * **Its own predicate rather than `isOutline` plus a note**, because a stamp
- * that answered `isOutline` would be drawn as an empty box and the file would
- * be right --- which is the shape of the underline defect this file's own header
- * describes, and the reason `--mode stamp` exists beside `--mode outline` in
- * `annot-probe`. Two renderers, one of them wrong, nothing red.
- */
-export function isStamp(kind: MarkKind): boolean {
-  return kind === "stamp";
-}
-
-/**
  * A capital's height as a fraction of the font size, for Helvetica.
  *
  * `STAMP_CAP` in `save.rs`, and the same argument for it: every word a stamp
@@ -238,7 +225,7 @@ export const STAMP_INSET = 4;
  * It is also what the eraser branches on: a drawing loses the strokes the nib
  * crossed and everything else is taken whole, so *what has parts* is decided
  * here once rather than in the sweep. This comment had been **orphaned** above
- * {@link isStamp}'s own since the stamp landed, so `isPath` --- the predicate
+ * a stamp predicate's own (since removed: nothing called it) from the day the stamp landed, so `isPath` --- the predicate
  * two subsystems ask --- carried no documentation at all and nothing said so.
  */
 export function isPath(kind: MarkKind): boolean {
@@ -984,7 +971,7 @@ export function markBand(kind: MarkKind, quad: Quad): Quad {
     case "stamp":
       // The whole quad a sixth time. A stamp is a border on the quad's edge and
       // a word across its middle, which is two things rather than a band --- the
-      // overlay asks {@link isStamp} and draws both. What this returns is the
+      // overlay draws both (the `stamp` style in `viewer.ts`). What this returns is the
       // rectangle they are placed from, which is what the anchor and the hit
       // test want.
       return quad;

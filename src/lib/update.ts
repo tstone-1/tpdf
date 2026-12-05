@@ -148,7 +148,7 @@ export const DOWNLOAD_TIMEOUT_MS = 60 * 60_000;
 
 /** The two calls of `@tauri-apps/plugin-updater` {@link pluginUpdater} makes. */
 export interface UpdaterPlugin {
-  check(options?: { timeout?: number }): Promise<{
+  check: (options?: { timeout?: number }) => Promise<{
     version: string;
     downloadAndInstall(
       onEvent: (e: DownloadEvent) => void,

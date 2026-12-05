@@ -46,14 +46,7 @@ import type { Recognised } from "./recognise";
 // first, and the declaration lives in `pages.ts` so that the modules which only
 // need the shape --- the scroller, the thumbnails --- do not have to import this
 // one, which cannot be loaded outside a webview.
-export type {
-  Discarded,
-  MarkView,
-  NoteEdited,
-  PageView,
-  RedactionView,
-  SourceView,
-};
+export type { MarkView };
 
 /**
  * What `save_copy` and `extract_pages` report about the file they wrote.
@@ -925,7 +918,7 @@ export class Edits {
     }
     const marked = new Map<number, boolean>();
     const regions = groups.flatMap(({ page, quads, hit }) => {
-      const areas = areasFrom(quads, units.get(page)!);
+      const areas = areasFrom(quads, units.get(page));
       if (hit) {
         if (hit.centres.some(({ x, y }) => !areas.some(area => coversPoint(area, 0, x, y)))) {
           throw incompleteMatch();

@@ -146,7 +146,7 @@ export async function linkChecks(
   const expected = (await corpusEntry())?.expected;
   // The links fixture states the page independently of the scan. Its checks
   // must run even if the scanner accidentally returns an empty list.
-  const fixturePage: unknown = Array.isArray(expected) ? expected[0]?.page : undefined;
+  const fixturePage: unknown = Array.isArray(expected) ? (expected[0] as { page?: unknown } | undefined)?.page : undefined;
   await linkAnnouncementChecks(viewer, typeof fixturePage === "number" ? fixturePage : links.items[0]?.page ?? -1);
   check(
     "the viewer takes the links",

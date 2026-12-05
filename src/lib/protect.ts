@@ -70,6 +70,7 @@ export const ADVICE = TEXT().advice;
 export function judge(first: string, second: string): string | null {
   if (first === "") return TEXT().typePassword;
   // By code point, as `char::is_control` counts: C0, DEL and C1.
+  // eslint-disable-next-line no-control-regex -- control characters are what this refuses
   if (/[\u0000-\u001f\u007f-\u009f]/.test(first)) {
     return TEXT().untypeable;
   }
@@ -83,7 +84,7 @@ export function judge(first: string, second: string): string | null {
 
 /** Whether `password` has a character {@link NOT_ASCII} is about. */
 export function beyondAscii(password: string): boolean {
-  return /[^\u0000-\u007f]/.test(password);
+  return /[\u0080-\uffff]/.test(password);
 }
 
 /** `report.pdf` gives `report protected.pdf`, or `report unprotected.pdf`. */

@@ -383,7 +383,7 @@ function buildVariant(
         // its own rather than a constant here, and nothing has asked for that
         // number yet.
         invert: false,
-        layout: layout as Layout,
+        layout,
         tilePx: config.tile_px,
         dpr: window.devicePixelRatio,
         viewport: { width, height: viewport.height },

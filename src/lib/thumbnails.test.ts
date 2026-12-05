@@ -298,8 +298,7 @@ describe("Thumbnails lifetime", () => {
   it.each([false, true])("repaints blank thumbnails after remount, inverted=%s", (invert) => {
     const paints = new Map<FakeElement, string>();
     const spy = vi.spyOn(FakeElement.prototype, "getContext").mockImplementation(function(this: FakeElement) {
-      const canvas = this;
-      const context = { fillStyle: "", fillRect() { paints.set(canvas, context.fillStyle); } };
+      const context = { fillStyle: "", fillRect: () => { paints.set(this, context.fillStyle); } };
       return context as never;
     });
     try {
@@ -417,7 +416,7 @@ describe("Thumbnails lifetime", () => {
   it.each([true, false])("keeps the current bitmap across a slot reset (old completes first: %s)", async (oldFirst) => {
     const pending: ((bitmap: ImageBitmap) => void)[] = [];
     const original = globalThis.createImageBitmap;
-    globalThis.createImageBitmap = (() => new Promise<ImageBitmap>((done) => pending.push(done))) as typeof createImageBitmap;
+    globalThis.createImageBitmap = (() => new Promise<ImageBitmap>((done) => pending.push(done)));
     const old = { close: vi.fn() } as unknown as ImageBitmap;
     const fresh = { close: vi.fn() } as unknown as ImageBitmap;
     const pages = makeStrip(dom, { pageCount: 1, tier1: { placeholderFor: () => fresh } });
@@ -453,7 +452,7 @@ describe("Thumbnails lifetime", () => {
     globalThis.createImageBitmap = (() =>
       new Promise<ImageBitmap>((resolve) => {
         finish = resolve;
-      })) as typeof globalThis.createImageBitmap;
+      }));
 
     const borrowed = { close: vi.fn() } as unknown as ImageBitmap;
     const pages = makeStrip(dom, { tier1: { placeholderFor: () => borrowed } });
@@ -820,7 +819,7 @@ describe("Thumbnails keyboard activation", () => {
     // anything. A key on the list itself carries no page.
     const navigated: number[] = [];
     const pages = stripWithRows(navigated);
-    const list = (pages.elementFor(0) as unknown as typeof dom.root)!.parent!.parent!;
+    const list = (pages.elementFor(0) as unknown as typeof dom.root).parent!.parent!;
     list.dispatch("keydown", { key: "Enter", target: list });
 
     expect(navigated).toEqual([0]);

@@ -533,7 +533,7 @@ export function unhandledKinds(locale?: UiLocale): readonly (readonly [kind: str
  * Shaped as a row of that table with no kind in it. It says the one thing that
  * is known, that something is there and stays, and never the identifier.
  */
-export const UNKNOWN_KIND: readonly [kind: string, one: string, several: string] = [
+const UNKNOWN_KIND: readonly [kind: string, one: string, several: string] = [
   "",
   TEXT().other,
   TEXT().others,

@@ -13,11 +13,11 @@ import { describe, expect, it } from "vitest";
 import { ICONS, type IconName, type IconPart } from "./icons";
 import { TOOL_ACTIONS, TOOL_GROUPS } from "./toolbar";
 
-const vendored = import.meta.glob("../../vendor/icons/*.svg", {
+const vendored = import.meta.glob<string>("../../vendor/icons/*.svg", {
   query: "?raw",
   import: "default",
   eager: true,
-}) as Record<string, string>;
+});
 
 type Shape = { tag: string; attrs: Record<string, string> };
 

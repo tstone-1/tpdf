@@ -1210,7 +1210,7 @@ describe("the pages of another file to insert", () => {
     // The registry refuses it first; this is the guard behind that, for
     // `file.extractPages`' reason.
     const { registry, fired } = withFile(waiting);
-    range(registry)?.argument?.run("nonsense");
+    void range(registry)?.argument?.run("nonsense");
     expect(fired).toEqual([]);
   });
 });
@@ -1329,7 +1329,7 @@ describe("the page operations", () => {
     // `registry.run` never executes this guard at all.
     const { registry, fired } = harness();
     const command = registry.all().find((c) => c.id === "file.splitDocument");
-    command?.argument?.run("nonsense");
+    void command?.argument?.run("nonsense");
     expect(fired).toEqual([]);
   });
 
@@ -1858,7 +1858,7 @@ describe("the page operations", () => {
     // it exists for.
     const { registry, fired } = harness();
     const command = registry.all().find((c) => c.id === "file.extractPages");
-    command?.argument?.run("nonsense");
+    void command?.argument?.run("nonsense");
     expect(fired).toEqual([]);
   });
 
@@ -2010,7 +2010,7 @@ describe("opening the palette", () => {
     handleWindowKey(event, {
       onError: (message) => events.push(message),
       actions: {} as unknown as AppActions,
-      palette: () => handle as never,
+      palette: () => handle,
       hasDocument: () => false,
       refreshRecents: () => {
         refreshed++;

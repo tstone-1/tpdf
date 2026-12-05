@@ -1159,6 +1159,7 @@ export async function markAgreementChecks(
       if (removed.error) errors.push(removed.error);
     }
     if (second) await invoke("close_document", { doc: second.id });
+    // eslint-disable-next-line no-unsafe-finally -- a failed removal is a finding of its own, and replaces an exception from the checks above when both happen
     if (errors.length) throw new Error(`Removing comparison marks: ${errors.join(", ")}`);
   }
 }

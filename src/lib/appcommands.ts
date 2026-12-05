@@ -3499,7 +3499,7 @@ export function registerAppCommands(
 }
 
 /** The part of the palette the window shortcuts drive. */
-export interface PaletteLike {
+interface PaletteLike {
   readonly isOpen: boolean;
   open(): void;
   close(): void;
@@ -3508,7 +3508,7 @@ export interface PaletteLike {
 
 /** What {@link handleWindowKey} reaches for. */
 export interface WindowKeyDeps {
-  onError(message: string): void;
+  onError: (message: string) => void;
   actions: AppActions;
   /** The palette, or null before the shell has built one. */
   palette(): PaletteLike | null;

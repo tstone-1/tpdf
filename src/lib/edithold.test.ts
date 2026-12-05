@@ -25,7 +25,7 @@ describe("an edit refused before it ran", () => {
 
   it("is not reported when the edit ran, whatever it answered", async () => {
     let told = 0;
-    await expect(ranOr(running, (model) => Promise.resolve(`${model} after`), () => { told++; }))
+    await expect(ranOr(running, (model) => Promise.resolve(`${String(model)} after`), () => { told++; }))
       .resolves.toBe("model after");
     // The model refused it: said where the edit runs, which answers null.
     const failing = (edit: (model: string) => Promise<string>) => edit("model").catch(() => null);
