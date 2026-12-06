@@ -9,6 +9,15 @@
  * comments taken out first. A line that was replaced and left behind in a
  * comment is then missing, which a search of the raw file would not notice.
  *
+ * **White space is not part of what it compares.** Space, tab, CR and LF are
+ * ignored on both sides, the rule `scripts/mutation_anchor.py` applies to a
+ * mutation's anchor, so a line is found however a formatter wraps or indents
+ * it: `f(\n    a,\n  )` holds `f(a,)`. What that gives up is the space between
+ * two words: `return x` and `returnx` are the same line here, and so are
+ * `a b` and `ab` inside a string. The tokens a formatter adds or removes (a
+ * trailing comma, parentheses round one arrow parameter or round an `await`)
+ * are not white space, so an expected line is written to stop short of them.
+ *
  * **What it cannot see:** whether the line runs. A line inside `if (false)`,
  * after a `return`, or in a function nothing calls is found exactly like one
  * that works. So nothing here is to stand in for a decision. A guard, an
@@ -139,31 +148,62 @@ export function withoutComments(source: string): string {
   return out;
 }
 
+/** The white space a comparison here ignores: exactly space, tab, CR and LF. */
+const SPACE = /[ \t\r\n]+/g;
+
+/** `text` with its white space taken out. */
+function squeezed(text: string): string {
+  return text.replace(SPACE, "");
+}
+
 /**
  * The code of the function that begins with `from`, up to the line that closes
  * it at `indent`, with comments removed.
  *
- * Throws when `from` is not there, or is there twice: a name that matched
- * nothing would otherwise answer the whole file, in which anything is found.
+ * `from` is found with white space ignored, like a line in `missingFrom`, so a
+ * signature a formatter wrapped is still the one meant; the answer starts at
+ * its first character. The end is still found by indentation: the first line
+ * after the start that is `indent` and a `}`.
+ *
+ * Throws when `from` is not there, or is there twice (overlapping matches
+ * count), or has nothing but white space in it: a name that matched nothing
+ * would otherwise answer the whole file, in which anything is found.
  */
 export function functionIn(source: string, from: string, indent = "  "): string {
   const code = withoutComments(source);
-  const start = code.indexOf(from);
-  if (start < 0) throw new Error(`not in the source: ${from}`);
-  if (code.indexOf(from, start + 1) >= 0) throw new Error(`in the source twice: ${from}`);
+  const wanted = squeezed(from);
+  if (wanted === "") throw new Error(`nothing to find: ${JSON.stringify(from)}`);
+  // The code without white space, and where each of its characters sits in `code`.
+  let flat = "";
+  const at: number[] = [];
+  for (let k = 0; k < code.length; k++) {
+    const c = code[k] as string;
+    if (c === " " || c === "\t" || c === "\r" || c === "\n") continue;
+    flat += c;
+    at.push(k);
+  }
+  const first = flat.indexOf(wanted);
+  if (first < 0) throw new Error(`not in the source: ${from}`);
+  if (flat.indexOf(wanted, first + 1) >= 0) throw new Error(`in the source twice: ${from}`);
+  const start = at[first] as number;
   const end = code.indexOf(`\n${indent}}`, start);
   if (end < 0) throw new Error(`no end found for: ${from}`);
   return code.slice(start, end);
 }
 
 /**
- * Which of `lines` are not in the code of `source`, each compared with the
- * white space inside it collapsed. Empty when all are there.
+ * Which of `lines` are not in the code of `source`, each compared with white
+ * space ignored on both sides. Empty when all are there.
  *
- * A presence check and no more: see the module comment for what that is worth.
+ * A presence check and no more: see the module comment for what that is worth,
+ * and for what ignoring white space gives up.
  */
 export function missingFrom(source: string, lines: readonly string[]): string[] {
-  const flat = (text: string) => text.replace(/\s+/g, " ").trim();
-  const code = flat(withoutComments(source));
-  return lines.filter((line) => !code.includes(flat(line)));
+  const code = squeezed(withoutComments(source));
+  return lines.filter((line) => {
+    const wanted = squeezed(line);
+    // A line of nothing but white space is in every source, so it proves nothing.
+    if (wanted === "") throw new Error(`nothing to find: ${JSON.stringify(line)}`);
+    return !code.includes(wanted);
+  });
 }

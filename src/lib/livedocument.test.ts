@@ -358,9 +358,10 @@ describe("a walk's state in the window", () => {
       expect(fields).not.toContain(gone);
     }
     expect(missingFrom(app, [
-      "covered: { get: () => covered, set: (value) => { covered = value; } },",
-      "commentWords: { get: () => commentWords, set: (value) => { commentWords = value; } },",
-      "redactionWords: { get: () => redactionWords, set: (value) => { redactionWords = value; } },",
+      // Each slot up to the brace that closes it, before which a formatter may put a comma.
+      "covered: { get: () => covered, set: (value) => { covered = value; }",
+      "commentWords: { get: () => commentWords, set: (value) => { commentWords = value; }",
+      "redactionWords: { get: () => redactionWords, set: (value) => { redactionWords = value; }",
     ])).toEqual([]);
   });
 

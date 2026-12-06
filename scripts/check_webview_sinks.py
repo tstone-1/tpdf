@@ -66,6 +66,7 @@ Usage:
     scripts/check_webview_sinks.py
 """
 
+import bisect
 import re
 import sys
 from pathlib import Path
@@ -109,6 +110,13 @@ SINKS = [
 # off its line, so an exemption that matched nothing is reported below rather
 # than being silently carried: an allowlist entry naming something that no longer
 # exists is how an allowlist rots.
+#
+# A call that runs over several lines is one finding, on the line its name is
+# on, and a marker anywhere from the line above that one down to the line of
+# its closing parenthesis exempts it: a formatter that wraps the call carries
+# a trailing marker to that last line. Not one line further, so a marker never
+# reaches the statement after the call. `scan` has the rule, `SELF_TESTS` both
+# of its edges.
 EXEMPT = "webview-sink-ok:"
 
 # `setAttribute` calls, of both spellings. Dotted, so this matches a *call* and
@@ -153,10 +161,34 @@ URL_PROPS = (
 ATTR_NAME = r"\.setAttribute\(\s*|\.setAttributeNS\(\s*[^,]*,\s*"
 TAG_NAME = r"createElement\(\s*|createElementNS\(\s*[^,]*,\s*"
 
+#: The rules below that read a call's arguments, by name. Each is matched
+#: against the call's whole text, from its name to its closing parenthesis with
+#: the line breaks inside it collapsed, and not against the line the call
+#: starts on. A formatter wraps a long call after its `(`, which leaves nothing
+#: of the arguments on that line: read by line, `setAttribute(` then looked like
+#: a computed name on four calls whose name was a literal one line down, and a
+#: dangerous literal name moved one line down would have gone unseen.
+CALL_RULES = {
+    "setAttribute(<computed name>)",
+    "setAttribute(<url/script attribute>)",
+    "createElement(<url-bearing element>)",
+    "createElement(<computed name>)",
+}
+
+#: Where a call these rules read starts: the same two heads the population
+#: counts above use, so every call counted is a call read.
+CALL_HEAD = re.compile(rf"{ATTRIBUTE_CALL.pattern}|{ELEMENT_CALL.pattern}")
+
+#: How far a call's arguments are followed before the call is read as unreadable.
+CALL_SPAN = 4000
+
 RULES = [
     (
+        # The white space goes inside the lookahead. Written as `\(\s*(?!["'])`
+        # it backtracked to match no white space, so `setAttribute( "id", x)`
+        # read as computed, and one wrapped after its `(` always did.
         "setAttribute(<computed name>)",
-        re.compile(r"\.setAttribute\(\s*(?![\"'])|\.setAttributeNS\((?![^,]*,\s*[\"'])"),
+        re.compile(r"\.setAttribute\((?!\s*[\"'])|\.setAttributeNS\((?![^,]*,\s*[\"'])"),
     ),
     (
         "setAttribute(<url/script attribute>)",
@@ -172,7 +204,7 @@ RULES = [
         # whitelist --- which is safe, and is exactly the shape this rule cannot
         # decide for itself, since the string it is handed comes from a PDF.
         "createElement(<computed name>)",
-        re.compile(r"createElement\(\s*(?![\"'])|createElementNS\((?![^,]*,\s*[\"'])"),
+        re.compile(r"createElement\((?!\s*[\"'])|createElementNS\((?![^,]*,\s*[\"'])"),
     ),
     (
         "assignment to a navigating property",
@@ -244,6 +276,68 @@ def check_target_arm() -> "list[str]":
     return []
 
 
+def call_end(text: str, open_paren: int) -> "int | None":
+    """The offset of the parenthesis closing the one at `open_paren`, or None.
+
+    Strings, template literals and comments are stepped over, so a bracket
+    inside one does not count. None when the call does not close within
+    `CALL_SPAN` characters, which the caller treats as unreadable rather than as
+    clean.
+    """
+    depth = 0
+    k = open_paren
+    end = min(len(text), open_paren + CALL_SPAN)
+    while k < end:
+        c = text[k]
+        if c in "\"'`":
+            k += 1
+            while k < end and text[k] != c:
+                k += 2 if text[k] == "\\" else 1
+        elif text.startswith("//", k):
+            k = text.find("\n", k)
+            if k < 0:
+                return None
+        elif text.startswith("/*", k):
+            k = text.find("*/", k + 2)
+            if k < 0:
+                return None
+            k += 1
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return k
+        k += 1
+    return None
+
+
+def calls_from(text: str, starts: "list[int]", number: int) -> "tuple[list[str], int]":
+    """The text of every call headed on line `number`, and its last line.
+
+    Each call's text runs from its name to its closing parenthesis, with every
+    run of white space in it, line breaks included, read as one space, so the
+    rules see the call as if it were written on one line. A call that does not
+    close is read as the rest of its own line, which is how every call was read
+    before: a literal name further down is then not seen, and the call is
+    flagged as computed, which is the safe direction.
+    """
+    begin = starts[number - 1]
+    stop = starts[number] if number < len(starts) else len(text)
+    line = text[begin:stop]
+    found = []
+    last = number
+    for head in CALL_HEAD.finditer(line):
+        at = begin + head.start()
+        close = call_end(text, begin + head.end() - 1)
+        if close is None:
+            found.append(text[at:stop])
+            continue
+        found.append(re.sub(r"\s+", " ", text[at:close + 1]))
+        last = max(last, bisect.bisect_right(starts, close))
+    return found, last
+
+
 def sources() -> "list[Path]":
     """Returns every frontend source file, sorted for a stable report."""
     found = [p for p in ROOT_FILES if p.is_file()]
@@ -254,8 +348,176 @@ def sources() -> "list[Path]":
     return sorted(set(found))
 
 
+class Scan:
+    """What `scan` found in one file."""
+
+    def __init__(self) -> None:
+        self.lines = 0
+        self.attribute_calls = 0
+        self.element_calls = 0
+        self.exempted = 0
+        #: `line: rule  |  text`, without the file's name.
+        self.hits: "list[str]" = []
+        #: `line: text` of each marker that exempts nothing.
+        self.idle: "list[str]" = []
+
+
+def scan(text: str) -> Scan:
+    """Applies every sink and rule to one file's text."""
+    result = Scan()
+    # Kept with their endings so the offsets below are offsets in `text`, and
+    # split by `splitlines` itself so a line here is a line the report numbers.
+    kept = text.splitlines(keepends=True)
+    lines = [line.rstrip("\r\n\v\f\x1c\x1d\x1e\x85\u2028\u2029") for line in kept]
+    result.lines = len(lines)
+    # Where each line starts in `text`, so a call's closing parenthesis can be
+    # turned back into the line it is on.
+    starts = []
+    offset = 0
+    for line in kept:
+        starts.append(offset)
+        offset += len(line)
+
+    flagged: "dict[int, list[str]]" = {}
+    markers: "dict[int, str]" = {}
+    # The last line of the calls headed on each flagged line, for the exemption.
+    reaches: "dict[int, int]" = {}
+
+    for number, line in enumerate(lines, start=1):
+        found = [s for s in SINKS if s in line]
+
+        # The rules that keep the sink list *sufficient*. A string that
+        # cannot become markup can still become a navigation or a script if
+        # it reaches `href`, `src` or an event handler, by any of the three
+        # routes those have: a computed attribute name, a dangerous literal
+        # one, or a direct property assignment. The element rules are the
+        # blunt ones and the strongest --- with no `<a>` or `<iframe>` ever
+        # created, by a literal name or a computed one, there is nothing for
+        # a URL to be assigned to.
+        result.attribute_calls += len(ATTRIBUTE_CALL.findall(line))
+        result.element_calls += len(ELEMENT_CALL.findall(line))
+        calls, last = calls_from(text, starts, number) if CALL_HEAD.search(line) else ([], number)
+        found += [
+            name
+            for name, pattern in RULES
+            if (any(pattern.search(call) for call in calls) if name in CALL_RULES else pattern.search(line))
+        ]
+
+        if found:
+            flagged[number] = found
+            reaches[number] = last
+        if EXEMPT in line:
+            markers[number] = line
+
+    # A marker exempts the finding on its own line or the one below it, and
+    # a finding in a call that runs over several lines from any line of that
+    # call too: the line above where it starts, down to the line holding its
+    # closing parenthesis. A formatter that wraps the call moves a trailing
+    # marker to that last line, and the marker is still about this call and
+    # no other. Both directions are then checked: a finding with no marker is
+    # a hit, and a marker with no finding is reported as idle.
+    covering = {number: range(number - 1, reaches[number] + 1) for number in flagged}
+    for number, found in sorted(flagged.items()):
+        if any(at in markers for at in covering[number]):
+            result.exempted += len(found)
+            continue
+        for sink in found:
+            result.hits.append(f"{number}: {sink}  |  {lines[number - 1].strip()[:100]}")
+
+    for number, line in sorted(markers.items()):
+        if not any(number in lines_of for lines_of in covering.values()):
+            result.idle.append(f"{number}: {line.strip()[:100]}")
+    return result
+
+
+#: Planted files, each with the hits and the exemption count it must give.
+#:
+#: The tree in front of the gate is in one layout, so a scan that reads calls
+#: one line at a time passes it as well as one that reads them whole, whenever
+#: no call there happens to be wrapped. These cases hold the wrapped layout a
+#: formatter writes, whatever layout the tree is in.
+SELF_TESTS: "list[tuple[str, str, list[str], int]]" = [
+    (
+        "a call wrapped after its `(` with a literal name is not computed",
+        'button.setAttribute(\n  "aria-pressed",\n  String(on),\n);\n',
+        [],
+        0,
+    ),
+    (
+        "a dangerous literal name on the line below the call is seen",
+        'link.setAttribute(\n  "href",\n  url,\n);\n',
+        ["1: setAttribute(<url/script attribute>)"],
+        0,
+    ),
+    (
+        "a wrapped computed name is computed",
+        "el.setAttribute(\n  name,\n  value,\n);\n",
+        ["1: setAttribute(<computed name>)"],
+        0,
+    ),
+    (
+        "a space after the `(` is not a computed name",
+        'el.setAttribute( "id", value);\ndocument.createElement( "div");\n',
+        [],
+        0,
+    ),
+    (
+        "a wrapped element name is read on the line below",
+        'document.createElement(\n  "iframe",\n);\n',
+        ["1: createElement(<url-bearing element>)"],
+        0,
+    ),
+    (
+        "a marker on a wrapped call's last line exempts that call",
+        'img.setAttribute(\n  "src",\n  png,\n); // webview-sink-ok: a planted data URL\n',
+        [],
+        1,
+    ),
+    (
+        "a marker past a call's last line exempts nothing",
+        'img.setAttribute(\n  "src",\n  png,\n);\nother(); // webview-sink-ok: about another line\n',
+        ["1: setAttribute(<url/script attribute>)"],
+        0,
+    ),
+    (
+        # Ended at the first `)`, the call would stop on its third line, and
+        # the marker on its last line would exempt nothing. One file each: the
+        # next call's line above would be the first one's marker.
+        "a bracket inside a string does not end the call",
+        'img.setAttribute(\n  "src",\n  ")" + png,\n); // webview-sink-ok: a planted data URL\n',
+        [],
+        1,
+    ),
+    (
+        "a bracket inside a comment does not end the call",
+        'img.setAttribute(\n  "src", // the picture :)\n  png,\n); // webview-sink-ok: a planted data URL\n',
+        [],
+        1,
+    ),
+]
+
+
+def self_test() -> "list[str]":
+    """What went wrong in the planted cases; empty when every one behaved."""
+    wrong = []
+    for what, text, hits, exempted in SELF_TESTS:
+        result = scan(text)
+        got = [hit.split("  |  ")[0] for hit in result.hits]
+        if got != hits or result.exempted != exempted:
+            wrong.append(f"{what}: hits {got}, {result.exempted} exempted; wanted {hits}, {exempted}")
+    return wrong
+
+
 def main() -> int:
     """Scans the frontend and refuses any markup sink."""
+    # The planted cases first, every time. They cost nothing, and a scan that
+    # has stopped reading a call whole passes the tree exactly like a clean one
+    # wherever the tree happens to keep its calls on one line.
+    wrong = self_test()
+    if wrong:
+        for what in wrong:
+            print(f"[FAIL] self-test: {what}", file=sys.stderr)
+        return 1
     files = sources()
 
     # A scan that examined nothing reports no findings, which is exactly what a
@@ -283,45 +545,13 @@ def main() -> int:
         # all, and it is one line away from repeating here.
         text = path.read_bytes().decode("utf-8")
         rel = path.relative_to(ROOT).as_posix()
-        lines = text.splitlines()
-        lines_scanned += len(lines)
-
-        flagged: "dict[int, list[str]]" = {}
-        markers: "dict[int, str]" = {}
-
-        for number, line in enumerate(lines, start=1):
-            found = [s for s in SINKS if s in line]
-
-            # The rules that keep the sink list *sufficient*. A string that
-            # cannot become markup can still become a navigation or a script if
-            # it reaches `href`, `src` or an event handler, by any of the three
-            # routes those have: a computed attribute name, a dangerous literal
-            # one, or a direct property assignment. The element rules are the
-            # blunt ones and the strongest --- with no `<a>` or `<iframe>` ever
-            # created, by a literal name or a computed one, there is nothing for
-            # a URL to be assigned to.
-            attribute_calls += len(ATTRIBUTE_CALL.findall(line))
-            element_calls += len(ELEMENT_CALL.findall(line))
-            found += [name for name, pattern in RULES if pattern.search(line)]
-
-            if found:
-                flagged[number] = found
-            if EXEMPT in line:
-                markers[number] = line
-
-        # A marker exempts its own line or the one below it. Both directions are
-        # then checked: a finding with no marker is a hit, and a marker with no
-        # finding is reported as idle.
-        for number, found in sorted(flagged.items()):
-            if number in markers or number - 1 in markers:
-                exempted += len(found)
-                continue
-            for sink in found:
-                hits.append(f"{rel}:{number}: {sink}  |  {lines[number - 1].strip()[:100]}")
-
-        for number, line in sorted(markers.items()):
-            if number not in flagged and number + 1 not in flagged:
-                idle_markers.append(f"{rel}:{number}: {line.strip()[:100]}")
+        result = scan(text)
+        lines_scanned += result.lines
+        attribute_calls += result.attribute_calls
+        element_calls += result.element_calls
+        exempted += result.exempted
+        hits += [f"{rel}:{hit}" for hit in result.hits]
+        idle_markers += [f"{rel}:{marker}" for marker in result.idle]
 
     # Print the population before the verdict, so a run that scanned almost
     # nothing cannot read as a clean bill.

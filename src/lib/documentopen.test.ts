@@ -67,8 +67,10 @@ it("uses the settled session on a fresh open and the same open path for closed t
   const open = functionIn(app, "async function openDocument(");
   expect(open).toMatch(/places\.flush\(\);[\s\S]*await places\.settled\(\);\s*remembered = \(await loadSession\(\)\)\.places;/);
   expect(open).toMatch(/await loadSession\(\)[\s\S]*settlingOpen = !discard;[\s\S]*await settleDocument\([\s\S]*keepActiveTab\(\);[\s\S]*unmountDocument\(\);/);
-  expect(app).toContain("inert={settlingOpen || updateExitHeld ||");
-  expect(app).toContain("tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel");
+  expect(missingFrom(app, [
+    "inert={settlingOpen || updateExitHeld ||",
+    "tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel",
+  ])).toEqual([]);
   const reload = functionIn(app, "function reloadAnyway(");
   expect(reload).toMatch(/if \(discard\) discardingModel = edits;[\s\S]*openPath\([\s\S]*\.finally\([\s\S]*discardingModel = null/);
   expect(functionIn(app, "async function reopenClosedTab(")).toContain("await closedTabs.reopen(isOpenTab, openPath)");
@@ -102,12 +104,15 @@ describe("the tabs from last time a launch could not open", () => {
     // The rules are `unopenedAtLaunch` and `TabRecorder.keepUnopened`
     // (`tabrestore.test.ts`); these are their calls in the launch.
     expect(missingFrom(app, [
-      "if (await openPath(path, plan.resuming) === null) refusedFront.push(path);",
       "const unopened = unopenedAtLaunch(session, [...refusedFront, ...refused], isOpenTab);",
       "tabRecorder.keepUnopened(unopened, plan.order);",
       ".then(async (refused) => { await restoreSides(plan.sides); unopenedTabs(refused); })",
       ".finally(() => { tabRecorder.release(); refreshTabs(); refreshMenu(); });",
     ])).toEqual([]);
+    // The parentheses round the `await` are optional and a formatter adds them.
+    expect(withoutComments(app)).toMatch(
+      /if \(\(?await openPath\(path, plan\.resuming\)\)? === null\) refusedFront\.push\(path\);/,
+    );
   });
 });
 
@@ -159,7 +164,7 @@ describe("a search confined to a selection, when the file is opened again", () =
   });
 
   it("opens the saved copy through the ordinary open path without transferring its old verification", () => {
-    const button = app.match(/<button data-testid="open-redacted-copy"[\s\S]*?<\/button>/)?.[0];
+    const button = app.match(/<button\s+data-testid="open-redacted-copy"[\s\S]*?<\/button>/)?.[0];
     expect(button).toContain("openPath(redactedCopyPath)");
     expect(button).not.toMatch(/\b(?:say|error|messageTone)\b/);
   });
@@ -499,14 +504,19 @@ describe("the comment-word walk in App.svelte", () => {
   it("hands the walk this document's comments, its set and its viewer", () => {
     // The walk and the set it keeps are `commentwalk.ts`, tested there.
     expect(missingFrom(app, ["onCommentsShown: () => void fillCommentWords(),"])).toEqual([]);
-    expect(missingFrom(functionIn(app, "async function fillCommentWords("), [
+    const walk = functionIn(app, "async function fillCommentWords(");
+    expect(missingFrom(walk, [
       "const id = openView, reader = viewer, walk = commentWords;",
       'if (!source || !sidebar?.shown || sidebar.tab !== "comments") return;',
       "await walk.fill({",
-      "comments: () => asDocument(id, () => rawComments === source && sidebar?.shown && sidebar.tab === \"comments\" ? commentsIn(source.items, edits?.map ?? NO_PAGES, edits?.state.notes, edits?.state.discards) : null) ?? null,",
       "if (rawComments !== source) return false;",
       "if (words.size > 0) sidebar?.setCommentWords(words);",
     ])).toEqual([]);
+    // A regular expression for this one line, since a formatter may put a comma
+    // before either closing parenthesis.
+    expect(walk).toMatch(
+      /comments: \(\) =>\s*asDocument\(id, \(\) =>\s*rawComments === source && sidebar\?\.shown && sidebar\.tab === "comments"\s*\? commentsIn\(\s*source\.items,\s*edits\?\.map \?\? NO_PAGES,\s*edits\?\.state\.notes,\s*edits\?\.state\.discards,?\s*\)\s*: null,?\s*\) \?\? null,/,
+    );
   });
 });
 
@@ -525,7 +535,8 @@ describe("whether anything may be started on a document", () => {
 
   it("greys the menu, the message bar's buttons and refuses a reload by that one answer", () => {
     expect(missingFrom(app, [
-      "const busyNow = $derived(discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy }));",
+      // Up to the last argument: a formatter may put a comma after it.
+      "const busyNow = $derived(discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy })",
       "busyDocument: () => busyNow,",
     ])).toEqual([]);
     expect(missingFrom(functionIn(app, "function reloadAnyway("), ["if (!path || busyNow) return;"])).toEqual([]);
@@ -632,7 +643,7 @@ describe("edits requested in a mounted view", () => {
   it("shows the attachment chooser for the document that requested it after dismissing the previous question", () => {
     const saving = functionIn(app, "async function saveAttachment(");
     expect(saving).toMatch(/await call\("document_properties", \{ doc \}\);\s*if \(!stillIn\(view, model\)\) return;/);
-    expect(saving).toContain('palette?.askFor("file.saveAttachment.choice", () => { attachmentQuestion = asked; });');
+    expect(missingFrom(saving, ['palette?.askFor("file.saveAttachment.choice", () => { attachmentQuestion = asked; });'])).toEqual([]);
     const completion = functionIn(app, "async function saveAttachmentAt(");
     expect(completion).toMatch(/asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) tell\(attachmentSaved/);
     expect(completion).toMatch(/catch \(e\) \{\s*asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) say\(String\(e\)\)/);
@@ -643,8 +654,9 @@ describe("edits requested in a mounted view", () => {
     expect(withoutComments(app)).toContain("redactSelection: () => void redactSelection(true)");
     const body = functionIn(app, "async function redactSelection(");
     expect(body).toContain("viewer?.redactSelected(");
-    expect(body).toContain("applyEdit(e => e.redactText(selected), view, model)");
-    expect(body).toContain("}, keepArmed)");
+    // A lone arrow parameter may be in parentheses, and a formatter puts them there.
+    expect(body).toMatch(/applyEdit\(\(?e\)? => e\.redactText\(selected\), view, model\)/);
+    expect(missingFrom(body, ["}, keepArmed)"])).toEqual([]);
   });
 });
 
@@ -671,7 +683,8 @@ describe("the open's wiring in App.svelte", () => {
   it("asks this module for each decision, in the function that needs it", () => {
     expect(missingFrom(functionIn(app, "async function openDocument("), [
       "const pages = pageTable(doc);",
-      "const resume = placeToResume(retainedPlace(retained), override, remembered, path, retained?.edits.state.pages.length ?? doc.page_count);",
+      // Up to the last argument: a formatter may put a comma after it.
+      "const resume = placeToResume(retainedPlace(retained), override, remembered, path, retained?.edits.state.pages.length ?? doc.page_count",
       "const written = afterWrite ? tabs.forPath(path, tabs.active) : undefined;",
       "if (written) endComparison(written.view);",
       "const left = abandonedBy(tabs.all, written, replaced, twins);",
@@ -682,12 +695,14 @@ describe("the open's wiring in App.svelte", () => {
     expect(missingFrom(functionIn(app, "function adoptModel("), [
       "tabs.keep(tabToKeep(view, doc, path, model, from), replacing?.view);",
       "repoint(twins, doc, model);",
-      "const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) => asDocument(twin.view, () => covered));",
+      // Up to the last argument: a formatter may put a comma after it.
+      "const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) => asDocument(twin.view, () => covered)",
       "if (shared) covered = shared;",
       "placeOnSide(panes, view, replacing?.view, retained !== undefined);",
     ])).toEqual([]);
     expect(missingFrom(functionIn(app, "function abandonOpen("), [
-      "dropAbandoned(panes, tabs, { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins }, refreshTabs, endComparison);",
+      // Up to the last argument: a formatter may put a comma after it.
+      "dropAbandoned(panes, tabs, { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins }, refreshTabs, endComparison",
     ])).toEqual([]);
   });
 
@@ -713,8 +728,10 @@ describe("the open's wiring in App.svelte", () => {
   });
 
   it("builds the viewer's and the sidebar's callbacks to run as the document they were built for", () => {
-    expect(missingFrom(functionIn(app, "function buildViewer("), ["}, runningAs(view)));"])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function buildSidebar("), ["}, runningAs(view)));"])).toEqual([]);
+    // The callbacks' object and `runningAs(view)` after it, up to the closing
+    // parentheses, before which a formatter may put a comma.
+    expect(missingFrom(functionIn(app, "function buildViewer("), ["}, runningAs(view)"])).toEqual([]);
+    expect(missingFrom(functionIn(app, "function buildSidebar("), ["}, runningAs(view)"])).toEqual([]);
     expect(missingFrom(functionIn(app, "function runningAs("), [
       "return (work) => asDocument(view, work);",
     ])).toEqual([]);

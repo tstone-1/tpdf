@@ -57,6 +57,9 @@ import pathlib
 import re
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import mutation_anchor  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 #: The tables, and the directory each one's paths are relative to. `mutate_rust`
@@ -403,6 +406,12 @@ def rows_after_entry_point(path: str) -> int:
 def main() -> int:
     problems: list[str] = []
     total = 0
+    # The rule every count below rests on, proved first. A rule degraded to an
+    # exact match, or one that stopped seeing a second match, would leave this
+    # gate green over today's tree and wrong over a reformatted one, and only
+    # these cases tell the two apart. Milliseconds, and quiet unless it fails.
+    if mutation_anchor.self_test(quiet=True):
+        problems.append("the anchor rule in scripts/mutation_anchor.py failed its self-test")
     for path, base in TABLES:
         stranded = rows_after_entry_point(path)
         if stranded:
@@ -457,7 +466,20 @@ def main() -> int:
             # what this comment asks for is that the gate and the harnesses agree
             # about the file, whatever wrote it, and a tool rewriting a source in
             # text mode on Windows still produces CRLF.
-            found = target.read_text(encoding="utf-8").count(mutation.before)
+            #
+            # **Counted by the harness's own rule**, which for the frontend and
+            # viewer tables ignores whitespace (`mutation_anchor.py`). Counting
+            # those here with `str.count` would be this gate measuring a
+            # different thing from what it guards, the defect described above,
+            # only for spaces instead of line endings.
+            try:
+                found = len(mutation_anchor.spans(
+                    target.read_text(encoding="utf-8"), mutation.before,
+                    tolerant=mutation_anchor.tolerant_for(path),
+                ))
+            except mutation_anchor.AnchorError as error:
+                problems.append(f"{path}: {mutation.name}\n       its {error}")
+                continue
             if found == 1:
                 intact += 1
             else:

@@ -108,6 +108,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mutation_anchor  # noqa: E402
 from mutation_resume import write_newer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -576,6 +577,20 @@ class Item:
         return f"{self.table}: {self.mutation.name}"
 
 
+def resolve(table: str, mutation, path: str, text: str) -> Item:
+    """The item for `mutation`, placed by its table's own anchor rule.
+
+    The span comes from `mutation_anchor.py` and never from `len(before)`: for
+    the frontend and viewer tables an anchor matches ignoring whitespace, so the
+    text it replaces need not be the anchor's length, and the harness replaces
+    exactly this span. Raises `mutation_anchor.AnchorError` when there is no
+    single place.
+    """
+    tolerant = mutation_anchor.tolerant_for(table)
+    start, end = mutation_anchor.locate(text, mutation.before, tolerant=tolerant)
+    return Item(table, mutation, path, start, end)
+
+
 def batched(items: "list[Item]") -> "list[list[Item]]":
     """Greedy packing: as few batches as overlapping anchors allow.
 
@@ -906,15 +921,13 @@ def collect(only_table: "str | None" = None):
             except OSError:
                 unresolved.append(f"{table}: {mutation.name} -- cannot read {mutation.path}")
                 continue
-            if text.count(mutation.before) != 1:
+            try:
+                items[group].append(resolve(table, mutation, rel, text))
+            except mutation_anchor.AnchorError as error:
                 unresolved.append(
-                    f"{table}: {mutation.name} -- its anchor occurs "
-                    f"{text.count(mutation.before)}x in {mutation.path}, so nothing "
-                    "could be applied (check_mutation_anchors.py owns this one)"
+                    f"{table}: {mutation.name} -- its {error} in {mutation.path}, so "
+                    "nothing could be applied (check_mutation_anchors.py owns this one)"
                 )
-                continue
-            start = text.index(mutation.before)
-            items[group].append(Item(table, mutation, rel, start, start + len(mutation.before)))
     return items, unresolved, unverifiable, elsewhere, trees
 
 
@@ -1139,10 +1152,10 @@ def self_test() -> int:
             if rel is None:
                 continue
             text = tree.source(rel)
-            if text.count(mutation.before) != 1:
+            try:
+                item = resolve(table, mutation, rel, text)
+            except mutation_anchor.AnchorError:
                 continue
-            start = text.index(mutation.before)
-            item = Item(table, mutation, rel, start, start + len(mutation.before))
             # The planted replacement is a *statement*, so it needs an anchor
             # that is one --- a `before` ending in a semicolon. Replacing an
             # expression fragment with `let ...;` would be a parse error, which
@@ -1196,10 +1209,14 @@ def self_test() -> int:
         if Path(mutation.path).suffix != ".ts":
             continue
         text = tree.source(mutation.path)
-        if text.count(mutation.before) == 1 and mutation.before.rstrip().endswith(";"):
-            start = text.index(mutation.before)
-            host = Item("control", mutation, mutation.path, start, start + len(mutation.before))
-            break
+        if not mutation.before.rstrip().endswith(";"):
+            continue
+        try:
+            found = resolve("scripts/mutate_frontend.py", mutation, mutation.path, text)
+        except mutation_anchor.AnchorError:
+            continue
+        host = Item("control", mutation, mutation.path, found.start, found.end)
+        break
     if host is None:
         print("[FAIL] soft: no usable subject, so this control proves nothing")
         failures += 1

@@ -7149,11 +7149,12 @@ export class Viewer {
       const now = event.timeStamp || Date.now();
       const twice = this.lastPress?.id === own.id && now - this.lastPress.at <= DOUBLE_PRESS_MS;
       this.lastPress = { id: own.id, at: now };
-      // Already open on this mark: the box and what is in it are left alone.
-      // Reopening would refill it from the model, which still holds the note as
-      // it was --- the reader's typing has not been committed yet, and will not
-      // be until the box closes.
-      if ((twice || !isResizable(own.kind)) && this.markNote.openId !== own.id) this.showMark(own.id);
+      // A press on the mark the box is already open on shows it again, and the
+      // box keeps what is in it: `MarkPopup.syncMark` does not refill a box
+      // that holds a draft. That rule is written once, there. Until 2026-12-06
+      // this line also skipped the call for the open mark, which held the same
+      // property a second time, so neither copy could be shown to matter.
+      if (twice || !isResizable(own.kind)) this.showMark(own.id);
       // **And the press may also be the start of a move.** The note opens either
       // way, on the press rather than on the release: a reader who clicks a mark
       // wants its box now, and making them wait for the button to come up so

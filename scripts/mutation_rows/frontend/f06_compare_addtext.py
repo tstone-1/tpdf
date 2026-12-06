@@ -121,8 +121,8 @@ ROWS = [
         "const id = this.pages.idOf(live.slot);\n        if (id === undefined) return;\n        const line",
         "keeps a click from becoming a line"),
     Mutation("measure: stored as laid out, not in the file's space", "src/lib/viewer.ts",
-        "this.measures.add(id, this.filePointOn(live.slot, live.from), this.filePointOn(live.slot, live.to))",
-        "this.measures.add(id, live.from, live.to)",
+        "this.measures.add(id, this.filePointOn(live.slot, live.from), this.filePointOn(live.slot, live.to)",
+        "this.measures.add(id, live.from, live.to",
         "puts a line drawn on a turned page back where it was drawn"),
     Mutation("measure: shown where it is stored, whatever the turn", "src/lib/viewer.ts",
         "const placed = this.viewRectOn(slot, [at.x, at.y, at.x, at.y]);\n    return { x: placed.left, y: placed.top };\n  }\n\n  /** Whether a signature placement",
@@ -156,6 +156,9 @@ ROWS = [
         "if (!Number.isFinite(value) || value <= 0) return null;", "if (!Number.isFinite(value)) return null;",
         "is refused"),
     Mutation("measure: the tab forgets its measurements", "src/lib/documenttabs.ts",
-        "    redactedCopyPath, measures, interaction };\n", "    redactedCopyPath, measures: new Measurements(), interaction };\n",
+        "  return { covered, query, findShown, searchOptions, searchScope, sidebarTab, error, messageTone, offers, notice,\n"
+        "    redactedCopyPath, measures",
+        "  return { covered, query, findShown, searchOptions, searchScope, sidebarTab, error, messageTone, offers, notice,\n"
+        "    redactedCopyPath, measures: new Measurements()",
         "keeps a tab's measurements"),
 ]

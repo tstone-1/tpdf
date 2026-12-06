@@ -75,23 +75,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# The lexer and the bracket matcher the `views` gate reads `App.svelte` with,
+# which `src/lib/sourcetext.cases.json` holds to the frontend's own lexer.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_view_after_await import blanked, closing, script_of  # noqa: E402
+
 #: One row per interface whose optional callbacks a caller can silently omit.
 #:
-#: `(interface file, interface header, construction file, construction marker,
-#: literal terminator)`. The construction is bounded rather than scanned
-#: whole-file for the reason `viewer_literal` gives: these files build several
-#: objects with `on`-prefixed keys, and a file-wide pattern would count a
-#: sidebar's callbacks as the viewer's.
-WIRINGS: list[tuple[str, str, str, str, str]] = [
+#: `(interface file, interface header, construction file, construction marker)`.
+#: Both the header and the marker end at the opening brace of the block they
+#: name, and the block is that brace to its partner: found by brackets, not by
+#: how the closing line happens to be indented. Until December 2026 each row
+#: carried the exact text of its closing line as well (`"\n      },\n"`), and a
+#: formatter that indented the literal two more spaces made the `pages:` row run
+#: on past its own block into the sidebar's and the viewer row find no end at
+#: all. Header and marker are matched with whitespace ignored, in code only, and
+#: must occur exactly once.
+#:
+#: The construction is bounded rather than scanned whole-file for the reason
+#: `wired_block` gives: these files build several objects with `on`-prefixed
+#: keys, and a file-wide pattern would count a sidebar's callbacks as the
+#: viewer's.
+WIRINGS: list[tuple[str, str, str, str]] = [
     (
         "src/lib/viewer.ts",
         "export interface ViewerOptions {",
         "src/App.svelte",
-        "new Viewer(",
         # The literal is handed to `scoped`, which runs each callback as the
-        # document it was built for, so it closes on that call's last argument.
-        # It is the whole of `buildViewer`.
-        "\n    }, runningAs(view)));\n",
+        # document it was built for. It is the whole of `buildViewer`.
+        "new Viewer(area, scoped<ViewerOptions>({",
     ),
     (
         "src/lib/scroller.ts",
@@ -100,7 +112,6 @@ WIRINGS: list[tuple[str, str, str, str, str]] = [
         # is the viewer's own, and `App.svelte` has never seen it.
         "src/lib/viewer.ts",
         "new Scroller(this.surfaceHost, {",
-        "\n    });\n",
     ),
     (
         "src/lib/thumbnails.ts",
@@ -110,7 +121,6 @@ WIRINGS: list[tuple[str, str, str, str, str]] = [
         # in `App.svelte`, not the `new Thumbnails(` line in `sidebar.ts`.
         "src/App.svelte",
         "pages: {",
-        "\n      },\n",
     ),
 ]
 
@@ -137,17 +147,65 @@ WIRINGS: list[tuple[str, str, str, str, str]] = [
 #: to prevent.
 NOT_WIRED: dict[str, str] = {}
 
-#: `onX?: ...` inside the exported options interface --- the **optional** ones,
-#: which are the only ones a caller can leave out in silence.
-DECLARED = re.compile(r"^  (on[A-Za-z0-9]+)\?:", re.M)
-#: `onX: ...` or `onX?: ...`, optional or not. Used only for the reverse
-#: direction: a key wired under a name the interface does not have at all is a
-#: rename that half landed, and a *required* callback is still a declared one.
-#: Comparing that direction against the optional set alone reports every wired
-#: required callback as undeclared --- which it did, on `ThumbnailOptions`.
-KNOWN = re.compile(r"^  (on[A-Za-z0-9]+)\??:", re.M)
-#: `onX: ...` inside the object literal handed to `new Viewer(`.
-WIRED = re.compile(r"^\s+(on[A-Za-z0-9]+):", re.M)
+#: A key directly inside a block, read from just after the block's brace or a
+#: separator at its own depth: `onX?:` is an optional one, which is the only
+#: kind a caller can leave out in silence; `onX:` a required one.
+#:
+#: Only keys at the block's own depth count. In the interface that keeps a
+#: member's parameter type out; in the literal it keeps out a nested object's
+#: keys, which a formatter puts on lines of their own (`changes: { onPick }`
+#: becomes three lines) and which are another interface's callbacks.
+KEY = re.compile(r"\s*(on[A-Za-z0-9]+)\s*(\?)?\s*:")
+
+
+def code_of(path: Path) -> str:
+    """The file's code with comments and the text of strings blanked out.
+
+    A `.svelte` file is cut to its script first: the markup is not code the
+    lexer can read, and nothing this gate looks for is in it.
+    """
+    source = path.read_text(encoding="utf-8")
+    if path.suffix == ".svelte":
+        source, _ = script_of(source)
+    return blanked(source)
+
+
+def block(code: str, opener: str, where: str) -> str:
+    """The block whose opening brace ends `opener`, braces included.
+
+    `opener` is matched with whitespace ignored on both sides and must occur
+    exactly once: a marker that is gone and one that now names two places are
+    both a reading this gate cannot make, and neither may pass as a block with
+    nothing in it.
+    """
+    if not opener.endswith("{"):
+        raise ValueError(f"`{opener}` does not end at a block's brace")
+    tokens = [re.escape(c) for c in opener if not c.isspace()]
+    lead = r"(?<![\w$])" if re.match(r"[\w$]", opener) else ""
+    found = list(re.finditer(lead + r"\s*".join(tokens), code))
+    if len(found) != 1:
+        raise ValueError(f"`{opener}` occurs {len(found)}x in {where}, expected once")
+    brace = found[0].end() - 1
+    return code[brace:closing(code, brace) + 1]
+
+
+def keys(body: str) -> list[tuple[str, bool]]:
+    """Each `on` key directly inside `body`, and whether it is optional."""
+    # By where the name starts, since every separator in a run of blank lines
+    # before one key reaches the same name.
+    found: dict[int, tuple[str, bool]] = {}
+    depth = 0
+    for k, c in enumerate(body):
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        if depth != 1 or c not in "{,;\n":
+            continue
+        key = KEY.match(body, k + 1)
+        if key:
+            found[key.start(1)] = (key.group(1), key.group(2) == "?")
+    return [found[at] for at in sorted(found)]
 
 
 def declared_block(source: str, header: str) -> str:
@@ -157,21 +215,17 @@ def declared_block(source: str, header: str) -> str:
     whose names start with `on` --- `onWheel`, `onSelectStart` --- and a file-wide
     pattern would demand the application wire their private handlers.
     """
-    start = source.index(header)
-    end = source.index("\n}\n", start)
-    return source[start:end]
+    return block(source, header, "the interface's file")
 
 
-def wired_block(source: str, marker: str, terminator: str) -> str:
+def wired_block(source: str, marker: str) -> str:
     """The object literal handed to one constructor, and only that.
 
     Bounded the same way and for the same reason: these files build several
     objects with `on`-prefixed keys, and a file-wide scan would count a
     sidebar's callbacks as the viewer's.
     """
-    start = source.index(marker)
-    end = source.index(terminator, start)
-    return source[start:end]
+    return block(source, marker, "the constructing file")
 
 
 def check(
@@ -179,17 +233,14 @@ def check(
     header: str,
     wired_in: str,
     marker: str,
-    terminator: str,
 ) -> tuple[int, int]:
     """One row of `WIRINGS`. Returns (problems, callbacks checked)."""
     what = header.removeprefix("export interface ").removesuffix(" {")
     try:
-        source = (ROOT / declared_in).read_text(encoding="utf-8")
-        app = (ROOT / wired_in).read_text(encoding="utf-8")
-        block = declared_block(source, header)
-        declared = set(DECLARED.findall(block))
-        known = set(KNOWN.findall(block))
-        wired = set(WIRED.findall(wired_block(app, marker, terminator)))
+        members = keys(declared_block(code_of(ROOT / declared_in), header))
+        declared = {name for name, optional in members if optional}
+        known = {name for name, _ in members}
+        wired = {name for name, _ in keys(wired_block(code_of(ROOT / wired_in), marker))}
     except (OSError, ValueError) as why:
         print(f"[FAIL] {what}: could not read the blocks to compare ({why})")
         return (1, 0)
@@ -224,7 +275,81 @@ def check(
     return (problems, len(declared))
 
 
+#: The source the self-test reads: an interface, and two literals of it laid out
+#: two ways --- compactly, as much of the tree is written today, and wrapped and
+#: indented as a formatter writes it. The run of the gate only ever sees the
+#: layout the tree is in, so the other one is held here.
+SELF_TEST_SOURCE = """
+export interface PlantedOptions {
+  doc: number;
+  /** A doc comment naming onLookalike?: is not a member. */
+  onShown?: (at: { onInner?: number }) => void;
+  onPicked?: (index: number) => void;
+  onRequired: () => void;
+}
+function flat() {
+  return new Planted(area, scoped<PlantedOptions>({ doc: 1, onShown: () => show(), changes: { onPick: (i) => pick(i) },
+    onPicked: (index) => { if (index) void go(); },
+  }, runningAs(view)));
+}
+function wrapped() {
+  return new Planted(
+    area,
+    scoped<PlantedOptions>(
+      {
+        doc: 1,
+        onShown: () => show(),
+        changes: {
+          onPick: (i) => pick(i),
+        },
+        onPicked: (index) => {
+          if (index) void go();
+        },
+      },
+      runningAs(view),
+    ),
+  );
+}
+// new Twice(a, { in a comment is not a marker
+const one = new Twice(a, { onA: () => 1 });
+const two = new Twice(a, { onB: () => 2 });
+"""
+
+
+def self_test() -> list[str]:
+    """What went wrong in the planted cases; empty when every one behaved."""
+    code = blanked(SELF_TEST_SOURCE)
+    wrong = []
+    members = keys(declared_block(code, "export interface PlantedOptions {"))
+    if members != [("onShown", True), ("onPicked", True), ("onRequired", False)]:
+        wrong.append(f"an interface's own members read as {members}")
+    flat, wrapped = SELF_TEST_SOURCE.split("function wrapped()")
+    for name, part in (("written compactly", flat), ("wrapped by a formatter", wrapped)):
+        try:
+            found = [key for key, _ in keys(wired_block(blanked(part), "new Planted(area, scoped<PlantedOptions>({"))]
+        except ValueError as why:
+            wrong.append(f"a literal {name} was not found ({why})")
+            continue
+        # `onPick` is the nested `changes` object's, not this literal's.
+        if found != ["onShown", "onPicked"]:
+            wrong.append(f"a literal {name} reads as {found}")
+    try:
+        wired_block(code, "new Twice(a, {")
+        wrong.append("a marker that occurs twice was taken as one block")
+    except ValueError as why:
+        if "occurs 2x" not in str(why):
+            wrong.append(f"a marker that occurs twice was refused for another reason ({why})")
+    return wrong
+
+
 def main() -> int:
+    # The planted cases first, every time: a reader that has stopped finding
+    # its blocks passes exactly like a tree with everything wired.
+    wrong = self_test()
+    for what in wrong:
+        print(f"[FAIL] self-test: {what}")
+    if wrong:
+        return 2
     problems = 0
     total = 0
     for row in WIRINGS:
@@ -236,10 +361,10 @@ def main() -> int:
     # a failure, for the reason the webview-sink gate gives about its markers: a
     # list that quietly stops applying rots into a blanket permission.
     everything: set[str] = set()
-    for declared_in, header, _, _, _ in WIRINGS:
+    for declared_in, header, _, _ in WIRINGS:
         try:
-            source = (ROOT / declared_in).read_text(encoding="utf-8")
-            everything |= set(DECLARED.findall(declared_block(source, header)))
+            members = keys(declared_block(code_of(ROOT / declared_in), header))
+            everything |= {name for name, optional in members if optional}
         except (OSError, ValueError):
             continue
     for name in sorted(set(NOT_WIRED) - everything):

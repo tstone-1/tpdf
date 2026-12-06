@@ -17,6 +17,13 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.2] - Unreleased
+
+### Changed
+
+- A second press on the mark whose note is open puts the keyboard back in the note. What has
+  been typed there stays, as before.
+
 ## [26.12.1] - 2026-12-06
 
 ### Added

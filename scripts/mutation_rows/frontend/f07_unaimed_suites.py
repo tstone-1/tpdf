@@ -184,7 +184,7 @@ ROWS = [
         "const parts = [layout, `${zoom.toFixed(0)}x`];",
         "reports both fractional zoom variants with two rounds each"),
     Mutation("scrollbench: accept an undrained queue", "src/lib/scrollbench.ts",
-        "if (variant.scrollers.some(scroller => scroller.outstanding > 0))",
-        "if (variant.scrollers.some(scroller => scroller.outstanding < 0))",
+        "scroller.outstanding > 0))",
+        "scroller.outstanding < 0))",
         "fails before reporting comparisons when a variant cannot drain"),
 ]

@@ -305,12 +305,44 @@ def script_of(source: str) -> tuple[str, int]:
     return source[start:source.index("\n</script>", start)], start
 
 
+#: A key of the table, read from just after the table's own brace or a comma
+#: between its entries, which are the only places a key can stand.
+SLOT_KEY = re.compile(r"\s*([A-Za-z_]\w*)\s*:")
+
+
 def slot_names(code: str) -> list[str]:
-    """The keys of the `liveSlots` table."""
+    """The keys of the `liveSlots` table.
+
+    A key counts when its value is an object literal whose first key is `get`.
+    Read by brackets and not by line: this was `^\\s+name: \\{ get:` until
+    December 2026, which needs an entry's key and its `get` on one line, and a
+    formatter that wraps each entry over five lines left it finding no slot at
+    all. Only keys at the table's own depth are read, so a `set:` or a `get:`
+    inside an entry is never taken for a slot.
+    """
     start = code.index("const liveSlots")
     brace = code.index("{", code.index("=", start))
-    body = code[brace:closing(code, brace)]
-    return re.findall(r"^\s+([A-Za-z_]\w*): \{ get:", body, re.M)
+    end = closing(code, brace)
+    names = []
+    depth = 0
+    for k in range(brace, end):
+        c = code[k]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        # Each `{` or `,` directly inside the table is where an entry can start.
+        if depth != 1 or c not in "{,":
+            continue
+        key = SLOT_KEY.match(code, k + 1)
+        if not key:
+            continue
+        value = key.end()
+        while value < end and code[value].isspace():
+            value += 1
+        if code[value:value + 1] == "{" and re.match(r"\{\s*get\s*:", code[value:]):
+            names.append(key.group(1))
+    return names
 
 
 class Function:
@@ -693,6 +725,32 @@ SELF_TEST_HEAD = """
   };
 """
 
+#: `SELF_TEST_HEAD`'s table as Prettier lays it out.
+SELF_TEST_WRAPPED = """
+  const liveSlots: Slots<LiveDocument> = {
+    openView: {
+      get: () => openView,
+      set: (value) => {
+        openView = value;
+      },
+    },
+    viewer: { get: () => viewer, set: (value) => { viewer = value; } },
+    edits: {
+      // A comment before the pair is not a key.
+      get: () => edits,
+      set: (value) => {
+        edits = value;
+      },
+    },
+    covered: {
+      get: () => covered,
+      set: (value) => {
+        covered = value;
+      },
+    },
+  };
+"""
+
 #: Each case: what it proves, the script, the allow-list, and a word every
 #: failure it must produce contains (none for a script that must pass).
 SELF_TESTS: list[tuple[str, str, dict[str, str], list[str]]] = [
@@ -954,6 +1012,17 @@ def self_test(quiet: bool = False) -> int:
                 print(f"         unexpected: {failure}")
         else:
             say(f"[OK] self-test: {what}")
+    # The table as a formatter writes it, one entry over several lines, with a
+    # `get` and a `set` inside each that are not slots. The real file can be in
+    # either layout, and the run of the gate only ever sees the one it is in, so
+    # the other is held here.
+    wrapped = blanked(SELF_TEST_WRAPPED)
+    names = slot_names(wrapped)
+    if names != ["openView", "viewer", "edits", "covered"]:
+        wrong += 1
+        print(f"[FAIL] self-test: a table wrapped over several lines reads as {names}")
+    else:
+        say("[OK] self-test: a table wrapped over several lines reads as its four slots")
     # The two lists below it are held to the real file by `main`; here the
     # controls: a PER_WINDOW entry for a slot, and one for a variable that is gone.
     failures = check(SELF_TEST_HEAD + "\n  async function waits(): Promise<void> { await settle(); }\n",

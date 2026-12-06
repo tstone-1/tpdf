@@ -56,6 +56,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mutation_anchor  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 
 #: How far from a changed line a mutation's target may be and still be
@@ -291,12 +294,15 @@ def _holds_tests(path: str) -> bool:
     )
 
 
-def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINES) -> list:
+def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINES,
+              tolerant: bool = False) -> list:
     """The mutations whose target is within `reach` lines of a change, or whose test changed.
 
     `changed` is `changed_lines`' answer and `read` gives a file's text by its
     repository path, or `None`. Separate from git so that it can be tested
-    with what a test chooses.
+    with what a test chooses. `tolerant` is the table's anchor rule, from
+    `mutation_anchor.tolerant_for`: a target is placed where the harness would
+    place it, so a rewrapped anchor is not mistaken for one that is gone.
     """
     texts: "dict[str, str | None]" = {}
 
@@ -325,7 +331,27 @@ def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINE
         path = f"{prefix}{mutation.path}".replace("\\", "/")
         ranges = changed.get(path)
         near = False
-        if ranges:
+        if ranges and tolerant:
+            text = text_of(path)
+            try:
+                found = (mutation_anchor.locate(text, mutation.before, tolerant=True)
+                         if text is not None else None)
+            except mutation_anchor.AnchorError:
+                found = None
+            if found is None:
+                # Not there, or not in one place: not shown to be far from the
+                # change either, so it is run, as below.
+                near = True
+            else:
+                # The lines of the first and last character the anchor matched,
+                # which is what the exact branch's arithmetic below computes for
+                # the anchor's own text, whatever whitespace it was written with.
+                start, end = found
+                body = text[start:end].strip(mutation_anchor.WHITESPACE)
+                lead = len(text[start:end]) - len(text[start:end].lstrip(mutation_anchor.WHITESPACE))
+                low = text.count("\n", 0, start + lead) + 1
+                near = _overlaps(ranges, low, low + body.count("\n"), reach)
+        elif ranges:
             text = text_of(path)
             at = text.find(mutation.before) if text is not None else -1
             if at < 0:
@@ -345,7 +371,7 @@ def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINE
 
 
 def apply_near(mutations, ref: str, prefix: str = "", sources=None, label: str = "source",
-               root: Path = ROOT) -> "tuple[list, int]":
+               root: Path = ROOT, tolerant: bool = False) -> "tuple[list, int]":
     """`pick_near` against git, printed, with the exit code to use on refusal,
     and `apply`'s meaning for an empty list with code 0."""
     changed = changed_lines(ref, root)
@@ -364,7 +390,7 @@ def apply_near(mutations, ref: str, prefix: str = "", sources=None, label: str =
         except (OSError, UnicodeDecodeError):
             return None
 
-    chosen = pick_near(mutations, changed, read, prefix)
+    chosen = pick_near(mutations, changed, read, prefix, tolerant=tolerant)
     selected_names = {mutation.name for mutation in chosen}
     omitted_changed = sum(mutation.name not in selected_names for mutation in by_file[0])
     omitted_unchanged = len(mutations) - len(chosen) - omitted_changed
@@ -468,6 +494,42 @@ def self_test() -> int:
         "and a Python file that is no table can hold a changed test",
         names(pick_near(table, {"scripts/test_x.py": [(5, 5)]},
                         dict(files, **{"scripts/test_x.py": tests}).get)) == ["far, test changed"],
+    )
+
+    # A table whose anchors are matched ignoring whitespace: the target is placed
+    # where its harness places it. `go(` is on line 100 and `);` on 103.
+    wrapped = "\n".join([f"line {n}" for n in range(1, 100)] + ["go(", "  a,", "  b", ");"]
+                        + [f"line {n}" for n in range(104, 201)]) + "\n"
+    soft = {"src/view.ts": wrapped}.get
+    rewrapped = [M(name="rewrapped", path="src/view.ts", before="go(a, b);", expect="other")]
+    far = {"src/view.ts": [(10, 10)]}
+    check(
+        "a rewrapped anchor is found, so a change far from it does not select it",
+        names(pick_near(rewrapped, far, soft, tolerant=True)) == [],
+        str(names(pick_near(rewrapped, far, soft, tolerant=True))),
+    )
+    check(
+        "where the exact rule, finding nothing, selects it",
+        names(pick_near(rewrapped, far, soft)) == ["rewrapped"],
+    )
+    for line, want in ((99, []), (100, ["rewrapped"]), (103, ["rewrapped"]), (104, [])):
+        got = names(pick_near(rewrapped, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True))
+        check(f"its lines are the ones it was matched on: a change at line {line}", got == want, str(got))
+    # An anchor that starts with a line break: the break is the end of line 139,
+    # and the text it names is on line 140 alone.
+    leading = [M(name="leading break", path="src/view.ts", before="\nline 140\n", expect="other")]
+    for line, want in ((139, []), (140, ["leading break"])):
+        got = names(pick_near(leading, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True))
+        check(f"a leading line break reaches no further: a change at line {line}", got == want, str(got))
+    # "line5" without its space is in line 5 and in lines 50 to 59.
+    blurred = [M(name="ambiguous", path="src/view.ts", before="line 5\n", expect="other")]
+    check(
+        "an anchor that is ambiguous ignoring whitespace is run, not placed",
+        names(pick_near(blurred, {"src/view.ts": [(190, 190)]}, soft, tolerant=True)) == ["ambiguous"],
+    )
+    check(
+        "though the exact rule places it on line 5, far from the change",
+        names(pick_near(blurred, {"src/view.ts": [(190, 190)]}, soft)) == [],
     )
 
     with tempfile.TemporaryDirectory() as scratch:

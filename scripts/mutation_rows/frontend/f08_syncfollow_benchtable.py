@@ -39,7 +39,7 @@ ROWS = [
         "return row.transferMs + row.decodeMs + row.renderMs + row.encodeMs;",
         "counts server time once and computes the residual for each request before taking the median"),
     Mutation("startup: report the last JavaScript response as the entry", "src/lib/startup.ts",
-        ".find((entry) => entry.name === entryUrl);",
-        '.filter((entry) => entry.name === entryUrl || entry.name.endsWith(".js")).sort((a, b) => b.responseEnd - a.responseEnd)[0];',
+        ".find((entry) => entry.name === entryUrl",
+        '.filter((entry) => entry.name === entryUrl || entry.name.endsWith(".js")).sort((a, b) => b.responseEnd - a.responseEnd).at(0',
         "times the document's entry script even when a later chunk finishes last"),
 ]

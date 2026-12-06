@@ -510,7 +510,7 @@ describe("a failure as a reader is shown it", () => {
     // Once more as it came, under "Technical details", which is where a
     // number to look up belongs.
     expect(markup.split("{error}</p>").length - 1).toBe(1);
-    expect(markup).toContain('<summary>{TEXT().technicalDetails}</summary><p class="error">{error}</p>');
+    expect(missingFrom(app, ['<summary>{TEXT().technicalDetails}</summary><p class="error">{error}</p>'])).toEqual([]);
   });
 });
 
@@ -551,20 +551,26 @@ describe("App.svelte sends what arrives on its own through `whereUnasked`", () =
 describe("App.svelte sends the edits that lost something when refused through `ranOr`", () => {
   it("says what a note, a comment rewritten or a reply would have added", () => {
     expect(missingFrom(functionIn(app, "async function typedEdit("), [
-      "const state = await ranOr((edit) => applyEdit(edit, view), write, () => { asDocument(view, () => say(typedNotTaken(words))); });",
+      // Up to the last argument: a formatter may put a comma after it.
+      "const state = await ranOr((edit) => applyEdit(edit, view), write, () => { asDocument(view, () => say(typedNotTaken(words))); }",
     ])).toEqual([]);
     expect(missingFrom(app, [
       "if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);",
       "return to ? typedEdit((e) => e.refield([to]), note) : undefined;",
       "return to ? typedEdit((e) => e.rewrite(to.object, to.page, commentBody(body, styles)), body) : typedNotTaken(body);",
-      "return to ? typedEdit((e) => e.reply(to.page, to.object, comment.rect, commentBody(body, styles)), body) : typedNotTaken(body);",
     ])).toEqual([]);
+    // A regular expression for the reply, since a formatter may put a comma
+    // after `body`, its last argument.
+    expect(withoutComments(app)).toMatch(
+      /return to\s*\? typedEdit\(\s*\(e\) => e\.reply\(to\.page, to\.object, comment\.rect, commentBody\(body, styles\)\),\s*body,?\s*\)\s*: typedNotTaken\(body\);/,
+    );
   });
 
   it("releases an insert's file when its edit never ran", () => {
     expect(missingFrom(functionIn(app, "async function insertChosenPages("), [
       "await ranOr(applyEdit, (e) => {",
-      "}, release);",
+      // The closing parenthesis left out: a formatter may put a comma before it.
+      "}, release",
     ])).toEqual([]);
   });
 });

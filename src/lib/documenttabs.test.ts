@@ -348,11 +348,11 @@ describe("a close whose drafts cannot be committed", () => {
       "approved.add(tab.edits.state)", "await closeTab(id, approved)",
     ])).toEqual([]);
     for (const command of ["session_set_invert_pages", "session_set_restore_tabs", "session_set_ocr_language"]) {
-      expect(withoutCommentsOf(app)).toContain(`sessionWrites.run(() => call("${command}"`);
+      expect(missingFrom(app, [`sessionWrites.run(() => call("${command}"`])).toEqual([]);
     }
     const close = withoutCommentsOf(app).slice(withoutCommentsOf(app).indexOf("onCloseRequested("));
     expect(close.slice(0, close.indexOf("void updates.checkOnLaunch();"))).toMatch(
-      /await settled;[\s\S]*await Promise\.all\(\[places\.settled\(\), tabRecorder\.settled\(\), sessionWrites\.settled\(\)\]\);\s*await getCurrentWindow\(\)\.destroy\(\);[\s\S]*\} catch \(e\) \{\s*say\(String\(e\)\);\s*\} finally \{ opening = false; release\(\); \}/,
+      /await settled;[\s\S]*await Promise\.all\(\[places\.settled\(\), tabRecorder\.settled\(\), sessionWrites\.settled\(\)\]\);\s*await getCurrentWindow\(\)\.destroy\(\);[\s\S]*\} catch \(e\) \{\s*say\(String\(e\)\);\s*\} finally \{\s*opening = false;\s*release\(\);\s*\}/,
     );
   });
 });
@@ -425,7 +425,8 @@ describe("a search confined to a selection, kept by a tab", () => {
       "searchScope: keepScope(viewer.restorableSearchScope, edits.state.pages),",
     ])).toEqual([]);
     expect(missingFrom(functionIn(app, "const restoring: Restore = {"), [
-      "searchOptions: (value, kept) => viewer?.restoreSearch(kept.query, value, scopeToRestore(kept.searchScope, edits?.state.pages ?? [])),",
+      // Up to the last argument: a formatter may put a comma after it.
+      "searchOptions: (value, kept) => viewer?.restoreSearch(kept.query, value, scopeToRestore(kept.searchScope, edits?.state.pages ?? [])",
     ])).toEqual([]);
   });
 });

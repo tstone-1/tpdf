@@ -78,10 +78,20 @@ describe("source with its comments removed", () => {
     expect(missingFrom(dead, ["guard();", "other();", "after();"])).toEqual([]);
   });
 
-  it("compares a line with its white space collapsed", () => {
+  it("compares a line with its white space ignored, and nothing else", () => {
     const source = "call(\n    one,\n    two,\n  );";
-    expect(missingFrom(source, ["call( one, two, );"])).toEqual([]);
+    expect(missingFrom(source, ["call( one, two, );", "call(one,two,);", "call(one, two,\r\n\t);"])).toEqual([]);
+    // A token is not white space: the trailing comma a formatter adds is still missing.
     expect(missingFrom(source, ["call(one, two)"])).toEqual(["call(one, two)"]);
+  });
+
+  it("does not see the space between two words, which is what ignoring white space costs", () => {
+    // Written down so that nobody relies on it: `returnx` is found in `return x`.
+    expect(missingFrom("return x;", ["returnx;"])).toEqual([]);
+  });
+
+  it("refuses a line with nothing in it, which every source would hold", () => {
+    expect(() => missingFrom("keep();", [" \n "])).toThrow("nothing to find");
   });
 
   it("reads the whole of the component without losing its end", () => {
@@ -117,5 +127,14 @@ describe("one function of a source", () => {
   it("refuses a beginning that is not there, or is there twice", () => {
     expect(() => functionIn(source, "function third(")).toThrow("not in the source");
     expect(() => functionIn(source, "(): void {")).toThrow("in the source twice");
+    expect(() => functionIn(source, "():void{")).toThrow("in the source twice");
+    expect(() => functionIn(source, " \n")).toThrow("nothing to find");
+  });
+
+  it("finds a beginning that a formatter wrapped, and starts the answer at it", () => {
+    const wrapped = ["  function third(", "    a: number", "  ): void {", "    three();", "  }", "  after();"].join("\n");
+    const third = functionIn(wrapped, "function third(a: number): void {");
+    expect(third.startsWith("function third(")).toBe(true);
+    expect(third).toContain("three();");
   });
 });

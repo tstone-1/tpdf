@@ -1774,14 +1774,12 @@ ROWS += [
         # one that states an empty usage. Opposite claims, one row.
         "certificate: collapse an unstated key usage onto an empty one",
         "src/lib/properties.ts",
-        """      usage === null
-        ? (usageUnclear ? said.keyUnknown : said.keyNotStated)
-        : usage.length > 0
-          ? usage.join(", ")
-          : said.keyNothing,""",
-        """      usage === null || usage.length === 0
-        ? said.keyNothing
-        : usage.join(", "),""",
+        """    value:
+      usage === null
+        ?""",
+        """    value:
+      usage === null || usage.length === 0 ? said.keyNothing : usage === null
+        ?""",
         "tells a certificate that states no use apart from one that states none",
     ),
     Mutation(
@@ -1944,8 +1942,8 @@ ROWS += [
         # in that file uses cannot see this; the re-ordered one can.
         "pageid: report the drawn page by slot rather than by id",
         "src/lib/viewer.ts",
-        "        this.opts.onDrawn?.(\n          kind,\n          id,",
-        "        this.opts.onDrawn?.(\n          kind,\n          live.slot as unknown as PageId,",
+        "        this.showCursor();\n        this.opts.onDrawn?.(\n          kind,\n          id,",
+        "        this.showCursor();\n        this.opts.onDrawn?.(\n          kind,\n          live.slot as unknown as PageId,",
         "reports the drawn page by id, not by the slot it was drawn in",
     ),
     Mutation(
@@ -2294,9 +2292,8 @@ ROWS += [
         # `replyable` landed with a body identical to this one and the bare
         # `return` line matched twice. The gate caught it; a narrower anchor
         # would have mutated whichever came first.
-        "  get editable(): boolean {\n"
-        "    return this.shown !== null && this.subject?.object != null && !this.subject.body_clipped && !this.subject.contents_locked;",
-        "  get editable(): boolean {\n    return this.shown !== null;",
+        "this.shown !== null && this.subject?.object != null && !this.subject.body_clipped && !this.subject.contents_locked",
+        "this.shown !== null",
         "offers no editor for a comment the file wrote without an object",
     ),
     Mutation(
@@ -2598,8 +2595,8 @@ ROWS += [
     Mutation(
         "signing: report success when a previous signature is broken",
         "src/lib/signing.ts",
-        'signed.signatures.every(s => s.integrity?.verdict === "intact")',
-        'signed.signatures.some(s => s.integrity?.verdict === "intact")',
+        'signed.signatures.every(',
+        'signed.signatures.some(',
         "uses success only for a new signature read back intact",
     ),
 ]

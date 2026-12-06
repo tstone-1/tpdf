@@ -402,8 +402,8 @@ ROWS += [
         # harness that waits on it.
         "mapping: say the backend has answered before it is asked",
         "src/lib/search.ts",
-        "    return [...this.scopedMappings().documents].every(doc => this.mappings.has(doc));",
-        "    return true;",
+        "    return [...this.scopedMappings().documents].every(",
+        "    return true || [...this.scopedMappings().documents].every(",
         "says whether the question has been answered",
     ),
     Mutation(
@@ -451,8 +451,10 @@ ROWS += [
     Mutation(
         "nearest: count a character PDFium gave no box",
         "src/lib/text.ts",
-        "    if (!isPlaced(quad)) continue;\n\n    const dx = Math.max(quad.left - x, 0, x - quad.right);",
-        "    const dx = Math.max(quad.left - x, 0, x - quad.right);",
+        "    if (!isPlaced(quad)) continue;\n\n    const dx = Math.max(quad.left - x, 0, x - quad.right);\n"
+        "    const dy = Math.max(quad.top - y, 0, y - quad.bottom);\n    const [along, across]",
+        "    const dx = Math.max(quad.left - x, 0, x - quad.right);\n"
+        "    const dy = Math.max(quad.top - y, 0, y - quad.bottom);\n    const [along, across]",
         "has no character to find on a page that places none",
     ),
     Mutation(
@@ -875,8 +877,8 @@ ROWS += [
         # exactly what the *other* button does.
         "marks: send a typed note to the removal command",
         "src/lib/edits.ts",
-        '      await call("annot_note", { doc: this.doc, mark, note }),',
-        '      await call("annot_remove", { doc: this.doc, mark, note }),',
+        '      await call("annot_note", { doc: this.doc, mark, note })',
+        '      await call("annot_remove", { doc: this.doc, mark, note })',
         "sends the mark's own id and the whole note when one is typed",
     ),
     # --- markpopup.ts -------------------------------------------------------
@@ -1338,9 +1340,9 @@ ROWS += [
         "src/lib/edits.ts",
         "    if (!this.current.pages.some((view) => view.id === page)) return this.current;\n"
         "    return this.adopt(\n"
-        '      await call("redact_mark", { doc: this.doc, page, area }),',
+        '      await call("redact_mark", { doc: this.doc, page, area })',
         "    return this.adopt(\n"
-        '      await call("redact_mark", { doc: this.doc, page, area }),',
+        '      await call("redact_mark", { doc: this.doc, page, area })',
         "does not send a redaction for a page the model has never mentioned",
     ),
     Mutation(
@@ -1599,11 +1601,11 @@ ROWS += [
         # for.
         "edits: address a redaction by its position rather than its id",
         "src/lib/edits.ts",
-        '      await call("redact_remove", { doc: this.doc, redaction }),',
+        '      await call("redact_remove", { doc: this.doc, redaction })',
         '      await call("redact_remove", {\n'
         "        doc: this.doc,\n"
         "        redaction: this.current.redactions.findIndex((r) => r.id === redaction),\n"
-        "      }),",
+        "      })",
         "sends the redaction's own id when one is taken back off",
     ),
     Mutation(
@@ -1928,8 +1930,10 @@ ROWS += [
         # which is the distinction `insertPage` is written around.
         "edits: turn a stale slot into an insert at the front",
         "src/lib/edits.ts",
-        "    size: readonly [number, number],\n  ): Promise<EditState> {\n    const anchor =\n      after === null ? null : (this.current.pages[after]?.id ?? undefined);",
-        "    size: readonly [number, number],\n  ): Promise<EditState> {\n    const anchor = after === null ? null : (this.current.pages[after]?.id ?? null);",
+        "    const anchor =\n      after === null ? null : (this.current.pages[after]?.id ?? undefined);\n"
+        "    // `undefined` means the slot",
+        "    const anchor = after === null ? null : (this.current.pages[after]?.id ?? null);\n"
+        "    // `undefined` means the slot",
         "does not send an insert for a slot the model has never mentioned",
     ),
 ]
@@ -2060,8 +2064,8 @@ ROWS += [
         # had these three lines since it was written.
         "viewer: open a mark's note without scrolling to the mark",
         "src/lib/viewer.ts",
-        '    if (where.bottom < 0 || where.top > height) {\n      this.scrollToDestination(\n        this.pages.slotOfId(mark.page) ?? 0,\n        this.markTopPt(mark),\n      );\n    }',
-        "",
+        '    if (where.bottom < 0 || where.top > height) {\n      this.scrollToDestination(\n        this.pages.slotOfId(mark.page)',
+        '    if (false) {\n      this.scrollToDestination(\n        this.pages.slotOfId(mark.page)',
         "scrolls to a mark that is off screen",
     ),
     Mutation(
@@ -2094,8 +2098,8 @@ ROWS += [
         # highlight then grows as the page is cropped.
         "crop: move only a rectangle's origin into the crop",
         "src/lib/crop.ts",
-        "    rect[2] - at.left,\n    rect[3] - at.top,",
-        "    rect[2],\n    rect[3],",
+        "    rect[2] - at.left,\n    rect[3] - at.top",
+        "    rect[2],\n    rect[3]",
         "moves a rectangle by the crop's corner, both edges of each axis",
     ),
     Mutation(

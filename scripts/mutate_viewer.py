@@ -58,9 +58,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_output import stream_results  # noqa: E402
+import mutation_anchor  # noqa: E402
 import mutation_resume  # noqa: E402
 import mutation_since  # noqa: E402
 from stray import clear_strays  # noqa: E402
+
+#: Whether this table's anchors are matched ignoring whitespace. Asked of
+#: `mutation_anchor.py` rather than written here, so the `anchors` and `types`
+#: gates, which ask the same question, cannot disagree with this harness.
+ANCHORS_TOLERANT = mutation_anchor.tolerant_for("scripts/mutate_viewer.py")
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = sys.platform == "win32"
@@ -246,8 +252,8 @@ MUTATIONS = [
         # the bundle that ships rather than against a fake DOM.
         "markpopup: build the note box without its swatch row",
         "src/lib/markpopup.ts",
-        "    this.element.append(this.header(), this.colors(), this.signatureSize, this.formatting.element, this.input, this.together, this.actions());",
-        "    this.element.append(this.header(), this.signatureSize, this.formatting.element, this.input, this.together, this.actions());",
+        "    this.element.append(this.header(), this.colors(), this.signatureSize",
+        "    this.element.append(this.header(), this.signatureSize",
         "the note box offers a swatch for every colour a mark can be",
         runner="viewer",
     ),
@@ -498,14 +504,20 @@ MUTATIONS = [
         runner="viewer-tagged",
     ),
     Mutation(
-        # Reopen the note on the mark it is already open on. The box is refilled
-        # from the model, which still holds the note as it was -- so a second
-        # click on the mark being worked on silently throws away what has been
-        # typed since, and nothing else in the application shows a difference.
-        "marks: reopen the note on the mark it is already open on",
-        "src/lib/viewer.ts",
-        "      if ((twice || !isResizable(own.kind)) && this.markNote.openId !== own.id) this.showMark(own.id);",
-        "      if (twice || !isResizable(own.kind)) this.showMark(own.id);",
+        # Refill the note box although it holds a draft. The model still holds
+        # the note as it was -- so a second click on the mark being worked on
+        # silently throws away what has been typed since, and nothing else in
+        # the application shows a difference.
+        #
+        # Aimed at `markpopup.ts` since 2026-12-06. Until then it removed a
+        # second copy of the rule from `viewer.ts`, the press handler skipping
+        # `showMark` for the open mark, and had survived since the popup got
+        # its own rule on 2026-09-11: with two copies, removing either changed
+        # nothing the check could see. The copy in `viewer.ts` is gone.
+        "marks: refill the note of the mark it is already open on",
+        "src/lib/markpopup.ts",
+        "    if (changedMark || (!this.hasDraft && !this.input.readOnly)) {",
+        "    if (changedMark || !this.input.readOnly) {",
         "pressing the same mark again leaves what was typed alone",
         runner="viewer-tagged",
     ),
@@ -777,8 +789,8 @@ MUTATIONS = [
         # answer reached a reader until this corpus was opened in a window.
         "encoding: report no unsearchable page whatever the backend said",
         "src/lib/search.ts",
-        "    return this.scopedMappings().guessed.filter(at => !this.recovered(at.doc, at.page)).length;",
-        "    return 0;",
+        "    return this.scopedMappings().guessed.filter(",
+        "    return 0 && this.scopedMappings().guessed.filter(",
         "the pages whose text is a guess reach the frontend",
         runner="viewer-encodings",
     ),
@@ -1795,7 +1807,7 @@ def main() -> int:
         if code:
             return code
     if args.near:
-        chosen, code = mutation_since.apply_near(chosen, args.near)
+        chosen, code = mutation_since.apply_near(chosen, args.near, tolerant=ANCHORS_TOLERANT)
         if code:
             return code
     if args.list:
@@ -1963,13 +1975,15 @@ def main() -> int:
         raw = original.decode("utf-8")
         crlf = "\r\n" in raw
         source = raw.replace("\r\n", "\n") if crlf else raw
-        if source.count(m.before) != 1:
-            say(m, "unreadable",
-                f"[FAIL] {m.name}: its anchor appears {source.count(m.before)} times")
+        # Whitespace-tolerant, as in `mutate_frontend.py`; `mutation_anchor.py`
+        # has the rule and why.
+        try:
+            mutated = mutation_anchor.apply(source, m.before, m.after, tolerant=ANCHORS_TOLERANT)
+        except mutation_anchor.AnchorError as error:
+            say(m, "unreadable", f"[FAIL] {m.name}: its {error}")
             continue
 
         started = time.monotonic()
-        mutated = source.replace(m.before, m.after)
         if crlf:
             mutated = mutated.replace("\n", "\r\n")
         payload = mutated.encode("utf-8")

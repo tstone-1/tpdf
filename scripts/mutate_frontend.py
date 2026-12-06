@@ -36,10 +36,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from live_output import stream_results  # noqa: E402
+import mutation_anchor  # noqa: E402
 import mutation_resume  # noqa: E402
 import mutation_since  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+
+#: Whether this table's anchors are matched ignoring whitespace. Asked of
+#: `mutation_anchor.py` rather than written here, so the `anchors` and `types`
+#: gates, which ask the same question, cannot disagree with this harness.
+ANCHORS_TOLERANT = mutation_anchor.tolerant_for("scripts/mutate_frontend.py")
 
 
 #: What a row is, and the rows: `mutation_rows/frontend/`, one part per
@@ -304,7 +310,7 @@ def main() -> int:
         if code:
             return code
     if args.near:
-        chosen, code = mutation_since.apply_near(chosen, args.near)
+        chosen, code = mutation_since.apply_near(chosen, args.near, tolerant=ANCHORS_TOLERANT)
         if code:
             return code
 
@@ -409,16 +415,20 @@ def main() -> int:
         raw = clean.decode("utf-8")
         crlf = "\r\n" in raw
         source = raw.replace("\r\n", "\n") if crlf else raw
-        if source.count(mutation.before) != 1:
+        # Whitespace-tolerant, so a reformatted file is still the file the row
+        # was written against; `mutation_anchor.py` has the rule and why.
+        try:
+            mutated = mutation_anchor.apply(
+                source, mutation.before, mutation.after, tolerant=ANCHORS_TOLERANT
+            )
+        except mutation_anchor.AnchorError as error:
             problems += say(
                 mutation,
                 False,
-                f"[FAIL] {mutation.name}: its anchor appears "
-                f"{source.count(mutation.before)} times, so the mutation is not the "
+                f"[FAIL] {mutation.name}: its {error}, so the mutation is not the "
                 "one described",
             )
             continue
-        mutated = source.replace(mutation.before, mutation.after)
         if crlf:
             mutated = mutated.replace("\n", "\r\n")
         payload = mutated.encode("utf-8")

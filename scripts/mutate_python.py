@@ -369,6 +369,56 @@ MUTATIONS = [
         red=True,
         says="innerHTML",
     ),
+    # --- the sink scan reading a call that a formatter wrapped -----------------
+    # Each of these is caught by the gate's own self-test and not by the tree:
+    # the tree keeps its calls in one layout, and a scan that reads one line at
+    # a time passes it whenever no call there happens to be wrapped. The planted
+    # files in `SELF_TESTS` hold the wrapped layout whatever the tree's is.
+    Mutation(
+        "sinks: a call read one line at a time again",
+        "sinks",
+        "scripts/check_webview_sinks.py",
+        '        found.append(re.sub(r"\\s+", " ", text[at:close + 1]))',
+        "        found.append(text[at:stop])",
+        red=True,
+        says="a call wrapped after its `(` with a literal name is not computed",
+    ),
+    Mutation(
+        "sinks: a space after a call's `(` read as a computed name",
+        "sinks",
+        "scripts/check_webview_sinks.py",
+        """re.compile(r"\\.setAttribute\\((?!\\s*[\\"'])""",
+        """re.compile(r"\\.setAttribute\\(\\s*(?![\\"'])""",
+        red=True,
+        says="a space after the `(` is not a computed name",
+    ),
+    Mutation(
+        "sinks: an exemption reaching only the line a wrapped call starts on",
+        "sinks",
+        "scripts/check_webview_sinks.py",
+        "covering = {number: range(number - 1, reaches[number] + 1) for number in flagged}",
+        "covering = {number: range(number - 1, number + 1) for number in flagged}",
+        red=True,
+        says="a marker on a wrapped call's last line exempts that call",
+    ),
+    Mutation(
+        "sinks: an exemption reaching past a wrapped call's last line",
+        "sinks",
+        "scripts/check_webview_sinks.py",
+        "covering = {number: range(number - 1, reaches[number] + 1) for number in flagged}",
+        "covering = {number: range(number - 1, reaches[number] + 2) for number in flagged}",
+        red=True,
+        says="a marker past a call's last line exempts nothing",
+    ),
+    Mutation(
+        "sinks: a call ended at a bracket inside a string",
+        "sinks",
+        "scripts/check_webview_sinks.py",
+        """        if c in "\\"'`":""",
+        "        if False:",
+        red=True,
+        says="a bracket inside a string does not end the call",
+    ),
     # --- the two workflows drifting apart -------------------------------------
     Mutation(
         # The founding defect: `release.yml`'s gates job was copied from
@@ -452,6 +502,57 @@ MUTATIONS = [
         red=True,
         says="anchor occurs",
     ),
+    # --- the rule the front-end anchors are matched by ------------------------
+    # `anchors` runs `mutation_anchor.py`'s self-test before counting anything,
+    # because a rule degraded in any of these ways still counts every anchor of
+    # today's tree once: the tree holds each one byte for byte, so the table
+    # alone cannot tell a whitespace-tolerant rule from an exact one, or one
+    # that sees a second match from one that stops at the first.
+    Mutation(
+        "anchors: the anchor rule matches exactly, ignoring nothing",
+        "anchors",
+        "scripts/mutation_anchor.py",
+        "return _tolerant(source, anchor) if tolerant else _exact(source, anchor)",
+        "return _exact(source, anchor)",
+        red=True,
+        says="a rewrapped call is found",
+    ),
+    Mutation(
+        "anchors: the anchor rule takes the first of several matches",
+        "anchors",
+        "scripts/mutation_anchor.py",
+        "    if len(found) != 1:\n",
+        "    if not found:\n",
+        red=True,
+        says="an anchor that is there twice",
+    ),
+    Mutation(
+        "anchors: the anchor rule counts matches without overlap",
+        "anchors",
+        "scripts/mutation_anchor.py",
+        "at = flat.find(needle, at + 1)",
+        "at = flat.find(needle, at + len(needle))",
+        red=True,
+        says="matches are counted overlapping",
+    ),
+    Mutation(
+        "anchors: the anchor rule skips a no-break space",
+        "anchors",
+        "scripts/mutation_anchor.py",
+        'WHITESPACE = " \\t\\r\\n"',
+        'WHITESPACE = " \\t\\r\\n\\u00a0"',
+        red=True,
+        says="a no-break space is not whitespace",
+    ),
+    Mutation(
+        "anchors: the anchor rule drops the anchor's own leading whitespace",
+        "anchors",
+        "scripts/mutation_anchor.py",
+        "spans.append((start - len(before), end + len(after)))",
+        "spans.append((start, end + len(after)))",
+        red=True,
+        says="replaces as str.replace did",
+    ),
     # --- the list that answers "how many ways can the webview cause a write" --
     Mutation(
         # `docs/THREAT-MODEL.md` §3's marker is the claim, and the row's count
@@ -504,6 +605,59 @@ MUTATIONS = [
         "",
         red=True,
         says="onMarkRemove",
+    ),
+    # --- the wiring gate finding its blocks by brackets ------------------------
+    # Caught by the gate's self-test, which holds a literal in both layouts:
+    # the tree in front of the gate is only ever in one of them.
+    Mutation(
+        "wiring: a block's opener matched with its spacing",
+        "wiring",
+        "scripts/check_viewer_wiring.py",
+        'found = list(re.finditer(lead + r"\\s*".join(tokens), code))',
+        'found = list(re.finditer(lead + re.escape(opener), code))',
+        red=True,
+        says="a literal wrapped by a formatter was not found",
+    ),
+    Mutation(
+        "wiring: keys read at every depth of a block",
+        "wiring",
+        "scripts/check_viewer_wiring.py",
+        'if depth != 1 or c not in "{,;\\n":',
+        'if depth < 1 or c not in "{,;\\n":',
+        red=True,
+        says="an interface's own members read as",
+    ),
+    Mutation(
+        "wiring: an opener that occurs twice taken as one block",
+        "wiring",
+        "scripts/check_viewer_wiring.py",
+        "    if len(found) != 1:\n        raise ValueError(f\"`{opener}` occurs",
+        "    if not found:\n        raise ValueError(f\"`{opener}` occurs",
+        red=True,
+        says="a marker that occurs twice was taken as one block",
+    ),
+    # --- the views gate's slot table ------------------------------------------
+    Mutation(
+        # The emptiness control, fired from the subject: a table with no entry
+        # in it must read as a broken scan and never as nothing to check.
+        "views: the liveSlots table emptied",
+        "views",
+        "src/App.svelte",
+        "  const liveSlots: Slots<LiveDocument> = {\n",
+        "  const liveSlots: Slots<LiveDocument> = {};\n  const liveSlotsUnread = {\n",
+        red=True,
+        says="no slots found in the liveSlots table -- the scan is broken",
+    ),
+    Mutation(
+        # Caught by the self-test's wrapped table, for the reason the wiring
+        # rows above give.
+        "views: the slot table read one line at a time again",
+        "views",
+        "scripts/check_view_after_await.py",
+        "    names = []\n    depth = 0\n",
+        '    return re.findall(r"^\\s+([A-Za-z_]\\w*): \\{ get:", code[brace:end], re.M)\n    names = []\n    depth = 0\n',
+        red=True,
+        says="a table wrapped over several lines reads as",
     ),
     # --- a corpus with no stated purpose -------------------------------------
     Mutation(

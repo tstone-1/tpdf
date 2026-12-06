@@ -23,16 +23,36 @@ const sources = import.meta.glob<string>(["../**/*.svelte", "./**/*.ts", "!./**/
 /** The least opacity text may have: 4.76:1 on white. */
 const LEAST = 0.55;
 
+/**
+ * Whether the declaration at `at` sits in a rule whose selector ends in
+ * `:disabled`: the selector before the `{` that opens the block holding it.
+ * Read from the block and not from the line, so a rule a formatter spread over
+ * several lines is still the disabled control's, and a `:disabled` rule
+ * written on the same line before another rule does not exempt that other one.
+ */
+function inDisabledRule(text: string, at: number): boolean {
+  let depth = 0;
+  for (let k = at - 1; k >= 0; k--) {
+    if (text[k] === "}") depth++;
+    else if (text[k] === "{") {
+      if (depth === 0) return /:disabled\s*$/.test(text.slice(0, k));
+      depth--;
+    }
+  }
+  return false;
+}
+
 /** Every opacity below {@link LEAST} that is not a disabled control's, as `file: line`. */
 function tooFaint(files: Record<string, string>): string[] {
   return Object.entries(files).flatMap(([file, text]) =>
-    text.split("\n").flatMap((line) => {
-      if (/:disabled\s*\{/.test(line)) return [];
-      return [...line.matchAll(/opacity:\s*(0?\.\d+|[01])\b/g)]
-        .map((match) => Number(match[1]))
-        .filter((value) => value > 0 && value < LEAST)
-        .map((value) => `${file}: opacity ${value} in ${line.trim().slice(0, 60)}`);
-    }),
+    [...text.matchAll(/opacity:\s*(0?\.\d+|[01])\b/g)]
+      .filter((match) => !inDisabledRule(text, match.index))
+      .map((match) => ({ value: Number(match[1]), at: match.index }))
+      .filter(({ value }) => value > 0 && value < LEAST)
+      .map(({ value, at }) => {
+        const line = text.slice(text.lastIndexOf("\n", at) + 1).split("\n")[0] as string;
+        return `${file}: opacity ${value} in ${line.trim().slice(0, 60)}`;
+      }),
   );
 }
 
@@ -49,8 +69,13 @@ describe("dimmed text", () => {
     const sample = {
       "a.ts": 'x.style.cssText = "opacity:0.5;";',
       "b.svelte": "  button:disabled { opacity: .45; }\n  .gone { opacity: 0; }\n  .fine { opacity: .6; }",
+      // The same rule as a formatter lays it out, and a faint rule after a disabled one on its line.
+      "c.svelte": "  button:disabled {\n    opacity: 0.4;\n  }\n  input:disabled { opacity: .4; } .faint { opacity: .3; }",
     };
-    expect(tooFaint(sample)).toEqual(['a.ts: opacity 0.5 in x.style.cssText = "opacity:0.5;";']);
+    expect(tooFaint(sample)).toEqual([
+      'a.ts: opacity 0.5 in x.style.cssText = "opacity:0.5;";',
+      "c.svelte: opacity 0.3 in input:disabled { opacity: .4; } .faint { opacity: .3; }",
+    ]);
   });
 
   it("is nowhere fainter than text can be read at", () => {

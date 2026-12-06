@@ -631,6 +631,7 @@ hop through the index.
 - A test font whose glyphs fill their boxes hides the difference between ink and advance
 - A fix written for the reported spelling leaves the neighbouring spellings open
 - An anchor that begins with spaces matches inside a deeper copy of its line, and the row moves there unseen
+- A rule held in two places lets the mutation of either copy survive
 
 ## Harnesses: running checks and reading what they print
 
@@ -27879,3 +27880,27 @@ path accepts a forced checkout and loses local edits. The two runners send
 `scripts/check_worktree.py` from the initiating checkout so the guard applies
 even when testing an older revision. Each invocation holds the shared worktree
 lock through the run and keeps its transport files in a separate directory.
+
+### A rule held in two places lets the mutation of either copy survive
+
+`mutate_viewer.py` had a row that removed `this.markNote.openId !== own.id` from the press
+handler in `viewer.ts`, and expected the check *pressing the same mark again leaves what was
+typed alone* to fail. Run on 2026-12-06 it survived, on the tree as committed.
+
+The property had a second holder since 2026-09-11: `MarkPopup.syncMark` does not refill a box
+that holds a draft. With both in place, removing the guard in `viewer.ts` changed nothing the
+check reads, and removing the rule in `markpopup.ts` could not have either, because the guard
+kept `showMark` from being called at all. Neither copy could be shown to matter, and the
+window check itself had no mutation left that turned it red.
+
+The copy in `viewer.ts` is gone and the row removes the rule in `markpopup.ts`: caught, one
+check red. The cost is small and stated: a second press on the open mark now shows its box
+again, which puts the keyboard back in the note.
+
+Two things to take from it. A second guard added for a property that already has one unaims
+the first one's mutation, so when adding one, run the rows aimed at the other. And the row
+stayed dead for three months because releases run this table with `--near`, which selects by
+the lines a change touched: the change that made the row redundant was in `markpopup.ts`, the
+row's target in `viewer.ts`. Only a whole run of the table reports a row like this.
+
+Paid for on 2026-12-06.
