@@ -1,0 +1,9 @@
+# Prettier formats the frontend sources under src/ (`npm run format`), and this
+# file keeps it off everything else if it is ever run wider. The documents keep
+# their hand layout, and gates read the workflows and several config files as text.
+*.md
+package-lock.json
+dist/
+target/
+src-tauri/
+.github/

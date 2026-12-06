@@ -62,7 +62,10 @@ const TEXT = catalog({
 });
 
 /** The kind of placed field a field of the file is copied as, or why it is not copied. */
-function kindOf(control: Form["widgets"][number]["control"], multiline: boolean): FieldKind | string { // eslint-disable-line @typescript-eslint/no-redundant-type-constituents -- names both answers: a FieldKind, or the sentence saying why not
+// eslint-disable-next-line @typescript-eslint/no-redundant-type-constituents -- names both answers: a FieldKind, or the sentence saying why not
+type KindOrReason = FieldKind | string;
+
+function kindOf(control: Form["widgets"][number]["control"], multiline: boolean): KindOrReason {
   switch (control.kind) {
     case "text":
       return multiline ? "multiline" : "text";
