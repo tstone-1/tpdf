@@ -2,6 +2,40 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.1 verification and publication, 2026-12-06.** The stable tag points to
+`7a045be7`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/47653537408)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/47653537419)
+passed on that commit. The release adds `tpdf timestamp` and `verify --strict
+--accept-timestamps` (issue #13, `86e102f6`) and takes routine Rust and frontend
+dependency updates; the updater crates did not move. PDFium stays at 8154-tpdf.2, the head
+of its branch.
+
+All 42 local gates passed on the release tree. In the first full run `diskrequests` failed
+once (`test_timeout_stops_a_delayed_descendant_before_a_retry`, a `.late` file written by a
+delayed child) while window checks were building on two other machines; three reruns
+passed. Windows clippy passed from macOS through `check_windows.py`. All 19 window checks
+passed on Windows. On the Mac mini the first full run failed `compare` again with *page
+recognition did not happen* after 21 s, against the check's 20 s limit (`SETTLE_MS` in
+`opencheck.ts`); `compare` alone passed in 2 s and a second full run passed 19 of 19, in
+1 s. That is the first full run of the day on that machine failing the same way in two
+releases in a row; the cause is not known. The mutation checks selected by `--near
+v26.12.0` caught 45 Rust, 128 frontend and 3 viewer changes, and `mutate_python.py` caught
+41. The bundle smoke checks of step 8 were not run separately: the release run's packaged
+CLI/API checks passed on all four platforms.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/47658915236) skipped its
+gates because CI had passed the commit, and built all four legs. The draft held 13 assets;
+`publish_release.py` passed the four packaged API checks and the audit and published.
+The public `latest.json` and its download URL answer HTTP 200 and offer 26.12.1. Updating
+from 26.12.0 passed 12/12 checks on macOS (on the Mac mini) and 18/18 on Windows. The
+Store installer is mirrored on the website with a matching SHA-256. The snap workflow
+(run 47665406777) published 26.12.1 to `latest/stable` on both architectures, the
+Homebrew cask is at 26.12.1, and winget update
+[#498557](https://github.com/microsoft/winget-pkgs/pull/498557) is open. The Microsoft
+Store update was not submitted: the 26.12.0 submission is still in review, and the Store
+API takes one submission at a time. Run `local/post_publish.py v26.12.1 --only store` once
+26.12.0 is published there.
+
 **26.12.0 verification and publication, 2026-12-04.** The stable tag points to
 `b525a25e`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/47327342725)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/47327342305)
