@@ -25043,6 +25043,21 @@ to get a cold run means clearing the one named after the bundle. The whole phase
 compile included, took 27 s and passed 34/34, among them the new fourth pass that has to come
 back *verified*.
 
+**The cache is also tied to the code signature, so every rebuild is cold, not only every macOS
+update.** Measured 2026-12-06 with a copy of `tpdf-cli` under a new name, reading the same
+scan: 46.4 s cold, 0.38 s on the second run, and **35.0 s** after
+`codesign -f -s - -i <another identifier>` on the same file, with all three model bundles
+rewritten; signing it again to the same CDHash stayed warm at 0.41 s. The identifier and the
+CDHash changed together, so which of the two Vision reads is not separated. What it explained:
+the window check `compare` had failed with *page recognition did not happen* after 21 s on the
+first full run of each new checks build on the Mac mini, in two releases in a row, and passed
+alone and on every later run. `compare` is the first of the window checks to ask for
+recognition, it waited `SETTLE_MS` (20 s), and the mini's three bundles under
+`com.timostein.tpdf.checks/.../26B131/` were written over 23 s inside the failing run, in a
+directory dated two weeks earlier. The wait is `VERDICT_MS` now. A cache directory that exists
+says nothing about whether it will be reused: read the bundles' own modification times. Not
+yet shown on the mini: a first full run of a new build passing with the longer wait.
+
 ### A pre-spawned spare announced its parent's exit as an error on the terminal every worker shares
 
 2026-09-27. `tpdf redact` is the first command to hold a `render::RenderService`, and every

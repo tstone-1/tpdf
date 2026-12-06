@@ -68,7 +68,9 @@ const SETTLE_MS = 20_000;
  * How long to wait for a redaction's verdict. Longer than `SETTLE_MS` because
  * the first OCR worker on a machine compiles Vision's models before its sandbox
  * comes down (`ocr_worker::enter_boundary`), which took 23.4 s on an M5 with a
- * cold cache, and every macOS update makes the cache cold again. The worker's
+ * cold cache. The cache is cold again after every macOS update and after every
+ * rebuild of the bundle, since Vision ties it to the code signature, so the
+ * first recognition of each new checks build pays the compile. The worker's
  * own first-reply deadline is 120 s; this outlasts it so a timeout there
  * arrives as a verdict here rather than as a harness timeout.
  */
@@ -279,8 +281,8 @@ function sideProbe(host: OpenCheckHost) {
     `left [${rows("left").join(",")}] front ${frontOf("left")}, right [${rows("right").join(",")}] front ${frontOf("right")}, ` +
     `in ${focusedSide()}, document ${host.edits()?.doc ?? -1}, page ${host.status()?.page ?? 0}` +
     `${host.edits()?.state.dirty ? ", edited" : ""}`);
-  const settled = async (what: string, when: () => boolean) => {
-    if (!await settle(when, SETTLE_MS)) throw new Error(`${what} did not happen`);
+  const settled = async (what: string, when: () => boolean, within = SETTLE_MS) => {
+    if (!await settle(when, within)) throw new Error(`${what} did not happen`);
     await host.idle();
   };
   const pressIn = (side: "left" | "right") =>
@@ -1894,7 +1896,9 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
             host.beside()?.differenceMarks != null);
         };
         host.run("file.recognisePage");
-        await settled("page recognition", () => host.viewer()?.hasRecognisedText === true);
+        // The first recognition a new build asks for compiles Vision's models,
+        // and `compare` is the first window check that asks.
+        await settled("page recognition", () => host.viewer()?.hasRecognisedText === true, VERDICT_MS);
         check("recognising a page invalidates both sides", host.viewer()?.differenceMarks === null &&
           host.beside()?.differenceMarks === null && said().includes("has changed since it was compared"));
         document.querySelector<HTMLButtonElement>('[data-testid="problem-dismiss"]')?.click();
