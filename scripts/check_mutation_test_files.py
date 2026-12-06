@@ -98,12 +98,15 @@ HARNESS = "scripts/mutate_frontend.py"
 HARNESS_CEILING = 3_000
 
 #: What the ceiling covers: the mutation harnesses, their rows, and the window
-#: check with its phases and its sibling checks.
+#: check with its phases and its sibling checks. The open check's phases moved
+#: into `src/lib/opencheck/` on 2026-12-06, before a reformat would have taken
+#: `opencheck.ts` past the ceiling.
 HARNESS_FILES = (
     "scripts/mutate_*.py",
     "scripts/mutation_rows/**/*.py",
     "src/lib/*check.ts",
     "src/lib/viewercheck/*.ts",
+    "src/lib/opencheck/*.ts",
 )
 
 

@@ -109,6 +109,7 @@ const TRANSCRIPT: Record<string, string> = {
   "viewercheck/": "the window check's phases, which write the same transcript as viewercheck.ts",
   "sessioncheck.ts": "the session check's transcript, read back by session_check.py",
   "opencheck.ts": "the open-route check's transcript, read back by open_check.py",
+  "opencheck/": "the open check's phases, which write the same transcript as opencheck.ts",
   "markcheck.ts": "the mark-geometry check's transcript",
   "scrollbench.ts": "a benchmark's console output",
   "autobench.ts": "a benchmark's console output",

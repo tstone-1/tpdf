@@ -53,7 +53,9 @@ FAMILY = ENTRY_POINTS | SHARED
 # 2026-10-15, and several share a base name with a production module
 # (`reading.ts`, `search.ts`, `links.ts`), so they are matched by path and never
 # by name: matched by name, the production `reading.ts` would count as harness.
-FAMILY_DIRS = {"/src/lib/viewercheck/": "viewercheck.ts"}
+# The open check's phases moved from `opencheck.ts` into `opencheck/` on
+# 2026-12-06, and `forms.ts` there shares its name with a production module.
+FAMILY_DIRS = {"/src/lib/viewercheck/": "viewercheck.ts", "/src/lib/opencheck/": "opencheck.ts"}
 
 
 def family_name(source: str) -> "str | None":

@@ -4537,7 +4537,7 @@ keeps its kerns because the box grew, the reported box being the size of the tex
 fallback-font replacement growing too.
 
 **Two window phases had drafts that had stopped overflowing** (found by the lead running
-them on a checks build of this tree, macOS). One site in `src/lib/opencheck.ts` builds a
+them on a checks build of this tree, macOS). One site in `src/lib/opencheck/editing.ts` builds a
 draft to be refused — `(passport ? "I" : agendaPage2 ? "C" : agenda ? "R" : w3c ? "l" :
 "S").repeat(80)` — and a draft only has to be wider than the *room* now, not wider than the
 run's own advance. Every one of the five was measured through the worker, with

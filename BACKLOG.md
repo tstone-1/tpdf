@@ -36,7 +36,5 @@ What adopting still needs, in the same change:
 - the three `eslint-disable-next-line` comments Prettier separates from their line
   (`src/lib/duplicate.ts`, two in `src/lib/textedit.ts`): six `eslint` errors on the formatted
   tree;
-- `src/lib/opencheck.ts`, which grows to 4,543 lines and passes the 3,000-line ceiling of
-  `check_mutation_test_files.py`: split it or decide the ceiling;
 - the reformat in a commit of its own, containing nothing else, whose hash then goes into
   `.git-blame-ignore-revs` so `git blame` skips it.
