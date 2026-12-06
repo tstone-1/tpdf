@@ -504,6 +504,12 @@ export default {
   "tpdf could not read this document's signatures: {why}": "tpdf konnte die Signaturen dieses Dokuments nicht lesen: {why}",
   "this document has no signature, so there is nothing to add long-term validation data for":
     "dieses Dokument hat keine Signatur, daher gibt es nichts, wofür Langzeitvalidierungsdaten hinzugefügt werden könnten",
+  "this document already holds a signature or a timestamp, so there is no first timestamp to add: tpdf long-term adds validation data and an archive timestamp to it instead":
+    "dieses Dokument enthält bereits eine Signatur oder einen Zeitstempel, daher gibt es keinen ersten Zeitstempel hinzuzufügen: tpdf long-term fügt stattdessen Validierungsdaten und einen Archivzeitstempel hinzu",
+  "this document is encrypted, and tpdf adds a document timestamp only to a document that is not":
+    "dieses Dokument ist verschlüsselt, und tpdf fügt einen Dokumentzeitstempel nur einem unverschlüsselten Dokument hinzu",
+  "the document should hold one timestamp and holds {signed} signatures and timestamps":
+    "das Dokument sollte einen Zeitstempel enthalten und enthält {signed} Signaturen und Zeitstempel",
   "tpdf could not read every signature in this document, so it cannot say that the data would cover them all":
     "tpdf konnte nicht jede Signatur in diesem Dokument lesen und kann deshalb nicht sagen, dass die Daten sie alle abdecken würden",
   "the signature {field} certifies this document with no changes permitted, and tpdf appends nothing to such a document: how readers judge validation data and a timestamp added after that certification has not been measured":

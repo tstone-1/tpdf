@@ -747,7 +747,8 @@ class Tpdf:
             raise
 
     def verify(
-        self, *paths: str | os.PathLike[str], strict: bool = False, fetch_roots: bool = False
+        self, *paths: str | os.PathLike[str], strict: bool = False, fetch_roots: bool = False,
+        accept_timestamps: bool = False,
     ) -> reports.VerifyReport:
         """Inspect signatures. With strict=True, unsigned/untrusted files raise CommandError.
 
@@ -756,8 +757,15 @@ class Tpdf:
         The exception retains the full verification report and exit code. Use
         run('verify', '--strict', '--', *paths, check=False) for a Result instead.
         fetch_roots=True lets Windows fetch a missing root first, which contacts Microsoft.
+        accept_timestamps=True, only with strict=True, lets a file with no signature pass
+        when its document timestamps all pass as a signature would and nothing after the
+        first of them changes a page.
         """
+        if accept_timestamps and not strict:
+            raise ValueError('accept_timestamps changes what strict passes, so give strict=True')
         args = ['--strict'] if strict else []
+        if accept_timestamps:
+            args.append('--accept-timestamps')
         if fetch_roots:
             args.append('--fetch-roots')
         return self.run('verify', *args, '--', *paths).typed
@@ -1054,3 +1062,28 @@ class Tpdf:
         if force:
             args.append('--force')
         return self.run('long-term', *args, '--', source).typed
+
+    def timestamp(
+        self, source: str | os.PathLike[str], output: str | os.PathLike[str], *,
+        timestamp: str, long_term: bool = False, force: bool = False,
+    ) -> reports.TimestampCommandReport:
+        """Add a document timestamp over the whole of a document nobody has signed.
+
+        No identity and no key. The copy at output is source with one document
+        timestamp from timestamp, a CLI authority name or URL, which is required
+        and explicitly enables the request to that authority. An authority this
+        computer does not trust for timestamps is refused. A document that
+        already holds a signature or a timestamp raises CommandError: long_term()
+        is what adds to it. long_term=True goes on, in the same run, to what
+        long_term() adds; report['archive'] then names the archive timestamp's
+        field, and is None otherwise. report['timestamp'] names the new
+        timestamp's field.
+        """
+        if not isinstance(timestamp, str) or not timestamp.strip():
+            raise ValueError('timestamp must name the timestamp authority to ask')
+        args = ['-o', os.fspath(output), '--timestamp', timestamp]
+        if long_term:
+            args.append('--long-term')
+        if force:
+            args.append('--force')
+        return self.run('timestamp', *args, '--', source).typed

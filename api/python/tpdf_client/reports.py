@@ -69,6 +69,7 @@ __all__ = [
     "IntegrityWhy",
     "ListedPage",
     "LongTermReport",
+    "TimestampCommandReport",
     "MetadataField",
     "NotEditable",
     "NotUsableIdentity",
@@ -1067,6 +1068,26 @@ class LongTermReport(TypedDict):
     summary: str
 
 
+class TimestampCommandReport(TypedDict):
+    """`timestamp --json`."""
+
+    schema: int
+    command: str
+    # The document, as given.
+    input: str
+    # The copy with the timestamp added, as given.
+    output: str
+    # The field of the document timestamp added over the whole document.
+    timestamp: str
+    # With --long-term, the field of the archive timestamp added over the
+    # validation data; None without it.
+    archive: str | None
+    # Every signature in the written file, read back after writing.
+    signatures: list[Signature]
+    # What was added and what the read-back established, in one sentence.
+    summary: str
+
+
 # --- info ------------------------------------------------------------------
 
 
@@ -1582,5 +1603,6 @@ REPORTS: dict[str, type] = {
     "sign": SignReport,
     "text": TextReport,
     "text-runs": TextRunsReport,
+    "timestamp": TimestampCommandReport,
     "verify": VerifyReport,
 }

@@ -495,6 +495,7 @@ fn every_other_malformed_line_is_refused_with_its_reason() {
             files: vec![PathBuf::from("a.pdf"), PathBuf::from("b.pdf")],
             json: true,
             strict: true,
+            accept_timestamps: false,
             fetch_roots: false,
         }
     );
@@ -503,6 +504,14 @@ fn every_other_malformed_line_is_refused_with_its_reason() {
             .expect("verify")
             .fetch_roots
     );
+    // `--accept-timestamps` widens `--strict`, so alone it is a malformed line.
+    assert!(
+        verify::parse(&argv("a.pdf --strict --accept-timestamps"))
+            .expect("verify")
+            .accept_timestamps
+    );
+    let why = verify::parse(&argv("a.pdf --accept-timestamps")).expect_err("refused");
+    assert!(why.contains("with `--strict`"), "{why}");
 }
 
 #[test]
@@ -591,6 +600,10 @@ fn every_registered_command_is_reached_by_its_name_and_listed_in_help() {
         (
             "long-term",
             "long-term a.pdf -o b.pdf --timestamp digicert --json",
+        ),
+        (
+            "timestamp",
+            "timestamp a.pdf -o b.pdf --timestamp digicert --long-term --json",
         ),
         ("path", "path --add"),
         ("explorer", "explorer --add --replace"),
@@ -1031,6 +1044,162 @@ fn strict_fails_a_document_with_only_a_document_timestamp() {
     let mut unread = trusted(true);
     unread.timestamp = None;
     assert!(!verified(vec![file(vec![trusted(false), unread], None)]).strict_passed);
+}
+
+/// `--accept-timestamps` lets a document with no signature pass on its
+/// document timestamps, each held to what a signature is held to and nothing
+/// after the first touching a page. A document with neither still fails, and
+/// one with a signature is judged as without the flag.
+#[test]
+fn accept_timestamps_passes_a_document_whose_timestamps_all_pass() {
+    use super::verify::{verified_with, After};
+    let stamp = |standing: Standing, attested: bool| report::Signature {
+        document_timestamp: true,
+        timestamp: Some(super::verify::timestamp_report(
+            &crate::docinfo::Timestamp {
+                when: "2026-12-05 15:52:54 UTC".into(),
+                attested,
+                ..Default::default()
+            },
+            true,
+        )),
+        ..signature(Verdict::Intact, Some(standing))
+    };
+    let good = || stamp(Standing::Trusted, true);
+    let judged = |signatures: Vec<report::Signature>, after: After, stamped: Option<After>| {
+        let stamped = stamped.map(|s| vec![s]);
+        verified_with(vec![file(signatures, None)], &[after], stamped.as_deref())
+    };
+    let unchanged = Some(After::Unchanged);
+
+    // The issue's file: a document timestamp and an archive timestamp, both
+    // intact and trusted, nothing touching a page after the first.
+    let pass = judged(vec![good(), good()], After::Unchanged, unchanged);
+    assert!(pass.strict_passed, "{pass:?}");
+    assert_eq!(verify_exit(&pass, true), Exit::Ok);
+    // The control: the same file without the flag fails, as since 2026-10-31.
+    let plain = judged(vec![good(), good()], After::Unchanged, None);
+    assert!(!plain.strict_passed);
+    assert_eq!(verify_exit(&plain, true), Exit::Strict);
+
+    let trusted_then = judged(
+        vec![stamp(Standing::TrustedAtTimestamp, true)],
+        After::Unchanged,
+        unchanged,
+    );
+    assert!(trusted_then.strict_passed, "{trusted_then:?}");
+
+    for (signatures, stamped, what) in [
+        (Vec::new(), unchanged, "no signature and no timestamp"),
+        (
+            vec![good(), stamp(Standing::Untrusted, true)],
+            unchanged,
+            "an authority not trusted",
+        ),
+        (
+            vec![stamp(Standing::Trusted, false)],
+            unchanged,
+            "not attested",
+        ),
+        (
+            vec![good()],
+            Some(After::Pages(1)),
+            "a page rewritten after it",
+        ),
+        (vec![good()], Some(After::Unread), "an unread appendix"),
+    ] {
+        let report = judged(signatures, After::Unchanged, stamped);
+        assert!(!report.strict_passed, "{what}: {report:?}");
+    }
+    let mut altered = good();
+    altered.integrity.verdict = Verdict::Altered;
+    assert!(!judged(vec![altered], After::Unchanged, unchanged).strict_passed);
+
+    // A document with a signature is judged by what follows the signature,
+    // flag or not.
+    let signed = || signature(Verdict::Intact, Some(Standing::Trusted));
+    let rewritten = judged(vec![signed(), good()], After::Pages(1), unchanged);
+    assert!(!rewritten.strict_passed, "{rewritten:?}");
+    let kept = judged(
+        vec![signed(), good()],
+        After::Unchanged,
+        Some(After::Pages(1)),
+    );
+    assert!(kept.strict_passed, "{kept:?}");
+}
+
+/// What follows the **first** intact document timestamp decides, and a later
+/// timestamp does not cover a page rewritten before it.
+#[test]
+fn after_first_timestamp_judges_what_follows_the_earliest_timestamp() {
+    use super::verify::{after_first_timestamp, after_timestamp_text, After};
+    let stamp = |appendix: Option<Appendix>, appended: u64| crate::docinfo::Signature {
+        kind: "ETSI.RFC3161".into(),
+        appended_bytes: appended,
+        integrity: Some(crate::integrity::Integrity {
+            verdict: Verdict::Intact,
+            ..Default::default()
+        }),
+        ..appended_to(appendix)
+    };
+    let archive = stamp(None, 0);
+    // What `long-term` appends after the first: its archive timestamp listed
+    // on page 1 as a field with nothing to draw.
+    let first = stamp(Some(touching(1, &[(1, true)])), 900);
+    assert_eq!(
+        after_first_timestamp(&[first, archive.clone()]),
+        After::Unchanged
+    );
+    // A page rewritten between the two: the later timestamp has nothing after
+    // it, and the first decides.
+    let rewritten = stamp(Some(touching(2, &[(1, true)])), 900);
+    assert_eq!(
+        after_first_timestamp(&[rewritten.clone(), archive.clone()]),
+        After::Pages(1)
+    );
+    // One that is not intact answers for nothing.
+    let mut broken = rewritten.clone();
+    broken.integrity = None;
+    assert_eq!(
+        after_first_timestamp(&[broken, archive.clone()]),
+        After::Unchanged
+    );
+    // A signature is not a timestamp here.
+    let signature = crate::docinfo::Signature {
+        kind: "adbe.pkcs7.detached".into(),
+        ..rewritten
+    };
+    assert_eq!(
+        after_first_timestamp(&[signature, archive]),
+        After::Unchanged
+    );
+    assert_eq!(after_timestamp_text(After::Unchanged), None);
+    assert_eq!(
+        after_timestamp_text(After::Pages(1)).as_deref(),
+        Some("  After the first timestamp: 1 page was rewritten, which that timestamp does not cover")
+    );
+}
+
+/// The plain output says what follows the first timestamp only under the flag
+/// and only for a document with no signature.
+#[test]
+fn verify_says_what_follows_the_first_timestamp_under_the_flag() {
+    use super::verify::{verified_with, verify_text_with, After};
+    let stamp = report::Signature {
+        document_timestamp: true,
+        ..signature(Verdict::Intact, Some(Standing::Trusted))
+    };
+    let files = vec![file(vec![stamp], None)];
+    let after = [After::Unchanged];
+    let stamped = [After::Pages(2)];
+    let report = verified_with(files, &after, Some(&stamped));
+    let with = verify_text_with(&report, &after, Some(&stamped));
+    assert!(
+        with.contains("After the first timestamp: 2 pages"),
+        "{with}"
+    );
+    let without = verify_text_with(&report, &after, None);
+    assert!(!without.contains("After the"), "{without}");
 }
 
 #[test]
@@ -2691,6 +2860,25 @@ fn samples() -> Vec<(&'static str, String)> {
         archive: "Signature3".into(),
         signatures: vec![full_signature(), bare_signature()],
     };
+    // A document timestamp, then validation data and an archive timestamp.
+    let timestamp = report::Timestamp {
+        schema: report::SCHEMA,
+        command: "timestamp".into(),
+        input: "invoice.pdf".into(),
+        output: "invoice-kept.pdf".into(),
+        timestamp: "Signature1".into(),
+        archive: Some("Signature2".into()),
+        signatures: vec![full_signature(), bare_signature()],
+        summary: super::timestamp::summary(
+            "invoice-kept.pdf",
+            "Signature1",
+            Some(&words::after_long_term(
+                "invoice-kept.pdf",
+                &[("Signature1".to_string(), true)],
+                "Signature2",
+            )),
+        ),
+    };
     vec![
         (
             "print",
@@ -2979,6 +3167,7 @@ fn samples() -> Vec<(&'static str, String)> {
         ("verify", pretty(&verify)),
         ("sign", pretty(&sign)),
         ("long-term", pretty(&long_term)),
+        ("timestamp", pretty(&timestamp)),
         ("wording", pretty(&wording())),
         ("info", pretty(&info_sample())),
         ("text", pretty(&text_sample())),
@@ -3067,7 +3256,7 @@ fn the_samples_directory_holds_one_file_per_sample_and_nothing_else() {
         .map(|(name, _)| format!("{name}.json"))
         .collect();
     want.sort();
-    assert_eq!(want.len(), 32, "the sample table itself");
+    assert_eq!(want.len(), 33, "the sample table itself");
     assert_eq!(found, want);
 }
 
@@ -4046,6 +4235,109 @@ fn long_term_needs_its_output_and_an_authority_it_was_told_to_ask() {
             "{address}"
         );
     }
+}
+
+/// `timestamp` names its document, its output and its authority, as
+/// `long-term` does, and `--long-term` is its own flag.
+#[test]
+fn timestamp_needs_its_output_and_an_authority_it_was_told_to_ask() {
+    use super::timestamp::parse;
+    let line = |rest: &[&str]| parse(&rest.iter().map(ToString::to_string).collect::<Vec<_>>());
+    let parsed = line(&["a.pdf", "-o", "b.pdf", "--timestamp", "digicert"]).expect("parsed");
+    assert_eq!(parsed.input, PathBuf::from("a.pdf"));
+    assert_eq!(parsed.output, PathBuf::from("b.pdf"));
+    assert_eq!(parsed.timestamp.host_str(), Some("timestamp.digicert.com"));
+    assert!(!parsed.long_term && !parsed.force && !parsed.json);
+    let both = line(&[
+        "a.pdf",
+        "-o",
+        "b.pdf",
+        "--timestamp",
+        "sectigo",
+        "--long-term",
+        "--json",
+    ])
+    .expect("parsed");
+    assert!(both.long_term && both.json);
+
+    for (rest, said) in [
+        (&["a.pdf", "-o", "b.pdf"][..], "needs `--timestamp`"),
+        (
+            &["a.pdf", "--timestamp", "digicert"][..],
+            "needs `-o <out.pdf>`",
+        ),
+        (
+            &["-o", "b.pdf", "--timestamp", "digicert"][..],
+            "needs the document",
+        ),
+        (
+            &["a.pdf", "-o", "a.pdf", "--timestamp", "digicert"][..],
+            "the output names the input",
+        ),
+        (
+            &["a.pdf", "c.pdf", "-o", "b.pdf", "--timestamp", "digicert"][..],
+            "takes one document",
+        ),
+        (
+            &[
+                "a.pdf",
+                "-o",
+                "b.pdf",
+                "--timestamp",
+                "ftp://example.com/tsa",
+            ][..],
+            "",
+        ),
+    ] {
+        let why = line(rest).expect_err("refused");
+        assert!(why.contains(said), "{rest:?}: {why}");
+    }
+}
+
+/// What `timestamp` refuses before any worker or socket: an existing output,
+/// a missing or empty input, and the input under a second name.
+#[test]
+fn timestamp_refuses_an_existing_output_and_a_missing_input_before_any_worker() {
+    let dir = scratch("timestamp");
+    let s = |p: &Path| p.display().to_string();
+    let input = dir.join("in.pdf");
+    let out = dir.join("out.pdf");
+    std::fs::write(&input, b"%PDF-1.7").expect("an input");
+    std::fs::write(&out, b"already here").expect("an output");
+    let store = Soft256(Vec::new());
+    let stamp = |input: &Path, out: &Path, extra: &[&str]| {
+        let mut words = vec![
+            "timestamp".to_string(),
+            s(input),
+            "-o".into(),
+            s(out),
+            "--timestamp".into(),
+            "http://127.0.0.1:9/".into(),
+        ];
+        words.extend(extra.iter().map(ToString::to_string));
+        ran(&words, &store)
+    };
+    let (code, _, err) = stamp(&input, &out, &[]);
+    assert_eq!(code, 3, "{err}");
+    assert!(err.contains("already exists"), "{err}");
+    assert_eq!(std::fs::read(&out).expect("kept"), b"already here");
+
+    let (code, _, err) = stamp(&dir.join("missing.pdf"), &dir.join("x.pdf"), &[]);
+    assert_eq!(code, 3, "{err}");
+    assert!(err.contains("could not read"), "{err}");
+
+    let empty = dir.join("empty.pdf");
+    std::fs::write(&empty, b"").expect("an empty file");
+    let (code, _, err) = stamp(&empty, &dir.join("x.pdf"), &[]);
+    assert_eq!(code, 3, "{err}");
+    assert!(err.contains("is empty"), "{err}");
+
+    let link = dir.join("same.pdf");
+    std::fs::hard_link(&input, &link).expect("a second name");
+    let (code, _, err) = stamp(&input, &link, &["--force"]);
+    assert_eq!(code, 2, "{err}");
+    assert!(err.contains("under another name"), "{err}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// What can be refused without a worker is: an output that exists, an input

@@ -2434,12 +2434,15 @@ same code the window does, and nothing the window cannot.
 is an ordinary program on disk, with no listener, no service, no URL scheme and no IPC. So it
 widens nothing an attacker at the account's level did not have --- such an attacker can run
 the application too --- and the assets in §1 are reached exactly as the window reaches them.
-It contains no updater (§T9), and makes network requests only when `sign --timestamp`
-names an authority, all from this process (§T10): the timestamp request; and, with
-`--long-term`, up to 16 revocation requests to the certificate authorities
-(`longterm::MAX_REQUESTS`) --- made only once the authority is one this computer trusts --- and
-then the archive-timestamp request, a second request to the same authority. Every other
-command, `verify` included, makes none.
+It contains no updater (§T9), and makes network requests only when `sign --timestamp`,
+`long-term` or `timestamp` names an authority, all from this process (§T10). `sign`: the
+timestamp request; and, with `--long-term`, up to 16 revocation requests to the certificate
+authorities (`longterm::MAX_REQUESTS`) --- made only once the authority is one this computer
+trusts --- and then the archive-timestamp request, a second request to the same authority.
+`long-term`: those revocation requests and the archive-timestamp request. `timestamp`: one
+timestamp request, and with `--long-term` what `long-term` makes after it. Every other command,
+`verify` included, makes none. (Until 2026-12-06 this paragraph named `sign` alone, eight
+weeks after `long-term` had added a second command that goes online.)
 
 **The control on the key is the operating system's prompt, and nothing works around it.**
 `tpdf sign` asks the store through `keystore.rs`, the application's module, and the OS decides
@@ -4240,6 +4243,28 @@ reader would not count against the signature. Data that says so is data a reader
 weigh, and this adds only data that reads `good`; the cost is a document that could be
 preserved and is not, which is the safe direction. A certificate that has expired is refused
 the same way, since nothing is vouched for it now.
+
+#### A first document timestamp on a document nobody signed, added 2026-12-06
+
+**What changed.** `tpdf timestamp` adds a document timestamp over the whole of a document that
+holds no signature and no timestamp (`longterm::existing::stamp`, `validation_data::stamp`,
+`cli/timestamp.rs`; GitHub issue 13). **No new network authority and no new parser**: it is the
+archive timestamp's step on its own --- the worker's survey, `longterm::archived`'s revision and
+seal, `tsa::ask_over_range` for the token --- and the token is held to the archive timestamp's
+gate (`trusted_token`, shared with `add`): its chain must end at a root the OS store trusts for
+timestamping, or nothing is written. What is sent is one `TimeStampReq` carrying a SHA-256 over
+the covered pieces and a nonce, so the authority learns that somebody at this address
+timestamped something now, as for every timestamp. A document that already holds anything
+signed is refused before the authority is asked, so nothing this adds can sit beside a
+signature without the validation data `long-term` gives it. With `--long-term` the stamped bytes
+go to `long-term`'s path unwritten and everything above applies to them; the written file is
+read back once, by that path's rule.
+
+**What it does not change.** A document timestamp names nobody, so `verify --strict` still fails
+a document that holds only timestamps. `--accept-timestamps` is the reader's explicit opt-in to
+judging one: every timestamp held to the rule a signature is, and nothing after the **first**
+touching a page, since a later timestamp anybody can obtain does not answer for a page rewritten
+before it (`cli::verify::after_first_timestamp`).
 
 ### T8 — The webview
 

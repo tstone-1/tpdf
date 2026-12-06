@@ -1,4 +1,4 @@
-//! `tpdf verify <file.pdf>... [--strict] [--json]`: every signature's
+//! `tpdf verify <file.pdf>... [--strict [--accept-timestamps]] [--json]`: every signature's
 //! integrity verdict and trust standing, and its timestamp's, in the
 //! properties dialog's words.
 
@@ -17,7 +17,7 @@ use crate::save_outside::Declined;
 /// `verify`, registered.
 pub const COMMAND: Registered = Registered {
     name: "verify",
-    usage: "verify <file.pdf>... [--strict] [--fetch-roots] [--json]",
+    usage: "verify <file.pdf>... [--strict [--accept-timestamps]] [--fetch-roots] [--json]",
     summary: "Says whether each signature is intact and whether this computer\n            trusts its signer, in the words the application's properties\n            dialog uses.",
     parse: boxed,
 };
@@ -33,6 +33,12 @@ pub struct Verify {
     /// signature is intact and trusted, and nothing appended after the last
     /// of them touches a page ([`After`]).
     pub strict: bool,
+    /// `--accept-timestamps`, only beside `--strict`: a document with no
+    /// signature passes when it holds document timestamps, each passing as a
+    /// signature would, and nothing after the first of them touches a page
+    /// ([`after_first_timestamp`]). A document with a signature is judged as
+    /// without it.
+    pub accept_timestamps: bool,
     /// `--fetch-roots`: where a root may only be missing, let Windows fetch it
     /// and read the document again. Off, nothing here goes online.
     pub fetch_roots: bool,
@@ -53,11 +59,13 @@ pub fn parse(args: &[String]) -> Result<Verify, String> {
     let mut positional = false;
     let mut strict = false;
     let mut fetch_roots = false;
+    let mut accept_timestamps = false;
     for arg in args {
         match (positional, arg.as_str()) {
             (false, "--") => positional = true,
             (false, "--json") => json = true,
             (false, "--strict") => strict = true,
+            (false, "--accept-timestamps") => accept_timestamps = true,
             (false, "--fetch-roots") => fetch_roots = true,
             (false, flag) if flag.starts_with('-') && flag != "-" => {
                 return Err(unknown("verify", flag))
@@ -68,10 +76,19 @@ pub fn parse(args: &[String]) -> Result<Verify, String> {
     if files.is_empty() {
         return Err("`verify` needs at least one document".into());
     }
+    // It changes what `--strict` lets pass, and nothing without it.
+    if accept_timestamps && !strict {
+        return Err(
+            "`--accept-timestamps` changes what `--strict` passes, so give it with \
+                    `--strict`"
+                .into(),
+        );
+    }
     Ok(Verify {
         files,
         json,
         strict,
+        accept_timestamps,
         fetch_roots,
     })
 }
@@ -504,7 +521,38 @@ pub fn after_last_signature(signatures: &[docinfo::Signature]) -> After {
                     .is_some_and(|i| i.verdict == crate::integrity::Verdict::Intact)
         })
         .min_by_key(|s| s.appended_bytes);
-    match last.and_then(|s| s.appendix.as_ref()) {
+    appended_after(last)
+}
+
+/// [`After`] for a document that holds no signature, only document
+/// timestamps: what follows the **first** intact one, which answers for the
+/// pages as they were when it was issued.
+///
+/// **The first, not the last.** Anybody can get a timestamp for any bytes, so
+/// a later one says only that the pages existed at that later moment; a page
+/// rewritten between two timestamps is rewritten whatever the second one
+/// says. What `--accept-timestamps` lets pass is a document whose pages are
+/// those of its first timestamp, with what `long-term` appends after it:
+/// validation data, and further timestamps listed as fields with nothing to
+/// draw.
+#[must_use]
+pub fn after_first_timestamp(signatures: &[docinfo::Signature]) -> After {
+    let first = signatures
+        .iter()
+        .filter(|s| {
+            s.signed
+                && s.kind == "ETSI.RFC3161"
+                && s.integrity
+                    .as_ref()
+                    .is_some_and(|i| i.verdict == crate::integrity::Verdict::Intact)
+        })
+        .max_by_key(|s| s.appended_bytes);
+    appended_after(first)
+}
+
+/// [`After`] for what follows `signature`; nothing follows no signature.
+fn appended_after(signature: Option<&docinfo::Signature>) -> After {
+    match signature.and_then(|s| s.appendix.as_ref()) {
         None => After::Unchanged,
         Some(appendix) if appendix.unread => After::Unread,
         Some(appendix) => {
@@ -517,6 +565,25 @@ pub fn after_last_signature(signatures: &[docinfo::Signature]) -> After {
             }
         }
     }
+}
+
+/// [`After`] as `verify` says it under a document that holds only document
+/// timestamps, judged under `--accept-timestamps`.
+#[must_use]
+pub fn after_timestamp_text(after: After) -> Option<String> {
+    let what = match after {
+        After::Unchanged => return None,
+        After::Pages(1) => "1 page was rewritten, which that timestamp does not cover".to_string(),
+        After::Pages(pages) => {
+            format!("{pages} pages were rewritten, which that timestamp does not cover")
+        }
+        After::Unread => {
+            "something was appended that tpdf could not read, and that timestamp does not cover \
+             it"
+            .into()
+        }
+    };
+    Some(format!("  After the first timestamp: {what}"))
 }
 
 /// [`After`] as `verify` says it under a document's signatures, or nothing
@@ -537,7 +604,7 @@ pub fn after_text(after: After) -> Option<String> {
 /// Reads one document's signatures through a worker, and what follows the
 /// last of them. A document that could not be read has nothing known to
 /// follow: its error decides the exit code on its own.
-fn verify_one(env: &Env<'_>, path: &Path, fetch_roots: bool) -> (report::File, After) {
+fn verify_one(env: &Env<'_>, path: &Path, fetch_roots: bool) -> (report::File, Followed) {
     let shown = path.display().to_string();
     let failed = |kind: ErrorKind, message: String| {
         (
@@ -547,7 +614,7 @@ fn verify_one(env: &Env<'_>, path: &Path, fetch_roots: bool) -> (report::File, A
                 signatures: Vec::new(),
                 signatures_complete: false,
             },
-            After::Unchanged,
+            Followed::default(),
         )
     };
     let (file, len) = match super::opened_or_stdin(path) {
@@ -579,8 +646,30 @@ fn verify_one(env: &Env<'_>, path: &Path, fetch_roots: bool) -> (report::File, A
         .filter(|_| roots_may_be_missing(&properties.signatures))
         .and_then(|bytes| worker.refresh_signature_properties(&bytes).ok())
         .unwrap_or(properties);
-    let after = after_last_signature(&properties.signatures);
-    (file_report(shown, &properties), after)
+    let followed = Followed {
+        signature: after_last_signature(&properties.signatures),
+        timestamp: after_first_timestamp(&properties.signatures),
+    };
+    (file_report(shown, &properties), followed)
+}
+
+/// What follows a document's last signature, and its first document
+/// timestamp: [`after_last_signature`] and [`after_first_timestamp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Followed {
+    /// After the last signature.
+    pub signature: After,
+    /// After the first document timestamp.
+    pub timestamp: After,
+}
+
+impl Default for Followed {
+    fn default() -> Self {
+        Followed {
+            signature: After::Unchanged,
+            timestamp: After::Unchanged,
+        }
+    }
 }
 
 /// One document's entry in the report, from what a worker read of it.
@@ -709,12 +798,38 @@ pub fn verified(files: Vec<report::File>) -> report::Verified {
 /// known to follow.
 #[must_use]
 pub fn verified_after(files: Vec<report::File>, after: &[After]) -> report::Verified {
+    verified_with(files, after, None)
+}
+
+/// [`verified_after`], with `stamped` given under `--accept-timestamps`: what
+/// follows each document's first document timestamp, in the order of
+/// `files`. A document with no signature then passes on its document
+/// timestamps, each held to [`passes_strict`] as a signature is and nothing
+/// after the first touching a page. A document with neither still fails, and
+/// one with a signature is judged by `after` alone, as without the flag.
+#[must_use]
+pub fn verified_with(
+    files: Vec<report::File>,
+    after: &[After],
+    stamped: Option<&[After]>,
+) -> report::Verified {
     let strict_passed = files.iter().enumerate().all(|(at, file)| {
+        let signed = signed(file);
+        // Without a signature, the document timestamps are what the pages are
+        // judged against --- and only when the flag lets them be.
+        let (counts, follows) = if signed {
+            (true, after.get(at))
+        } else {
+            (
+                stamped.is_some() && !file.signatures.is_empty(),
+                stamped.and_then(|stamped| stamped.get(at)),
+            )
+        };
         file.error.is_none()
             && file.signatures_complete
-            && file.signatures.iter().any(|s| !s.document_timestamp)
+            && counts
             && file.signatures.iter().all(passes_strict)
-            && after.get(at).is_none_or(|after| *after == After::Unchanged)
+            && follows.is_none_or(|after| *after == After::Unchanged)
     });
     report::Verified {
         schema: SCHEMA,
@@ -722,6 +837,12 @@ pub fn verified_after(files: Vec<report::File>, after: &[After]) -> report::Veri
         strict_passed,
         files,
     }
+}
+
+/// Whether a document holds a signature: a document timestamp is not one,
+/// since it names nobody.
+fn signed(file: &report::File) -> bool {
+    file.signatures.iter().any(|s| !s.document_timestamp)
 }
 
 /// What `verify` says on stderr of each document: why one could not be read,
@@ -747,12 +868,15 @@ fn run_verify(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Result<Exit, Failure> {
-    let (files, after): (Vec<report::File>, Vec<After>) = verify
+    let (files, followed): (Vec<report::File>, Vec<Followed>) = verify
         .files
         .iter()
         .map(|p| verify_one(env, p, verify.fetch_roots))
         .unzip();
-    let report = verified_after(files, &after);
+    let after: Vec<After> = followed.iter().map(|f| f.signature).collect();
+    let stamped: Vec<After> = followed.iter().map(|f| f.timestamp).collect();
+    let stamped = verify.accept_timestamps.then_some(stamped.as_slice());
+    let report = verified_with(files, &after, stamped);
     for line in file_complaints(&env.program, &report) {
         say(err, &line);
     }
@@ -769,7 +893,7 @@ fn run_verify(
     if verify.json {
         json(out, &report);
     } else {
-        say(out, &verify_text_after(&report, &after));
+        say(out, &verify_text_with(&report, &after, stamped));
     }
     Ok(verify_exit(&report, verify.strict))
 }
@@ -808,6 +932,17 @@ pub fn verify_text(report: &report::Verified) -> String {
 /// ([`after_text`]). `after` answers for the report's files in order.
 #[must_use]
 pub fn verify_text_after(report: &report::Verified, after: &[After]) -> String {
+    verify_text_with(report, after, None)
+}
+
+/// [`verify_text_after`], with `stamped` as [`verified_with`] takes it: under
+/// a document with no signature, what follows its first document timestamp.
+#[must_use]
+pub fn verify_text_with(
+    report: &report::Verified,
+    after: &[After],
+    stamped: Option<&[After]>,
+) -> String {
     let mut lines = Vec::new();
     for (at, file) in report.files.iter().enumerate() {
         if file.error.is_some() {
@@ -823,7 +958,11 @@ pub fn verify_text_after(report: &report::Verified, after: &[After]) -> String {
         for signature in &file.signatures {
             lines.push(signature_text(signature));
         }
-        lines.extend(after.get(at).copied().and_then(after_text));
+        let signed = signed(file);
+        match stamped.filter(|_| !signed && !file.signatures.is_empty()) {
+            Some(stamped) => lines.extend(stamped.get(at).copied().and_then(after_timestamp_text)),
+            None => lines.extend(after.get(at).copied().and_then(after_text)),
+        }
     }
     lines.join("\n")
 }

@@ -134,33 +134,7 @@ impl Subcommand for LongTerm {
         super::pages::check_target(&[], &self.output, self.force)?;
         // Read once: every revision is built against exactly these bytes,
         // and they are what a worker is handed to read the signatures in.
-        // Measured before it is read, as `sign` measures it: a document past
-        // the bound is refused without being held in memory first. The read
-        // takes one byte past the bound at most, so a file that grew between
-        // the two is refused by the second check rather than read whole.
-        let unread = |e: std::io::Error| {
-            Failure::new(
-                Exit::Refused,
-                format!("could not read {}: {e}", self.input.display()),
-            )
-        };
-        let file = std::fs::File::open(&self.input).map_err(unread)?;
-        let len = file.metadata().map_err(unread)?.len();
-        refuse_too_large(len).map_err(|why| Failure::new(Exit::Refused, why))?;
-        let mut original = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
-        std::io::Read::read_to_end(
-            &mut std::io::Read::take(&file, crate::save::APPEND_MAX_BYTES + 1),
-            &mut original,
-        )
-        .map_err(unread)?;
-        drop(file);
-        if original.is_empty() {
-            return Err(Failure::new(
-                Exit::Refused,
-                format!("{} is empty", self.input.display()),
-            ));
-        }
-        refuse_too_large(original.len() as u64).map_err(|why| Failure::new(Exit::Refused, why))?;
+        let original = read_whole(&self.input)?;
 
         let worker = env.worker();
         let finished = asking_the_world(env.anchors, &self.timestamp, |asking| {
@@ -199,6 +173,43 @@ impl Subcommand for LongTerm {
         }
         Ok(Exit::Ok)
     }
+}
+
+/// The document at `input`, read whole, for a command that builds revisions
+/// against exactly these bytes. Measured before it is read, as `sign`
+/// measures it: a document past the bound is refused without being held in
+/// memory first. The read takes one byte past the bound at most, so a file
+/// that grew between the two is refused by the second check rather than read
+/// whole.
+///
+/// # Errors
+///
+/// Exit 3: a file that cannot be read, is empty, or is past the bound.
+pub(super) fn read_whole(input: &std::path::Path) -> Result<Vec<u8>, Failure> {
+    let unread = |e: std::io::Error| {
+        Failure::new(
+            Exit::Refused,
+            format!("could not read {}: {e}", input.display()),
+        )
+    };
+    let file = std::fs::File::open(input).map_err(unread)?;
+    let len = file.metadata().map_err(unread)?.len();
+    refuse_too_large(len).map_err(|why| Failure::new(Exit::Refused, why))?;
+    let mut original = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(&file, crate::save::APPEND_MAX_BYTES + 1),
+        &mut original,
+    )
+    .map_err(unread)?;
+    drop(file);
+    if original.is_empty() {
+        return Err(Failure::new(
+            Exit::Refused,
+            format!("{} is empty", input.display()),
+        ));
+    }
+    refuse_too_large(original.len() as u64).map_err(|why| Failure::new(Exit::Refused, why))?;
+    Ok(original)
 }
 
 /// How a run that stopped ends: 3 for the document's, an authority's or a

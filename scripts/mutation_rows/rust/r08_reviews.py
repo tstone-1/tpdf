@@ -1590,11 +1590,11 @@ ROWS += [
     Mutation(
         "existing: seal an archive timestamp from an authority nobody vouched for",
         "src/longterm/existing.rs",
-        "        let token = archive(pieces)?;\n",
-        "        let token = archive(pieces)?;\n"
-        "        if !token.is_empty() {\n"
-        "            return Ok(token);\n"
-        "        }\n",
+        "    let token = archive(pieces)?;\n",
+        "    let token = archive(pieces)?;\n"
+        "    if !token.is_empty() {\n"
+        "        return Ok(token);\n"
+        "    }\n",
         "an_archive_timestamp_from_an_authority_nobody_trusts_is_refused",
     ),
     Mutation(
@@ -1800,8 +1800,8 @@ ROWS += [
     Mutation(
         "cli: long-term takes an empty file to a worker",
         "src/cli/long_term.rs",
-        "        if original.is_empty() {",
-        "        if false {",
+        "    if original.is_empty() {",
+        "    if false {",
         "long_term_refuses_an_existing_output_and_a_missing_input_before_any_worker",
     ),
     Mutation(

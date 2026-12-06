@@ -840,6 +840,30 @@ pub struct LongTerm {
     pub summary: String,
 }
 
+/// `tpdf timestamp --json`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Timestamp {
+    /// Always [`SCHEMA`].
+    pub schema: u32,
+    /// Always `"timestamp"`.
+    pub command: String,
+    /// The document, as given.
+    pub input: String,
+    /// The copy with the timestamp added, as given.
+    pub output: String,
+    /// The field of the document timestamp added over the whole document.
+    pub timestamp: String,
+    /// With `--long-term`, the field of the archive timestamp added over the
+    /// validation data; `null` without it.
+    pub archive: Option<String>,
+    /// Every signature in the written file, as a worker read it back after
+    /// writing: the document timestamp, named by [`Timestamp::timestamp`],
+    /// and with `--long-term` the archive timestamp after it.
+    pub signatures: Vec<Signature>,
+    /// What was added and what the read-back established, in one sentence.
+    pub summary: String,
+}
+
 /// `tpdf info --json`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Info {

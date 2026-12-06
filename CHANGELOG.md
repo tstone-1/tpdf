@@ -17,6 +17,25 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.1] - Unreleased
+
+### Added
+
+- **`tpdf timestamp`** adds a document timestamp over the whole of a PDF that holds no signature
+  and no timestamp yet, from the authority `--timestamp` names. No identity and no key are used.
+  The authority's answer is checked as `sign --timestamp` checks it, an authority this computer
+  does not trust for timestamps is refused, and the written copy is read back. `--long-term`
+  goes on to what `tpdf long-term` adds, validation data and an archive timestamp (PAdES
+  B-LTA), in the same run and with one file written. A document that already holds a signature
+  or a timestamp is refused and pointed at `long-term`. Before this, the first timestamp on an
+  unsigned PDF had to come from another tool.
+- **`tpdf verify --strict --accept-timestamps`** passes a document with no signature when every
+  document timestamp in it passes as a signature would (intact, trusted now or at an attested
+  time, not shown revoked) and nothing after the first of them changes a page. What
+  `timestamp --long-term` writes passes. Plain `--strict` still fails a document with only
+  timestamps, since a timestamp names nobody, and a document with neither still fails with the
+  flag. The Python client has `timestamp()` and `verify(..., accept_timestamps=True)`.
+
 ## [26.12.0] - 2026-12-04
 
 ### Fixed

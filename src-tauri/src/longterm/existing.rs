@@ -94,6 +94,12 @@ pub enum Refusal {
     Document(String),
     /// The document has no signature.
     Unsigned,
+    /// The document already holds a signature or a document timestamp, so
+    /// [`stamp`] adds no first timestamp to it: [`add`] covers it instead.
+    Signed,
+    /// The document is encrypted, which [`stamp`] says in its own words
+    /// rather than the survey's, which are about validation data.
+    Encrypted,
     /// Not every signature field, or not every signature's value, could be
     /// read.
     Incomplete,
@@ -169,6 +175,15 @@ impl Refusal {
                      validation data for"
                 )
             }
+            Refusal::Signed => said!(
+                "this document already holds a signature or a timestamp, so there is no first \
+                 timestamp to add: tpdf long-term adds validation data and an archive timestamp \
+                 to it instead"
+            ),
+            Refusal::Encrypted => said!(
+                "this document is encrypted, and tpdf adds a document timestamp only to a \
+                 document that is not"
+            ),
             Refusal::Incomplete => {
                 said!(
                     "tpdf could not read every signature in this document, so it cannot say \
@@ -393,12 +408,7 @@ fn held(survey: &crate::sign_dss::Survey) -> Result<Vec<(&Signature, &[u8])>, Re
         return Err(Refusal::Unsigned);
     }
     archive_room(survey.signatures.len(), false)?;
-    // The catalog's own certification, which need not be one of the fields:
-    // the level a further signature field is refused by when the document
-    // timestamp's revision is built, asked here before anybody is.
-    if survey.certified == 1 {
-        return Err(Refusal::Certified(None));
-    }
+    catalog_certification(survey)?;
     for signature in &signed {
         let field = signature.field.clone();
         if signature.certification == 1 {
@@ -436,6 +446,56 @@ fn held(survey: &crate::sign_dss::Survey) -> Result<Vec<(&Signature, &[u8])>, Re
         .zip(&survey.values)
         .map(|(signature, (_, value))| (signature, value.as_slice()))
         .collect())
+}
+
+/// Refuses a document whose catalog certifies it with no changes permitted.
+/// That certification need not be one of the fields: it is the level a
+/// further signature field is refused by when the document timestamp's
+/// revision is built, asked here before anybody is.
+fn catalog_certification(survey: &crate::sign_dss::Survey) -> Result<(), Refusal> {
+    if survey.certified == 1 {
+        return Err(Refusal::Certified(None));
+    }
+    Ok(())
+}
+
+/// The worker's survey of `original`, once it is one this process takes: the
+/// worker answered, the document is one it would append to, and the answer is
+/// within a worker's bounds ([`bounded`]).
+fn surveyed(
+    original: &[u8],
+    worker: &dyn crate::save::Verifier,
+) -> Result<crate::sign_dss::Survey, Refusal> {
+    let survey = worker.survey(original).map_err(Refusal::Failed)?;
+    if let Some(why) = &survey.refused {
+        return Err(Refusal::Document(why.clone()));
+    }
+    bounded(&survey)?;
+    Ok(survey)
+}
+
+/// The token `archive` asks for over `pieces`, held to what makes it an
+/// archive timestamp: an authority this computer trusts for timestamping. A
+/// token from any other would be sealed intact and attest nothing to the
+/// reader of the file. `store` is the document's `/DSS`, candidate issuers.
+fn trusted_token(
+    archive: &mut Archive<'_>,
+    pieces: &[&[u8]],
+    now: u64,
+    store: &[Vec<u8>],
+    vouch: &VouchFor<'_>,
+) -> Result<Vec<u8>, String> {
+    let token = archive(pieces)?;
+    match vouched_chain(
+        &token,
+        Purpose::Timestamping,
+        "the authority's",
+        now,
+        &|blob, purpose, time| vouch(blob, store, purpose, time),
+    ) {
+        Ok(_) => Ok(token),
+        Err((name, why)) => Err(super::untrusted_archive(&name, &why)),
+    }
 }
 
 type VouchValue<'a> = dyn Fn(&[u8], Purpose, u64) -> Vouched + 'a;
@@ -873,11 +933,7 @@ pub fn add(
     archive: &mut Archive<'_>,
 ) -> Result<Added, Refusal> {
     let whole = |why: super::Refusal| Refusal::About { field: None, why };
-    let survey = worker.survey(original).map_err(Refusal::Failed)?;
-    if let Some(why) = &survey.refused {
-        return Err(Refusal::Document(why.clone()));
-    }
-    bounded(&survey)?;
+    let survey = surveyed(original, worker)?;
     let held = held(&survey)?;
     // Before anything is asked of anybody: a result tpdf could not check is
     // one it would not write.
@@ -912,21 +968,8 @@ pub fn add(
     let mut with_data = Vec::with_capacity(original.len() + extended.update.len());
     with_data.extend_from_slice(original);
     with_data.extend_from_slice(&extended.update);
-    // The archive timestamp, held to what makes it one: an authority this
-    // computer trusts for timestamping. A token from any other would be
-    // sealed intact and attest nothing to the reader of the file.
     let bytes = archived(with_data, worker, &mut |pieces| {
-        let token = archive(pieces)?;
-        match vouched_chain(
-            &token,
-            Purpose::Timestamping,
-            "the authority's",
-            now,
-            &|blob, purpose, time| vouch(blob, &survey.store, purpose, time),
-        ) {
-            Ok(_) => Ok(token),
-            Err((name, why)) => Err(super::untrusted_archive(&name, &why)),
-        }
+        trusted_token(archive, pieces, now, &survey.store, vouch)
     })
     .map_err(whole)?;
     if past_budget(&held, bytes.len()) {
@@ -936,6 +979,89 @@ pub fn add(
         bytes,
         before: survey.signatures,
     })
+}
+
+/// A first document timestamp over the whole of `original`, a document with
+/// no signature and no timestamp: the document with the timestamp's revision
+/// appended, when every step passed, and nothing otherwise.
+///
+/// **The archive timestamp's step, on its own.** [`super::archived`] builds
+/// the revision and seals the token `archive` asks for, and the token is held
+/// to what [`add`] holds an archive timestamp to: an authority `vouch` calls
+/// trusted for timestamping, now. What the token itself must answer --- the
+/// imprint over the covered range, the nonce, the authority's signature over
+/// it --- is `tsa`'s, as for every token tpdf asks for.
+///
+/// **Only a document with nothing signed in it.** A signature or a timestamp
+/// already there is what [`add`] is for: it covers each of them with
+/// validation data first, where a bare timestamp after a signature would add
+/// nothing a reader of that signature needs. The result is a document [`add`]
+/// takes, which is how `tpdf timestamp --long-term` reaches B-LTA.
+///
+/// # Errors
+///
+/// The worker's own refusal of the document, [`Refusal::Encrypted`] instead
+/// of its words for an encrypted one; [`Refusal::Incomplete`];
+/// [`Refusal::Signed`]; [`Refusal::Certified`]; [`Refusal::NoArchiveField`];
+/// [`Refusal::Budget`]; and what [`super::archived`] refuses, about the whole.
+pub fn stamp(
+    original: &[u8],
+    now: u64,
+    worker: &dyn crate::save::Verifier,
+    vouch: &VouchFor<'_>,
+    archive: &mut Archive<'_>,
+) -> Result<Added, Refusal> {
+    // The survey's words for an encrypted document are about validation
+    // data, which this does not add.
+    let survey = surveyed(original, worker).map_err(|refused| match refused {
+        Refusal::Document(why)
+            if Some(&why) == crate::sign_dss::Survey::encrypted().refused.as_ref() =>
+        {
+            Refusal::Encrypted
+        }
+        other => other,
+    })?;
+    if !survey.complete {
+        return Err(Refusal::Incomplete);
+    }
+    if survey.signatures.iter().any(|s| s.signed) || !survey.values.is_empty() {
+        return Err(Refusal::Signed);
+    }
+    catalog_certification(&survey)?;
+    archive_room(survey.signatures.len(), false)?;
+    if past_budget(&[], original.len()) {
+        return Err(Refusal::Budget);
+    }
+    let bytes = archived(original.to_vec(), worker, &mut |pieces| {
+        trusted_token(archive, pieces, now, &survey.store, vouch)
+    })
+    .map_err(|why| Refusal::About { field: None, why })?;
+    if past_budget(&[], bytes.len()) {
+        return Err(Refusal::Budget);
+    }
+    Ok(Added {
+        bytes,
+        before: survey.signatures,
+    })
+}
+
+/// What the file [`stamp`] wrote reads back as: the timestamp it added, intact
+/// over the whole file ([`check_archive`]), and no other signature or
+/// timestamp beside it.
+///
+/// # Errors
+///
+/// [`Refusal::Archive`] when anything else is signed, and what
+/// [`check_archive`] refuses.
+pub fn read_back_stamp(after: &[Signature]) -> Result<(), Refusal> {
+    let signed = after.iter().filter(|s| s.signed).count();
+    if signed != 1 {
+        return Err(Refusal::Archive(said!(
+            "the document should hold one timestamp and holds {signed} signatures and \
+             timestamps"
+        )));
+    }
+    check_archive(after)
 }
 
 #[cfg(test)]

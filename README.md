@@ -1206,7 +1206,7 @@ both.
 ## Command-line tool
 
 `tpdf sign`, `tpdf verify`, `tpdf identities`, `tpdf info`, `tpdf text`, `tpdf search`, `tpdf compare`, `tpdf fields`,
-`tpdf fill`, `tpdf redact`, `tpdf long-term`, `tpdf merge`, `tpdf extract`, `tpdf split`, `tpdf rotate`,
+`tpdf fill`, `tpdf redact`, `tpdf long-term`, `tpdf timestamp`, `tpdf merge`, `tpdf extract`, `tpdf split`, `tpdf rotate`,
 `tpdf reverse`, `tpdf crop`, `tpdf edit`, `tpdf comments`, `tpdf text-runs`, `tpdf render`, `tpdf ocr`,
 `tpdf protect`, `tpdf unprotect`, `tpdf page-numbers`, `tpdf watermark`, `tpdf compress`, `tpdf form`, `tpdf images` and
 `tpdf hidden` expose document workflows to scripts; `tpdf path` puts the tool on your `PATH` on Windows,
@@ -1219,7 +1219,9 @@ read back and checked before success is reported. Nothing is uploaded, and nothi
 except the request `sign --timestamp` makes to the timestamp authority you name and, with
 `sign --long-term`, up to 16 revocation requests to the certificate authorities and a second
 request to the same timestamp authority for the archive timestamp; `long-term` makes those
-revocation requests and that one request to the timestamp authority you name.
+revocation requests and that one request to the timestamp authority you name; `timestamp`
+makes one request to the timestamp authority you name and, with `--long-term`, what
+`long-term` makes after it.
 
 **Installing it.** On macOS the tool is inside the application. Choose **Install
 command-line tool…** in the tpdf menu (or the command palette): it links
@@ -1276,8 +1278,10 @@ tpdf sign contract.pdf -o contract-signed.pdf --identity "Jane Doe" --visible \
 tpdf sign contract.pdf -o contract-signed.pdf --identity "Jane Doe" --timestamp digicert
 tpdf sign contract.pdf -o contract-signed.pdf --identity "Jane Doe" --timestamp sectigo --long-term
 tpdf long-term received-signed.pdf -o received-kept.pdf --timestamp digicert --json
+tpdf timestamp invoice.pdf -o invoice-stamped.pdf --timestamp digicert --long-term
 tpdf verify contract-signed.pdf other.pdf
 tpdf verify --strict --json *.pdf
+tpdf verify --strict --accept-timestamps invoice-stamped.pdf
 tpdf info report.pdf
 tpdf info --json *.pdf
 PDF_PASSWORD=… tpdf info --password-env PDF_PASSWORD locked.pdf
@@ -1524,6 +1528,19 @@ the page as it is displayed:
   A document that needs a password is refused as encrypted, and one whose validation data
   already holds as much as tpdf reads is refused before anything is fetched. Whether this
   computer trusts a signer is not changed by any of this, and `verify` still says it.
+- **`timestamp <in.pdf> -o <out.pdf> --timestamp <authority> [--long-term]`** adds a
+  document timestamp (RFC 3161, `ETSI.RFC3161`) over the whole of a document that holds no
+  signature and no timestamp yet: it attests that the document existed as it is at that
+  moment, and names no signer. No `--identity` and no key. `--timestamp` is required and takes
+  what `sign --timestamp` takes; the authority's answer is checked as `sign --timestamp` checks
+  it, and an authority this computer does not trust for timestamps is refused, since its
+  timestamp would attest nothing here. The copy is the input with one revision appended, read
+  back after writing: the timestamp intact over the whole file, and nothing else signed in it.
+  A document that already holds a signature or a timestamp is refused with exit code 3, and
+  `long-term` is what adds to it; so are an encrypted document and one certified with no
+  changes permitted. **`--long-term`** goes on, in the same run and with one file written, to
+  what `long-term` adds: validation data for the timestamp's authority and an archive
+  timestamp over the whole (PAdES B-LTA), held to every rule `long-term` holds a document to.
 - **`verify <file.pdf>...`** says, for every signature, whether it is intact and whether this
   computer trusts its signer, in the words of the application's properties dialog — and, for
   a signature carrying an RFC 3161 timestamp or a document timestamp, whether the timestamp
@@ -1546,7 +1563,16 @@ the page as it is displayed:
   would otherwise fail. A timestamp whose authority's certificate has since expired still counts
   when an archive timestamp later in the document, from an authority this computer trusts,
   attests it existed while that certificate was in force. A document with a document timestamp
-  and no signature fails `--strict`: a timestamp names nobody. `--strict` also fails a document
+  and no signature fails `--strict`: a timestamp names nobody. **`--accept-timestamps`**,
+  given with `--strict`, lets such a document pass when every document timestamp in it passes
+  as a signature would (intact, trusted now or at an attested time, not shown revoked) and
+  nothing after the **first** of them touches a page other than by listing a timestamp with
+  nothing to draw: what `timestamp --long-term` writes passes. The first and not the last,
+  because anybody can get a timestamp for any bytes, so a later one does not answer for a page
+  rewritten before it; without `--json`, `verify` then prints a line beginning *After the first
+  timestamp:* under a document that fails for it. A document with neither a signature nor a
+  timestamp still fails, and a document with a signature is judged as without the flag.
+  `--strict` also fails a document
   when something appended after its last intact signature could not be read, or touches a page
   other than by listing, among that page's annotations, a signature in the document's form made
   over that append, or a document timestamp whose field has nothing to draw. A signature field
@@ -2203,10 +2229,10 @@ password, decrypts the key in the signing process for one signature, then drops 
 | Code | Meaning |
 |---|---|
 | 0 | Done. For `verify`, every document was read, whatever the verdicts. |
-| 1 | `verify --strict`: a document with no signature (a document timestamp is not one), or a signature that is not both intact and trusted, or pages rewritten after the last signature. `redact`: the copy was written and could not be proved clean — it is kept, and every reason is reported. `search`: every document was read and nothing matched. `compare`: the words of the two documents differ, or words beside a page with no text on the other side were not compared. `comments`: some annotations could not be read in full. `hidden`: text was found that a page does not show. `sign`: the copy was written, and its new signature — intact when tpdf checked it before writing — was not checked again in the written file, because the document's signatures together cover more data than tpdf checks at once (1 GiB for one document); the summary says so. |
-| 2 | The command line is malformed: a missing `-o` or `--values`, an output that names the input or the answers or regions file, a bad `--rect` or `--pages`, a `--timestamp` that is not a listed authority or an `http`/`https` address without a password in it, `--long-term` without `--timestamp`, `--allow-untrusted-timestamp` without `--timestamp` or with `--long-term`, `long-term` without `--timestamp`, nothing for `redact` to remove or `search` to find, a `--pattern` that does not compile or a query that can match nothing, an unknown option, or a `--password-env` naming a variable that is not set. |
-| 3 | Refused: an identity that is unknown, ambiguous or cannot sign; a document that cannot be read or signed; for `text`, `search`, `fields` and `fill`, a locked document; for `search`, more than 10,000 matches in one document; for `text`, a page past its end; for `fields` and `fill`, an XFA form; for `fill`, a signed document or answers it cannot write, with nothing written; for `sign --timestamp`, an authority that could not be reached, did not answer in time, declined, answered with a timestamp that does not check out, or is not trusted by this computer without `--allow-untrusted-timestamp`, with nothing written; for `sign --long-term`, a timestamp authority this computer does not trust, or revocation data or an archive timestamp that could not be had, does not check out, or says a certificate is revoked, with nothing written; for `long-term`, a document with no signature, an encrypted or certified-against-change document, one that already carries as much validation data as tpdf reads, a signature that does not verify, a signer or timestamp authority this computer does not trust, or revocation data or an archive timestamp that could not be had, does not check out, or says a certificate is revoked, with nothing written; for `redact`, a signed document without `--invalidate-signatures`, an XFA form, a regions file it cannot read, a page it cannot read, a text search with unreliable character mappings, more than 500 matches, matches it cannot mark, no match with `--force` over an output that is already there, or a document the removal cannot rewrite, with nothing written; an output that exists; a key the system would not use, or a prompt that was cancelled; a report that could not be written to standard output, such as on a full disk. A reader that stops reading early, as `| head` does, is not that: the run ends quietly with its own code, so a script that has to know its report was complete reads `--json`, which does not parse when it was cut. |
-| 4 | tpdf failed: a worker died or did not answer, the certificate store could not be searched, or the written file did not read back as written — for `sign --long-term`, also the validation data tpdf built not reading back as it must, with nothing written; for `long-term`, the same, and a written copy that does not read back as built, which is named and not to be relied on; for `fill`, the copy is then removed; for `redact`, a copy that could not be read back or finished is removed. |
+| 1 | `verify --strict`: a document with no signature (a document timestamp is not one, unless `--accept-timestamps` is given and every timestamp passes), or a signature that is not both intact and trusted, or pages rewritten after the last signature. `redact`: the copy was written and could not be proved clean — it is kept, and every reason is reported. `search`: every document was read and nothing matched. `compare`: the words of the two documents differ, or words beside a page with no text on the other side were not compared. `comments`: some annotations could not be read in full. `hidden`: text was found that a page does not show. `sign`: the copy was written, and its new signature — intact when tpdf checked it before writing — was not checked again in the written file, because the document's signatures together cover more data than tpdf checks at once (1 GiB for one document); the summary says so. |
+| 2 | The command line is malformed: a missing `-o` or `--values`, an output that names the input or the answers or regions file, a bad `--rect` or `--pages`, a `--timestamp` that is not a listed authority or an `http`/`https` address without a password in it, `--long-term` without `--timestamp`, `--allow-untrusted-timestamp` without `--timestamp` or with `--long-term`, `long-term` or `timestamp` without `--timestamp`, `--accept-timestamps` without `--strict`, nothing for `redact` to remove or `search` to find, a `--pattern` that does not compile or a query that can match nothing, an unknown option, or a `--password-env` naming a variable that is not set. |
+| 3 | Refused: an identity that is unknown, ambiguous or cannot sign; a document that cannot be read or signed; for `text`, `search`, `fields` and `fill`, a locked document; for `search`, more than 10,000 matches in one document; for `text`, a page past its end; for `fields` and `fill`, an XFA form; for `fill`, a signed document or answers it cannot write, with nothing written; for `sign --timestamp`, an authority that could not be reached, did not answer in time, declined, answered with a timestamp that does not check out, or is not trusted by this computer without `--allow-untrusted-timestamp`, with nothing written; for `sign --long-term`, a timestamp authority this computer does not trust, or revocation data or an archive timestamp that could not be had, does not check out, or says a certificate is revoked, with nothing written; for `long-term`, a document with no signature, an encrypted or certified-against-change document, one that already carries as much validation data as tpdf reads, a signature that does not verify, a signer or timestamp authority this computer does not trust, or revocation data or an archive timestamp that could not be had, does not check out, or says a certificate is revoked, with nothing written; for `timestamp`, a document that already holds a signature or timestamp, an encrypted or certified-against-change document, or a timestamp that could not be had, does not check out or comes from an authority this computer does not trust, with nothing written, and with `--long-term` every refusal of `long-term` as well; for `redact`, a signed document without `--invalidate-signatures`, an XFA form, a regions file it cannot read, a page it cannot read, a text search with unreliable character mappings, more than 500 matches, matches it cannot mark, no match with `--force` over an output that is already there, or a document the removal cannot rewrite, with nothing written; an output that exists; a key the system would not use, or a prompt that was cancelled; a report that could not be written to standard output, such as on a full disk. A reader that stops reading early, as `| head` does, is not that: the run ends quietly with its own code, so a script that has to know its report was complete reads `--json`, which does not parse when it was cut. |
+| 4 | tpdf failed: a worker died or did not answer, the certificate store could not be searched, or the written file did not read back as written — for `sign --long-term`, also the validation data tpdf built not reading back as it must, with nothing written; for `long-term` and `timestamp`, the same, and a written copy that does not read back as built, which is named and not to be relied on; for `fill`, the copy is then removed; for `redact`, a copy that could not be read back or finished is removed. |
 
 Errors are one sentence each on stderr. With **`--json`**, commands also return
 one JSON document on failure, including malformed arguments (2), refusals (3) and
@@ -2377,6 +2403,10 @@ it with `[Console]::OutputEncoding = [Text.Encoding]::UTF8` set if a name may ca
   every signature and timestamp the input held), `archive` (the field of the archive
   timestamp added over the whole), `signatures` (every signature in the written file, read
   back, the archive timestamp last) and `summary` (the sentence the application shows).
+- `timestamp`: `input`, `output`, `timestamp` (the field of the document timestamp added),
+  `archive` (with `--long-term`, the field of the archive timestamp added over the validation
+  data; `null` without it), `signatures` (every signature in the written file, read back) and
+  `summary` (what was added and what the read-back established).
 - A signature: `field`; `document_timestamp` (`true` for an RFC 3161 document or archive
   timestamp, `false` for a document signature, including one with an attached timestamp); `signer_sha256` (the signing certificate's SHA-256 in lowercase hex, or null
   when its identity could not be established); `signer` and `issuer` (from the certificate identified by SignerInfo, empty when no certificate could

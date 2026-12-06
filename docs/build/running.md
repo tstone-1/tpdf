@@ -2775,6 +2775,9 @@ cargo test --locked --manifest-path src-tauri/Cargo.toml --test cli -- --filter 
 # Long-term validation data for a document that is ALREADY signed (`tpdf long-term`,
 # `longterm/existing.rs`). Through real workers, against the same private CA, offline:
 cargo test --locked --manifest-path src-tauri/Cargo.toml --test cli -- --filter 'long-term adds'
+# A first document timestamp on a document nobody signed (`tpdf timestamp`, with and
+# without --long-term), the same way:
+cargo test --locked --manifest-path src-tauri/Cargo.toml --test cli -- --filter 'first document timestamp'
 # The unit tests, which hold every refusal and the check before writing:
 cargo test --locked --manifest-path src-tauri/Cargo.toml --lib -- \
     longterm::existing sign_dss:: validation_data::

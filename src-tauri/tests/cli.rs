@@ -138,6 +138,8 @@ mod sign_image;
 mod sign_lock;
 #[path = "cli/sign_text.rs"]
 mod sign_text;
+#[path = "cli/timestamp.rs"]
+mod timestamp;
 #[path = "cli/verify_appendix.rs"]
 mod verify_appendix;
 // `redact`, for the same reason.
@@ -264,6 +266,10 @@ fn main() {
         (
             "long-term adds validation data and an archive timestamp to a signed document",
             long_term::adds_to_a_signed_document,
+        ),
+        (
+            "timestamp adds a first document timestamp to a document nobody signed",
+            timestamp::adds_a_first_timestamp,
         ),
         ("the tool's process never maps PDFium", never_maps_pdfium),
         ("the tool's workers are sandboxed", workers_are_sandboxed),

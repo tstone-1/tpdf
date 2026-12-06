@@ -231,7 +231,7 @@ class ClientTests(unittest.TestCase):
 
     def test_external_workflow_and_discovery(self):
         commands = {c['name'] for c in self.pdf.help()['commands']}
-        self.assertTrue({'edit', 'comments', 'text-runs', 'redact', 'fill', 'sign', 'search', 'ocr', 'protect', 'unprotect', 'images', 'compress', 'form', 'hidden', 'long-term'} <= commands)
+        self.assertTrue({'edit', 'comments', 'text-runs', 'redact', 'fill', 'sign', 'search', 'ocr', 'protect', 'unprotect', 'images', 'compress', 'form', 'hidden', 'long-term', 'timestamp'} <= commands)
         self.assertEqual([c['name'] for c in self.pdf.help('search')['commands']], ['search'])
         output = self.root / 'changed.pdf'
         self.pdf.edit(self.source, output, [
@@ -702,6 +702,42 @@ class ClientTests(unittest.TestCase):
             self.pdf.long_term(self.source, output, timestamp='http://127.0.0.1:9/')
         self.assertEqual(caught.exception.exit_code, 3)
         self.assertEqual(output.read_bytes(), b'EXISTING OUTPUT')
+        self.assertEqual(self.source.read_bytes(), original)
+
+    def test_timestamp_names_its_authority_and_refuses_without_writing(self):
+        with patch('tpdf_client.subprocess.Popen') as popen:
+            process = popen.return_value
+            process.returncode = 0
+            process.communicate.return_value = (b'{"schema":1,"command":"timestamp"}', b'')
+            self.pdf.timestamp('--plain.pdf', '-stamped.pdf', timestamp='digicert',
+                               long_term=True, force=True)
+            self.assertEqual(popen.call_args.args[0][1:], [
+                'timestamp', '--json', '-o', '-stamped.pdf', '--timestamp', 'digicert',
+                '--long-term', '--force', '--', '--plain.pdf'])
+            popen.reset_mock()
+            for timestamp in ['', '   ', None]:
+                with self.subTest(timestamp=timestamp), self.assertRaises(ValueError):
+                    self.pdf.timestamp('plain.pdf', 'stamped.pdf', timestamp=timestamp)
+            # accept_timestamps widens strict and means nothing without it.
+            with self.assertRaises(ValueError):
+                self.pdf.verify('a.pdf', accept_timestamps=True)
+            popen.assert_not_called()
+            process.communicate.return_value = (b'{"schema":1,"command":"verify"}', b'')
+            self.pdf.verify('a.pdf', strict=True, accept_timestamps=True)
+            self.assertEqual(popen.call_args.args[0][1:], [
+                'verify', '--json', '--strict', '--accept-timestamps', '--', 'a.pdf'])
+        # Through the tool: an address it does not ask is a malformed line, and
+        # one nothing listens at is a refusal with nothing written.
+        original = self.source.read_bytes()
+        output = self.root / 'stamped.pdf'
+        with self.assertRaises(CommandError) as caught:
+            self.pdf.timestamp(self.source, output, timestamp='ftp://invalid.example')
+        self.assertEqual(caught.exception.exit_code, 2)
+        with self.assertRaises(CommandError) as caught:
+            self.pdf.timestamp(self.source, output, timestamp='http://127.0.0.1:9/')
+        self.assertEqual(caught.exception.exit_code, 3)
+        self.assertIn('nothing was written', str(caught.exception))
+        self.assertFalse(output.exists())
         self.assertEqual(self.source.read_bytes(), original)
 
     def test_signing_options_and_discovery_use_the_json_contract(self):

@@ -176,6 +176,68 @@ pub(crate) fn finish(
     })
 }
 
+/// What [`stamp`] wrote and read back.
+pub(crate) struct Stamped {
+    /// What a worker read in the written file.
+    pub signatures: Vec<crate::docinfo::Signature>,
+    /// The field of the document timestamp added first.
+    pub timestamp: String,
+    /// With long-term validation data, what [`finish`] added after it.
+    pub long_term: Option<Finished>,
+}
+
+/// A first document timestamp over `original`, which holds no signature
+/// (`longterm::existing::stamp`), the write, and a worker's read-back of the
+/// file at `out` --- or, with `long_term`, the stamped bytes handed to
+/// [`finish`] unwritten, so one file is written and it is read back by
+/// [`finish`]'s rule: the document timestamp is the signature it covers.
+///
+/// `write` is the caller's for [`finish`]'s reason.
+///
+/// # Errors
+///
+/// [`Stopped`], which says whether anything was written.
+pub(crate) fn stamp(
+    original: &[u8],
+    out: &Path,
+    now: u64,
+    checking: &dyn crate::save::Verifier,
+    asking: Asking<'_>,
+    long_term: bool,
+    write: &dyn Fn(&[u8]) -> Result<(), String>,
+) -> Result<Stamped, Stopped> {
+    let stamped = existing::stamp(original, now, checking, asking.vouch, asking.archive)
+        .map_err(Stopped::Refused)?;
+    if long_term {
+        let finished = finish(&stamped.bytes, out, now, checking, asking, write)?;
+        // The timestamp just added is the one field the data was added for.
+        let timestamp = finished.covered.first().cloned().unwrap_or_default();
+        return Ok(Stamped {
+            signatures: finished.signatures.clone(),
+            timestamp,
+            long_term: Some(finished),
+        });
+    }
+    write(&stamped.bytes).map_err(Stopped::Unwritten)?;
+    let mut written = crate::sign_finish::reopen(out, stamped.bytes.len()).map_err(|e| {
+        Stopped::Unread(said!("the copy was written and could not be reopened: {e}"))
+    })?;
+    let signatures = checking
+        .signatures(&mut written, stamped.bytes.len())
+        .map_err(|e| {
+            Stopped::Unread(said!("the copy was written and could not be checked: {e}"))
+        })?;
+    existing::read_back_stamp(&signatures).map_err(Stopped::ReadBack)?;
+    let timestamp = existing::archive_of(&signatures)
+        .map(|stamp| stamp.field.clone())
+        .unwrap_or_default();
+    Ok(Stamped {
+        signatures,
+        timestamp,
+        long_term: None,
+    })
+}
+
 /// Refuses a document too large for a worker to build a revision of: the
 /// bound signing holds a document to, `save::APPEND_MAX_BYTES`, for its
 /// reason (`sign_cms::refuse_too_large`).

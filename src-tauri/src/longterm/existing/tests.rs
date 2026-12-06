@@ -1545,3 +1545,142 @@ fn write_documents_with_data_added_for_other_readers() {
         std::fs::write(dir.join(format!("{name}-added-twice.pdf")), &twice).expect("written");
     }
 }
+
+// ------------------------------------------------- a first document timestamp
+
+/// [`stamp`] over `original`, with `roots` the only roots trusted and `tsa`
+/// issuing the token. `asked` counts the authority's answers.
+fn stamped_by(
+    original: &[u8],
+    roots: &[Vec<u8>],
+    tsa: &TestTsa,
+    asked: &std::cell::Cell<usize>,
+) -> Result<Added, Refusal> {
+    let vouch = |blob: &[u8], extra: &[Vec<u8>], purpose: Purpose, now: u64| {
+        super::super::vouched_for_with(
+            blob,
+            extra,
+            purpose,
+            now,
+            crate::trust::Anchors::Only(roots),
+        )
+    };
+    stamp(original, now(), &crate::save::Here, &vouch, &mut |pieces| {
+        asked.set(asked.get() + 1);
+        Ok(mint(
+            Imprint::Sha256,
+            &Imprint::Sha256.digest(&pieces.concat()),
+            None,
+            now(),
+            tsa,
+        ))
+    })
+}
+
+#[test]
+fn a_document_nobody_signed_gets_a_first_timestamp_that_long_term_then_takes() {
+    let pki = Pki::start(good());
+    let original = plain_pdf();
+    let asked = std::cell::Cell::new(0);
+    let done = stamped_by(&original, &roots(&pki), &pki.tsa, &asked).expect("stamped");
+    assert_eq!(asked.get(), 1);
+    assert_eq!(
+        &done.bytes[..original.len()],
+        &original[..],
+        "no earlier byte was written"
+    );
+    let found = read(&done.bytes);
+    let [timestamp] = found.as_slice() else {
+        panic!("one document timestamp: {found:?}");
+    };
+    assert_eq!(timestamp.kind, "ETSI.RFC3161");
+    assert!(timestamp.covers_whole_file && intact(timestamp));
+    assert_eq!(read_back_stamp(&found), Ok(()), "the read-back's rule");
+    assert!(pki.paths().is_empty(), "no revocation data is asked for");
+
+    // The result is a document `long-term` takes: the issue's B-LTA chain.
+    let kept = added(&done.bytes, &pki).expect("long-term data added");
+    let all = read(&kept.bytes);
+    let [first, archive] = all.as_slice() else {
+        panic!("the timestamp and an archive timestamp: {all:?}");
+    };
+    assert!(intact(first) && intact(archive) && archive.covers_whole_file);
+    assert_eq!(standing(first.revocation.as_ref()), Some(Status::Good));
+    // And what `verify --strict --accept-timestamps` judges reads as nothing
+    // touching a page after the first timestamp.
+    assert_eq!(
+        crate::cli::verify::after_first_timestamp(&all),
+        crate::cli::verify::After::Unchanged
+    );
+}
+
+#[test]
+fn a_document_already_signed_or_timestamped_gets_no_first_timestamp() {
+    let pki = Pki::start(good());
+    let asked = std::cell::Cell::new(0);
+    let signed = sealed(&pki).bytes;
+    let why = stamped_by(&signed, &roots(&pki), &pki.tsa, &asked).expect_err("refused");
+    assert_eq!(why, Refusal::Signed);
+    assert!(
+        why.sentence().contains("tpdf long-term"),
+        "{}",
+        why.sentence()
+    );
+    assert!(!why.tpdf_failed());
+    // A document that holds only a timestamp is refused as well.
+    let once = stamped_by(&plain_pdf(), &roots(&pki), &pki.tsa, &asked).expect("stamped");
+    asked.set(0);
+    let again = stamped_by(&once.bytes, &roots(&pki), &pki.tsa, &asked).expect_err("refused");
+    assert_eq!(again, Refusal::Signed);
+    assert_eq!(asked.get(), 0, "the authority was not asked");
+}
+
+#[test]
+fn a_first_timestamp_from_an_authority_nobody_trusts_is_refused() {
+    let pki = Pki::start(good());
+    let asked = std::cell::Cell::new(0);
+    let signer_root = std::slice::from_ref(&pki.root.certificate);
+    let why = stamped_by(&plain_pdf(), signer_root, &pki.tsa, &asked).expect_err("refused");
+    assert!(
+        matches!(
+            &why,
+            Refusal::About {
+                field: None,
+                why: super::super::Refusal::Archive(said),
+            } if said.contains("is not trusted by this computer")
+        ),
+        "{why:?}"
+    );
+    assert!(!why.tpdf_failed());
+}
+
+#[test]
+fn an_encrypted_document_gets_no_first_timestamp_and_is_told_so_in_its_words() {
+    let pki = Pki::start(good());
+    let asked = std::cell::Cell::new(0);
+    for password in ["", "swordfish"] {
+        let why =
+            stamped_by(&encrypted(password), &roots(&pki), &pki.tsa, &asked).expect_err("refused");
+        assert_eq!(why, Refusal::Encrypted, "{password:?}");
+        assert!(why.sentence().contains("document timestamp"));
+    }
+    assert_eq!(asked.get(), 0);
+}
+
+#[test]
+fn the_written_stamp_must_be_the_one_signature_and_cover_the_whole_file() {
+    let pki = Pki::start(good());
+    let asked = std::cell::Cell::new(0);
+    let once = stamped_by(&plain_pdf(), &roots(&pki), &pki.tsa, &asked).expect("stamped");
+    let found = read(&once.bytes);
+    assert_eq!(read_back_stamp(&found), Ok(()));
+    assert!(matches!(read_back_stamp(&[]), Err(Refusal::Archive(_))));
+    let two = [found[0].clone(), found[0].clone()];
+    assert!(matches!(read_back_stamp(&two), Err(Refusal::Archive(_))));
+    let mut short = found[0].clone();
+    short.covers_whole_file = false;
+    assert!(matches!(
+        read_back_stamp(std::slice::from_ref(&short)),
+        Err(Refusal::Archive(_))
+    ));
+}

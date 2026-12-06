@@ -830,8 +830,8 @@ ROWS += [
     Mutation(
         "cli: pass --strict whatever follows the last signature",
         "src/cli/verify.rs",
-        "            && after.get(at).is_none_or(|after| *after == After::Unchanged)",
-        "            && after.get(at).is_none_or(|_| true)",
+        "            && follows.is_none_or(|after| *after == After::Unchanged)",
+        "            && follows.is_none_or(|_| true)",
         "strict_fails_a_signature_followed_by_a_rewritten_page",
     ),
     Mutation(
@@ -2671,5 +2671,66 @@ ROWS += [
         "text.boxes.extend_from_slice(&word.rect);",
         "text.boxes.extend_from_slice(&[0.0; 4]);",
         "recovery_search_uses_recognised_words_and_whole_word_boxes",
+    ),
+]
+
+# A first document timestamp (`tpdf timestamp`) and `verify --strict
+# --accept-timestamps`: issue 13.
+ROWS += [
+    Mutation(
+        "existing: add a first timestamp to a document already signed",
+        "src/longterm/existing.rs",
+        "    if survey.signatures.iter().any(|s| s.signed) || !survey.values.is_empty() {",
+        "    if false {",
+        "a_document_already_signed_or_timestamped_gets_no_first_timestamp",
+    ),
+    Mutation(
+        "existing: tell an encrypted document's refusal in validation data's words",
+        "src/longterm/existing.rs",
+        "            Refusal::Encrypted\n",
+        "            Refusal::Document(why)\n",
+        "an_encrypted_document_gets_no_first_timestamp_and_is_told_so_in_its_words",
+    ),
+    Mutation(
+        "existing: read back a stamp beside other signatures",
+        "src/longterm/existing.rs",
+        "    if signed != 1 {",
+        "    if signed == 0 {",
+        "the_written_stamp_must_be_the_one_signature_and_cover_the_whole_file",
+    ),
+    Mutation(
+        "cli: judge timestamps by the last one, not the first",
+        "src/cli/verify.rs",
+        "        .max_by_key(|s| s.appended_bytes);",
+        "        .min_by_key(|s| s.appended_bytes);",
+        "after_first_timestamp_judges_what_follows_the_earliest_timestamp",
+    ),
+    Mutation(
+        "cli: count a signature as a first timestamp",
+        "src/cli/verify.rs",
+        "                && s.kind == \"ETSI.RFC3161\"\n",
+        "\n",
+        "after_first_timestamp_judges_what_follows_the_earliest_timestamp",
+    ),
+    Mutation(
+        "cli: let timestamps pass --strict without --accept-timestamps",
+        "src/cli/verify.rs",
+        "                stamped.is_some() && !file.signatures.is_empty(),",
+        "                !file.signatures.is_empty(),",
+        "accept_timestamps_passes_a_document_whose_timestamps_all_pass",
+    ),
+    Mutation(
+        "cli: let --accept-timestamps pass a document with nothing signed",
+        "src/cli/verify.rs",
+        "                stamped.is_some() && !file.signatures.is_empty(),",
+        "                stamped.is_some(),",
+        "accept_timestamps_passes_a_document_whose_timestamps_all_pass",
+    ),
+    Mutation(
+        "cli: take --accept-timestamps without --strict",
+        "src/cli/verify.rs",
+        "    if accept_timestamps && !strict {",
+        "    if false {",
+        "every_other_malformed_line_is_refused_with_its_reason",
     ),
 ]

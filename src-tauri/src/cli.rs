@@ -95,6 +95,7 @@ pub mod report;
 pub mod search;
 pub mod sign;
 pub mod text;
+mod timestamp;
 pub mod verify;
 // The sentences are the window's too (`longterm` refuses in them), so the
 // module lives at the crate root and is named here for the commands.
@@ -633,6 +634,7 @@ pub const COMMANDS: &[Registered] = &[
     images::COMMAND,
     hidden::COMMAND,
     long_term::COMMAND,
+    timestamp::COMMAND,
     path::COMMAND,
     explorer::COMMAND,
     completions::COMMAND,
