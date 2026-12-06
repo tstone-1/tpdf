@@ -139,8 +139,9 @@ Tauri webview replaces with an async function that lib.dom still types as
 synchronous. A rule switched off, or disabled on one line, says why beside it.
 `deadcode` is knip: a file nothing imports, an export nobody else uses, a
 dependency nothing needs. What it cannot see is declared in `knip.json`, and
-why is in `docs/DETAIL.md`, *Quality gates*. Both were adopted on 2026-12-05;
-there is no formatter, and `BACKLOG.md` says why.
+why is in `docs/DETAIL.md`, *Quality gates*. Both were adopted on 2026-12-05.
+`format` is Prettier over `src/`, adopted on 2026-12-06: `npm run format` writes
+what it checks, and `docs/DETAIL.md` says what the mutation tables need from it.
 
 `vitest` covers the front-end logic that has an answer which can be *wrong*
 rather than merely ugly: command ranking and matching, the viewer's lifetime and
@@ -437,6 +438,13 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "lint",
             [npm(), "run", "lint"],
             "ESLint found a problem in the frontend (warnings count as failures)",
+        ),
+        (
+            # After `lint`, so a file that does not parse is reported by the
+            # gate whose message names the problem.
+            "format",
+            [npm(), "run", "format:check"],
+            "a file under src/ is not as Prettier writes it; run `npm run format`",
         ),
         (
             "deadcode",

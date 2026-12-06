@@ -389,7 +389,7 @@ corpus-classification check, `cargo fmt --check`,
 `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`,
 a locked build of all fuzz targets, `cargo build --locked --bins --examples`, a webview-sink check, a viewer-wiring check, a
 doc-comment check, a command-classification check, a file-writer check, `npm run check`,
-`npm run lint`, `npm run deadcode`, `npm run test`, both frontend build profiles (leaving normal assets), a bundle-share check, and a third-party-notices check. Three of them are
+`npm run lint`, `npm run format:check`, `npm run deadcode`, `npm run test`, both frontend build profiles (leaving normal assets), a bundle-share check, and a third-party-notices check. Three of them are
 ordered rather than merely present: `toolchain` runs **first**, because every result after it
 is a statement about whichever compiler actually ran, and `notices` runs **last**, because it
 reads the build's own sourcemaps to see which npm packages shipped — with `bundleshare`
@@ -509,8 +509,21 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   175 findings: type assertions the compiler already knew, method signatures for what are
   arrow functions, intentionally unawaited calls, arrays printed in check messages, unkeyed
   `{#each}` blocks over fixed lists, and the localized refusal sentences `App.svelte` throws as
-  strings, which stay strings because catch sites print `String(error)`. No formatter runs
-  beside it: `BACKLOG.md` has why.
+  strings, which stay strings because catch sites print `String(error)`.
+- `format` — Prettier over `src/` (`npm run format:check`; `npm run format` writes): its defaults
+  plus a print width of 100, with `prettier-plugin-svelte`. Nothing outside `src/` is formatted:
+  the documents keep their hand layout, and gates read the workflows and several config files
+  as text. Adopted on 2026-12-06 in a commit holding only the reformat, 329 files, which
+  `.git-blame-ignore-revs` names; `git config blame.ignoreRevsFile .git-blame-ignore-revs` makes
+  a clone's `git blame` skip it, and GitHub reads the file by itself. A trial on 2026-12-05 had
+  broken 245 mutation anchors, so three things were changed first and have to stay true. The
+  frontend and viewer tables find an anchor with white space ignored
+  (`scripts/mutation_anchor.py`); an anchor still must not hold what Prettier adds or removes
+  when a line is rewrapped: a comma before a closing bracket, redundant parentheses, or
+  parentheses round one arrow parameter. `src/lib/sourcetext.ts` compares with white space
+  ignored, and a test that reads `App.svelte` as text stops short of those tokens. An ESLint
+  directive must not depend on which line the formatter puts its target on. Measured before
+  and after the reformat: the whole frontend table gave the same verdict line for every row.
 - `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
   dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
   so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`

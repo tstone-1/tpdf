@@ -19191,6 +19191,11 @@ than a normalisation. **Before applying the format-first rule, check that the la
 formatter this repository actually runs** — `npm run` with no arguments answers it, as does
 looking for the config.
 
+(Since 2026-12-06 the frontend has one: Prettier over `src/`, behind the `format` gate, with
+this repository's own configuration. The format-first rule now holds there too, through
+`npm run format` and never a bare `npx prettier`, and an anchor of the frontend and viewer
+tables is found with white space ignored. `docs/DETAIL.md`, *Quality gates*, has the rest.)
+
 Two things kept the cost to ten minutes. `check_mutation_anchors.py` reported it immediately
 and by name, which is what that gate is for. And every edit had been made by a script with an
 `assert count == 1` in front of it, so reverting the eight files with `git checkout` and

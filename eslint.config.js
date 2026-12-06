@@ -1,8 +1,8 @@
 // ESLint flat config. Run with `npm run lint`; the `lint` gate in
 // `scripts/gates.py` runs it with `--max-warnings 0`.
-// Type-aware typescript-eslint rules plus eslint-plugin-svelte. There is no
-// formatter in this repository yet (BACKLOG.md), so no rule here is switched
-// off on a formatter's behalf.
+// Type-aware typescript-eslint rules plus eslint-plugin-svelte. Prettier formats
+// src/ since 2026-12-06 (the `format` gate); none of the rule sets here has a
+// layout rule, so no rule is switched off on its behalf.
 import js from "@eslint/js";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
