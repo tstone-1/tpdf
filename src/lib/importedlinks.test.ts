@@ -51,7 +51,9 @@ describe("ImportedLinks", () => {
     const moved = { ...first, page: 3 };
     links.record(40, [first, moved]);
     const revision = links.revision(40);
-    const baseline = links.invalidate([{ page: 2 }, { source: 1, page: 3 }], 7, [{ source: 1, doc: 40 }]);
+    const baseline = links.invalidate([{ page: 2 }, { source: 1, page: 3 }], 7, [
+      { source: 1, doc: 40 },
+    ]);
     expect(baseline).toEqual(new Set([2]));
     expect(links.all.get(40)).toEqual([first]);
     expect(links.revision(40)).toBeGreaterThan(revision);

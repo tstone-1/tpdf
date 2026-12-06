@@ -107,11 +107,7 @@ function onMark(viewer: Viewer, id = 42): { x: number; y: number } {
 }
 
 /** Presses, drags and releases, in the root's client coordinates. */
-function drag(
-  from: { x: number; y: number },
-  by: { x: number; y: number },
-  release = true,
-): void {
+function drag(from: { x: number; y: number }, by: { x: number; y: number }, release = true): void {
   dom.root.dispatch("pointerdown", {
     button: 0,
     pointerId: 1,
@@ -252,7 +248,10 @@ describe("dragging a mark by its lower right corner", () => {
   });
 
   it("keeps a form field at least as large as a field of its kind may be", async () => {
-    for (const [kind, least] of [["text", 8], ["checkbox", 6]] as const) {
+    for (const [kind, least] of [
+      ["text", 8],
+      ["checkbox", 6],
+    ] as const) {
       resized = [];
       const viewer = build();
       viewer.setMarks([{ ...mark("field")[0]!, field: { kind, border: false } }]);
@@ -454,7 +453,11 @@ it("continues the original annotation move after a second pointer presses the ma
   const p = onMark(viewer);
   drag(p, { x: 5, y: 5 }, false);
   dom.root.dispatch("pointerdown", {
-    button: 0, pointerId: 2, clientX: p.x + 3, clientY: p.y + 3, target: dom.root,
+    button: 0,
+    pointerId: 2,
+    clientX: p.x + 3,
+    clientY: p.y + 3,
+    target: dom.root,
   });
   dom.root.dispatch("pointerup", { pointerId: 1, clientX: p.x + 5, clientY: p.y + 5 });
   expect(moved).toHaveLength(1);

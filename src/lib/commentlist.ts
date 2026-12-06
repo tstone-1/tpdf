@@ -101,8 +101,7 @@ export class CommentList {
     // status: it appears after the reader is already in the panel.
     this.notice = document.createElement("div");
     this.notice.setAttribute("role", "status");
-    this.notice.style.cssText =
-      "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
+    this.notice.style.cssText = "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
 
     this.list = document.createElement("div");
     this.list.setAttribute("role", "listbox");
@@ -220,9 +219,7 @@ export class CommentList {
     const element = this.elements.get(id);
     if (!element) return;
     element.setAttribute("aria-selected", String(on));
-    element.style.background = on
-      ? "color-mix(in srgb, currentColor 12%, transparent)"
-      : "";
+    element.style.background = on ? "color-mix(in srgb, currentColor 12%, transparent)" : "";
   }
 
   private paint(): void {
@@ -386,10 +383,7 @@ export class CommentList {
   private move(delta: number): void {
     if (this.rows.length === 0) return;
     const at = this.rows.findIndex((row) => row.comment.id === this.focused);
-    const next = Math.max(
-      0,
-      Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1),
-    );
+    const next = Math.max(0, Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1));
     const target = this.rows[next];
     if (!target) return;
     this.focus(target.comment.id);
@@ -441,4 +435,3 @@ function idOf(target: EventTarget | null): number | null {
   const id = Number(raw);
   return Number.isFinite(id) ? id : null;
 }
-

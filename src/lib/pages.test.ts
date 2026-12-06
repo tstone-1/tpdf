@@ -243,11 +243,7 @@ describe("PageMap", () => {
   });
 
   describe("commentsIn", () => {
-    function comment(
-      id: number,
-      page: number,
-      object: [number, number] | null = null,
-    ): Comment {
+    function comment(id: number, page: number, object: [number, number] | null = null): Comment {
       return {
         id,
         page,
@@ -288,9 +284,7 @@ describe("PageMap", () => {
       // the edit would change neither.
       const pages = map([1, 0]);
       const items = [comment(1, 0, [12, 0]), comment(2, 0, [34, 0])];
-      const [first, second] = commentsIn(items, pages, [
-        edited([34, 0], "what I think"),
-      ]);
+      const [first, second] = commentsIn(items, pages, [edited([34, 0], "what I think")]);
       expect(first?.body).toBe("b");
       expect(first?.date).toBeNull();
       expect(second?.body).toBe("what I think");
@@ -306,9 +300,7 @@ describe("PageMap", () => {
       // would miss.
       const pages = map([1, 0]);
       const items = [comment(1, 0, [12, 0]), comment(1, 0, [12, 1])];
-      const [zero, one] = commentsIn(items, pages, [
-        edited([12, 1], "the later generation"),
-      ]);
+      const [zero, one] = commentsIn(items, pages, [edited([12, 1], "the later generation")]);
       expect(zero?.body).toBe("b");
       expect(one?.body).toBe("the later generation");
     });
@@ -319,9 +311,7 @@ describe("PageMap", () => {
       // drop both, and one ignoring the list would drop neither.
       const pages = map([1, 0]);
       const items = [comment(1, 0, [12, 0]), comment(2, 0, [34, 0])];
-      const left = commentsIn(items, pages, [], [
-        { object: [34, 0], page: pageId(1) },
-      ]);
+      const left = commentsIn(items, pages, [], [{ object: [34, 0], page: pageId(1) }]);
       expect(left.map((one) => one.id)).toEqual([1]);
     });
 
@@ -331,9 +321,7 @@ describe("PageMap", () => {
       // drops both.
       const pages = map([1, 0]);
       const items = [comment(1, 0, [12, 0]), comment(1, 0, [12, 1])];
-      const left = commentsIn(items, pages, [], [
-        { object: [12, 1], page: pageId(1) },
-      ]);
+      const left = commentsIn(items, pages, [], [{ object: [12, 1], page: pageId(1) }]);
       expect(left.map((one) => one.object)).toEqual([[12, 0]]);
     });
 
@@ -343,9 +331,7 @@ describe("PageMap", () => {
       // comment in the document.
       const pages = map([1, 0]);
       const items = [comment(1, 0, null), comment(2, 0, null)];
-      const left = commentsIn(items, pages, [], [
-        { object: [12, 0], page: pageId(1) },
-      ]);
+      const left = commentsIn(items, pages, [], [{ object: [12, 0], page: pageId(1) }]);
       expect(left).toHaveLength(2);
     });
 
@@ -578,7 +564,10 @@ describe("page addresses", () => {
   it("finds the slot showing a page of the other file, and only of that file", () => {
     const pages = withImports();
     expect(pages.slotOfImported(40, 2)).toBe(2);
-    expect(pages.slotOfImported(40, 0), "page 0 of the other file was not imported").toBeUndefined();
+    expect(
+      pages.slotOfImported(40, 0),
+      "page 0 of the other file was not imported",
+    ).toBeUndefined();
     expect(pages.slotOfImported(41, 5), "another handle").toBeUndefined();
     expect(pages.importedDocs()).toEqual([40]);
     expect(unedited(3).importedDocs()).toEqual([]);

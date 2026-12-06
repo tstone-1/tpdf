@@ -97,8 +97,10 @@ const TEXT = catalog({
     notCompared:
       "Not compared yet. “Compare with...” lists what changed in the words between " +
       "this document and another open one.",
-    textOnly: "Only the words were compared. Pictures, drawings, colors, fonts and the position of text were not.",
-    outOfDate: "One of the documents has changed since it was compared. Compare them again to see what differs now.",
+    textOnly:
+      "Only the words were compared. Pictures, drawings, colors, fonts and the position of text were not.",
+    outOfDate:
+      "One of the documents has changed since it was compared. Compare them again to see what differs now.",
     noText: (name: string) =>
       `${name}: none of its pages has text, so there are no words to compare. A scan has to be recognized first.`,
     nothingCompared: "Neither document has any text, so nothing was compared.",
@@ -110,7 +112,8 @@ const TEXT = catalog({
       `${count(removed, "en-US")} ${removed === 1 ? "word" : "words"} removed and ` +
       `${count(added, "en-US")} ${added === 1 ? "word" : "words"} added.`,
     fromTo: (left: string, right: string) => `From ${left}, in red, to ${right}, in green.`,
-    showing: (rows: number, total: number) => `Showing the first ${count(rows, "en-US")} of ${count(total, "en-US")}.`,
+    showing: (rows: number, total: number) =>
+      `Showing the first ${count(rows, "en-US")} of ${count(total, "en-US")}.`,
     unaligned: (passages: number) =>
       `${count(passages, "en-US")} ${passages === 1 ? "passage" : "passages"} could not be matched word by word. ` +
       "Each counts as one replacement.",
@@ -128,7 +131,8 @@ const TEXT = catalog({
     replaced: "changed",
   },
   "en-GB": {
-    textOnly: "Only the words were compared. Pictures, drawings, colours, fonts and the position of text were not.",
+    textOnly:
+      "Only the words were compared. Pictures, drawings, colours, fonts and the position of text were not.",
     noText: (name: string) =>
       `${name}: none of its pages has text, so there are no words to compare. A scan has to be recognised first.`,
     pagesWithoutText: (name: string, pages: number) =>
@@ -143,7 +147,8 @@ const TEXT = catalog({
     notCompared:
       "Noch nicht verglichen. „Vergleichen mit...“ listet auf, was sich an den Wörtern zwischen " +
       "diesem Dokument und einem anderen geöffneten geändert hat.",
-    textOnly: "Verglichen wurden nur die Wörter, nicht Bilder, Zeichnungen, Farben, Schriftarten oder die Position des Texts.",
+    textOnly:
+      "Verglichen wurden nur die Wörter, nicht Bilder, Zeichnungen, Farben, Schriftarten oder die Position des Texts.",
     outOfDate:
       "Eines der Dokumente hat sich seit dem Vergleich geändert. Vergleiche sie erneut, um zu sehen, was sich jetzt unterscheidet.",
     noText: (name: string) =>
@@ -157,7 +162,8 @@ const TEXT = catalog({
       `${count(removed, "de-DE")} ${removed === 1 ? "Wort" : "Wörter"} entfernt und ` +
       `${count(added, "de-DE")} ${added === 1 ? "Wort" : "Wörter"} hinzugefügt.`,
     fromTo: (left: string, right: string) => `Von ${left}, in Rot, zu ${right}, in Grün.`,
-    showing: (rows: number, total: number) => `Die ersten ${count(rows, "de-DE")} von ${count(total, "de-DE")} werden gezeigt.`,
+    showing: (rows: number, total: number) =>
+      `Die ersten ${count(rows, "de-DE")} von ${count(total, "de-DE")} werden gezeigt.`,
     unaligned: (passages: number) =>
       `${count(passages, "de-DE")} ${passages === 1 ? "Abschnitt konnte" : "Abschnitte konnten"} nicht Wort für Wort ` +
       "zugeordnet werden. Jeder zählt als eine Ersetzung.",
@@ -176,7 +182,8 @@ const TEXT = catalog({
     replaced: "geändert",
   },
   "de-DE-formal": {
-    outOfDate: "Eines der Dokumente hat sich seit dem Vergleich geändert. Vergleichen Sie sie erneut, um zu sehen, was sich jetzt unterscheidet.",
+    outOfDate:
+      "Eines der Dokumente hat sich seit dem Vergleich geändert. Vergleichen Sie sie erneut, um zu sehen, was sich jetzt unterscheidet.",
   },
 });
 
@@ -224,10 +231,14 @@ export async function gather(
       if (characters > maxCharacters) throw new Error(TEXT().tooLong);
       // A word may continue directly onto the next page after a soft hyphen.
       const first = codes[0];
-      let inWord = continues && first !== undefined && first <= 0x10ffff
-        && /[\p{Alphabetic}\p{N}]/u.test(String.fromCodePoint(first));
+      let inWord =
+        continues &&
+        first !== undefined &&
+        first <= 0x10ffff &&
+        /[\p{Alphabetic}\p{N}]/u.test(String.fromCodePoint(first));
       let lastContent = codes.length - 1;
-      while (lastContent >= 0 && (codes[lastContent] === 13 || codes[lastContent] === 10)) lastContent--;
+      while (lastContent >= 0 && (codes[lastContent] === 13 || codes[lastContent] === 10))
+        lastContent--;
       continues = false;
       for (let i = 0; i < codes.length; i++) {
         const code = codes[i]!;
@@ -235,15 +246,30 @@ export async function gather(
           if (inWord && i === lastContent) continues = true;
           // Preserve a word across an explicit discretionary line break.
           const next = i + 1;
-          const end = codes[next] === 13 && codes[next + 1] === 10 ? next + 2
-            : codes[next] === 13 || codes[next] === 10 ? next + 1 : next;
+          const end =
+            codes[next] === 13 && codes[next + 1] === 10
+              ? next + 2
+              : codes[next] === 13 || codes[next] === 10
+                ? next + 1
+                : next;
           const suffix = codes[end];
-          if (inWord && end > next && suffix !== undefined && suffix <= 0x10ffff
-            && /[\p{Alphabetic}\p{N}]/u.test(String.fromCodePoint(suffix))) i = end - 1;
+          if (
+            inWord &&
+            end > next &&
+            suffix !== undefined &&
+            suffix <= 0x10ffff &&
+            /[\p{Alphabetic}\p{N}]/u.test(String.fromCodePoint(suffix))
+          )
+            i = end - 1;
           continue;
         }
-        if (code < 33 || code === 127 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
-          || (code > 127 && /[\p{White_Space}\p{Cc}]/u.test(String.fromCodePoint(code)))) {
+        if (
+          code < 33 ||
+          code === 127 ||
+          code > 0x10ffff ||
+          (code >= 0xd800 && code <= 0xdfff) ||
+          (code > 127 && /[\p{White_Space}\p{Cc}]/u.test(String.fromCodePoint(code)))
+        ) {
           inWord = false;
         } else if (!inWord) {
           inWord = true;
@@ -253,7 +279,9 @@ export async function gather(
       pages.push({ page: slot, codes });
     }
   } catch (error) {
-    throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    throw new Error(`${name}: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    });
   }
   return pages;
 }
@@ -264,10 +292,7 @@ export async function gather(
  * list every word of the other as removed or added. `tpdf compare` refuses the
  * same pair with exit 3.
  */
-export function refusal(
-  names: Record<Side, string>,
-  result: Comparison,
-): string | null {
+export function refusal(names: Record<Side, string>, result: Comparison): string | null {
   if (result.left_words === 0) return TEXT().noText(names.left);
   if (result.right_words === 0) return TEXT().noText(names.right);
   return null;
@@ -291,12 +316,19 @@ export const SAME_AS_FAR_AS_READ = TEXT().sameAsFarAsRead;
  */
 export function sentences(compared: Compared): string[] {
   const { result, names } = compared;
-  const withoutText = { left: result.left_without_words.length, right: result.right_without_words.length };
+  const withoutText = {
+    left: result.left_without_words.length,
+    right: result.right_without_words.length,
+  };
   const said: string[] = [];
   if (result.total_changes === 0) {
     if (result.left_words === 0 && result.right_words === 0) {
       said.push(NOTHING_COMPARED);
-    } else if (result.left_unread > 0 || result.right_unread > 0 || withoutText.left + withoutText.right > 0) {
+    } else if (
+      result.left_unread > 0 ||
+      result.right_unread > 0 ||
+      withoutText.left + withoutText.right > 0
+    ) {
       said.push(SAME_AS_FAR_AS_READ);
     } else {
       said.push(TEXT().sameWords);
@@ -318,7 +350,10 @@ export function sentences(compared: Compared): string[] {
       said.push(TEXT().pagesWithoutText(names[side], empty));
     }
   }
-  for (const [side, other] of [["left", "right"], ["right", "left"]] as const) {
+  for (const [side, other] of [
+    ["left", "right"],
+    ["right", "left"],
+  ] as const) {
     const unread = side === "left" ? result.left_unread : result.right_unread;
     if (unread > 0) {
       said.push(TEXT().unread(unread, names[side], names[other]));
@@ -482,7 +517,8 @@ export class ComparisonState<V> {
     const held = this.held;
     if (!held) return false;
     const to = new Map(moved);
-    const onLeft = to.has(held.left), onRight = to.has(held.right);
+    const onLeft = to.has(held.left),
+      onRight = to.has(held.right);
     if (!onLeft && !onRight) return false;
     if (onLeft) held.left = to.get(held.left) as V;
     if (onRight) held.right = to.get(held.right) as V;

@@ -22,8 +22,10 @@ export default {
   "Could not read the folder: {error}": "Der Ordner konnte nicht gelesen werden: {error}",
   "The file path is not valid Unicode": "Der Dateipfad ist kein gültiges Unicode",
   "The file path is invalid": "Der Dateipfad ist ungültig",
-  "Could not show the file in Explorer: {error}": "Die Datei konnte im Explorer nicht angezeigt werden: {error}",
-  "Could not show the file in Finder: {error}": "Die Datei konnte im Finder nicht angezeigt werden: {error}",
+  "Could not show the file in Explorer: {error}":
+    "Die Datei konnte im Explorer nicht angezeigt werden: {error}",
+  "Could not show the file in Finder: {error}":
+    "Die Datei konnte im Finder nicht angezeigt werden: {error}",
   "Finder could not show the file": "Der Finder konnte die Datei nicht anzeigen",
   "The file is in no folder": "Die Datei liegt in keinem Ordner",
   "No file manager answered, and the folder could not be opened: {error}":
@@ -33,25 +35,32 @@ export default {
     "Ein Dokument mit {count} Seiten übersteigt, was tpdf bearbeiten kann",
   "no document is open under {doc}": "Unter {doc} ist kein Dokument geöffnet",
   "Could not open {name}: {e}": "{name} konnte nicht geöffnet werden: {e}",
-  "Could not insert pages from {name}: {why}": "Seiten aus {name} konnten nicht eingefügt werden: {why}",
+  "Could not insert pages from {name}: {why}":
+    "Seiten aus {name} konnten nicht eingefügt werden: {why}",
   "Could not read {name}: {e}": "{name} konnte nicht gelesen werden: {e}",
   "the file check did not run: {e}": "Die Prüfung der Datei ist nicht gelaufen: {e}",
 
   // commands/read.rs
-  "The recognised text exceeds the page limit.": "Der erkannte Text übersteigt die Grenze für eine Seite.",
+  "The recognised text exceeds the page limit.":
+    "Der erkannte Text übersteigt die Grenze für eine Seite.",
   "Recognised text search stopped: {e}": "Die Suche im erkannten Text wurde abgebrochen: {e}",
   "the comparison stopped: {e}": "Der Vergleich wurde abgebrochen: {e}",
   "this link is no longer available": "Dieser Link ist nicht mehr verfügbar",
-  "could not reach the system opener: {e}": "Das System konnte zum Öffnen nicht erreicht werden: {e}",
+  "could not reach the system opener: {e}":
+    "Das System konnte zum Öffnen nicht erreicht werden: {e}",
   "This field is no longer available": "Dieses Feld ist nicht mehr verfügbar",
   "Text no longer belongs to this page": "Der Text gehört nicht mehr zu dieser Seite",
   "This page is no longer in the document": "Diese Seite ist nicht mehr im Dokument",
-  "The file this page came from is no longer open": "Die Datei, aus der diese Seite stammt, ist nicht mehr geöffnet",
-  "This page has no editable original text": "Diese Seite hat keinen ursprünglichen Text, der sich bearbeiten ließe",
+  "The file this page came from is no longer open":
+    "Die Datei, aus der diese Seite stammt, ist nicht mehr geöffnet",
+  "This page has no editable original text":
+    "Diese Seite hat keinen ursprünglichen Text, der sich bearbeiten ließe",
 
   // commands/session.rs
-  "could not read the session file {path}: {e}": "Die Sitzungsdatei {path} konnte nicht gelesen werden: {e}",
-  "could not write the session file {path}: {e}": "Die Sitzungsdatei {path} konnte nicht geschrieben werden: {e}",
+  "could not read the session file {path}: {e}":
+    "Die Sitzungsdatei {path} konnte nicht gelesen werden: {e}",
+  "could not write the session file {path}: {e}":
+    "Die Sitzungsdatei {path} konnte nicht geschrieben werden: {e}",
   "the session write did not run: {e}": "Das Schreiben der Sitzung ist nicht gelaufen: {e}",
 
   // commands/hidden.rs and hidden/survey.rs
@@ -67,7 +76,9 @@ export default {
     `${seiten(a.pages!)} ohne Text nicht geprüft (${a.numbers})${a.rest}`,
   "{count} characters could not be judged{rest}": (a) =>
     `${a.count} Zeichen ${one(a.count!) ? "konnte" : "konnten"} nicht beurteilt werden${a.rest}`,
-  "No hidden text found: {count} characters on {pages} compared with the rendered page{rest}": (a) =>
+  "No hidden text found: {count} characters on {pages} compared with the rendered page{rest}": (
+    a,
+  ) =>
     `Kein verborgener Text gefunden: ${a.count} Zeichen auf ${seiten(a.pages!)} mit dem Seitenbild verglichen${a.rest}`,
   "1 passage is in the file and not visible on the page, on {pages}.": (a) =>
     `1 Textstelle steht in der Datei und ist auf der Seite nicht sichtbar, auf ${seiten(a.pages!)}.`,
@@ -81,28 +92,38 @@ export default {
   // commands/app.rs, commands/mod.rs, render_reply.rs, commands/menubar.rs (`the save did not run` is in save.ts;
   // the two page sentences of commands/hidden.rs are in workers.ts, with ocr.rs)
   "the forward search did not finish: {e}": "Die Vorwärtssuche wurde nicht beendet: {e}",
-  "the command-line tool change did not run: {e}": "Die Änderung am Kommandozeilenwerkzeug ist nicht gelaufen: {e}",
+  "the command-line tool change did not run: {e}":
+    "Die Änderung am Kommandozeilenwerkzeug ist nicht gelaufen: {e}",
   "the command-line tool could not be looked for: {e}":
     "Nach dem Kommandozeilenwerkzeug konnte nicht gesucht werden: {e}",
-  "Explorer's handlers could not be read: {e}": "Die Erweiterungen des Explorers konnten nicht gelesen werden: {e}",
-  "Explorer's handlers could not be changed: {e}": "Die Erweiterungen des Explorers konnten nicht geändert werden: {e}",
-  "the default application change did not run: {e}": "Die Änderung der Standard-App ist nicht gelaufen: {e}",
+  "Explorer's handlers could not be read: {e}":
+    "Die Erweiterungen des Explorers konnten nicht gelesen werden: {e}",
+  "Explorer's handlers could not be changed: {e}":
+    "Die Erweiterungen des Explorers konnten nicht geändert werden: {e}",
+  "the default application change did not run: {e}":
+    "Die Änderung der Standard-App ist nicht gelaufen: {e}",
   "the render service did not answer within {secs} s while {doing}":
     "Der Darstellungsdienst hat nicht innerhalb von {secs} s geantwortet, während {doing}",
   "the render service stopped": "Der Darstellungsdienst wurde beendet",
   "render thread stopped ({command})": "Der Darstellungs-Thread wurde beendet ({command})",
   "could not reach the main thread to read the keyboard: {e}":
     "Der Haupt-Thread konnte zum Lesen der Tastatur nicht erreicht werden: {e}",
-  "the keyboard layout reader did not answer": "Das Lesen der Tastaturbelegung hat nicht geantwortet",
-  "could not reach the web view to paste: {e}": "Die Webansicht konnte zum Einfügen nicht erreicht werden: {e}",
+  "the keyboard layout reader did not answer":
+    "Das Lesen der Tastaturbelegung hat nicht geantwortet",
+  "could not reach the web view to paste: {e}":
+    "Die Webansicht konnte zum Einfügen nicht erreicht werden: {e}",
 
   // clitool.rs
   "{path} could not be read: {e}": "{path} konnte nicht gelesen werden: {e}",
-  "{path} is a file that tpdf did not put there": "{path} ist eine Datei, die nicht von tpdf stammt",
+  "{path} is a file that tpdf did not put there":
+    "{path} ist eine Datei, die nicht von tpdf stammt",
   "{path} could not be read": "{path} konnte nicht gelesen werden",
-  "{path} links to {target}, which is not tpdf's": "{path} verweist auf {target}, und das gehört nicht zu tpdf",
-  "tpdf could not find where it is running from: {e}": "tpdf konnte nicht feststellen, von wo es läuft: {e}",
-  "tpdf could not find the folder it is running from": "tpdf konnte den Ordner nicht finden, aus dem es läuft",
+  "{path} links to {target}, which is not tpdf's":
+    "{path} verweist auf {target}, und das gehört nicht zu tpdf",
+  "tpdf could not find where it is running from: {e}":
+    "tpdf konnte nicht feststellen, von wo es läuft: {e}",
+  "tpdf could not find the folder it is running from":
+    "tpdf konnte den Ordner nicht finden, aus dem es läuft",
   "tpdf is running from a temporary location macOS chose, so a link to it would stop working. Move tpdf to the Applications folder, open it from there, and install the command-line tool again.":
     "tpdf läuft von einem vorübergehenden Ort, den macOS gewählt hat, daher würde ein Link darauf nicht mehr funktionieren. Verschiebe tpdf in den Ordner „Programme“, öffne es von dort und installiere das Kommandozeilenwerkzeug erneut.",
   "The command-line tool is not beside this copy of tpdf ({path}).":
@@ -121,7 +142,8 @@ export default {
     "{why}, daher wurde es nicht angerührt. Entferne es selbst, um das von tpdf zu installieren.",
   "`tpdf-cli` runs it too, which is its name on Windows, so one script runs on both.":
     "`tpdf-cli` startet es ebenfalls; so heißt es unter Windows, damit ein Skript auf beiden läuft.",
-  "the administrator prompt could not be shown: {e}": "Die Abfrage nach Administratorrechten konnte nicht angezeigt werden: {e}",
+  "the administrator prompt could not be shown: {e}":
+    "Die Abfrage nach Administratorrechten konnte nicht angezeigt werden: {e}",
   "{why} Link status: {primary}; {secondary}.": "{why} Verknüpfungen: {primary}; {secondary}.",
   "no link at {path}": "keine Verknüpfung unter {path}",
   "{path} links to {target}": "{path} verweist auf {target}",
@@ -159,10 +181,12 @@ export default {
     "Der Explorer hat tpdf nicht für alle angeforderten PDF-Erweiterungen ausgewählt. Bitte die verwendeten Erweiterungen prüfen.",
   "Explorer still uses tpdf for a PDF handler after its per-user registration was removed.":
     "Der Explorer verwendet tpdf weiterhin für eine PDF-Erweiterung, obwohl die Registrierung für dieses Benutzerkonto entfernt wurde.",
-  "Explorer now shows PDF thumbnails with tpdf.": "Der Explorer zeigt PDF-Miniaturansichten jetzt mit tpdf.",
+  "Explorer now shows PDF thumbnails with tpdf.":
+    "Der Explorer zeigt PDF-Miniaturansichten jetzt mit tpdf.",
   "Explorer now shows PDF thumbnails with tpdf. {rest}":
     "Der Explorer zeigt PDF-Miniaturansichten jetzt mit tpdf. {rest}",
-  "Explorer now shows PDF the preview pane with tpdf.": "Der Explorer zeigt das PDF-Vorschaufenster jetzt mit tpdf.",
+  "Explorer now shows PDF the preview pane with tpdf.":
+    "Der Explorer zeigt das PDF-Vorschaufenster jetzt mit tpdf.",
   "Explorer now shows PDF the preview pane with tpdf. {rest}":
     "Der Explorer zeigt das PDF-Vorschaufenster jetzt mit tpdf. {rest}",
   "Explorer now shows PDF thumbnails and the preview pane with tpdf.":
@@ -170,20 +194,27 @@ export default {
   "Explorer now shows PDF thumbnails and the preview pane with tpdf. {rest}":
     "Der Explorer zeigt PDF-Miniaturansichten und das Vorschaufenster jetzt mit tpdf. {rest}",
   "PDF thumbnails are {name}'s again.": "PDF-Miniaturansichten kommen wieder von {name}.",
-  "PDF thumbnails are {name}'s again. {rest}": "PDF-Miniaturansichten kommen wieder von {name}. {rest}",
+  "PDF thumbnails are {name}'s again. {rest}":
+    "PDF-Miniaturansichten kommen wieder von {name}. {rest}",
   "The preview pane is {name}'s again.": "Das Vorschaufenster gehört wieder zu {name}.",
-  "The preview pane is {name}'s again. {rest}": "Das Vorschaufenster gehört wieder zu {name}. {rest}",
+  "The preview pane is {name}'s again. {rest}":
+    "Das Vorschaufenster gehört wieder zu {name}. {rest}",
   "Explorer no longer uses tpdf for PDFs.": "Der Explorer verwendet tpdf nicht mehr für PDFs.",
-  "Explorer no longer uses tpdf for PDFs. {rest}": "Der Explorer verwendet tpdf nicht mehr für PDFs. {rest}",
+  "Explorer no longer uses tpdf for PDFs. {rest}":
+    "Der Explorer verwendet tpdf nicht mehr für PDFs. {rest}",
   "where tpdf runs from has no folder": "Der Ort, von dem tpdf läuft, hat keinen Ordner",
   "{path} is not there, so Explorer has nothing of tpdf's to load; reinstall tpdf":
     "{path} fehlt, daher kann der Explorer nichts von tpdf laden; installiere tpdf neu",
-  "the registry could not read {key} (error {status})": "Die Registrierung konnte {key} nicht lesen (Fehler {status})",
-  "the registry could not write {key} (error {status})": "Die Registrierung konnte {key} nicht schreiben (Fehler {status})",
+  "the registry could not read {key} (error {status})":
+    "Die Registrierung konnte {key} nicht lesen (Fehler {status})",
+  "the registry could not write {key} (error {status})":
+    "Die Registrierung konnte {key} nicht schreiben (Fehler {status})",
   "the registry could not remove from {key} (error {status})":
     "Die Registrierung konnte nichts aus {key} entfernen (Fehler {status})",
-  "the registry could not remove {key} (error {status})": "Die Registrierung konnte {key} nicht entfernen (Fehler {status})",
-  "the registry could not open {key} (error {status})": "Die Registrierung konnte {key} nicht öffnen (Fehler {status})",
+  "the registry could not remove {key} (error {status})":
+    "Die Registrierung konnte {key} nicht entfernen (Fehler {status})",
+  "the registry could not open {key} (error {status})":
+    "Die Registrierung konnte {key} nicht öffnen (Fehler {status})",
   "where tpdf runs from: {e}": "Der Ort, von dem tpdf läuft: {e}",
   "Explorer is the Windows file manager; on macOS, Finder and Quick Look show PDFs themselves":
     "Der Explorer ist der Dateimanager von Windows; unter macOS zeigen Finder und Übersicht PDFs selbst an",
@@ -195,15 +226,19 @@ export default {
     "{message} – und das Dokument wurde nicht sauber geschlossen: {also}",
 
   // userpath.rs
-  "your PATH could not be opened (error {status})": "Dein PATH konnte nicht geöffnet werden (Fehler {status})",
-  "your PATH could not be read (error {status})": "Dein PATH konnte nicht gelesen werden (Fehler {status})",
+  "your PATH could not be opened (error {status})":
+    "Dein PATH konnte nicht geöffnet werden (Fehler {status})",
+  "your PATH could not be read (error {status})":
+    "Dein PATH konnte nicht gelesen werden (Fehler {status})",
   "your PATH is not stored as text, so tpdf leaves it alone":
     "Dein PATH ist nicht als Text gespeichert, daher lässt tpdf ihn unverändert",
-  "the installation folder contains a semicolon and cannot be a Windows PATH entry": "Der Installationsordner enthält ein Semikolon und kann nicht zum Windows-Suchpfad hinzugefügt werden",
+  "the installation folder contains a semicolon and cannot be a Windows PATH entry":
+    "Der Installationsordner enthält ein Semikolon und kann nicht zum Windows-Suchpfad hinzugefügt werden",
   "your PATH is too long": "Dein PATH ist zu lang",
   "your PATH holds text tpdf cannot read, so tpdf leaves it alone":
     "Dein PATH enthält Text, den tpdf nicht lesen kann, daher lässt tpdf ihn unverändert",
-  "your PATH could not be written (error {status})": "Dein PATH konnte nicht geschrieben werden (Fehler {status})",
+  "your PATH could not be written (error {status})":
+    "Dein PATH konnte nicht geschrieben werden (Fehler {status})",
 
   // defaultapp.rs
   'To change that, select a PDF in Finder, choose Get Info, and pick another application under "Open with", then click "Change All".':
@@ -219,7 +254,8 @@ export default {
   "this copy of tpdf is not an application: open tpdf from the Applications folder":
     "Dieses tpdf ist keine App: Öffne tpdf aus dem Ordner „Programme“",
   "a sample document: {e}": "Ein Beispieldokument: {e}",
-  "{still}. The system's question was not confirmed.": "{still}. Die Frage des Systems wurde nicht bestätigt.",
+  "{still}. The system's question was not confirmed.":
+    "{still}. Die Frage des Systems wurde nicht bestätigt.",
   "Settings did not open. Choose tpdf for .pdf under Apps, Default apps.":
     "Die Einstellungen haben sich nicht geöffnet. Wähle tpdf für .pdf unter Apps, Standard-Apps.",
   "Windows lets only you choose the default. Settings is open at Default apps: choose tpdf, then set it for .pdf.":
@@ -228,8 +264,10 @@ export default {
     "Dieses tpdf ist nicht installiert, daher gibt es kein tpdf.desktop, das sich nennen ließe: Installiere das tpdf-Paket und starte es aus dem Anwendungsmenü",
   "tpdf is not the default: {e}": "tpdf ist nicht die Standard-App: {e}",
 
-  "the geometry for added text on page {page} could not be read": "Die Seitengeometrie für den zusätzlichen Text auf Seite {page} konnte nicht gelesen werden",
-  "The page count changed from {pages} to {actual}.": "Die Seitenzahl hat sich von {pages} auf {actual} geändert.",
+  "the geometry for added text on page {page} could not be read":
+    "Die Seitengeometrie für den zusätzlichen Text auf Seite {page} konnte nicht gelesen werden",
+  "The page count changed from {pages} to {actual}.":
+    "Die Seitenzahl hat sich von {pages} auf {actual} geändert.",
   "This combination of characters is not allowed in a PDF password. Check the characters and their writing direction.":
     "Diese Zeichenkombination ist in einem PDF-Passwort unzulässig. Bitte die Zeichen und ihre Schreibrichtung prüfen.",
   "After Unicode preparation a PDF password must contain between 1 and {MAX_BYTES} bytes.":
@@ -254,7 +292,8 @@ export default {
     "tpdf konnte die geschriebene Verschlüsselung nicht vervollständigen: {e}",
   "tpdf could not get random bytes for the file identifier: {e}":
     "tpdf konnte keine Zufallsbytes für die Dateikennung bekommen: {e}",
-  "tpdf could not read back the copy it built: {e}": "tpdf konnte die erstellte Kopie nicht zurücklesen: {e}",
+  "tpdf could not read back the copy it built: {e}":
+    "tpdf konnte die erstellte Kopie nicht zurücklesen: {e}",
   "The copy tpdf built is still encrypted, so it was not written.":
     "Die von tpdf erstellte Kopie ist noch verschlüsselt, daher wurde sie nicht geschrieben.",
   "The copy tpdf built opens without the password, so it was not written.":
@@ -265,7 +304,8 @@ export default {
   // compress.rs
   "the resolution is {dpi} pixels an inch; it may be {low} to {high}":
     "Die Auflösung beträgt {dpi} Pixel pro Zoll; erlaubt sind {low} bis {high}",
-  "the JPEG quality is {quality}; it may be 1 to 100": "Die JPEG-Qualität beträgt {quality}; erlaubt sind 1 bis 100",
+  "the JPEG quality is {quality}; it may be 1 to 100":
+    "Die JPEG-Qualität beträgt {quality}; erlaubt sind 1 bis 100",
   "the smaller copy": "die kleinere Kopie",
 
   // synctex.rs
@@ -276,15 +316,19 @@ export default {
   "{path} exceeds the {most} MB SyncTeX file limit":
     "{path} überschreitet die Größenbeschränkung von {most} MB für SyncTeX-Dateien.",
   "the SyncTeX file could not be read: {e}": "Die SyncTeX-Datei konnte nicht gelesen werden: {e}",
-  "the SyncTeX file is more than {most} MB decompressed": "Die SyncTeX-Datei hat entpackt mehr als {most} MB",
-  "the SyncTeX file has a line longer than 64 KB": "Die SyncTeX-Datei hat eine Zeile, die länger als 64 KB ist",
+  "the SyncTeX file is more than {most} MB decompressed":
+    "Die SyncTeX-Datei hat entpackt mehr als {most} MB",
+  "the SyncTeX file has a line longer than 64 KB":
+    "Die SyncTeX-Datei hat eine Zeile, die länger als 64 KB ist",
   "{path} names no file": "{path} nennt keine Datei",
-  "the SyncTeX file names no input called {name}": "Die SyncTeX-Datei nennt keine Eingabe namens {name}",
+  "the SyncTeX file names no input called {name}":
+    "Die SyncTeX-Datei nennt keine Eingabe namens {name}",
   "the SyncTeX file names {count} different inputs called {name}; give the source's full path":
     "Die SyncTeX-Datei nennt {count} verschiedene Eingaben namens {name}; gib den vollständigen Pfad der Quelle an",
   "the SyncTeX file nests boxes more than {MAX_DEPTH} deep":
     "Die SyncTeX-Datei verschachtelt Boxen tiefer als {MAX_DEPTH} Ebenen",
-  "the SyncTeX file names more than {MAX_INPUTS} inputs": "Die SyncTeX-Datei nennt mehr als {MAX_INPUTS} Eingaben",
+  "the SyncTeX file names more than {MAX_INPUTS} inputs":
+    "Die SyncTeX-Datei nennt mehr als {MAX_INPUTS} Eingaben",
   "the SyncTeX file names inputs whose paths come to more than {most} MB":
     "Die SyncTeX-Datei nennt Eingaben, deren Pfade zusammen mehr als {most} MB ergeben",
   "the SyncTeX file's {name} is {n}, which is not a number tpdf can place a box by":
@@ -293,12 +337,15 @@ export default {
   // fingerprint.rs
   "could not open {path} to fingerprint it: {e}":
     "{path} konnte nicht geöffnet werden, um den Fingerabdruck zu bilden: {e}",
-  "could not read {path}'s metadata: {e}": "Die Metadaten von {path} konnten nicht gelesen werden: {e}",
+  "could not read {path}'s metadata: {e}":
+    "Die Metadaten von {path} konnten nicht gelesen werden: {e}",
   "could not read {path} to fingerprint it: {e}":
     "{path} konnte nicht gelesen werden, um den Fingerabdruck zu bilden: {e}",
-  "{path} could not be checked before saving: {e}": "{path} konnte vor dem Speichern nicht geprüft werden: {e}",
+  "{path} could not be checked before saving: {e}":
+    "{path} konnte vor dem Speichern nicht geprüft werden: {e}",
   "it was modified": "sie wurde geändert",
-  "its contents changed while keeping the same length": "ihr Inhalt hat sich bei gleicher Länge geändert",
+  "its contents changed while keeping the same length":
+    "ihr Inhalt hat sich bei gleicher Länge geändert",
   "its length went from {was} to {now}": "ihre Länge hat sich von {was} auf {now} geändert",
   "{path} changed on disk since you opened it --- {how}":
     "{path} wurde auf dem Datenträger geändert, seit du es geöffnet hast – {how}",
@@ -320,7 +367,8 @@ export default {
 
   // search.rs, opener.rs, compare.rs, imports.rs, encoding.rs, document.rs
   "not a valid pattern": "kein gültiges Muster",
-  "this link is not an address the system could read": "Dieser Link ist keine Adresse, die das System lesen kann",
+  "this link is not an address the system could read":
+    "Dieser Link ist keine Adresse, die das System lesen kann",
   "the system could not open this link": "Das System konnte diesen Link nicht öffnen",
   "the system could not open this link: {e}": "Das System konnte diesen Link nicht öffnen: {e}",
   "the {which} document exceeds the character limit for comparison": (a) =>
@@ -357,8 +405,7 @@ export const sie = {
     "Ihr PATH konnte nicht gelesen werden (Fehler {status})",
   "your PATH is not stored as text, so tpdf leaves it alone":
     "Ihr PATH ist nicht als Text gespeichert, daher lässt tpdf ihn unverändert",
-  "your PATH is too long":
-    "Ihr PATH ist zu lang",
+  "your PATH is too long": "Ihr PATH ist zu lang",
   "your PATH holds text tpdf cannot read, so tpdf leaves it alone":
     "Ihr PATH enthält Text, den tpdf nicht lesen kann, daher lässt tpdf ihn unverändert",
   "your PATH could not be written (error {status})":

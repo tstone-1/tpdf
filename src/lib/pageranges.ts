@@ -57,12 +57,16 @@ const TEXT = catalog({
     backwards: (from: number, to: number) => `${from}-${to} läuft rückwärts`,
     numberMissing: "eine Seitenzahl fehlt",
     notANumber: (typed: string) => `„${typed}“ ist keine Seitenzahl`,
-    documentHas: (count: number) => `Dieses Dokument hat ${count} ${count === 1 ? "Seite" : "Seiten"}`,
-    fileHas: (name: string, count: number) => `${name} hat ${count} ${count === 1 ? "Seite" : "Seiten"}`,
+    documentHas: (count: number) =>
+      `Dieses Dokument hat ${count} ${count === 1 ? "Seite" : "Seiten"}`,
+    fileHas: (name: string, count: number) =>
+      `${name} hat ${count} ${count === 1 ? "Seite" : "Seiten"}`,
     pagesToCutAfter: (last: number) => `Seiten, nach denen geteilt wird, 1 bis ${last}`,
     onePage: "Ein einseitiges Dokument lässt sich nicht aufteilen",
-    notARange: (typed: string) => `Aufteilen erwartet die Seiten, nach denen geteilt wird, keinen Bereich wie „${typed}“`,
-    lastPage: (page: number) => `Seite ${page} ist die letzte Seite; danach zu teilen ergibt nichts`,
+    notARange: (typed: string) =>
+      `Aufteilen erwartet die Seiten, nach denen geteilt wird, keinen Bereich wie „${typed}“`,
+    lastPage: (page: number) =>
+      `Seite ${page} ist die letzte Seite; danach zu teilen ergibt nichts`,
     namedTwice: (page: number) => `Seite ${page} ist doppelt angegeben`,
     split: (files: number, sizes: string) => `${files} Dateien: ${sizes} Seiten`,
     extractOne: (page: number) => `Seite ${page} extrahieren`,
@@ -74,8 +78,7 @@ const TEXT = catalog({
 
 /** Pages a reader named, as zero-based slots, or why the text is not usable. */
 export type PageRange =
-  | { slots: number[]; problem?: undefined }
-  | { slots?: undefined; problem: string };
+  { slots: number[]; problem?: undefined } | { slots?: undefined; problem: string };
 
 /**
  * Reads `raw` as a page selection against a document of `pageCount` pages.
@@ -146,8 +149,7 @@ function readPage(text: string, pageCount: number, file?: string): number | stri
 
 /** Consecutive runs of pages a split would write, or why the text is not usable. */
 export type SplitPoints =
-  | { groups: number[][]; problem?: undefined }
-  | { groups?: undefined; problem: string };
+  { groups: number[][]; problem?: undefined } | { groups?: undefined; problem: string };
 
 /**
  * Reads `raw` as the pages a split cuts *after*, against a document of
@@ -254,7 +256,10 @@ export function namePages(slots: number[]): string {
   while (run < sorted.length) {
     const from = sorted[run] as number;
     let last = run;
-    while (last + 1 < sorted.length && (sorted[last + 1] as number) === (sorted[last] as number) + 1) {
+    while (
+      last + 1 < sorted.length &&
+      (sorted[last + 1] as number) === (sorted[last] as number) + 1
+    ) {
       last += 1;
     }
     const to = sorted[last] as number;

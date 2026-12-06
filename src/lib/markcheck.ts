@@ -136,7 +136,8 @@ async function rawTile(request: TileRequest): Promise<Uint8Array> {
 
 /** The largest and the mean difference between two runs of bytes of one length. */
 function difference(a: Uint8Array, b: Uint8Array): { max: number; mean: number } {
-  let max = 0, sum = 0;
+  let max = 0,
+    sum = 0;
   for (let at = 0; at < a.length; at++) {
     const delta = Math.abs((a[at] ?? 0) - (b[at] ?? 0));
     sum += delta;
@@ -232,7 +233,10 @@ function added(before: ReadonlySet<number>, now: readonly MarkView[]): MarkView 
  * overlay is transparent where nothing was painted, and keying on a particular
  * colour would make this a check on the palette instead.
  */
-function inked(viewer: Viewer, box: { left: number; top: number; right: number; bottom: number }): number | null {
+function inked(
+  viewer: Viewer,
+  box: { left: number; top: number; right: number; bottom: number },
+): number | null {
   const canvas = viewer.overlaySurface;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return null;
@@ -277,11 +281,15 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     const bounds = root.getBoundingClientRect();
     const origin = viewer.screenPoint(slot, 0, 0);
     const size = viewer.pageBoxCssOf(slot);
-    const left = Math.max(0, origin.x), top = Math.max(0, origin.y);
+    const left = Math.max(0, origin.x),
+      top = Math.max(0, origin.y);
     const right = Math.min(bounds.width, origin.x + size.width);
     const bottom = Math.min(bounds.height, origin.y + size.height);
     if (right <= left || bottom <= top) throw new Error(`page ${slot + 1} is outside the viewport`);
-    return { x: bounds.left + left + (right - left) * fraction, y: bounds.top + top + (bottom - top) * fraction };
+    return {
+      x: bounds.left + left + (right - left) * fraction,
+      y: bounds.top + top + (bottom - top) * fraction,
+    };
   };
   let mid = onPage(0);
 
@@ -305,7 +313,11 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
   // --- A comment, placed by a press --------------------------------------
   {
     const armed = host.run("edit.addComment");
-    check("the add-comment command runs and arms the pointer", armed && viewer.drawArmed === "note", `armed: ${viewer.drawArmed}`);
+    check(
+      "the add-comment command runs and arms the pointer",
+      armed && viewer.drawArmed === "note",
+      `armed: ${viewer.drawArmed}`,
+    );
 
     const slot = 0;
     const before = new Set(host.marks().map((mark) => mark.id));
@@ -352,7 +364,11 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     await settle(() => viewer.idle);
 
     const armed = host.run("edit.drawBox");
-    check("the draw-box command runs and arms the pointer", armed && viewer.drawArmed === "square", `armed: ${viewer.drawArmed}`);
+    check(
+      "the draw-box command runs and arms the pointer",
+      armed && viewer.drawArmed === "square",
+      `armed: ${viewer.drawArmed}`,
+    );
 
     const slot = last;
     mid = onPage(slot);
@@ -435,10 +451,16 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
               const back = host.marks().find((item) => item.id === mark.id);
               return back !== undefined && back.quads[0] === home[0];
             })),
-          `back to ${host.marks().find((item) => item.id === mark.id)?.quads[0]?.toFixed(1)} from ${home[0]?.toFixed(1)}`,
+          `back to ${host
+            .marks()
+            .find((item) => item.id === mark.id)
+            ?.quads[0]?.toFixed(1)} from ${home[0]?.toFixed(1)}`,
         );
       } else {
-        report.skip("and undo puts it back where it was", "nothing moved, so there is nothing to undo");
+        report.skip(
+          "and undo puts it back where it was",
+          "nothing moved, so there is nothing to undo",
+        );
       }
     } else {
       for (const name of [
@@ -460,7 +482,11 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
   {
     const low = { x: bounds.left + bounds.width * 0.3, y: bounds.top + bounds.height * 0.7 };
     const armed = host.run("edit.drawArrow");
-    check("the add-arrow command runs and arms the pointer", armed && viewer.drawArmed === "arrow", `armed: ${viewer.drawArmed}`);
+    check(
+      "the add-arrow command runs and arms the pointer",
+      armed && viewer.drawArmed === "arrow",
+      `armed: ${viewer.drawArmed}`,
+    );
     let before = new Set(host.marks().map((mark) => mark.id));
     drag(root, low, { x: low.x + 150, y: low.y + 40 });
     await settle(() => added(before, host.marks()) !== null);
@@ -468,16 +494,30 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     check(
       "an arrow dragged out reaches the model as its two ends",
       arrow?.kind === "arrow" && arrow.strokes.length === 1 && arrow.strokes[0]?.length === 4,
-      arrow ? `a ${arrow.kind} with strokes of ${arrow.strokes.map((one) => one.length / 2).join(", ")} point(s)` : "the model gained nothing",
+      arrow
+        ? `a ${arrow.kind} with strokes of ${arrow.strokes.map((one) => one.length / 2).join(", ")} point(s)`
+        : "the model gained nothing",
     );
     await settle(() => viewer.idle);
     const anchor = arrow ? viewer.markAnchor(arrow.id) : null;
     const ink = anchor ? inked(viewer, anchor) : null;
-    if (ink === null) report.skip("and the overlay draws the arrow", "the arrow has no anchor or no readable overlay");
-    else check("and the overlay draws the arrow", ink > 0.005, `${(ink * 100).toFixed(1)}% of its rectangle is inked`);
+    if (ink === null)
+      report.skip(
+        "and the overlay draws the arrow",
+        "the arrow has no anchor or no readable overlay",
+      );
+    else
+      check(
+        "and the overlay draws the arrow",
+        ink > 0.005,
+        `${(ink * 100).toFixed(1)}% of its rectangle is inked`,
+      );
 
-    check("the add-polygon command runs and arms the pointer",
-      host.run("edit.drawPolygon") && viewer.drawArmed === "polygon", `armed: ${viewer.drawArmed}`);
+    check(
+      "the add-polygon command runs and arms the pointer",
+      host.run("edit.drawPolygon") && viewer.drawArmed === "polygon",
+      `armed: ${viewer.drawArmed}`,
+    );
     before = new Set(host.marks().map((mark) => mark.id));
     const at = { x: low.x, y: low.y - 160 };
     click(root, at.x, at.y);
@@ -516,11 +556,20 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       const step = to.map((value, at) => value - (from[at] ?? 0));
       check(
         "a copied arrow pastes as an arrow a step down and to the right",
-        pasted && copy?.kind === "arrow" && copy.note === "arrow draft" && step.length === 4 && step.every((delta) => Math.abs(delta - 12) < 0.01),
-        copy ? `a ${copy.kind}, moved by ${step.map((delta) => delta.toFixed(2)).join(", ")}` : "the model gained nothing",
+        pasted &&
+          copy?.kind === "arrow" &&
+          copy.note === "arrow draft" &&
+          step.length === 4 &&
+          step.every((delta) => Math.abs(delta - 12) < 0.01),
+        copy
+          ? `a ${copy.kind}, moved by ${step.map((delta) => delta.toFixed(2)).join(", ")}`
+          : "the model gained nothing",
       );
     } else {
-      report.skip("a copied arrow pastes as an arrow a step down and to the right", "no arrow was made");
+      report.skip(
+        "a copied arrow pastes as an arrow a step down and to the right",
+        "no arrow was made",
+      );
     }
     if (polygon) {
       viewer.showMark(polygon.id);
@@ -528,26 +577,41 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       viewer.markNoteField.value = "polygon draft";
       viewer.markNoteField.dispatchEvent(new Event("input", { bubbles: true }));
       const cut = ready && host.run("edit.cutMark");
-      const gone = cut && (await settle(() => !host.marks().some((mark) => mark.id === polygon.id)));
+      const gone =
+        cut && (await settle(() => !host.marks().some((mark) => mark.id === polygon.id)));
       before = new Set(host.marks().map((mark) => mark.id));
       const pasted = gone && host.run("edit.pasteMark");
       await settle(() => added(before, host.marks()) !== null);
       const back = added(before, host.marks());
       check(
         "a cut polygon leaves the page, and pastes back as a polygon",
-        gone && pasted && back?.kind === "polygon" && back.note === "polygon draft" && back.strokes[0]?.length === 6,
-        back ? `a ${back.kind} of ${(back.strokes[0]?.length ?? 0) / 2} corner(s)` : gone ? "nothing pasted" : "the cut removed nothing",
+        gone &&
+          pasted &&
+          back?.kind === "polygon" &&
+          back.note === "polygon draft" &&
+          back.strokes[0]?.length === 6,
+        back
+          ? `a ${back.kind} of ${(back.strokes[0]?.length ?? 0) / 2} corner(s)`
+          : gone
+            ? "nothing pasted"
+            : "the cut removed nothing",
       );
     } else {
-      report.skip("a cut polygon leaves the page, and pastes back as a polygon", "no polygon was made");
+      report.skip(
+        "a cut polygon leaves the page, and pastes back as a polygon",
+        "no polygon was made",
+      );
     }
 
     // --- A link, and where it goes ---------------------------------------
     //
     // Dragged like a box; its target is typed in the box that opens on it,
     // and reaches the model as the link's note, which a save reads.
-    check("the add-link command runs and arms the pointer",
-      host.run("edit.addLink") && viewer.drawArmed === "link", `armed: ${viewer.drawArmed}`);
+    check(
+      "the add-link command runs and arms the pointer",
+      host.run("edit.addLink") && viewer.drawArmed === "link",
+      `armed: ${viewer.drawArmed}`,
+    );
     before = new Set(host.marks().map((mark) => mark.id));
     const corner = { x: low.x + 200, y: low.y - 120 };
     drag(root, corner, { x: corner.x + 100, y: corner.y + 30 });
@@ -560,11 +624,17 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       field.dispatchEvent(new Event("input", { bubbles: true }));
       viewer.closeMark();
     }
-    const target = link && (await settle(() => host.marks().find((mark) => mark.id === link.id)?.note === "https://example.com/"));
+    const target =
+      link &&
+      (await settle(
+        () => host.marks().find((mark) => mark.id === link.id)?.note === "https://example.com/",
+      ));
     check(
       "a link's target, typed in its box, reaches the model as its note",
       link?.kind === "link" && opened && target === true,
-      link ? `a ${link.kind}${opened ? "" : " whose box did not open"}; note ${JSON.stringify(host.marks().find((mark) => mark.id === link.id)?.note)}` : "the model gained nothing",
+      link
+        ? `a ${link.kind}${opened ? "" : " whose box did not open"}; note ${JSON.stringify(host.marks().find((mark) => mark.id === link.id)?.note)}`
+        : "the model gained nothing",
     );
 
     // --- A picture from a file -------------------------------------------
@@ -573,23 +643,35 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     // the panel's queue and decoded by a worker. What reaches the model is
     // its size; the pixels come back through their own command.
     host.answerPictures([icon]);
-    const chosen = host.run("edit.addPicture") && (await settle(() => viewer.drawArmed === "picture"));
-    check("the add-picture command decodes the file and arms the placement", chosen,
-      `armed: ${viewer.drawArmed} for ${icon}`);
+    const chosen =
+      host.run("edit.addPicture") && (await settle(() => viewer.drawArmed === "picture"));
+    check(
+      "the add-picture command decodes the file and arms the placement",
+      chosen,
+      `armed: ${viewer.drawArmed} for ${icon}`,
+    );
     before = new Set(host.marks().map((mark) => mark.id));
     const spot = { x: low.x + 40, y: low.y - 260 };
     if (chosen) drag(root, spot, { x: spot.x + 120, y: spot.y + 60 });
     await settle(() => added(before, host.marks()) !== null);
     const picture = added(before, host.marks());
     const [left, top, right, bottom] = picture?.quads ?? [];
-    const square = picture !== null && left !== undefined && Math.abs((right! - left) - (bottom! - top!)) < 0.01;
+    const square =
+      picture !== null && left !== undefined && Math.abs(right! - left - (bottom! - top!)) < 0.01;
     check(
       "a picture is placed keeping its proportions, and the model holds its size and not its pixels",
-      picture?.kind === "picture" && picture.picture?.width === 128 && picture.picture.height === 128
-        && picture.image === undefined && square,
-      picture ? `a ${picture.kind} of ${JSON.stringify(picture.picture)} over ${picture.quads.map((v) => v.toFixed(1)).join(", ")}` : "the model gained nothing",
+      picture?.kind === "picture" &&
+        picture.picture?.width === 128 &&
+        picture.picture.height === 128 &&
+        picture.image === undefined &&
+        square,
+      picture
+        ? `a ${picture.kind} of ${JSON.stringify(picture.picture)} over ${picture.quads.map((v) => v.toFixed(1)).join(", ")}`
+        : "the model gained nothing",
     );
-    const pixels = picture ? await host.picturePixels(picture.id).catch(() => new Uint8Array()) : new Uint8Array();
+    const pixels = picture
+      ? await host.picturePixels(picture.id).catch(() => new Uint8Array())
+      : new Uint8Array();
     check(
       "its pixels come back whole, with something to see",
       pixels.length === 128 * 128 * 4 && pixels.some((value, at) => at % 4 === 3 && value > 0),
@@ -603,55 +685,84 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     check(
       "and the overlay draws the picture, not only its outline",
       covered,
-      shown ? `${((inked(viewer, shown) ?? 0) * 100).toFixed(1)}% of its box inked` : "the picture has no anchor",
+      shown
+        ? `${((inked(viewer, shown) ?? 0) * 100).toFixed(1)}% of its box inked`
+        : "the picture has no anchor",
     );
     if (!isMac() && !isLinux()) {
       const asked = host.run("edit.copyPageForPowerPoint");
-      check("PowerPoint copy refuses the page with an unsaved picture",
-        picture?.kind === "picture" && asked
-          && await settle(() => host.said()?.includes("Save your changes before copying") === true),
-        host.said() ?? "no refusal");
+      check(
+        "PowerPoint copy refuses the page with an unsaved picture",
+        picture?.kind === "picture" &&
+          asked &&
+          (await settle(() => host.said()?.includes("Save your changes before copying") === true)),
+        host.said() ?? "no refusal",
+      );
     }
     if (picture) {
       viewer.showMark(picture.id);
-      const copied = await settle(() => viewer.markOpen === picture.id) && host.run("edit.copyMark")
-        && (await settle(() => host.held().includes("picture")));
+      const copied =
+        (await settle(() => viewer.markOpen === picture.id)) &&
+        host.run("edit.copyMark") &&
+        (await settle(() => host.held().includes("picture")));
       before = new Set(host.marks().map((mark) => mark.id));
       const pasted = copied && host.run("edit.pasteMark");
       await settle(() => added(before, host.marks()) !== null);
       const copy = added(before, host.marks());
-      const same = copy ? await host.picturePixels(copy.id).catch(() => new Uint8Array()) : new Uint8Array();
+      const same = copy
+        ? await host.picturePixels(copy.id).catch(() => new Uint8Array())
+        : new Uint8Array();
       check(
         "a copied picture pastes as the same picture",
-        pasted && copy?.kind === "picture" && same.length === pixels.length && same.every((value, at) => value === pixels[at]),
-        copy ? `a ${copy.kind} of ${same.length} bytes` : copied ? "nothing pasted" : "the copy held no picture",
+        pasted &&
+          copy?.kind === "picture" &&
+          same.length === pixels.length &&
+          same.every((value, at) => value === pixels[at]),
+        copy
+          ? `a ${copy.kind} of ${same.length} bytes`
+          : copied
+            ? "nothing pasted"
+            : "the copy held no picture",
       );
       if (copy?.picture) {
         viewer.showMark(copy.id);
-        if (!await settle(() => viewer.markOpen === copy.id)) throw new Error("picture note did not open");
+        if (!(await settle(() => viewer.markOpen === copy.id)))
+          throw new Error("picture note did not open");
         const note = "漢".repeat(23_000);
         viewer.markNoteField.value = note;
         viewer.markNoteField.dispatchEvent(new Event("input", { bubbles: true }));
-        const cut = host.run("edit.cutMark") && await settle(() => !host.marks().some(mark => mark.id === copy.id));
-        const turns = () => host.pages().find(page => page.id === copy.page)?.turns;
+        const cut =
+          host.run("edit.cutMark") &&
+          (await settle(() => !host.marks().some((mark) => mark.id === copy.id)));
+        const turns = () => host.pages().find((page) => page.id === copy.page)?.turns;
         const start = turns();
-        const turned = cut && host.run("edit.rotatePageClockwise") && await settle(() => turns() !== start);
-        before = new Set(host.marks().map(mark => mark.id));
-        const pasted = turned && host.run("edit.pasteMark") && await settle(() => added(before, host.marks()) !== null);
+        const turned =
+          cut && host.run("edit.rotatePageClockwise") && (await settle(() => turns() !== start));
+        before = new Set(host.marks().map((mark) => mark.id));
+        const pasted =
+          turned &&
+          host.run("edit.pasteMark") &&
+          (await settle(() => added(before, host.marks()) !== null));
         const restored = pasted ? added(before, host.marks()) : null;
         const rgba = restored ? await host.picturePixels(restored.id) : new Uint8Array();
         const { width, height } = copy.picture;
         // After a clockwise page turn, native pixel (x,y) must move to (y,w-1-x).
-        const sameOnScreen = rgba.length === same.length && same.every((byte, i) => {
-          const pixel = Math.floor(i / 4);
-          const target = (width - 1 - pixel % width) * height + Math.floor(pixel / width);
-          return rgba[4 * target + i % 4] === byte;
-        });
-        check("cut and paste retains a long picture note and visual orientation after a page turn",
-          restored?.note === note && sameOnScreen, `cut=${cut} turned=${turned} pasted=${pasted}`);
+        const sameOnScreen =
+          rgba.length === same.length &&
+          same.every((byte, i) => {
+            const pixel = Math.floor(i / 4);
+            const target = (width - 1 - (pixel % width)) * height + Math.floor(pixel / width);
+            return rgba[4 * target + (i % 4)] === byte;
+          });
+        check(
+          "cut and paste retains a long picture note and visual orientation after a page turn",
+          restored?.note === note && sameOnScreen,
+          `cut=${cut} turned=${turned} pasted=${pasted}`,
+        );
         if (turned) {
           host.run("edit.rotatePageCounterClockwise");
-          if (!await settle(() => turns() === start)) throw new Error("page rotation did not return");
+          if (!(await settle(() => turns() === start)))
+            throw new Error("page rotation did not return");
         }
       }
     } else {
@@ -667,7 +778,10 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     // to the size and not to the file's bytes. Windows and Linux paste on the
     // key in the web view, which nothing here drives.
     if (!isMac()) {
-      report.skip("the paste-picture command takes the picture on the clipboard", "macOS only: elsewhere the web view pastes on Ctrl+V");
+      report.skip(
+        "the paste-picture command takes the picture on the clipboard",
+        "macOS only: elsewhere the web view pastes on Ctrl+V",
+      );
       report.skip("and so does Cmd-V on the page", "macOS only");
     } else {
       const fromClipboard = async (how: string, arm: () => boolean) => {
@@ -680,20 +794,35 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
           await settle(() => added(before, host.marks()) !== null);
           placed = added(before, host.marks());
         }
-        const got = placed ? await host.picturePixels(placed.id).catch(() => new Uint8Array()) : new Uint8Array();
+        const got = placed
+          ? await host.picturePixels(placed.id).catch(() => new Uint8Array())
+          : new Uint8Array();
         check(
           how,
-          placed?.kind === "picture" && placed.picture?.width === 128 && placed.picture.height === 128
-            && got.length === 128 * 128 * 4 && got.some((value, at) => at % 4 === 3 && value > 0),
-          placed ? `a ${placed.kind} of ${JSON.stringify(placed.picture)}, ${got.length} bytes`
+          placed?.kind === "picture" &&
+            placed.picture?.width === 128 &&
+            placed.picture.height === 128 &&
+            got.length === 128 * 128 * 4 &&
+            got.some((value, at) => at % 4 === 3 && value > 0),
+          placed
+            ? `a ${placed.kind} of ${JSON.stringify(placed.picture)}, ${got.length} bytes`
             : `armed: ${viewer.drawArmed}; said: ${host.said()}`,
         );
       };
-      await fromClipboard("the paste-picture command takes the picture on the clipboard",
-        () => host.run("edit.pastePicture"));
+      await fromClipboard("the paste-picture command takes the picture on the clipboard", () =>
+        host.run("edit.pastePicture"),
+      );
       await fromClipboard("and so does Cmd-V on the page", () => {
         root.focus();
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", metaKey: true, bubbles: true, cancelable: true }));
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "v",
+            code: "KeyV",
+            metaKey: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
         return true;
       });
       // The same ⌘V in a text field pastes text: before it was sent, ⌘V
@@ -703,7 +832,15 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       const field = document.createElement("input");
       document.body.append(field);
       field.focus();
-      field.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", metaKey: true, bubbles: true, cancelable: true }));
+      field.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "v",
+          code: "KeyV",
+          metaKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
       const pasted = await settle(() => field.value === "pasted by Cmd-V");
       check("and Cmd-V in a text field pastes text", pasted, "seeded clipboard text");
       field.remove();
@@ -712,19 +849,34 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
         ["file.protect", ".tpdf-new-password[open] input[type=password]"],
       ] as const) {
         const count = host.marks().length;
-        const opened = host.run(command)
-          && await settle(() => document.querySelector(selector) !== null);
+        const opened =
+          host.run(command) && (await settle(() => document.querySelector(selector) !== null));
         const input = document.querySelector<HTMLInputElement>(selector);
         if (!opened || !input) throw new Error(`${command} did not open its text field`);
         input.focus();
         input.select();
-        input.dispatchEvent(new KeyboardEvent("keydown", { key: "v", code: "KeyV", metaKey: true, bubbles: true, cancelable: true }));
+        input.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "v",
+            code: "KeyV",
+            metaKey: true,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
         const received = await settle(() => input.value === "pasted by Cmd-V");
-        check(`Cmd-V pastes text inside the ${command} dialog`, received && host.marks().length === count
-          && viewer.drawArmed !== "picture", "field and underlying document checked");
-        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        check(
+          `Cmd-V pastes text inside the ${command} dialog`,
+          received && host.marks().length === count && viewer.drawArmed !== "picture",
+          "field and underlying document checked",
+        );
+        input.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+        );
         // Closing the dialog and releasing its document task are separate steps.
-        if (!await settle(() => document.querySelector(selector) === null && !host.documentBusy())) {
+        if (
+          !(await settle(() => document.querySelector(selector) === null && !host.documentBusy()))
+        ) {
           throw new Error(`${command} did not release the document after closing`);
         }
       }
@@ -742,7 +894,13 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
       let found = 0;
       for (let at = 0; pixels && at + 3 < pixels.length; at += 4) {
-        if (pixels[at] === red && pixels[at + 1] === green && pixels[at + 2] === blue && pixels[at + 3] === 255) found++;
+        if (
+          pixels[at] === red &&
+          pixels[at + 1] === green &&
+          pixels[at + 2] === blue &&
+          pixels[at + 3] === 255
+        )
+          found++;
       }
       return found;
     };
@@ -780,10 +938,16 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
     // the scale typed for one line reaches the next line drawn on that page.
     check(
       "and a scale gives the next line on that page a real length",
-      sameSlot && scaleLabels[0] === "195 cm (scale)" && /^\d+(\.\d)? cm$/.test(scaleLabels[1] ?? ""),
+      sameSlot &&
+        scaleLabels[0] === "195 cm (scale)" &&
+        /^\d+(\.\d)? cm$/.test(scaleLabels[1] ?? ""),
       `the first read ${measuredLine}; now ${JSON.stringify(scaleLabels)}; one page: ${sameSlot}; zoom ${viewer.currentZoom}`,
     );
-    check("and no measurement is a mark", host.marks().length === marksBefore, `${host.marks().length} marks, ${marksBefore} before`);
+    check(
+      "and no measurement is a mark",
+      host.marks().length === marksBefore,
+      `${host.marks().length} marks, ${marksBefore} before`,
+    );
     viewer.clearMeasures();
     viewer.cancelDraw();
 
@@ -808,29 +972,41 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       `told: ${host.told()}; said: ${host.said()}; tile ${copied ? `${copied.width}x${copied.height} at ${copied.scale}` : "none"}`,
     );
     if (!isMac() || !copied || !copiedSaid) {
-      report.skip("and it pastes back as a picture of the region's pixels",
-        !isMac() ? "macOS only: elsewhere the web view pastes on Ctrl+V" : "nothing was copied");
+      report.skip(
+        "and it pastes back as a picture of the region's pixels",
+        !isMac() ? "macOS only: elsewhere the web view pastes on Ctrl+V" : "nothing was copied",
+      );
     } else {
-      const armed = host.run("edit.pastePicture") && (await settle(() => viewer.drawArmed === "picture"));
+      const armed =
+        host.run("edit.pastePicture") && (await settle(() => viewer.drawArmed === "picture"));
       before = new Set(host.marks().map((mark) => mark.id));
       const at = { x: low.x + 260, y: low.y - 200 };
       if (armed) drag(root, at, { x: at.x + 80, y: at.y + 40 });
       await settle(() => added(before, host.marks()) !== null);
       const back = added(before, host.marks());
-      const got = back ? await host.picturePixels(back.id).catch(() => new Uint8Array()) : new Uint8Array();
+      const got = back
+        ? await host.picturePixels(back.id).catch(() => new Uint8Array())
+        : new Uint8Array();
       const want = await rawTile(copied).catch(() => new Uint8Array());
       const off = got.length === want.length ? difference(got, want) : null;
       check(
         "and it pastes back as a picture of the region's pixels",
-        back?.picture?.width === copied.width && back.picture.height === copied.height && off !== null && off.mean <= 2,
-        back ? `${JSON.stringify(back.picture)}; ${off ? `largest difference ${off.max}, mean ${off.mean.toFixed(3)}` : `${got.length} bytes against ${want.length}`}`
+        back?.picture?.width === copied.width &&
+          back.picture.height === copied.height &&
+          off !== null &&
+          off.mean <= 2,
+        back
+          ? `${JSON.stringify(back.picture)}; ${off ? `largest difference ${off.max}, mean ${off.mean.toFixed(3)}` : `${got.length} bytes against ${want.length}`}`
           : `armed: ${viewer.drawArmed}; said: ${host.said()}`,
       );
     }
 
     const scratch = await call("viewercheck_scratch");
     if (scratch === null) {
-      report.skip("a region saved as a picture is a PNG of the region's pixels", "no scratch path to save to");
+      report.skip(
+        "a region saved as a picture is a PNG of the region's pixels",
+        "no scratch path to save to",
+      );
     } else {
       const file = scratch.replace(/(\.[^.\\/]*)?$/, "-region.png");
       host.answerSave(file);
@@ -838,15 +1014,25 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       if (saveArmed) dragRegion();
       const savedSaid = await settle(() => host.told()?.startsWith("Saved the region") === true);
       const saved = host.lastRegion();
-      const read = savedSaid ? await call("picture_open", { path: file }).then(readPicture).catch((e: unknown) => String(e)) : null;
+      const read = savedSaid
+        ? await call("picture_open", { path: file })
+            .then(readPicture)
+            .catch((e: unknown) => String(e))
+        : null;
       const want = saved ? await rawTile(saved).catch(() => new Uint8Array()) : new Uint8Array();
-      const same = typeof read === "object" && read !== null && saved !== null
-        && read.width === saved.width && read.height === saved.height
-        && read.rgba.length === want.length && read.rgba.every((value, at) => value === want[at]);
+      const same =
+        typeof read === "object" &&
+        read !== null &&
+        saved !== null &&
+        read.width === saved.width &&
+        read.height === saved.height &&
+        read.rgba.length === want.length &&
+        read.rgba.every((value, at) => value === want[at]);
       check(
         "a region saved as a picture is a PNG of the region's pixels",
         savedSaid && sized(host.told(), saved) && same,
-        typeof read === "object" && read !== null ? `${read.width}x${read.height} read back from ${file}; told: ${host.told()}`
+        typeof read === "object" && read !== null
+          ? `${read.width}x${read.height} read back from ${file}; told: ${host.told()}`
           : `armed: ${saveArmed}; told: ${host.told()}; said: ${host.said()}; read: ${read}`,
       );
     }
@@ -872,15 +1058,25 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       if (file) host.answerSave(file);
       const armed = !!file && host.run("file.saveRegionAsPicture") && viewer.regionArmed;
       if (armed) drag(root, onPage(slot), onPage(slot, 0.6));
-      const saved = armed && await settle(() => host.told()?.includes("-cropped-region.png") === true);
+      const saved =
+        armed && (await settle(() => host.told()?.includes("-cropped-region.png") === true));
       const request = host.lastRegion();
-      const image = saved && file
-        ? await call("picture_open", { path: file }).then(readPicture).catch(() => null) : null;
+      const image =
+        saved && file
+          ? await call("picture_open", { path: file })
+              .then(readPicture)
+              .catch(() => null)
+          : null;
       check(
         "a page cropped by a drag is rendered under its crop",
-        cropped && crop !== undefined && request !== null && request !== prior
-          && JSON.stringify(request.crop) === JSON.stringify(crop)
-          && image !== null && image.width === request.width && image.height === request.height,
+        cropped &&
+          crop !== undefined &&
+          request !== null &&
+          request !== prior &&
+          JSON.stringify(request.crop) === JSON.stringify(crop) &&
+          image !== null &&
+          image.width === request.width &&
+          image.height === request.height,
         `page ${slot + 1}, model crop ${JSON.stringify(crop)}, tile crop ${JSON.stringify(request?.crop)}, told: ${host.told()}, said: ${host.said()}`,
       );
       if (cropped) host.run("edit.undo");
@@ -908,7 +1104,9 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       host.answerSave(file);
       const ran = host.run("file.saveAttachment");
       const name = file.split(/[\\/]/).pop() ?? file;
-      const told = await settle(() => host.told()?.startsWith(`Saved ${files[0]!.name} to ${name}, `) === true);
+      const told = await settle(
+        () => host.told()?.startsWith(`Saved ${files[0]!.name} to ${name}, `) === true,
+      );
       check(
         "a document's one attachment is saved with no question, and the window names it",
         ran && told,

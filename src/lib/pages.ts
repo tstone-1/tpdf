@@ -547,10 +547,7 @@ export interface PageAddress {
  * page `n` of the opened file in its place, which is exactly the picture the
  * type exists to refuse.
  */
-export function addressOf(
-  view: PageView,
-  doc: number,
-): PageAddress | undefined {
+export function addressOf(view: PageView, doc: number): PageAddress | undefined {
   const source = view.source;
   if ("baseline" in source) return { doc, page: filePage(source.baseline) };
   if ("imported" in source) {
@@ -769,11 +766,7 @@ export class PageMap {
   slotOfImported(doc: number, page: number): number | undefined {
     for (let slot = 0; slot < this.views.length; slot++) {
       const view = this.views[slot];
-      if (
-        view?.from === doc &&
-        "imported" in view.source &&
-        view.source.imported.page === page
-      ) {
+      if (view?.from === doc && "imported" in view.source && view.source.imported.page === page) {
         return slot;
       }
     }
@@ -832,9 +825,7 @@ export class PageMap {
    * render a made page and report its size: {@link sourceOf} answers
    * `undefined` for it precisely so that no tile is asked for.
    */
-  madeSizeOf(
-    slot: number,
-  ): { readonly width: number; readonly height: number } | undefined {
+  madeSizeOf(slot: number): { readonly width: number; readonly height: number } | undefined {
     const view = this.views[slot];
     return view === undefined ? undefined : madeSizeOf(view.source);
   }
@@ -957,10 +948,7 @@ export const NO_PAGES = new PageMap([]);
  * has this as an id and a slot both being `number`; what makes it hard to see
  * is that on a document nobody has reordered the two numbers are equal.
  */
-export function slotOfIdIn(
-  pages: readonly PageView[],
-  id: PageId,
-): number | undefined {
+export function slotOfIdIn(pages: readonly PageView[], id: PageId): number | undefined {
   const slot = pages.findIndex((one) => one.id === id);
   return slot < 0 ? undefined : slot;
 }
@@ -1124,22 +1112,20 @@ export function commentsIn(
     // which is what makes each one untestable while the other stands.
     if (
       discards.some(
-        (gone) =>
-          gone.object[0] === comment.object?.[0] &&
-          gone.object[1] === comment.object?.[1],
+        (gone) => gone.object[0] === comment.object?.[0] && gone.object[1] === comment.object?.[1],
       )
     ) {
       continue;
     }
     const edit = comment.object
       ? notes.find(
-          (note) =>
-            note.object[0] === comment.object?.[0] &&
-            note.object[1] === comment.object[1],
+          (note) => note.object[0] === comment.object?.[0] && note.object[1] === comment.object[1],
         )
       : undefined;
     const placed = { ...comment, page: slot, pageId: pages.idOf(slot)! };
-    mapped.push(edit ? { ...placed, body: edit.body, styles: edit.styles ?? [], date: edit.shown } : placed);
+    mapped.push(
+      edit ? { ...placed, body: edit.body, styles: edit.styles ?? [], date: edit.shown } : placed,
+    );
   }
   return mapped;
 }
@@ -1244,10 +1230,7 @@ export interface MarkRow {
  * cannot place, which is right for stepping --- there is nowhere to step to ---
  * and wrong for a list, so those come last with no page against them.
  */
-export function markRows(
-  items: readonly MarkView[],
-  pages: PageMap,
-): MarkRow[] {
+export function markRows(items: readonly MarkView[], pages: PageMap): MarkRow[] {
   const left = new Map<number, MarkView>(items.map((mark) => [mark.id, mark]));
   const rows: MarkRow[] = [];
   for (const step of markWalk(items, pages)) {
@@ -1320,10 +1303,7 @@ export interface RedactionRow {
  * order: down the document as the reader will read it, not the order the
  * regions were dragged in.
  */
-export function redactionRows(
-  items: readonly RedactionView[],
-  pages: PageMap,
-): RedactionRow[] {
+export function redactionRows(items: readonly RedactionView[], pages: PageMap): RedactionRow[] {
   const placed: (OnPage & { redaction: RedactionView })[] = [];
   const lost: RedactionRow[] = [];
   for (const redaction of items) {
@@ -1347,9 +1327,7 @@ export function redactionRows(
 }
 
 /** The smallest rectangle covering every quad, or `null` if there are none. */
-function unionOf(
-  quads: readonly number[],
-): [number, number, number, number] | null {
+function unionOf(quads: readonly number[]): [number, number, number, number] | null {
   let box: [number, number, number, number] | null = null;
   for (let at = 0; at + 3 < quads.length; at += 4) {
     const left = quads[at] ?? 0;
@@ -1375,10 +1353,7 @@ function unionOf(
  * children under it, and dropping it would take a chapter's subsections out of
  * the table of contents because the chapter's title page was deleted.
  */
-export function outlineIn(
-  items: readonly OutlineItem[],
-  pages: PageMap,
-): OutlineItem[] {
+export function outlineIn(items: readonly OutlineItem[], pages: PageMap): OutlineItem[] {
   return items.map((item) => ({
     ...item,
     target: targetIn(item.target, pages),

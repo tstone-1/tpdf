@@ -21,7 +21,10 @@ const NAMES = [
   "tpdf_aarch64.app.tar.gz.sig",
 ];
 const asset = (name: string, base = BASE) => ({ name, browser_download_url: base + name });
-const release = (names: string[]) => ({ tag_name: "v26.11.18", assets: names.map((name) => asset(name)) });
+const release = (names: string[]) => ({
+  tag_name: "v26.11.18",
+  assets: names.map((name) => asset(name)),
+});
 
 const ALL = {
   links: {
@@ -102,9 +105,15 @@ describe("the landing page's download links", () => {
   });
 });
 
-describe.each([["English", english], ["German", german]])("the %s page's links", (_language, page) => {
+describe.each([
+  ["English", english],
+  ["German", german],
+])("the %s page's links", (_language, page) => {
   const links = new Map(
-    [...page.matchAll(/<a [^>]*id="download-([^"]+)" href="([^"]+)"/g)].map((found) => [found[1], found[2]]),
+    [...page.matchAll(/<a [^>]*id="download-([^"]+)" href="([^"]+)"/g)].map((found) => [
+      found[1],
+      found[2],
+    ]),
   );
 
   test("has a link for each file, and the release page where no file is known", () => {

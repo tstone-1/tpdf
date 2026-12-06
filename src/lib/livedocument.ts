@@ -225,7 +225,11 @@ export class Stage<T, Id extends number = number> {
   /** Whether `id` is mounted, focused or parked. */
   holds(id: Id): boolean {
     if (id < 0) return false;
-    return id === this.focused || this.#parked.has(id) || this.#lenders.some((lender) => lender.id === id);
+    return (
+      id === this.focused ||
+      this.#parked.has(id) ||
+      this.#lenders.some((lender) => lender.id === id)
+    );
   }
 
   /** Puts the slots back to no document. The focused document's values are dropped. */

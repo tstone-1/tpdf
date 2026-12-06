@@ -67,7 +67,9 @@ describe("the remembered choice", () => {
         kept = value;
       },
     });
-    expect(writeStampChoice({ server: "other", url: "  https://tsa.example/  " }, storage)).toBe(true);
+    expect(writeStampChoice({ server: "other", url: "  https://tsa.example/  " }, storage)).toBe(
+      true,
+    );
     expect(readStampChoice(storage)).toEqual({ server: "other", url: "https://tsa.example/" });
   });
 
@@ -77,7 +79,9 @@ describe("the remembered choice", () => {
       const values = new Map([[key, JSON.stringify(secret)]]);
       const storage = () => ({
         getItem: (name: string) => values.get(name) ?? null,
-        setItem: (name: string, value: string) => { values.set(name, value); },
+        setItem: (name: string, value: string) => {
+          values.set(name, value);
+        },
       });
       expect(readStampChoice(storage, key)).toEqual({ ...secret, url: "" });
       expect(values.get(key)).not.toContain("demo:");
@@ -125,7 +129,9 @@ describe("another authority's address", () => {
     // `stampUrl` answers null for it --- and the chooser holds *Sign* until it
     // is fixed, which `signing.test.ts` holds.
     expect(stampUrl({ server: "other", url: "ftp://x" })).toBeNull();
-    expect(stampUrl({ server: "other", url: " https://tsa.example/ " })).toBe("https://tsa.example/");
+    expect(stampUrl({ server: "other", url: " https://tsa.example/ " })).toBe(
+      "https://tsa.example/",
+    );
   });
 });
 

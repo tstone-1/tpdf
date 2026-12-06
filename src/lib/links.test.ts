@@ -172,8 +172,15 @@ describe("orderedLinks", () => {
     const a = link({ id: 1, rect: [60, 10, 80, 30] });
     const b = link({ id: 2, rect: [40, 20, 60, 40] });
     const c = link({ id: 3, rect: [20, 30, 40, 50] });
-    for (const items of [[a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]]) {
-      expect(orderedLinks(items).map(item => item.id)).toEqual([2, 1, 3]);
+    for (const items of [
+      [a, b, c],
+      [a, c, b],
+      [b, a, c],
+      [b, c, a],
+      [c, a, b],
+      [c, b, a],
+    ]) {
+      expect(orderedLinks(items).map((item) => item.id)).toEqual([2, 1, 3]);
     }
   });
 
@@ -252,12 +259,10 @@ describe("stepAlong", () => {
 describe("linkRunsIn", () => {
   // Five characters on one line: "GO ON", with boxes 10 points wide.
   const boxes = [
-    10, 100, 20, 112, 20, 100, 30, 112, 30, 100, 36, 112, 36, 100, 46, 112, 46,
-    100, 56, 112,
+    10, 100, 20, 112, 20, 100, 30, 112, 30, 100, 36, 112, 36, 100, 46, 112, 46, 100, 56, 112,
   ];
   const whole = [{ from: 0, to: 5 }];
-  const over = (rect: [number, number, number, number], id = 0) =>
-    link({ id, rect });
+  const over = (rect: [number, number, number, number], id = 0) => link({ id, rect });
 
   /** The runs as `[link id or null, character count]`, which is what a test reads. */
   const shape = (runs: ReturnType<typeof linkRunsIn>) =>
@@ -269,8 +274,14 @@ describe("linkRunsIn", () => {
   it("gives the nested phrase its own link in either annotation order", () => {
     const outer = over([5, 90, 60, 120], 1);
     const inner = over([8, 98, 32, 114], 2);
-    for (const links of [[outer, inner], [inner, outer]]) {
-      expect(shape(linkRunsIn(whole, boxes, links))).toEqual([[2, 2], [1, 3]]);
+    for (const links of [
+      [outer, inner],
+      [inner, outer],
+    ]) {
+      expect(shape(linkRunsIn(whole, boxes, links))).toEqual([
+        [2, 2],
+        [1, 3],
+      ]);
     }
   });
 
@@ -286,9 +297,7 @@ describe("linkRunsIn", () => {
     expect(shape(linkRunsIn(whole, boxes, []))).toEqual([[null, 5]]);
     // A link on the same page but elsewhere on it, which is the control that
     // says the rectangle is consulted rather than merely its presence.
-    expect(shape(linkRunsIn(whole, boxes, [over([200, 300, 260, 320])]))).toEqual([
-      [null, 5],
-    ]);
+    expect(shape(linkRunsIn(whole, boxes, [over([200, 300, 260, 320])]))).toEqual([[null, 5]]);
   });
 
   it("takes a character by its centre, not by its box overlapping", () => {
@@ -331,10 +340,7 @@ describe("linkRunsIn", () => {
     // Adjacent runs are merged when they are the *same link*, not when they have
     // the same destination: two cross-references to one chapter are two links,
     // and merging them would announce them as a single one.
-    const runs = linkRunsIn(whole, boxes, [
-      over([8, 98, 22, 114], 0),
-      over([22, 98, 32, 114], 1),
-    ]);
+    const runs = linkRunsIn(whole, boxes, [over([8, 98, 22, 114], 0), over([22, 98, 32, 114], 1)]);
     expect(shape(runs)).toEqual([
       [0, 1],
       [1, 1],
@@ -380,14 +386,14 @@ describe("linkRunsIn", () => {
     // backend arrives like this; the guard is what makes that a property of this
     // function rather than of its caller.
     const onTheLine = [10, 94, 20, 106];
-    expect(
-      shape(linkRunsIn([{ from: 0, to: 1 }], onTheLine, [over([8, 100, 32, 100])])),
-    ).toEqual([[null, 1]]);
+    expect(shape(linkRunsIn([{ from: 0, to: 1 }], onTheLine, [over([8, 100, 32, 100])]))).toEqual([
+      [null, 1],
+    ]);
     // The control: the same character and a rectangle with height is a hit, so
     // the assertion above is about the degeneracy rather than about the position.
-    expect(
-      shape(linkRunsIn([{ from: 0, to: 1 }], onTheLine, [over([8, 98, 32, 114])])),
-    ).toEqual([[0, 1]]);
+    expect(shape(linkRunsIn([{ from: 0, to: 1 }], onTheLine, [over([8, 98, 32, 114])]))).toEqual([
+      [0, 1],
+    ]);
   });
 });
 
@@ -424,15 +430,11 @@ describe("noticeFor", () => {
     expect(noticeFor(limits({ over_budget: true }))).toContain("too many links");
     expect(noticeFor(limits({ crowded_pages: 3 }))).toContain("3 pages");
     expect(noticeFor(limits({ unreadable: 1 }))).toContain("one annotation");
-    expect(noticeFor(limits({ unresolved_names: 2 }))).toContain(
-      "2 named destinations",
-    );
+    expect(noticeFor(limits({ unresolved_names: 2 }))).toContain("2 named destinations");
     // The one that means "the scan could not look" rather than "it cut
     // something", which is the difference between an incomplete list and a list
     // of nothing presented as complete.
-    expect(noticeFor(limits({ pages_missed: 1 }))).toContain(
-      "one page could not be read at all",
-    );
+    expect(noticeFor(limits({ pages_missed: 1 }))).toContain("one page could not be read at all");
     expect(noticeFor(limits({ pages_missed: 5 }))).toContain("5 pages");
   });
 
@@ -538,8 +540,26 @@ describe("samePlace", () => {
 });
 
 it("hits separate polygons and clips the active shape to the crop", () => {
-  const link: Link = { id: 1, page: 0, rect: [0, 0, 40, 40], target: { kind: "none" },
-    quads: [[[0, 4], [10, 0], [12, 5], [2, 9]], [[20, 25], [40, 25], [40, 30], [20, 30]]] };
+  const link: Link = {
+    id: 1,
+    page: 0,
+    rect: [0, 0, 40, 40],
+    target: { kind: "none" },
+    quads: [
+      [
+        [0, 4],
+        [10, 0],
+        [12, 5],
+        [2, 9],
+      ],
+      [
+        [20, 25],
+        [40, 25],
+        [40, 30],
+        [20, 30],
+      ],
+    ],
+  };
   expect(linkAt([link], 0, 5, 5, 0)).toBe(link);
   expect(linkAt([link], 0, 25, 27, 0)).toBe(link);
   expect(linkAt([link], 0, 10, 15, 0)).toBeNull();

@@ -47,9 +47,14 @@ it("uses success only for a new signature read back intact, with earlier ones in
   expect(succeeded(signed)).toBe(true);
   expect(succeeded({ ...signed, signatures: [] })).toBe(false);
   for (const verdict of ["altered", "unchecked", "broken"] as const) {
-    const bad = { ...signed.signatures[0]!, integrity: { ...signed.signatures[0]!.integrity!, verdict } };
+    const bad = {
+      ...signed.signatures[0]!,
+      integrity: { ...signed.signatures[0]!.integrity!, verdict },
+    };
     expect(succeeded({ ...signed, signatures: [bad] })).toBe(false);
-    expect(succeeded({ ...signed, signatures: [...signed.signatures, { ...bad, ours: false }] })).toBe(false);
+    expect(
+      succeeded({ ...signed, signatures: [...signed.signatures, { ...bad, ours: false }] }),
+    ).toBe(false);
   }
   completed.mockClear();
   await signDocument(shell({ completed, dirty: () => true }).shell);
@@ -160,7 +165,11 @@ describe("the order the questions are asked in", () => {
   });
 
   it("asks what a visible signature shows, then where, then the file, then signs", async () => {
-    const { asked, placements, shell: s } = shell({
+    const {
+      asked,
+      placements,
+      shell: s,
+    } = shell({
       choose: async (choices) => {
         asked.push(`choose:${choices.map((c) => c.id).join("+")}`);
         return { identity: "abc", visible: true, timestamp: null };
@@ -205,7 +214,11 @@ describe("the order the questions are asked in", () => {
   });
 
   it("stops without a word, and asks nothing more, when the reader cancels the panel", async () => {
-    const { asked, placements, shell: s } = shell({
+    const {
+      asked,
+      placements,
+      shell: s,
+    } = shell({
       choose: async () => ({ identity: "abc", visible: true, timestamp: null }),
       appearance: async () => {
         asked.push("appearance");
@@ -218,7 +231,11 @@ describe("the order the questions are asked in", () => {
   });
 
   it("stops without a word when the reader escapes the placement", async () => {
-    const { asked, placements, shell: s } = shell({
+    const {
+      asked,
+      placements,
+      shell: s,
+    } = shell({
       choose: async () => ({ identity: "abc", visible: true, timestamp: null }),
       place: async () => {
         asked.push("place");
@@ -231,7 +248,11 @@ describe("the order the questions are asked in", () => {
   });
 
   it("stops without a word when the reader cancels the save panel after placing", async () => {
-    const { asked, placements, shell: s } = shell({
+    const {
+      asked,
+      placements,
+      shell: s,
+    } = shell({
       choose: async () => ({ identity: "abc", visible: true, timestamp: null }),
       saveAs: async (suggested) => {
         asked.push(`saveAs:${suggested}`);
@@ -262,7 +283,9 @@ describe("the order the questions are asked in", () => {
     // the reader is looking at.
     let committed = false;
     const { asked, shell: s } = shell({
-      settle: async () => { committed = true; },
+      settle: async () => {
+        committed = true;
+      },
       dirty: () => committed,
     });
     expect(await signDocument(s)).toBe(UNSAVED);
@@ -274,11 +297,18 @@ describe("the order the questions are asked in", () => {
     const order: string[] = [];
     let finish = () => {};
     const { asked, shell: s } = shell({
-      settle: () => new Promise<void>((resolve) => {
-        order.push("settle");
-        finish = () => { order.push("settled"); resolve(); };
-      }),
-      dirty: () => { order.push("dirty"); return false; },
+      settle: () =>
+        new Promise<void>((resolve) => {
+          order.push("settle");
+          finish = () => {
+            order.push("settled");
+            resolve();
+          };
+        }),
+      dirty: () => {
+        order.push("dirty");
+        return false;
+      },
     });
     const signing = signDocument(s);
     await Promise.resolve();
@@ -294,7 +324,9 @@ describe("the order the questions are asked in", () => {
 
   it("passes on a draft that could not be committed, and asks nothing", async () => {
     const { asked, shell: s } = shell({
-      settle: async () => { throw new Error("This answer was refused."); },
+      settle: async () => {
+        throw new Error("This answer was refused.");
+      },
     });
     await expect(signDocument(s)).rejects.toThrow("This answer was refused.");
     expect(asked).toEqual([]);
@@ -325,17 +357,20 @@ describe("the order the questions are asked in", () => {
     expect(asked).toEqual(["list"]);
   });
 
-  it.each([false, true])("passes the chosen replacement permission (%s) to signing", async (replace) => {
-    const permissions: boolean[] = [];
-    const { shell: s } = shell({ saveAs: async () => ({ path: "signed.pdf", replace }) });
-    const sign = s.sign;
-    s.sign = (...args) => {
-      permissions.push(args[7]);
-      return sign(...args);
-    };
-    await signDocument(s);
-    expect(permissions).toEqual([replace]);
-  });
+  it.each([false, true])(
+    "passes the chosen replacement permission (%s) to signing",
+    async (replace) => {
+      const permissions: boolean[] = [];
+      const { shell: s } = shell({ saveAs: async () => ({ path: "signed.pdf", replace }) });
+      const sign = s.sign;
+      s.sign = (...args) => {
+        permissions.push(args[7]);
+        return sign(...args);
+      };
+      await signDocument(s);
+      expect(permissions).toEqual([replace]);
+    },
+  );
 
   it("passes a refusal from the backend on rather than reporting success", async () => {
     const { shell: s } = shell({
@@ -348,7 +383,11 @@ describe("the order the questions are asked in", () => {
 });
 
 describe("signing a signature field the document has", () => {
-  const field = { name: "Approved", page: 9 as PageId, rect: [40, 50, 240, 110] as [number, number, number, number] };
+  const field = {
+    name: "Approved",
+    page: 9 as PageId,
+    rect: [40, 50, 240, 110] as [number, number, number, number],
+  };
   /** A shell that also records the field each question was asked about. */
   function inField(visible: boolean) {
     const into: (string | null)[] = [];
@@ -360,7 +399,10 @@ describe("signing a signature field the document has", () => {
       sign: async (_identity, _path, placement, _timestamp, _longTerm, name) => {
         into.push(name);
         made.placements.push(placement);
-        return { signed: { path: "/docs/report-signed.pdf", field: "Approved", signatures: [] }, unstamped: null };
+        return {
+          signed: { path: "/docs/report-signed.pdf", field: "Approved", signatures: [] },
+          unstamped: null,
+        };
       },
     });
     return { ...made, into };
@@ -369,8 +411,15 @@ describe("signing a signature field the document has", () => {
   it("draws a visible one in the field, where the field is, and drags nothing", async () => {
     const { asked, placements, into, shell: s } = inField(true);
     await signDocument(s, field);
-    expect(asked).toEqual(["list", "savedImage", "appearance:abc:saved", "saveAs:/docs/report-signed.pdf"]);
-    expect(placements).toEqual([{ page: 9, rect: [40, 50, 240, 110], image: saved, options: chosenLook.options }]);
+    expect(asked).toEqual([
+      "list",
+      "savedImage",
+      "appearance:abc:saved",
+      "saveAs:/docs/report-signed.pdf",
+    ]);
+    expect(placements).toEqual([
+      { page: 9, rect: [40, 50, 240, 110], image: saved, options: chosenLook.options },
+    ]);
     // The chooser is told which field, and so is the signing.
     expect(into).toEqual(["Approved", "Approved"]);
   });
@@ -430,11 +479,15 @@ describe("the words", () => {
   });
 
   it("says who asks for the PIN: the system on macOS and Windows, tpdf on Linux", () => {
-    expect(keyHint(false)).toBe("Your operating system may ask for access to the key or for a PIN; tpdf never sees it.");
+    expect(keyHint(false)).toBe(
+      "Your operating system may ask for access to the key or for a PIN; tpdf never sees it.",
+    );
     // On Linux tpdf shows the prompt itself (pin_prompt.rs), so "never sees it" would be false.
     expect(keyHint(true)).not.toContain("never sees it");
     expect(keyHint(true)).toContain("in a window of its own");
-    expect(CHOOSER_INTRO).toBe("The signed document is saved as a new file; the original is not changed.");
+    expect(CHOOSER_INTRO).toBe(
+      "The signed document is saved as a new file; the original is not changed.",
+    );
   });
 
   it("lists every earlier signature after the new one", () => {
@@ -474,12 +527,20 @@ describe("the words", () => {
         signatures: [
           {
             field: "Signature1",
-            integrity: { verdict, why: verdict === "unchecked" ? "range" : null, digest: "", method: "" },
+            integrity: {
+              verdict,
+              why: verdict === "unchecked" ? "range" : null,
+              digest: "",
+              method: "",
+            },
             ours: true,
           },
         ],
       });
-      expect(said.startsWith("a-signed.pdf was written, but reading it back did not find"), verdict).toBe(true);
+      expect(
+        said.startsWith("a-signed.pdf was written, but reading it back did not find"),
+        verdict,
+      ).toBe(true);
       expect(said).toContain("Do not rely on that copy.");
       expect(said).not.toContain("Signed as");
     }
@@ -528,7 +589,9 @@ describe("the words", () => {
     );
     // Only for that reason: any other unchecked signature is the failure it was.
     const other = afterSigning(signed("range"));
-    expect(other.startsWith("a-signed.pdf was written, but reading it back did not find")).toBe(true);
+    expect(other.startsWith("a-signed.pdf was written, but reading it back did not find")).toBe(
+      true,
+    );
     expect(other).toContain("Do not rely on that copy.");
   });
 
@@ -558,18 +621,28 @@ describe("the words", () => {
       ],
     });
     expect(said).not.toContain("undefined");
-    expect(said).toContain(`Signature1 not checked (a reason this version of tpdf does not know (“${NEW}”))`);
-    expect(said).toContain(`Signature2 not known to this version — tpdf was given the answer “${NEW}”`);
+    expect(said).toContain(
+      `Signature1 not checked (a reason this version of tpdf does not know (“${NEW}”))`,
+    );
+    expect(said).toContain(
+      `Signature2 not known to this version — tpdf was given the answer “${NEW}”`,
+    );
     // The new signature itself with an unknown verdict is the failure branch,
     // and says why in the same words.
     const ours = afterSigning({
       path: "/docs/a-signed.pdf",
       field: "Signature1",
       signatures: [
-        { field: "Signature1", integrity: { verdict: NEW as Verdict, why: null, digest: "", method: "" }, ours: true },
+        {
+          field: "Signature1",
+          integrity: { verdict: NEW as Verdict, why: null, digest: "", method: "" },
+          ours: true,
+        },
       ],
     });
-    expect(ours.startsWith("a-signed.pdf was written, but reading it back did not find")).toBe(true);
+    expect(ours.startsWith("a-signed.pdf was written, but reading it back did not find")).toBe(
+      true,
+    );
     expect(ours).toContain(`“${NEW}”`);
     expect(ours).not.toContain("undefined");
   });
@@ -596,12 +669,17 @@ describe("the words", () => {
 
 describe("the chooser", () => {
   /** Opens the chooser on a fake DOM and hands back its controls. */
-  function open(choices: Choice[], storage?: () => Pick<Storage, "getItem" | "setItem">, into: string | null = null, hidden = false) {
+  function open(
+    choices: Choice[],
+    storage?: () => Pick<Storage, "getItem" | "setItem">,
+    into: string | null = null,
+    hidden = false,
+  ) {
     const dom = installFakeDom();
     const body = new FakeElement("body");
     Object.assign(globalThis.document, { body, activeElement: null });
     const create = document.createElement.bind(document);
-    const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
       const node = create(tag) as unknown as FakeElement & Record<string, unknown>;
       if (tag === "dialog") Object.assign(node, { showModal: () => {}, close: () => {} });
       if (tag === "input") Object.assign(node, { checked: false, focus: () => {} });
@@ -609,18 +687,25 @@ describe("the chooser", () => {
       if (tag === "label")
         Object.assign(node, {
           append: (...kids: unknown[]) => {
-            for (const kid of kids) if (typeof kid !== "string") node.appendChild(kid as FakeElement);
+            for (const kid of kids)
+              if (typeof kid !== "string") node.appendChild(kid as FakeElement);
           },
         });
       return node as unknown as HTMLElement;
-    }));
+    });
     const answer = askIdentity(choices, storage, into, hidden);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
-    const all = nodes(body) as (FakeElement & { checked: boolean; disabled?: boolean; value: string; name: string })[];
+    const all = nodes(body) as (FakeElement & {
+      checked: boolean;
+      disabled?: boolean;
+      value: string;
+      name: string;
+    })[];
     const radio = (name: string, value: string) =>
       all.find((node) => node.tagName === "input" && node.name === name && node.value === value)!;
-    const button = (text: string) => all.find((node) => node.tagName === "button" && node.textContent === text)!;
+    const button = (text: string) =>
+      all.find((node) => node.tagName === "button" && node.textContent === text)!;
     const done = () => {
       spy.mockRestore();
       dom.restore();
@@ -629,7 +714,8 @@ describe("the chooser", () => {
       all.find((node) => node.tagName === "input" && node.attributes.get("aria-label") === label)!;
     const alert = () => all.find((node) => node.attributes.get("role") === "alert")!;
     /** Every alert line's text: the timestamp address's, then the lock question's. */
-    const alerts = () => all.filter((node) => node.attributes.get("role") === "alert").map((node) => node.textContent);
+    const alerts = () =>
+      all.filter((node) => node.attributes.get("role") === "alert").map((node) => node.textContent);
     /** Answers the lock question: `last` locks, `others` does not. */
     const answerLock = (value: "last" | "others") => {
       radio("sign-lock", value).checked = true;
@@ -654,7 +740,9 @@ describe("the chooser", () => {
       expect(dialog.radio("sign-appearance", "invisible").checked).toBe(true);
       dialog.button("Cancel").dispatch("click", {});
       expect(await dialog.answer).toBeNull();
-    } finally { dialog.done(); }
+    } finally {
+      dialog.done();
+    }
   });
 
   it("offers a visible signature first when a signature field is being signed", async () => {
@@ -663,13 +751,18 @@ describe("the chooser", () => {
     expect(visible.checked).toBe(true);
     const hintId = visible.attributes.get("aria-describedby");
     expect(hintId).toBe("sign-appearance-hint");
-    expect(pressed.all.find(node => node.attributes.get("id") === hintId)?.textContent)
-      .toContain("the field Approved.");
+    expect(pressed.all.find((node) => node.attributes.get("id") === hintId)?.textContent).toContain(
+      "the field Approved.",
+    );
     expect(pressed.radio("sign-appearance", "invisible").checked).toBe(false);
     pressed.answerLock("last");
     pressed.button("Sign…").dispatch("click", {});
     expect(await pressed.answer).toEqual({
-      identity: "abc", visible: true, timestamp: null, longTerm: false, lock: true,
+      identity: "abc",
+      visible: true,
+      timestamp: null,
+      longTerm: false,
+      lock: true,
     });
     pressed.done();
   });
@@ -681,7 +774,11 @@ describe("the chooser", () => {
     first.answerLock("last");
     first.button("Sign…").dispatch("click", {});
     expect(await first.answer).toEqual({
-      identity: "abc", visible: true, timestamp: null, longTerm: false, lock: true,
+      identity: "abc",
+      visible: true,
+      timestamp: null,
+      longTerm: false,
+      lock: true,
     });
     first.done();
 
@@ -691,7 +788,11 @@ describe("the chooser", () => {
     second.answerLock("last");
     second.button("Sign…").dispatch("click", {});
     expect(await second.answer).toEqual({
-      identity: "abc", visible: false, timestamp: null, longTerm: false, lock: true,
+      identity: "abc",
+      visible: false,
+      timestamp: null,
+      longTerm: false,
+      lock: true,
     });
     second.done();
   });
@@ -746,7 +847,9 @@ describe("the chooser", () => {
   it("shows the address only while another authority is chosen", () => {
     const c = open([choice]);
     const url = c.field("Timestamp authority address");
-    const holder = c.all.find((node) => node.children.includes(url))! as unknown as { hidden: boolean };
+    const holder = c.all.find((node) => node.children.includes(url))! as unknown as {
+      hidden: boolean;
+    };
     expect(holder.hidden).toBe(true);
     c.stamp("other");
     expect(holder.hidden).toBe(false);
@@ -757,10 +860,15 @@ describe("the chooser", () => {
 
   it("says under the appearance what the chosen one does, and names the field it goes in", () => {
     const hint = (c: ReturnType<typeof open>) =>
-      c.all.find((node) => node.textContent.startsWith("You choose") || node.textContent.startsWith("The signature is in the file"))!
-        .textContent;
+      c.all.find(
+        (node) =>
+          node.textContent.startsWith("You choose") ||
+          node.textContent.startsWith("The signature is in the file"),
+      )!.textContent;
     const c = open([choice]);
-    expect(hint(c)).toBe("You choose what it shows, with a preview, then drag a rectangle on a page.");
+    expect(hint(c)).toBe(
+      "You choose what it shows, with a preview, then drag a rectangle on a page.",
+    );
     c.radio("sign-appearance", "visible").checked = false;
     c.radio("sign-appearance", "invisible").checked = true;
     c.radio("sign-appearance", "invisible").dispatch("change", {});
@@ -792,7 +900,11 @@ describe("a lock", () => {
   });
 
   it("is asked of the backend as the reader chose, and never by omission", async () => {
-    for (const [chosen, wanted] of [[true, true], [false, false], [undefined, false]] as const) {
+    for (const [chosen, wanted] of [
+      [true, true],
+      [false, false],
+      [undefined, false],
+    ] as const) {
       const calls: string[] = [];
       const { shell: s } = shell({
         choose: async () => ({
@@ -818,7 +930,9 @@ describe("a lock", () => {
     );
     expect(LOCKED).toBe(" The signature locks the document: no changes are permitted after it.");
     for (const level of [0, 2, 3, undefined]) {
-      expect(afterSigning(back(level, "intact")), String(level)).not.toContain("locks the document");
+      expect(afterSigning(back(level, "intact")), String(level)).not.toContain(
+        "locks the document",
+      );
     }
     expect(afterSigning(back(1, "unchecked"))).not.toContain("locks the document");
   });
@@ -847,7 +961,10 @@ describe("a timestamp", () => {
         ours: true,
         timestamp: {
           when: "2026-09-28 10:11:12 UTC",
-          authority: { subject: "CN=DigiCert", subject_cn: "DigiCert SHA256 RSA4096 Timestamp Responder 2025 1" } as never,
+          authority: {
+            subject: "CN=DigiCert",
+            subject_cn: "DigiCert SHA256 RSA4096 Timestamp Responder 2025 1",
+          } as never,
           integrity: { verdict: "intact", why: null, digest: "SHA-256", method: "RSA" },
           trust: null,
           attested: true,
@@ -860,7 +977,11 @@ describe("a timestamp", () => {
 
   it("is asked of the chosen authority, and the closing sentence says what it attests", async () => {
     const { asked, shell: s } = shell({
-      choose: async () => ({ identity: "abc", visible: false, timestamp: "http://timestamp.digicert.com" }),
+      choose: async () => ({
+        identity: "abc",
+        visible: false,
+        timestamp: "http://timestamp.digicert.com",
+      }),
       sign: async (identity, path, _placement, timestamp) => {
         asked.push(`sign:${identity}:${path}:${timestamp}`);
         return { signed: stampedBack, unstamped: null };
@@ -896,7 +1017,10 @@ describe("a timestamp", () => {
       resume: async (pending, timestamp) => {
         return pending === 41 && (timestamp === url || timestamp === null)
           ? second
-          : { signed: null, unstamped: { why: `resumed ${pending} with ${timestamp}`, pending: 0 } };
+          : {
+              signed: null,
+              unstamped: { why: `resumed ${pending} with ${timestamp}`, pending: 0 },
+            };
       },
     });
   }
@@ -916,7 +1040,10 @@ describe("a timestamp", () => {
       resume: async (pending, timestamp) => {
         calls.push(`resume:${pending}:${timestamp}`);
         return {
-          signed: { ...stampedBack, signatures: [{ ...stampedBack.signatures[0]!, timestamp: null }] },
+          signed: {
+            ...stampedBack,
+            signatures: [{ ...stampedBack.signatures[0]!, timestamp: null }],
+          },
           unstamped: null,
         };
       },
@@ -964,22 +1091,28 @@ describe("the chooser's timestamp", () => {
     const body = new FakeElement("body");
     Object.assign(globalThis.document, { body, activeElement: null });
     const create = document.createElement.bind(document);
-    const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
       const node = create(tag) as unknown as FakeElement & Record<string, unknown>;
       if (tag === "dialog") Object.assign(node, { showModal: () => {}, close: () => {} });
       if (tag === "input") Object.assign(node, { checked: false, focus: () => {}, value: "" });
       if (tag === "label")
         Object.assign(node, {
           append: (...kids: unknown[]) => {
-            for (const kid of kids) if (typeof kid !== "string") node.appendChild(kid as FakeElement);
+            for (const kid of kids)
+              if (typeof kid !== "string") node.appendChild(kid as FakeElement);
           },
         });
       return node as unknown as HTMLElement;
-    }));
+    });
     const answer = askIdentity(choices, storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
-    const all = nodes(body) as (FakeElement & { checked: boolean; disabled?: boolean; value: string; name: string })[];
+    const all = nodes(body) as (FakeElement & {
+      checked: boolean;
+      disabled?: boolean;
+      value: string;
+      name: string;
+    })[];
     // These tests are about the timestamp: the lock question is answered.
     all.find((node) => node.name === "sign-lock" && node.value === "last")!.checked = true;
     const list = all.find((node) => node.tagName === "select" && node.name === "sign-timestamp")!;
@@ -990,7 +1123,9 @@ describe("the chooser's timestamp", () => {
       list.value = value;
       list.dispatch("change", {});
     };
-    const url = all.find((node) => node.attributes.get("aria-label") === "Timestamp authority address")!;
+    const url = all.find(
+      (node) => node.attributes.get("aria-label") === "Timestamp authority address",
+    )!;
     const alert = all.find((node) => node.attributes.get("role") === "alert")!;
     const sign = all.find((node) => node.tagName === "button" && node.textContent === "Sign…")!;
     const done = () => {
@@ -1217,7 +1352,7 @@ describe("the chooser's long-term checkbox", () => {
     const body = new FakeElement("body");
     Object.assign(globalThis.document, { body, activeElement: null });
     const create = document.createElement.bind(document);
-    const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
       const node = create(tag) as unknown as FakeElement & Record<string, unknown>;
       if (tag === "dialog") Object.assign(node, { showModal: () => {}, close: () => {} });
       if (tag === "input")
@@ -1225,11 +1360,12 @@ describe("the chooser's long-term checkbox", () => {
       if (tag === "label")
         Object.assign(node, {
           append: (...kids: unknown[]) => {
-            for (const kid of kids) if (typeof kid !== "string") node.appendChild(kid as FakeElement);
+            for (const kid of kids)
+              if (typeof kid !== "string") node.appendChild(kid as FakeElement);
           },
         });
       return node as unknown as HTMLElement;
-    }));
+    });
     const answer = askIdentity([choice], storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
@@ -1310,7 +1446,10 @@ describe("nothing to choose on Linux", () => {
     // check wait for a sentence that never comes.
     const skipped = [{ subject: "Old", why: "it has expired" }];
     for (const linux of [true, false]) {
-      for (const choices of [{ usable: [], skipped: [] }, { usable: [], skipped }]) {
+      for (const choices of [
+        { usable: [], skipped: [] },
+        { usable: [], skipped },
+      ]) {
         expect(nothingToChoose(choices, linux).startsWith(NO_CERTIFICATE)).toBe(true);
       }
     }

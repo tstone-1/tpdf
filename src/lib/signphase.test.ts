@@ -91,7 +91,9 @@ function shown(...signatures: Signature[]): ShownSection[] {
 }
 
 function failing(sections: ShownSection[]): string[] {
-  return readBack(sections, "DigiCert").filter((v) => !v.ok).map((v) => v.name);
+  return readBack(sections, "DigiCert")
+    .filter((v) => !v.ok)
+    .map((v) => v.name);
 }
 
 describe("parseSignPhase", () => {
@@ -149,7 +151,10 @@ describe("readBack", () => {
   });
 
   it("fails a signer read as trusted, or judged now rather than at the timestamp", () => {
-    const trusted = { ...stamped(), trust: { ...stamped().trust!, standing: "trusted" as const, why: null } };
+    const trusted = {
+      ...stamped(),
+      trust: { ...stamped().trust!, standing: "trusted" as const, why: null },
+    };
     expect(failing(shown(trusted))).toEqual([
       "its signer reads untrusted at a root nobody vouches for",
       "its signer is judged at the time the timestamp attests",
@@ -180,9 +185,13 @@ describe("closing", () => {
           integrity: intact,
           ours: true,
           timestamp: ours.timestamp,
-          revocation: longTerm ? { ...none(), standing: "good", source: "ocsp", issued: AT } : none(),
+          revocation: longTerm
+            ? { ...none(), standing: "good", source: "ocsp", issued: AT }
+            : none(),
         },
-        ...(archive ? [{ field: "Signature2", integrity: intact, ours: false, archive: true }] : []),
+        ...(archive
+          ? [{ field: "Signature2", integrity: intact, ours: false, archive: true }]
+          : []),
       ],
     };
   }
@@ -197,9 +206,11 @@ describe("closing", () => {
     expect(closing(sentence, "sectigo.pdf", "DigiCert").filter((v) => !v.ok).length).toBe(1);
     const unstamped = signed(false, false);
     unstamped.signatures[0]!.timestamp = null;
-    expect(
-      closing(afterSigning(unstamped), "digicert.pdf", "DigiCert").map((v) => v.ok),
-    ).toEqual([true, false, true]);
+    expect(closing(afterSigning(unstamped), "digicert.pdf", "DigiCert").map((v) => v.ok)).toEqual([
+      true,
+      false,
+      true,
+    ]);
     expect(
       closing(afterSigning(signed(true, false)), "digicert.pdf", "DigiCert").map((v) => v.ok),
     ).toEqual([true, true, false]);

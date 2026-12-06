@@ -176,7 +176,10 @@ export class Measurements {
     const pending = this.loading.get(page);
     if (pending) return pending;
     this.units.set(page, null);
-    const ready = load().then(unit => { this.units.set(page, unit); })
+    const ready = load()
+      .then((unit) => {
+        this.units.set(page, unit);
+      })
       .finally(() => this.loading.delete(page));
     this.loading.set(page, ready);
     return ready;
@@ -246,7 +249,8 @@ export class Measurements {
    */
   lengthLabel(page: PageId, points: number, locale: UiLocale = UI_LOCALE): string {
     const scale = this.scales.get(page);
-    if (scale) return formatLength(points * scale.unitsPerPoint, scale.unit, scale.decimals, locale);
+    if (scale)
+      return formatLength(points * scale.unitsPerPoint, scale.unit, scale.decimals, locale);
     const unit = this.units.get(page);
     return unit === null ? "" : formatLength(points * (unit ?? 1), "pt", 1, locale);
   }

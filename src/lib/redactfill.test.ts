@@ -87,19 +87,28 @@ describe("the picker in the redactions panel", () => {
 
   it("synchronizes both panels and persists the color chosen in the second", () => {
     const preference = fillPreference("black", (fill) => chosen.push(fill));
-    const left = new FillPicker(preference), right = new FillPicker(preference);
-    const radios = (picker: FillPicker) => Array.from(picker.element.children[0]!.children)
-      .slice(1).map(label => label.children[0] as HTMLInputElement);
-    const [leftBlack, leftWhite] = radios(left), [rightBlack, rightWhite] = radios(right);
+    const left = new FillPicker(preference),
+      right = new FillPicker(preference);
+    const radios = (picker: FillPicker) =>
+      Array.from(picker.element.children[0]!.children)
+        .slice(1)
+        .map((label) => label.children[0] as HTMLInputElement);
+    const [leftBlack, leftWhite] = radios(left),
+      [rightBlack, rightWhite] = radios(right);
     expect(leftBlack!.name).not.toBe(rightBlack!.name);
     left.choose("white");
     expect(rightWhite!.checked).toBe(true);
     expect(right.said).toContain("white paper");
     right.choose("black");
-    expect([leftBlack!.checked, rightBlack!.checked, leftWhite!.checked]).toEqual([true, true, false]);
+    expect([leftBlack!.checked, rightBlack!.checked, leftWhite!.checked]).toEqual([
+      true,
+      true,
+      false,
+    ]);
     expect([left.said, right.said]).toEqual(["", ""]);
     expect(chosen).toEqual(["white", "black"]);
-    left.destroy(); right.destroy();
+    left.destroy();
+    right.destroy();
   });
 
   it("shows the note while white is chosen and takes it away afterwards", () => {

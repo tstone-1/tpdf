@@ -10,7 +10,12 @@ const FOLDER = ["/d/page 10.pdf", "/d/Page 2.pdf", "/d/appendix.pdf", "/d/page 1
 
 describe("folderOrder", () => {
   it("sorts by name as the file manager does: numbers by value, case ignored", () => {
-    expect(folderOrder(FOLDER)).toEqual(["/d/appendix.pdf", "/d/page 1.pdf", "/d/Page 2.pdf", "/d/page 10.pdf"]);
+    expect(folderOrder(FOLDER)).toEqual([
+      "/d/appendix.pdf",
+      "/d/page 1.pdf",
+      "/d/Page 2.pdf",
+      "/d/page 10.pdf",
+    ]);
   });
 });
 

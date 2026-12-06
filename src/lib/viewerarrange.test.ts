@@ -60,8 +60,16 @@ afterEach(() => {
 
 function one(id: number, kind: MarkKind, quads: number[]): MarkView {
   return {
-    id, kind, stamp: null, page: pageId(1), quads, strokes: [],
-    color: [0.85, 0.15, 0.15], width: INK_WIDTH, note: "", lines: [],
+    id,
+    kind,
+    stamp: null,
+    page: pageId(1),
+    quads,
+    strokes: [],
+    color: [0.85, 0.15, 0.15],
+    width: INK_WIDTH,
+    note: "",
+    lines: [],
   };
 }
 
@@ -76,7 +84,7 @@ const MARKS: MarkView[] = [
 function build(turns = 0, model = new Edits(1, 1)): Viewer {
   const viewer = new Viewer(dom.root as unknown as HTMLElement, {
     doc: 1,
-    ...scoped({ nextGesture: () => model.nextGesture() }, run => run()),
+    ...scoped({ nextGesture: () => model.nextGesture() }, (run) => run()),
     pageCount: 1,
     pages: [{ width_pt: 600, height_pt: 800 }],
     onMarksArranged: (moves, sweep) => arranged.push({ moves, sweep }),
@@ -102,9 +110,19 @@ let clock = 1000;
 function press(viewer: Viewer, id: number, shiftKey = false, after = 1000): void {
   const anchor = viewer.markAnchor(id);
   if (!anchor) throw new Error(`mark ${id} is not laid out`);
-  const at = { clientX: (anchor.left + anchor.right) / 2, clientY: (anchor.top + anchor.bottom) / 2 };
+  const at = {
+    clientX: (anchor.left + anchor.right) / 2,
+    clientY: (anchor.top + anchor.bottom) / 2,
+  };
   clock += after;
-  dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, shiftKey, timeStamp: clock, ...at });
+  dom.root.dispatch("pointerdown", {
+    button: 0,
+    pointerId: 1,
+    target: dom.root,
+    shiftKey,
+    timeStamp: clock,
+    ...at,
+  });
   dom.root.dispatch("pointerup", { pointerId: 1, ...at });
 }
 
@@ -335,7 +353,10 @@ describe("arranging the picked marks", () => {
     expect(viewer.arrangePicked("left")).toBe(false);
     viewer.pick([1, 2]);
     expect(viewer.arrangePicked("distributeAcross")).toBe(false);
-    viewer.setMarks([one(1, "field", [100, 100, 200, 120]), one(2, "square", [100, 300, 300, 340])]);
+    viewer.setMarks([
+      one(1, "field", [100, 100, 200, 120]),
+      one(2, "square", [100, 300, 300, 340]),
+    ]);
     viewer.pick([1, 2]);
     expect(viewer.arrangePicked("left")).toBe(false);
     expect(arranged).toEqual([]);
@@ -363,22 +384,47 @@ function drag(viewer: Viewer, id: number, by: { x: number; y: number }): void {
   const anchor = viewer.markAnchor(id);
   if (!anchor) throw new Error(`mark ${id} is not laid out`);
   const from = { x: (anchor.left + anchor.right) / 2, y: (anchor.top + anchor.bottom) / 2 };
-  dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, clientX: from.x, clientY: from.y });
-  dom.root.dispatch("pointermove", { pointerId: 1, clientX: from.x + by.x, clientY: from.y + by.y });
+  dom.root.dispatch("pointerdown", {
+    button: 0,
+    pointerId: 1,
+    target: dom.root,
+    clientX: from.x,
+    clientY: from.y,
+  });
+  dom.root.dispatch("pointermove", {
+    pointerId: 1,
+    clientX: from.x + by.x,
+    clientY: from.y + by.y,
+  });
   dom.root.dispatch("pointerup", { pointerId: 1, clientX: from.x + by.x, clientY: from.y + by.y });
 }
 
-function key(name: string, shiftKey = false, extra: Record<string, unknown> = {}): ReturnType<typeof vi.fn> {
+function key(
+  name: string,
+  shiftKey = false,
+  extra: Record<string, unknown> = {},
+): ReturnType<typeof vi.fn> {
   const preventDefault = vi.fn();
   dom.root.dispatch("keydown", {
-    key: name, shiftKey, ctrlKey: false, metaKey: false, altKey: false, target: dom.root, preventDefault, ...extra,
+    key: name,
+    shiftKey,
+    ctrlKey: false,
+    metaKey: false,
+    altKey: false,
+    target: dom.root,
+    preventDefault,
+    ...extra,
   });
   return preventDefault;
 }
 
 const rectOf = (id: number) => MARKS.find((mark) => mark.id === id)!.quads;
 const offsets = (moves: Move[]) =>
-  moves.map((move) => [move.mark, +(move.rect[0] - rectOf(move.mark)[0]!).toFixed(3), +(move.rect[1] - rectOf(move.mark)[1]!).toFixed(3)]);
+  moves.map((move) => [
+    move.mark,
+    +(move.rect[0] - rectOf(move.mark)[0]!).toFixed(3),
+    +(move.rect[1] - rectOf(move.mark)[1]!).toFixed(3),
+  ]);
 
 describe("dragging several picked marks", () => {
   it("moves all of them by what the one under the hand moved, as one gesture", async () => {
@@ -410,7 +456,10 @@ describe("dragging several picked marks", () => {
     viewer.pick([1, 3]);
     // Mark 3 is 40 points from the left edge; far more is asked.
     drag(viewer, 1, { x: -2000, y: 0 });
-    expect(offsets(arranged[0]!.moves)).toEqual([[1, -40, 0], [3, -40, 0]]);
+    expect(offsets(arranged[0]!.moves)).toEqual([
+      [1, -40, 0],
+      [3, -40, 0],
+    ]);
   });
 
   it("moves one mark alone when it is the only one picked, as a move and not an arrangement", async () => {
@@ -427,7 +476,13 @@ describe("dragging several picked marks", () => {
     viewer.pick([1, 2]);
     const anchor = viewer.markAnchor(2)!;
     const from = { x: anchor.right - 1, y: anchor.bottom - 1 };
-    dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, clientX: from.x, clientY: from.y });
+    dom.root.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      target: dom.root,
+      clientX: from.x,
+      clientY: from.y,
+    });
     dom.root.dispatch("pointermove", { pointerId: 1, clientX: from.x + 20, clientY: from.y + 10 });
     dom.root.dispatch("pointerup", { pointerId: 1, clientX: from.x + 20, clientY: from.y + 10 });
     expect(resized).toEqual([2]);
@@ -451,13 +506,25 @@ describe("the arrow keys with marks picked", () => {
     viewer.pick([1, 2]);
     const taken = key("ArrowRight");
     expect(taken).toHaveBeenCalledTimes(1);
-    expect(offsets(arranged[0]!.moves)).toEqual([[1, 1, 0], [2, 1, 0]]);
+    expect(offsets(arranged[0]!.moves)).toEqual([
+      [1, 1, 0],
+      [2, 1, 0],
+    ]);
     key("ArrowUp", true);
-    expect(offsets(arranged[1]!.moves)).toEqual([[1, 0, -10], [2, 0, -10]]);
+    expect(offsets(arranged[1]!.moves)).toEqual([
+      [1, 0, -10],
+      [2, 0, -10],
+    ]);
     key("ArrowLeft");
     key("ArrowDown");
-    expect(offsets(arranged[2]!.moves)).toEqual([[1, -1, 0], [2, -1, 0]]);
-    expect(offsets(arranged[3]!.moves)).toEqual([[1, 0, 1], [2, 0, 1]]);
+    expect(offsets(arranged[2]!.moves)).toEqual([
+      [1, -1, 0],
+      [2, -1, 0],
+    ]);
+    expect(offsets(arranged[3]!.moves)).toEqual([
+      [1, 0, 1],
+      [2, 0, 1],
+    ]);
     expect(new Set(arranged.map((one) => one.sweep)).size).toBe(4);
   });
 
@@ -531,7 +598,10 @@ describe("where copies of the picked marks go", () => {
   it("is as far as the page lets all of them go", async () => {
     const viewer = build();
     await settle();
-    viewer.setMarks([one(1, "field", [100, 100, 200, 120]), one(2, "square", [500, 760, 595, 795])]);
+    viewer.setMarks([
+      one(1, "field", [100, 100, 200, 120]),
+      one(2, "square", [500, 760, 595, 795]),
+    ]);
     viewer.pick([1, 2]);
     expect(viewer.copiesOfPicked()!.rects).toEqual([
       { mark: 1, rect: [105, 105, 205, 125] },
@@ -737,7 +807,13 @@ describe("the arrange bar in the viewer", () => {
     dom.runFrames();
     const was = { bar: at(viewer), one: viewer.markAnchor(1)!, two: viewer.markAnchor(2)! };
     const from = { x: (was.two.left + was.two.right) / 2, y: (was.two.top + was.two.bottom) / 2 };
-    dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, clientX: from.x, clientY: from.y });
+    dom.root.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      target: dom.root,
+      clientX: from.x,
+      clientY: from.y,
+    });
     dom.root.dispatch("pointermove", { pointerId: 1, clientX: from.x + 30, clientY: from.y + 40 });
     dom.runFrames();
     const now = { one: viewer.markAnchor(1)!, two: viewer.markAnchor(2)! };
@@ -764,7 +840,8 @@ describe("the arrange bar in the viewer", () => {
 describe("the line about Shift in a mark's box", () => {
   beforeEach(framesWithoutTiles);
 
-  const line = (viewer: Viewer): boolean => !(viewer.markTogetherLine as unknown as { hidden: boolean }).hidden;
+  const line = (viewer: Viewer): boolean =>
+    !(viewer.markTogetherLine as unknown as { hidden: boolean }).hidden;
 
   /** Opens a placed rectangle's box as a reader does: two presses soon after each other. */
   function open(viewer: Viewer, id: number): void {

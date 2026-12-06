@@ -30,7 +30,9 @@ function fakeWindow(focused = true) {
     }
     now = until;
   };
-  const blur = () => { focused = false; };
+  const blur = () => {
+    focused = false;
+  };
   const focus = () => {
     focused = true;
     for (const listener of [...listeners]) listener();

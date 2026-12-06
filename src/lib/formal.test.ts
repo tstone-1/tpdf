@@ -30,12 +30,63 @@ const SOURCES = import.meta.glob<string>(["../**/*.ts", "../**/*.svelte", "!../*
  * label German software uses whatever the form of address.
  */
 const IMPERATIVES = [
-  "aktiviere", "beende", "behandle", "benenne", "bestätige", "bewahre", "deaktiviere", "drücke",
-  "entferne", "ergänze", "erkenne", "erstelle", "füge", "gib", "halte", "installiere",
-  "klicke", "korrigiere", "kürze", "verkleinere", "lass", "lege", "lies", "markiere", "nimm", "nutze", "öffne",
-  "platziere", "probiere", "prüfe", "schließe", "setze", "signiere", "speichere", "starte",
-  "tippe", "verwende", "vergleiche", "versuche", "wähle", "warte", "wende", "ziehe", "zeichne",
-  "mach", "verlass", "schneide", "drehe", "lösche", "widerrufe", "schwärze", "führe", "behalte", "schalte", "ändere", "zieh", "verschiebe",
+  "aktiviere",
+  "beende",
+  "behandle",
+  "benenne",
+  "bestätige",
+  "bewahre",
+  "deaktiviere",
+  "drücke",
+  "entferne",
+  "ergänze",
+  "erkenne",
+  "erstelle",
+  "füge",
+  "gib",
+  "halte",
+  "installiere",
+  "klicke",
+  "korrigiere",
+  "kürze",
+  "verkleinere",
+  "lass",
+  "lege",
+  "lies",
+  "markiere",
+  "nimm",
+  "nutze",
+  "öffne",
+  "platziere",
+  "probiere",
+  "prüfe",
+  "schließe",
+  "setze",
+  "signiere",
+  "speichere",
+  "starte",
+  "tippe",
+  "verwende",
+  "vergleiche",
+  "versuche",
+  "wähle",
+  "warte",
+  "wende",
+  "ziehe",
+  "zeichne",
+  "mach",
+  "verlass",
+  "schneide",
+  "drehe",
+  "lösche",
+  "widerrufe",
+  "schwärze",
+  "führe",
+  "behalte",
+  "schalte",
+  "ändere",
+  "zieh",
+  "verschiebe",
 ];
 
 // `dein` and its endings only: "deinstallieren" is not a pronoun.
@@ -59,13 +110,19 @@ const nameOf = (node: ts.PropertyName): string =>
   ts.isIdentifier(node) || ts.isStringLiteral(node) ? node.text : node.getText();
 
 function entries(object: ts.Expression | undefined): Map<string, string> {
-  while (object && (ts.isSatisfiesExpression(object) || ts.isAsExpression(object) || ts.isParenthesizedExpression(object))) {
+  while (
+    object &&
+    (ts.isSatisfiesExpression(object) ||
+      ts.isAsExpression(object) ||
+      ts.isParenthesizedExpression(object))
+  ) {
     object = object.expression;
   }
   const found = new Map<string, string>();
   if (!object || !ts.isObjectLiteralExpression(object)) return found;
   for (const property of object.properties) {
-    if (ts.isPropertyAssignment(property)) found.set(nameOf(property.name), property.initializer.getText());
+    if (ts.isPropertyAssignment(property))
+      found.set(nameOf(property.name), property.initializer.getText());
   }
   return found;
 }
@@ -74,7 +131,9 @@ function entries(object: ts.Expression | undefined): Map<string, string> {
 function pairs(): Pair[] {
   const out: Pair[] = [];
   for (const [path, raw] of Object.entries(SOURCES)) {
-    const script = path.endsWith(".svelte") ? (raw.match(/<script lang="ts">([\s\S]*?)<\/script>/)?.[1] ?? "") : raw;
+    const script = path.endsWith(".svelte")
+      ? (raw.match(/<script lang="ts">([\s\S]*?)<\/script>/)?.[1] ?? "")
+      : raw;
     const source = ts.createSourceFile(path, script, ts.ScriptTarget.Latest, true);
     const said = /\/said\/(?!de\.ts$)[^/]+\.ts$/.test(path);
     let areaGerman: Map<string, string> | undefined;
@@ -85,14 +144,23 @@ function pairs(): Pair[] {
         const argument = node.arguments[0];
         if (argument && ts.isObjectLiteralExpression(argument)) {
           for (const property of argument.properties) {
-            if (ts.isPropertyAssignment(property)) halves.set(nameOf(property.name), property.initializer);
+            if (ts.isPropertyAssignment(property))
+              halves.set(nameOf(property.name), property.initializer);
           }
         }
         const line = source.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-        out.push({ where: `${path}:${line}`, german: entries(halves.get("de-DE")), formal: entries(halves.get("de-DE-formal")) });
+        out.push({
+          where: `${path}:${line}`,
+          german: entries(halves.get("de-DE")),
+          formal: entries(halves.get("de-DE-formal")),
+        });
       }
       if (said && ts.isExportAssignment(node)) areaGerman = entries(node.expression);
-      if (said && ts.isVariableStatement(node) && node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) {
+      if (
+        said &&
+        ts.isVariableStatement(node) &&
+        node.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+      ) {
         for (const declaration of node.declarationList.declarations) {
           if (declaration.name.getText() === "sie") areaFormal = entries(declaration.initializer);
         }
@@ -117,8 +185,10 @@ describe("German with Sie", () => {
 
   test("every German entry that says du has a Sie entry", () => {
     const missing = all.flatMap((pair) =>
-      [...pair.german].filter(([key, text]) => saysDu(text) && !pair.formal.has(key))
-        .map(([key, text]) => `${pair.where} ${key}: ${text.slice(0, 100)}`));
+      [...pair.german]
+        .filter(([key, text]) => saysDu(text) && !pair.formal.has(key))
+        .map(([key, text]) => `${pair.where} ${key}: ${text.slice(0, 100)}`),
+    );
     expect(missing, missing.join("\n")).toEqual([]);
   });
 
@@ -130,7 +200,8 @@ describe("German with Sie", () => {
         if (saysDu(text)) return [`${pair.where} ${key}: still says du: ${text.slice(0, 100)}`];
         if (text === german) return [`${pair.where} ${key}: the same as the German`];
         return [];
-      }));
+      }),
+    );
     expect(wrong, wrong.join("\n")).toEqual([]);
   });
 });

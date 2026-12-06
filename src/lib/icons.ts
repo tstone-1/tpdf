@@ -62,20 +62,21 @@ export const ICONS = {
   open: {
     source: "folder-open",
     parts: [
-      { d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" },
+      {
+        d: "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2",
+      },
     ],
   },
   sidebar: {
     source: "panel-left",
-    parts: [
-      { rect: [3, 3, 18, 18, 2] },
-      { d: "M9 3v18" },
-    ],
+    parts: [{ rect: [3, 3, 18, 18, 2] }, { d: "M9 3v18" }],
   },
   save: {
     source: "save",
     parts: [
-      { d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" },
+      {
+        d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+      },
       { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" },
       { d: "M7 3v4a1 1 0 0 0 1 1h7" },
     ],
@@ -90,10 +91,7 @@ export const ICONS = {
   },
   find: {
     source: "search",
-    parts: [
-      { d: "m21 21-4.34-4.34" },
-      { circle: [11, 11, 8] },
-    ],
+    parts: [{ d: "m21 21-4.34-4.34" }, { circle: [11, 11, 8] }],
   },
   undo: {
     source: "undo-2",
@@ -111,35 +109,27 @@ export const ICONS = {
   },
   previous: {
     source: "chevron-left",
-    parts: [
-      { d: "m15 18-6-6 6-6" },
-    ],
+    parts: [{ d: "m15 18-6-6 6-6" }],
   },
   next: {
     source: "chevron-right",
-    parts: [
-      { d: "m9 18 6-6-6-6" },
-    ],
+    parts: [{ d: "m9 18 6-6-6-6" }],
   },
   close: {
     source: "x",
-    parts: [
-      { d: "M18 6 6 18" },
-      { d: "m6 6 12 12" },
-    ],
+    parts: [{ d: "M18 6 6 18" }, { d: "m6 6 12 12" }],
   },
   add: {
     source: "plus",
-    parts: [
-      { d: "M5 12h14" },
-      { d: "M12 5v14" },
-    ],
+    parts: [{ d: "M5 12h14" }, { d: "M12 5v14" }],
   },
   select: {
     source: "mouse-pointer",
     parts: [
       { d: "M12.586 12.586 19 19" },
-      { d: "M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z" },
+      {
+        d: "M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z",
+      },
     ],
   },
   highlight: {
@@ -152,16 +142,14 @@ export const ICONS = {
   comment: {
     source: "message-square",
     parts: [
-      { d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" },
+      {
+        d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+      },
     ],
   },
   textBox: {
     source: "type",
-    parts: [
-      { d: "M12 4v16" },
-      { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" },
-      { d: "M9 20h6" },
-    ],
+    parts: [{ d: "M12 4v16" }, { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" }, { d: "M9 20h6" }],
   },
   editText: {
     source: "text-cursor-input",
@@ -176,14 +164,18 @@ export const ICONS = {
   signature: {
     source: "signature",
     parts: [
-      { d: "m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284" },
+      {
+        d: "m21 17-2.156-1.868A.5.5 0 0 0 18 15.5v.5a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1c0-2.545-3.991-3.97-8.5-4a1 1 0 0 0 0 5c4.153 0 4.745-11.295 5.708-13.5a2.5 2.5 0 1 1 3.31 3.284",
+      },
       { d: "M3 21h18" },
     ],
   },
   draw: {
     source: "pencil",
     parts: [
-      { d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" },
+      {
+        d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      },
       { d: "m15 5 4 4" },
     ],
   },
@@ -209,7 +201,9 @@ export const ICONS = {
   document: {
     source: "file-text",
     parts: [
-      { d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" },
+      {
+        d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+      },
       { d: "M14 2v5a1 1 0 0 0 1 1h5" },
       { d: "M10 9H8" },
       { d: "M16 13H8" },
@@ -248,21 +242,13 @@ export const ICONS = {
   // Two lines of text with a filled bar where the third was.
   redact: {
     source: null,
-    parts: [
-      { d: "M4 5h16" },
-      { rect: [4, 9.5, 12, 5, 1], filled: true },
-      { d: "M4 19h10" },
-    ],
+    parts: [{ d: "M4 5h16" }, { rect: [4, 9.5, 12, 5, 1], filled: true }, { d: "M4 19h10" }],
   },
   // Two lines of text with an empty frame where the third was: words that
   // are in the file and that the page does not show.
   unshown: {
     source: null,
-    parts: [
-      { d: "M4 5h16" },
-      { rect: [4, 9.5, 12, 5, 1] },
-      { d: "M4 19h10" },
-    ],
+    parts: [{ d: "M4 5h16" }, { rect: [4, 9.5, 12, 5, 1] }, { d: "M4 19h10" }],
   },
   // Two pages side by side, the second with a line the first lacks: what
   // changed between two documents.

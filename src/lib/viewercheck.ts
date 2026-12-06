@@ -48,7 +48,11 @@ import {
 import { fitChecks, readingChecks, selectionChecks } from "./viewercheck/reading";
 import { spreadChecks } from "./viewercheck/spreads";
 import { mappingChecks, resultsChecks, searchChecks, searchSample } from "./viewercheck/search";
-import { accessibilityChecks, crossPageChecks, scopedSearchChecks } from "./viewercheck/accessibility";
+import {
+  accessibilityChecks,
+  crossPageChecks,
+  scopedSearchChecks,
+} from "./viewercheck/accessibility";
 import { appCommandChecks, paletteChecks } from "./viewercheck/commands";
 import {
   commentChecks,
@@ -278,8 +282,7 @@ async function run(path: string): Promise<void> {
         const ratio = (page.width_pt * viewer.currentZoom) / WIDTH;
         return ratio > 0.85 && ratio < 1.0;
       },
-      () =>
-        `page spans ${((page.width_pt * viewer.currentZoom) / WIDTH) * 100}% of the width`,
+      () => `page spans ${((page.width_pt * viewer.currentZoom) / WIDTH) * 100}% of the width`,
     ))
   ) {
     return;
@@ -332,11 +335,7 @@ async function run(path: string): Promise<void> {
   await frame();
   const travelled = viewer.offset - leftFrom;
   if (travelled > HEIGHT) {
-    check(
-      "a jump discards what it leaves behind",
-      !covered(),
-      `${pct()} one frame after the jump`,
-    );
+    check("a jump discards what it leaves behind", !covered(), `${pct()} one frame after the jump`);
   } else {
     skip(
       "a jump discards what it leaves behind",
@@ -351,11 +350,7 @@ async function run(path: string): Promise<void> {
   );
 
   key(root, "Home");
-  check(
-    "Home returns to the top",
-    viewer.offset === 0,
-    `offset=${viewer.offset}`,
-  );
+  check("Home returns to the top", viewer.offset === 0, `offset=${viewer.offset}`);
 
   // Zoom, with its own control: recovering coverage proves nothing unless the
   // zoom threw the tiles away first.
@@ -368,11 +363,7 @@ async function run(path: string): Promise<void> {
     viewer.currentZoom > fitZoom,
     `${fitZoom.toFixed(3)} -> ${viewer.currentZoom.toFixed(3)}`,
   );
-  check(
-    "a zoom step discards what it invalidates",
-    !covered(),
-    `${pct()} one frame later`,
-  );
+  check("a zoom step discards what it invalidates", !covered(), `${pct()} one frame later`);
   await eventually("recovers coverage after a zoom", covered, pct);
 
   // A pinch is a wheel event carrying ctrlKey, and is the only zoom path not on

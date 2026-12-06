@@ -55,7 +55,10 @@ export class ScrollLock<Id extends number = number> {
    * Locks two documents at the places they are in now. Called when the reader
    * turns the lock on, and again when a side shows a different tab.
    */
-  lock(first: { id: Id; at: Reading; zoom: number }, second: { id: Id; at: Reading; zoom: number }): void {
+  lock(
+    first: { id: Id; at: Reading; zoom: number },
+    second: { id: Id; at: Reading; zoom: number },
+  ): void {
     this.#pair = [first.id, second.id];
     this.#ahead = lineOf(second.at) - lineOf(first.at);
     this.#last.clear();

@@ -12,17 +12,7 @@ import { usableRuns, readingLines, textOfRanges } from "../reading";
 import { TextCache, type PageText } from "../text";
 import { filePage } from "../pages";
 import { Viewer, type ViewerStatus } from "../viewer";
-import {
-  check,
-  drag,
-  eventually,
-  HEIGHT,
-  key,
-  settle,
-  skip,
-  wheel,
-  WIDTH,
-} from "./common";
+import { check, drag, eventually, HEIGHT, key, settle, skip, wheel, WIDTH } from "./common";
 import { GUESSED_TEXT_CHECK, manifestOf, UNMAPPED_PAGE } from "./search";
 import { pickNeedle, preview } from "./invert";
 
@@ -55,8 +45,7 @@ export async function accessibilityChecks(
   await eventually(
     "the visible page reaches the accessibility tree",
     () => viewer.accessibleText.elementFor(0) !== null,
-    () =>
-      `pages present: ${viewer.accessibleText.present.join(", ") || "none"}`,
+    () => `pages present: ${viewer.accessibleText.present.join(", ") || "none"}`,
   );
 
   const extracted = await invoke<{ codes: number[] }>("page_text", {
@@ -75,9 +64,7 @@ export async function accessibilityChecks(
   // that had stopped withholding skip the check instead of failing it.
   const manifest = await manifestOf();
   const guessed = new Set(
-    (manifest?.pages ?? [])
-      .filter((page) => page.name === UNMAPPED_PAGE)
-      .map((page) => page.page),
+    (manifest?.pages ?? []).filter((page) => page.name === UNMAPPED_PAGE).map((page) => page.page),
   );
 
   if (!extracted || extracted.codes.length === 0) {
@@ -86,20 +73,13 @@ export async function accessibilityChecks(
       spoken.includes("no extractable text"),
       `reads "${preview(spoken)}"`,
     );
-    skip(
-      "the text read out is the page's own text",
-      "the page has no extractable text",
-    );
+    skip("the text read out is the page's own text", "the page has no extractable text");
     skip(GUESSED_TEXT_CHECK, "the page has no extractable text");
   } else if (guessed.has(0)) {
-    skip(
-      "a page with no text says so rather than falling silent",
-      "this page has text",
-    );
+    skip("a page with no text says so rather than falling silent", "this page has text");
     skip(
       "the text read out is the page's own text",
-      "this page's characters are a guess, so what is read out is deliberately " +
-        "not them",
+      "this page's characters are a guess, so what is read out is deliberately " + "not them",
     );
     const characters = flatten(String.fromCodePoint(...extracted.codes));
     // The second half is the load-bearing one. An element holding the notice
@@ -108,16 +88,11 @@ export async function accessibilityChecks(
     const sample = characters.slice(0, 8);
     check(
       GUESSED_TEXT_CHECK,
-      spoken.includes("cannot be read") &&
-        sample.length > 0 &&
-        !spoken.includes(sample),
+      spoken.includes("cannot be read") && sample.length > 0 && !spoken.includes(sample),
       `reads "${preview(spoken)}"; the page extracts as "${preview(characters)}"`,
     );
   } else {
-    skip(
-      "a page with no text says so rather than falling silent",
-      "this page has text",
-    );
+    skip("a page with no text says so rather than falling silent", "this page has text");
     skip(GUESSED_TEXT_CHECK, "this page states what its characters mean");
     // Compared against an independent extraction, not against the viewer's
     // cache, so the layer cannot be confirmed by agreeing with itself.
@@ -133,9 +108,7 @@ export async function accessibilityChecks(
     // against the fixture's own manifest and by `reading.test.ts`.
     const sorted = (text: string): string => [...text].sort().join("");
     const same = sorted(spoken) === sorted(expected);
-    const moved = [...spoken].filter(
-      (char, at) => char !== expected[at],
-    ).length;
+    const moved = [...spoken].filter((char, at) => char !== expected[at]).length;
     check(
       "the text read out is the page's own text",
       same,
@@ -171,8 +144,7 @@ export async function accessibilityChecks(
     "the canvas is hidden from the accessibility tree",
     [...root.querySelectorAll("canvas, div")].every(
       (element) =>
-        !(element instanceof HTMLCanvasElement) ||
-        element.closest("[aria-hidden='true']") !== null,
+        !(element instanceof HTMLCanvasElement) || element.closest("[aria-hidden='true']") !== null,
     ),
     `${root.querySelectorAll("canvas").length} canvases, all inside aria-hidden`,
   );
@@ -190,15 +162,11 @@ export async function accessibilityChecks(
   if (!focused) {
     skip("focus in the text survives a scroll", "the element never took focus");
   } else if (!stillVisible) {
-    skip(
-      "focus in the text survives a scroll",
-      "the scroll left the page entirely",
-    );
+    skip("focus in the text survives a scroll", "the scroll left the page entirely");
   } else {
     check(
       "focus in the text survives a scroll",
-      document.activeElement === article &&
-        viewer.accessibleText.elementFor(0) === article,
+      document.activeElement === article && viewer.accessibleText.elementFor(0) === article,
       `same element=${viewer.accessibleText.elementFor(0) === article}, ` +
         `still focused=${document.activeElement === article}`,
     );
@@ -211,18 +179,13 @@ export async function accessibilityChecks(
   await settle(() => viewer.idle);
   const last = (seen.status?.page ?? 1) - 1;
   if (!before || doc.page_count < 2) {
-    skip(
-      "a page that leaves the screen leaves the tree",
-      "the document has one screen",
-    );
+    skip("a page that leaves the screen leaves the tree", "the document has one screen");
   } else {
     await eventually(
       "a page that leaves the screen leaves the tree",
       () =>
-        !viewer.accessibleText.present.includes(0) &&
-        viewer.accessibleText.present.includes(last),
-      () =>
-        `after End: pages ${viewer.accessibleText.present.join(", ") || "none"}`,
+        !viewer.accessibleText.present.includes(0) && viewer.accessibleText.present.includes(last),
+      () => `after End: pages ${viewer.accessibleText.present.join(", ") || "none"}`,
     );
   }
 }
@@ -243,9 +206,7 @@ function spokenText(article: HTMLElement | null): string {
   // reading the page the day the layer gains another --- which would have shown
   // up here as the *page's text* being short by a heading, i.e. as a defect in
   // extraction rather than in this line.
-  return flatten(
-    [...article.children].map((child) => child.textContent ?? "").join(" "),
-  );
+  return flatten([...article.children].map((child) => child.textContent ?? "").join(" "));
 }
 
 /**
@@ -268,10 +229,7 @@ function spokenText(article: HTMLElement | null): string {
  * second one: it is the only thing here that can see the tree being built from
  * something else.
  */
-async function structureChecks(
-  doc: DocumentInfo,
-  article: HTMLElement | null,
-): Promise<void> {
+async function structureChecks(doc: DocumentInfo, article: HTMLElement | null): Promise<void> {
   const names = [
     "a tagged page's reading order is not the one its geometry gives",
     "the accessibility tree is built in the order the tags give",
@@ -311,8 +269,7 @@ async function structureChecks(
   const spoken = spokenText(article);
   check(
     names[1],
-    spoken === flatten(tagged.join(" ")) &&
-      spoken !== flatten(geometric.join(" ")),
+    spoken === flatten(tagged.join(" ")) && spoken !== flatten(geometric.join(" ")),
     `tree reads "${preview(spoken)}"`,
   );
 
@@ -321,12 +278,8 @@ async function structureChecks(
   // nothing else. Asserted against the *document's* types rather than a count, so
   // a page with no heading skips instead of passing vacuously.
   const wanted = runs.filter((run) => /^H[1-6]?$/.test(run.tag));
-  const headings = [...(article?.children ?? [])].filter((child) =>
-    /^H[1-6]$/.test(child.tagName),
-  );
-  const levels = headings
-    .map((child) => child.tagName.toLowerCase())
-    .join(", ");
+  const headings = [...(article?.children ?? [])].filter((child) => /^H[1-6]$/.test(child.tagName));
+  const levels = headings.map((child) => child.tagName.toLowerCase()).join(", ");
   if (wanted.length === 0) {
     skip(names[2], "this page's tags contain no heading");
   } else {
@@ -402,8 +355,7 @@ export async function scopedSearchChecks(
   await settle(() => viewer.idle);
 
   const done = (): boolean =>
-    !viewer.searching &&
-    (seen.status?.search.scanned ?? 0) >= (seen.status?.search.toScan ?? 1);
+    !viewer.searching && (seen.status?.search.scanned ?? 0) >= (seen.status?.search.toScan ?? 1);
 
   // A drag that starts part-way along a line and ends part-way down the page,
   // so the scope is a *range within* a page. Dragging the whole page would
@@ -423,9 +375,7 @@ export async function scopedSearchChecks(
   // that finds nothing satisfies "fewer than before" perfectly.
   const needle = pickNeedle([...selected].map((ch) => ch.codePointAt(0) ?? 0));
   if (!needle) {
-    skipBoth(
-      `the ${selected.length} selected characters yielded no word to search for`,
-    );
+    skipBoth(`the ${selected.length} selected characters yielded no word to search for`);
     return;
   }
 
@@ -469,14 +419,12 @@ export async function scopedSearchChecks(
   // into a `[SKIP]` instead of going red --- a defect that switches off the
   // check that would have caught it.
   const range = viewer.searchScopeRanges?.[0];
-  const droppedBefore = range
-    ? onFirstPage.filter((m) => m.start < range.from).length
-    : 0;
-  const droppedAfter = range
-    ? onFirstPage.filter((m) => m.end > range.to).length
-    : 0;
-  const outside = scoped.filter(m => !range || m.page !== 0 || m.endPage !== undefined ||
-    m.start < range.from || m.end > range.to);
+  const droppedBefore = range ? onFirstPage.filter((m) => m.start < range.from).length : 0;
+  const droppedAfter = range ? onFirstPage.filter((m) => m.end > range.to).length : 0;
+  const outside = scoped.filter(
+    (m) =>
+      !range || m.page !== 0 || m.endPage !== undefined || m.start < range.from || m.end > range.to,
+  );
   if (!range || droppedBefore === 0 || droppedAfter === 0) {
     skipBoth(
       `"${needle}": the scope is ${range ? `[${range.from}, ${range.to})` : "absent"}, with ` +
@@ -490,7 +438,7 @@ export async function scopedSearchChecks(
   }
   // When the left edge cuts a hit, starting the matcher inside the selection
   // can admit a previously overlapping hit. Otherwise the old count is exact.
-  const cutsHit = onFirstPage.some(m => m.start < range.from && m.end > range.from);
+  const cutsHit = onFirstPage.some((m) => m.start < range.from && m.end > range.from);
   check(
     NAMES[0],
     viewer.searchScoped &&
@@ -506,9 +454,7 @@ export async function scopedSearchChecks(
   await settle(done);
   check(
     NAMES[1],
-    !viewer.searchScoped &&
-      viewer.searchMatches.length === whole &&
-      whole > scoped.length,
+    !viewer.searchScoped && viewer.searchMatches.length === whole && whole > scoped.length,
     `unscoped -> ${viewer.searchMatches.length}, was ${whole} before scoping and ` +
       `${scoped.length} while scoped`,
   );
@@ -570,11 +516,7 @@ export async function crossPageChecks(
     return codes ? String.fromCodePoint(...codes) : null;
   };
   /** A page's text between two **code point** indices. */
-  const sliceOf = async (
-    page: number,
-    from: number,
-    to?: number,
-  ): Promise<string> => {
+  const sliceOf = async (page: number, from: number, to?: number): Promise<string> => {
     const codes = await codesOf(page);
     return codes ? String.fromCodePoint(...codes.slice(from, to)) : "";
   };
@@ -595,10 +537,7 @@ export async function crossPageChecks(
   viewer.goToStart();
   await settle(() => viewer.idle);
   viewer.search(query);
-  await settle(
-    () =>
-      !viewer.searching && (seen.status?.search.scanned ?? 0) >= doc.page_count,
-  );
+  await settle(() => !viewer.searching && (seen.status?.search.scanned ?? 0) >= doc.page_count);
 
   const across = viewer.searchMatches.find((m) => m.endPage !== undefined);
   check(
@@ -620,10 +559,7 @@ export async function crossPageChecks(
   const right = await sliceOf(across.endPage ?? -1, 0, across.end);
   check(
     NAMES[1],
-    across.page === 0 &&
-      across.endPage === 1 &&
-      left.trim() === last &&
-      right.trim() === head,
+    across.page === 0 && across.endPage === 1 && left.trim() === last && right.trim() === head,
     `page ${across.page} from ${across.start} is "${preview(left)}" (wanted "${preview(last)}"), ` +
       `page ${across.endPage} to ${across.end} is "${preview(right)}" (wanted "${preview(head)}")`,
   );

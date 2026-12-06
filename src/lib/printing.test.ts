@@ -5,7 +5,14 @@
 import { describe, expect, it } from "vitest";
 
 import backend from "../../src-tauri/src/commands/print.rs?raw";
-import { FAILURE_EVENT, PROGRESS_EVENT, printFailure, printingLine, stoppable, type Printing } from "./printing";
+import {
+  FAILURE_EVENT,
+  PROGRESS_EVENT,
+  printFailure,
+  printingLine,
+  stoppable,
+  type Printing,
+} from "./printing";
 
 describe("the event is commands/print.rs's", () => {
   it("has the same name", () => {
@@ -17,7 +24,8 @@ describe("the event is commands/print.rs's", () => {
     const fields = [...body.matchAll(/^\s{4}(\w+):/gm)].map((m) => m[1]);
     const sample: Printing = { sent: 0, of: 1, state: "printing" };
     expect(fields).toEqual(Object.keys(sample));
-    for (const state of ["printing", "sent", "failed", "stopped"]) expect(backend).toContain(`"${state}"`);
+    for (const state of ["printing", "sent", "failed", "stopped"])
+      expect(backend).toContain(`"${state}"`);
   });
 });
 
@@ -28,14 +36,21 @@ describe("post-submission print failures", () => {
 
   it("reports partial submission when the driver has accepted a side", () => {
     expect(printFailure({ detail: "EndPage failed", sent: 1 }, "en-US")).toBe(
-      "Printing did not finish. The printer may still print the sides it received. Sent 1 side to the printer.\n\nEndPage failed");
+      "Printing did not finish. The printer may still print the sides it received. Sent 1 side to the printer.\n\nEndPage failed",
+    );
   });
   it("localizes the heading and known reasons, preserving the driver's own detail", () => {
     for (const locale of ["de-DE", "de-DE-formal"] as const) {
-      expect(printFailure({ detail: "queue reports E42", sent: 0 }, locale)).toBe("Das Dokument wurde nicht gedruckt.\n\nqueue reports E42");
-      expect(printFailure({ detail: "no printer is installed", sent: 0 }, locale)).toBe("Das Dokument wurde nicht gedruckt.\n\nes ist kein Drucker installiert");
+      expect(printFailure({ detail: "queue reports E42", sent: 0 }, locale)).toBe(
+        "Das Dokument wurde nicht gedruckt.\n\nqueue reports E42",
+      );
+      expect(printFailure({ detail: "no printer is installed", sent: 0 }, locale)).toBe(
+        "Das Dokument wurde nicht gedruckt.\n\nes ist kein Drucker installiert",
+      );
     }
-    expect(printFailure({ detail: "queue reports E42", sent: 0 }, "en-US")).toBe("The document was not printed.\n\nqueue reports E42");
+    expect(printFailure({ detail: "queue reports E42", sent: 0 }, "en-US")).toBe(
+      "The document was not printed.\n\nqueue reports E42",
+    );
   });
 });
 

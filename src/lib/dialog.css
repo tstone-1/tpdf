@@ -26,7 +26,10 @@
   border-radius: 12px;
   background: Canvas;
   color: CanvasText;
-  font: 13px/1.45 system-ui, -apple-system, sans-serif;
+  font:
+    13px/1.45 system-ui,
+    -apple-system,
+    sans-serif;
   box-shadow: 0 18px 60px #0004;
 }
 .tpdf-dialog::backdrop {
@@ -234,8 +237,14 @@
   gap: 2px;
   margin: 0.25rem 0;
 }
-.comment-formatting[hidden], .comment-extra-formats[hidden] { display: none; }
-.comment-extra-formats { display: flex; gap: 2px; }
+.comment-formatting[hidden],
+.comment-extra-formats[hidden] {
+  display: none;
+}
+.comment-extra-formats {
+  display: flex;
+  gap: 2px;
+}
 .comment-formatting button {
   width: 1.8rem;
   height: 1.65rem;
@@ -246,16 +255,26 @@
   background: transparent;
   font: inherit;
 }
-.comment-formatting button:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.comment-formatting button:hover {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
 .comment-formatting button[aria-pressed="true"],
 .comment-formatting button[aria-pressed="mixed"] {
   background: color-mix(in srgb, Highlight 18%, transparent);
   border-color: color-mix(in srgb, Highlight 55%, transparent);
 }
-.comment-formatting .comment-format-bold { font-weight: bold; }
-.comment-formatting .comment-format-italic { font-style: italic; }
-.comment-formatting .comment-format-underline { text-decoration: underline; }
-.comment-formatting .comment-format-strikeThrough { text-decoration: line-through; }
+.comment-formatting .comment-format-bold {
+  font-weight: bold;
+}
+.comment-formatting .comment-format-italic {
+  font-style: italic;
+}
+.comment-formatting .comment-format-underline {
+  text-decoration: underline;
+}
+.comment-formatting .comment-format-strikeThrough {
+  text-decoration: line-through;
+}
 .comment-editor {
   box-sizing: border-box;
   width: 100%;

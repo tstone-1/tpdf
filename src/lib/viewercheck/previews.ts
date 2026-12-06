@@ -9,12 +9,7 @@ import { frame } from "../checkreport";
 import { INK_WIDTH } from "../markband";
 import { pageId } from "../pages";
 import { Viewer } from "../viewer";
-import {
-  check,
-  drag,
-  pointer,
-  skip,
-} from "./common";
+import { check, drag, pointer, skip } from "./common";
 import { INK_CHECK } from "./ink";
 
 /** Hue in degrees, or `null` for a pixel with no colour to speak of. */
@@ -54,8 +49,14 @@ export async function inkPreviewChecks(
   inked: (l: number, t: number, r: number, b: number) => number | null,
 ): Promise<void> {
   const names = [
-    INK_CHECK.preview, INK_CHECK.second, INK_CHECK.erased, INK_CHECK.spared,
-    INK_CHECK.taken, INK_CHECK.left, INK_CHECK.scrimOut, INK_CHECK.scrimIn,
+    INK_CHECK.preview,
+    INK_CHECK.second,
+    INK_CHECK.erased,
+    INK_CHECK.spared,
+    INK_CHECK.taken,
+    INK_CHECK.left,
+    INK_CHECK.scrimOut,
+    INK_CHECK.scrimIn,
   ];
   // **Where page 1 is on screen, taken from a mark rather than from the
   // scroller.** `markAnchor` is the one thing here that answers in the root's

@@ -9,7 +9,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { HiddenList } from "./hiddenlist";
-import { MAX_ROWS, NOT_CHECKED, UNSAVED, showPassage, type HiddenText, type Passage } from "./hiddentext";
+import {
+  MAX_ROWS,
+  NOT_CHECKED,
+  UNSAVED,
+  showPassage,
+  type HiddenText,
+  type Passage,
+} from "./hiddentext";
 import { installFakeDom, type FakeDom, type FakeElement } from "./testdom";
 
 const LIMITS = "Not looked at: comments.";
@@ -108,12 +115,19 @@ describe("the tab for text the pages do not show", () => {
     const found = [passage(1, "one"), passage(2, "two")];
     let ring: number | null = null;
     const list = new HiddenList(dom.root as unknown as HTMLElement, {
-      onPick: (item) => showPassage(item, (page) => page === 0 ? 0 : undefined, {
-        ring: (slot) => { ring = slot; },
-        clearRing: () => { ring = null; },
-        page: () => { throw new Error("unexpected off-page passage"); },
-        gone: () => picked.push(item),
-      }),
+      onPick: (item) =>
+        showPassage(item, (page) => (page === 0 ? 0 : undefined), {
+          ring: (slot) => {
+            ring = slot;
+          },
+          clearRing: () => {
+            ring = null;
+          },
+          page: () => {
+            throw new Error("unexpected off-page passage");
+          },
+          gone: () => picked.push(item),
+        }),
     });
     list.setChecked(checked(found, "2 passages."));
     (list.rowAt(0) as unknown as FakeElement).dispatch("click", {});

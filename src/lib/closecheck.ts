@@ -13,46 +13,75 @@ import { settle, type Report } from "./checkreport";
 
 const SETTLE_MS = 20_000;
 
-export async function closingCheck(host: OpenCheckHost, expected: string, report: Report): Promise<void> {
+export async function closingCheck(
+  host: OpenCheckHost,
+  expected: string,
+  report: Report,
+): Promise<void> {
   const [first, second, third] = expected.split("|");
   if (!first || !second || !third) throw new Error("three fixture paths required");
   const paths = () => host.tabs().map((tab) => tab.path);
-  const names = () => paths().map((path) => [first, second, third].indexOf(path) + 1).join(",");
+  const names = () =>
+    paths()
+      .map((path) => [first, second, third].indexOf(path) + 1)
+      .join(",");
   const until = (want: string) => settle(() => names() === want, SETTLE_MS);
 
   report.emit("[closing] opening three documents");
-  await host.open(first); await host.open(second); await host.open(third);
+  await host.open(first);
+  await host.open(second);
+  await host.open(third);
   await host.idle();
   report.check("three tabs are open", names() === "1,2,3", names());
 
   host.viewer()!.restore({ page: 1, top_pt: 72, zoom: 1.5, fit: "none", turns: 0 });
-  report.check("the third document was left partway down page two",
-    await settle(() => host.status()?.page === 2 && (host.viewer()?.position.top ?? 0) > 50, SETTLE_MS),
-    `page ${host.status()?.page}, offset ${host.viewer()?.position.top}`);
+  report.check(
+    "the third document was left partway down page two",
+    await settle(
+      () => host.status()?.page === 2 && (host.viewer()?.position.top ?? 0) > 50,
+      SETTLE_MS,
+    ),
+    `page ${host.status()?.page}, offset ${host.viewer()?.position.top}`,
+  );
   const leftAt = host.viewer()!.position;
   const middle = host.tabs()[1]!;
   await host.activate(middle.id);
   await host.idle();
   host.run("file.closeTabsRight");
-  report.check("Close tabs to the right closes the one after the middle tab", await until("1,2"), names());
+  report.check(
+    "Close tabs to the right closes the one after the middle tab",
+    await until("1,2"),
+    names(),
+  );
 
   await host.openings();
   await host.idle();
   // The ordinary open path (also used for a drop) must restore the closed
   // tab's latest place while the first two documents remain open.
   await host.open(third);
-  report.check("Open restores the third tab alongside the other two", await until("1,2,3"), names());
+  report.check(
+    "Open restores the third tab alongside the other two",
+    await until("1,2,3"),
+    names(),
+  );
   await host.openings();
-  report.check("reopening restores the page and offset left in the closed tab",
+  report.check(
+    "reopening restores the page and offset left in the closed tab",
     await settle(() => {
       const position = host.viewer()?.position;
       return position?.page === leftAt.page && Math.abs(position.top - leftAt.top) < 2;
-    }, SETTLE_MS), `left ${leftAt.page}/${leftAt.top}, reopened ${host.viewer()?.position.page}/${host.viewer()?.position.top}`);
+    }, SETTLE_MS),
+    `left ${leftAt.page}/${leftAt.top}, reopened ${host.viewer()?.position.page}/${host.viewer()?.position.top}`,
+  );
 
   await host.activate(host.tabs()[1]!.id);
   await host.idle();
   host.run("file.closeTabsLeft");
-  report.check("Close tabs to the left closes the one before the middle tab", await until("2,3"), names());
+  report.check(
+    "Close tabs to the left closes the one before the middle tab",
+    await until("2,3"),
+    names(),
+  );
 
   await host.activate(host.tabs()[0]!.id);
   await host.idle();
@@ -85,8 +114,11 @@ export async function closingCheck(host: OpenCheckHost, expected: string, report
   host.run("file.previousInFolder");
   const back = await until("3,1");
   const said = document.querySelector('[data-testid="problem"]')?.textContent?.trim() ?? "";
-  report.check("and the previous one moves it back", back,
-    `${names()}; in front: ${host.path()}${said ? `; said: ${said}` : ""}`);
+  report.check(
+    "and the previous one moves it back",
+    back,
+    `${names()}; in front: ${host.path()}${said ? `; said: ${said}` : ""}`,
+  );
 
   report.emit("[closing] a favourite");
   await host.openings();
@@ -100,23 +132,38 @@ export async function closingCheck(host: OpenCheckHost, expected: string, report
   viewer.goToPage(0);
   await settled();
   host.run("nav.addFavourite", "Overflow");
-  const refused = await settle(() =>
-    document.querySelector('[data-testid="problem"]')?.textContent?.includes("All 500 favorites are in use") === true,
-    SETTLE_MS);
+  const refused = await settle(
+    () =>
+      document
+        .querySelector('[data-testid="problem"]')
+        ?.textContent?.includes("All 500 favorites are in use") === true,
+    SETTLE_MS,
+  );
   const stored = (await call("session_load")).favourites ?? [];
-  report.check("the full list refuses another page and the 500th favourite survives loading the session",
-    refused && stored.length === 500 && stored.some((one) => one.name === "Results" && one.path === first)
-      && !stored.some((one) => one.name === "Overflow"), String(stored.length));
+  report.check(
+    "the full list refuses another page and the 500th favourite survives loading the session",
+    refused &&
+      stored.length === 500 &&
+      stored.some((one) => one.name === "Results" && one.path === first) &&
+      !stored.some((one) => one.name === "Overflow"),
+    String(stored.length),
+  );
   host.run("nav.nextFavourite");
   await settled();
   // Not page 1, or going back to page 1 below could not tell the two apart.
-  report.check("Next favourite goes to the page marked", marked > 1 && host.status()?.page === marked,
-    `marked page ${marked}, now on page ${host.status()?.page}`);
+  report.check(
+    "Next favourite goes to the page marked",
+    marked > 1 && host.status()?.page === marked,
+    `marked page ${marked}, now on page ${host.status()?.page}`,
+  );
   host.run("nav.removeFavourite");
   viewer.goToPage(0);
   await settled();
   host.run("nav.nextFavourite");
   await settled();
-  report.check("and after it is removed there is none to go to", host.status()?.page === 1,
-    `now on page ${host.status()?.page}`);
+  report.check(
+    "and after it is removed there is none to go to",
+    host.status()?.page === 1,
+    `now on page ${host.status()?.page}`,
+  );
 }

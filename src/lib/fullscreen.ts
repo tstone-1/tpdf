@@ -66,7 +66,13 @@ export class ScreenMode {
 
   /** The ordinary layout to keep with this tab, even when it is shown as a presentation. */
   layoutOf(viewer: ScreenViewer): Saved {
-    return this.saved.get(viewer) ?? { spread: viewer.spread, fit: viewer.fitMode, zoom: viewer.currentZoom };
+    return (
+      this.saved.get(viewer) ?? {
+        spread: viewer.spread,
+        fit: viewer.fitMode,
+        zoom: viewer.currentZoom,
+      }
+    );
   }
 
   /** Apply presentation once to each mounted viewer, including tabs opened partway through. */

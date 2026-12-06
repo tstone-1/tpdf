@@ -63,8 +63,10 @@ export class Favourites {
     const at = this.list.findIndex(matches);
     const path = this.list[at]?.path ?? (typeof names === "string" ? names : names[0]);
     const added = { path, page, name: name.trim() || TEXT().page(page + 1) };
-    if (at < 0 && this.list.length >= MAX_FAVOURITES) throw new RangeError(TEXT().full(MAX_FAVOURITES));
-    if ([...added.name].length > MAX_NAME_LENGTH) throw new RangeError(TEXT().nameTooLong(MAX_NAME_LENGTH));
+    if (at < 0 && this.list.length >= MAX_FAVOURITES)
+      throw new RangeError(TEXT().full(MAX_FAVOURITES));
+    if ([...added.name].length > MAX_NAME_LENGTH)
+      throw new RangeError(TEXT().nameTooLong(MAX_NAME_LENGTH));
     if (at >= 0) {
       this.list[at] = added;
       this.list = this.list.filter((entry, index) => index === at || !matches(entry));
@@ -85,9 +87,12 @@ export class Favourites {
     return changed;
   }
 
-  async fileNames(path: string, match: (candidates: string[]) => Promise<string | null>): Promise<[string, ...string[]]> {
+  async fileNames(
+    path: string,
+    match: (candidates: string[]) => Promise<string | null>,
+  ): Promise<[string, ...string[]]> {
     const names: [string, ...string[]] = [path];
-    const others = new Set(this.list.map(entry => entry.path));
+    const others = new Set(this.list.map((entry) => entry.path));
     others.delete(path);
     while (others.size) {
       const alias = await match([...others]);
@@ -98,8 +103,11 @@ export class Favourites {
   }
 
   /** Resolve again after publication, when a replaced hard link may name a different file. */
-  async rebaseAliases(path: string, slotOf: (source: number) => number | undefined,
-    match: (candidates: string[]) => Promise<string | null>): Promise<boolean> {
+  async rebaseAliases(
+    path: string,
+    slotOf: (source: number) => number | undefined,
+    match: (candidates: string[]) => Promise<string | null>,
+  ): Promise<boolean> {
     const matched = await this.fileNames(path, match);
     let changed = false;
     for (const name of matched) if (this.rebase(name, slotOf)) changed = true;
@@ -117,9 +125,16 @@ export class Favourites {
    * The favourite page of `path` after (`1`) or before (`-1`) `page`, or
    * `null` past the last or before the first.
    */
-  step(path: FileNames, page: number, step: 1 | -1, slotOf = (source: number): number | undefined => source): number | null {
-    const pages = this.list.filter((one) => belongs(one.path, path))
-      .map((one) => slotOf(one.page)).filter((slot) => slot !== undefined);
+  step(
+    path: FileNames,
+    page: number,
+    step: 1 | -1,
+    slotOf = (source: number): number | undefined => source,
+  ): number | null {
+    const pages = this.list
+      .filter((one) => belongs(one.path, path))
+      .map((one) => slotOf(one.page))
+      .filter((slot) => slot !== undefined);
     const beyond = pages.filter((one) => (step > 0 ? one > page : one < page));
     if (beyond.length === 0) return null;
     return step > 0 ? Math.min(...beyond) : Math.max(...beyond);
@@ -141,19 +156,25 @@ export function favouriteCommands(
 
 const TEXT = catalog({
   "en-US": {
-    full: (limit: number) => `All ${limit} favorites are in use. Remove a favorite before adding another.`,
+    full: (limit: number) =>
+      `All ${limit} favorites are in use. Remove a favorite before adding another.`,
     nameTooLong: (limit: number) => `Use a name with at most ${limit} characters.`,
     page: (page: number) => `Page ${page}`,
-    goTo: (name: string, file: string, page: number) => `Go to favorite: ${name} (${file}, page ${page})`,
+    goTo: (name: string, file: string, page: number) =>
+      `Go to favorite: ${name} (${file}, page ${page})`,
   },
   "en-GB": {
-    full: (limit: number) => `All ${limit} favourites are in use. Remove a favourite before adding another.`,
-    goTo: (name: string, file: string, page: number) => `Go to favourite: ${name} (${file}, page ${page})`,
+    full: (limit: number) =>
+      `All ${limit} favourites are in use. Remove a favourite before adding another.`,
+    goTo: (name: string, file: string, page: number) =>
+      `Go to favourite: ${name} (${file}, page ${page})`,
   },
   "de-DE": {
-    full: (limit: number) => `Alle ${limit} Favoriten sind belegt. Vor dem Hinzufügen muss ein Favorit entfernt werden.`,
+    full: (limit: number) =>
+      `Alle ${limit} Favoriten sind belegt. Vor dem Hinzufügen muss ein Favorit entfernt werden.`,
     nameTooLong: (limit: number) => `Der Name darf höchstens ${limit} Zeichen enthalten.`,
     page: (page: number) => `Seite ${page}`,
-    goTo: (name: string, file: string, page: number) => `Gehe zu Favorit: ${name} (${file}, Seite ${page})`,
+    goTo: (name: string, file: string, page: number) =>
+      `Gehe zu Favorit: ${name} (${file}, Seite ${page})`,
   },
 });

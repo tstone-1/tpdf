@@ -9,7 +9,11 @@ import { installFakeDom, type FakeDom } from "./testdom";
 import { isGraphicClick, Viewer, type SelectedGraphic } from "./viewer";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
-const tiles = vi.hoisted(() => ({ fetchTile: vi.fn(), cancelTile: vi.fn(), nextRequestId: vi.fn() }));
+const tiles = vi.hoisted(() => ({
+  fetchTile: vi.fn(),
+  cancelTile: vi.fn(),
+  nextRequestId: vi.fn(),
+}));
 
 vi.mock("@tauri-apps/api/core", () => core);
 vi.mock("./tiles", () => tiles);
@@ -55,7 +59,9 @@ describe("isGraphicClick", () => {
 
   it("leaves a drag, text, a tool, a double click and a selection alone", () => {
     // Mutation: any one condition dropped -> one of these goes red.
-    expect(isGraphicClick(PRESS, { clientX: 110, clientY: 100 }, "none", "char", false)).toBe(false);
+    expect(isGraphicClick(PRESS, { clientX: 110, clientY: 100 }, "none", "char", false)).toBe(
+      false,
+    );
     expect(isGraphicClick({ ...PRESS, text: true }, HERE, "none", "char", false)).toBe(false);
     expect(isGraphicClick(PRESS, HERE, "region", "char", false)).toBe(false);
     expect(isGraphicClick(PRESS, HERE, "none", "word", false)).toBe(false);

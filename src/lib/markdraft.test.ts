@@ -17,8 +17,17 @@ import { settle } from "./testdom";
 
 function mark(id: number, kind: MarkKind, over: Partial<MarkView> = {}): MarkView {
   return {
-    id, kind, stamp: null, page: pageId(1), quads: [100, 100, 300, 160], strokes: [],
-    color: [0.85, 0.15, 0.15], width: INK_WIDTH, note: "", lines: [], ...over,
+    id,
+    kind,
+    stamp: null,
+    page: pageId(1),
+    quads: [100, 100, 300, 160],
+    strokes: [],
+    color: [0.85, 0.15, 0.15],
+    width: INK_WIDTH,
+    note: "",
+    lines: [],
+    ...over,
   };
 }
 
@@ -55,8 +64,18 @@ const FIELD = mark(2, "field", { note: "Name" });
 describe("which kinds have a draft", () => {
   it("is the two whose note the page draws, and each in its own way", () => {
     const every: MarkKind[] = [
-      "highlight", "underline", "strikeout", "squiggly", "note", "square",
-      "ellipse", "textbox", "field", "stamp", "signature", "ink",
+      "highlight",
+      "underline",
+      "strikeout",
+      "squiggly",
+      "note",
+      "square",
+      "ellipse",
+      "textbox",
+      "field",
+      "stamp",
+      "signature",
+      "ink",
     ];
     expect(every.filter((kind) => drafted(kind) !== null)).toEqual(["textbox", "field"]);
     expect(drafted("textbox")).toBe("lines");
@@ -272,9 +291,13 @@ describe("a commit", () => {
     let settleEdit: () => void = () => {};
     drafts.opened(1);
     drafts.typed(BOX, "hello");
-    drafts.committed(1, "hello", new Promise<void>((done) => {
-      settleEdit = done;
-    }));
+    drafts.committed(
+      1,
+      "hello",
+      new Promise<void>((done) => {
+        settleEdit = done;
+      }),
+    );
     drafts.opened(null);
     asked[0]!.answer(["hello"]);
     await settle();
@@ -336,15 +359,19 @@ describe("the drafts' wiring in App.svelte", () => {
   // and nothing imports it. That sees that a line is there and not whether it
   // runs (`sourcetext.ts`), so these hold the hand-over and no decision.
   it("asks the command that wraps as the model does, with the box's edges", () => {
-    expect(missingFrom(app, [
-      'onMarkDraft: (note, left, right) => call("annot_draft_lines", { note, left, right }),',
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        'onMarkDraft: (note, left, right) => call("annot_draft_lines", { note, left, right }),',
+      ]),
+    ).toEqual([]);
   });
 
   it("hands the edit's promise back for a note, so a draft is held until the model answers", () => {
-    expect(missingFrom(app, [
-      "if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);",
-      "return to ? typedEdit((e) => e.refield([to]), note) : undefined;",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);",
+        "return to ? typedEdit((e) => e.refield([to]), note) : undefined;",
+      ]),
+    ).toEqual([]);
   });
 });

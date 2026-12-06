@@ -194,7 +194,8 @@ const TEXT = catalog({
     tooLong: "Diese Adresse ist zu lang.",
     notAddress: "Das ist keine Adresse: Sie muss mit http:// oder https:// beginnen.",
     scheme: "tpdf fragt Zeitstempeldienste nur über http:// oder https:// an.",
-    credentials: "Eine Adresse, die einen Benutzernamen oder ein Passwort enthält, wird nicht angefragt.",
+    credentials:
+      "Eine Adresse, die einen Benutzernamen oder ein Passwort enthält, wird nicht angefragt.",
   },
   "de-DE-formal": {
     empty: "Geben Sie die Adresse des Zeitstempeldienstes ein.",

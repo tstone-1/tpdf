@@ -54,7 +54,14 @@ describe("NewPasswordDialog", () => {
     first.value = second.value = "composed";
     for (const key of ["Enter", "Escape"]) {
       let prevented = false;
-      backdrop.dispatch("keydown", { key, target: first, isComposing: true, preventDefault: () => { prevented = true; } });
+      backdrop.dispatch("keydown", {
+        key,
+        target: first,
+        isComposing: true,
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
       expect(prevented).toBe(false);
       expect(dialog.isOpen).toBe(true);
     }
@@ -68,11 +75,25 @@ describe("NewPasswordDialog", () => {
     expect(backdrop.open).toBe(true);
     let stopped = false;
     let prevented = false;
-    backdrop.dispatch("keydown", { key: "f", ctrlKey: true,
-      stopPropagation: () => { stopped = true; }, preventDefault: () => { prevented = true; } });
+    backdrop.dispatch("keydown", {
+      key: "f",
+      ctrlKey: true,
+      stopPropagation: () => {
+        stopped = true;
+      },
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
     expect([stopped, prevented]).toEqual([true, true]);
     prevented = false;
-    backdrop.dispatch("keydown", { key: "Enter", target: cancel, preventDefault: () => { prevented = true; } });
+    backdrop.dispatch("keydown", {
+      key: "Enter",
+      target: cancel,
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
     expect(prevented).toBe(false);
     expect(dialog.isOpen).toBe(true);
     cancel.dispatch("click", {});
@@ -138,7 +159,11 @@ describe("NewPasswordDialog", () => {
     for (const field of [first, second]) {
       first.value = second.value = "original";
       let resolve!: () => void;
-      validate.mockReturnValueOnce(new Promise<void>((done) => { resolve = done; }));
+      validate.mockReturnValueOnce(
+        new Promise<void>((done) => {
+          resolve = done;
+        }),
+      );
       save.dispatch("click", {});
       field.value = "edited";
       resolve();
@@ -156,7 +181,11 @@ describe("NewPasswordDialog", () => {
     const { dialog, first, second, save, cancel, problem } = open();
     const old = dialog.ask("first.pdf");
     let reject!: (reason: string) => void;
-    validate.mockReturnValueOnce(new Promise<void>((_, fail) => { reject = fail; }));
+    validate.mockReturnValueOnce(
+      new Promise<void>((_, fail) => {
+        reject = fail;
+      }),
+    );
     first.value = second.value = "original";
     save.dispatch("click", {});
     cancel.dispatch("click", {});
@@ -194,7 +223,10 @@ describe("NewPasswordDialog", () => {
   it.each([
     ["Cancel", (c: { cancel: FakeElement }) => c.cancel.dispatch("click", {})],
     ["Escape", (c: { backdrop: FakeElement }) => c.backdrop.dispatch("keydown", { key: "Escape" })],
-    ["the backdrop", (c: { backdrop: FakeElement }) => c.backdrop.dispatch("click", { target: c.backdrop })],
+    [
+      "the backdrop",
+      (c: { backdrop: FakeElement }) => c.backdrop.dispatch("click", { target: c.backdrop }),
+    ],
   ])("resolves with null and clears both fields when dismissed by %s", async (_name, dismiss) => {
     const controls = open();
     const answer = controls.dialog.ask("report.pdf");

@@ -42,7 +42,9 @@ export async function screenshotCheck(
 ): Promise<void> {
   const [demo, signed, encoded, sample, more] = expected.split("|");
   if (!demo || !signed || !encoded || !sample) {
-    throw new Error("the demo document, a signed document, the regions and the sample letter are required");
+    throw new Error(
+      "the demo document, a signed document, the regions and the sample letter are required",
+    );
   }
   const regions = JSON.parse(encoded) as Record<string, Region>;
   const region = (name: string): Region => {
@@ -69,8 +71,11 @@ export async function screenshotCheck(
   };
 
   // ---- Reading: the document, its pages beside it.
-  await host.open(demo); await host.idle(); await quiet();
-  host.run("view.showThumbnails"); await host.idle();
+  await host.open(demo);
+  await host.idle();
+  await quiet();
+  host.run("view.showThumbnails");
+  await host.idle();
   host.viewer()!.setFit("width");
   await shot("reading");
 
@@ -94,39 +99,55 @@ export async function screenshotCheck(
   field()!.value = "redact";
   field()!.dispatchEvent(new InputEvent("input", { bubbles: true }));
   await shot("palette");
-  field()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  field()!.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+  );
   await pause(200);
 
   // ---- Marks: a highlight, a box and a comment, listed in the sidebar.
   const model = host.edits()!;
   const page = model.state.pages[0]!.id;
-  host.run("view.showMarks"); await host.idle();
-  await host.apply((e) => e.mark("highlight", page, region("highlight")));
-  await host.idle(); await frame(800);
-  await host.apply((e) => e.mark("square", page, region("box")));
-  await host.idle(); await frame(800);
-  await host.apply((e) =>
-    e.mark("note", page, region("note"), [], "North Pier is above the design level."));
+  host.run("view.showMarks");
   await host.idle();
-  report.check("three marks reached the model", host.edits()!.state.marks.length === 3,
-    String(host.edits()!.state.marks.length));
+  await host.apply((e) => e.mark("highlight", page, region("highlight")));
+  await host.idle();
+  await frame(800);
+  await host.apply((e) => e.mark("square", page, region("box")));
+  await host.idle();
+  await frame(800);
+  await host.apply((e) =>
+    e.mark("note", page, region("note"), [], "North Pier is above the design level."),
+  );
+  await host.idle();
+  report.check(
+    "three marks reached the model",
+    host.edits()!.state.marks.length === 3,
+    String(host.edits()!.state.marks.length),
+  );
   await shot("annotate");
 
   // ---- Redaction: two regions marked and listed, nothing removed yet.
-  host.run("view.showRedactions"); await host.idle();
+  host.run("view.showRedactions");
+  await host.idle();
   await host.apply((e) => e.redact(page, region("redact_name")));
-  await host.idle(); await frame(800);
+  await host.idle();
+  await frame(800);
   await host.apply((e) => e.redact(page, region("redact_mail")));
   await host.idle();
-  report.check("two regions reached the review list", host.edits()!.state.redactions.length === 2,
-    String(host.edits()!.state.redactions.length));
+  report.check(
+    "two regions reached the review list",
+    host.edits()!.state.redactions.length === 2,
+    String(host.edits()!.state.redactions.length),
+  );
   await shot("redact");
 
   if (more === "more") await moreStates(host, shot, report);
 
   // ---- A letter somebody else redacted with black boxes: the words they left
   // in the file, listed. The page beside the list still shows only the boxes.
-  await host.open(sample); await host.idle(); await quiet();
+  await host.open(sample);
+  await host.idle();
+  await quiet();
   host.viewer()!.setFit("width");
   host.run("file.findHiddenText");
   const passages = () =>
@@ -134,12 +155,17 @@ export async function screenshotCheck(
   if (!(await settle(() => passages() > 0, SETTLE_MS))) {
     throw new Error("the check for text the pages do not show listed nothing");
   }
-  report.check("the sample letter's four covered passages are listed", passages() === 4,
-    String(passages()));
+  report.check(
+    "the sample letter's four covered passages are listed",
+    passages() === 4,
+    String(passages()),
+  );
   await shot("hidden", 2600);
 
   // ---- Signatures: a document two people signed, one card each.
-  await host.open(signed); await host.idle(); await quiet();
+  await host.open(signed);
+  await host.idle();
+  await quiet();
   host.run("file.properties");
   const cards = () => document.querySelectorAll<HTMLDetailsElement>(".tpdf-properties details");
   if (!(await settle(() => cards().length > 1, SETTLE_MS))) {
@@ -155,11 +181,15 @@ export async function screenshotCheck(
   if (more === "more") {
     // What signing asks, of a document with nothing unsaved. The properties
     // dialog is put away first: it is a dialog too.
-    const close = [...document.querySelectorAll<HTMLButtonElement>(".tpdf-properties button")]
-      .find((b) => /^(Close|Done)$/.test((b.textContent ?? "").trim()));
+    const close = [...document.querySelectorAll<HTMLButtonElement>(".tpdf-properties button")].find(
+      (b) => /^(Close|Done)$/.test((b.textContent ?? "").trim()),
+    );
     // Escape is listened for on the dialog's own backdrop, so it is sent from inside.
     if (close) close.click();
-    else openDialog()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    else
+      openDialog()?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
     const put = await settle(() => openDialog() === undefined, 3000);
     report.check("the properties dialog was put away before signing was asked", put, "");
     await photographDialog(host, report, shot, "file.signDocument", "sign");
@@ -170,8 +200,9 @@ export async function screenshotCheck(
 function openDialog(): HTMLElement | undefined {
   // A `<dialog>` is in the document while it is closed, and one that is open
   // has no `offsetParent`, being in the top layer.
-  return [...document.querySelectorAll<HTMLElement>('[role="dialog"], dialog')]
-    .find((dialog) => dialog instanceof HTMLDialogElement ? dialog.open : dialog.offsetParent !== null);
+  return [...document.querySelectorAll<HTMLElement>('[role="dialog"], dialog')].find((dialog) =>
+    dialog instanceof HTMLDialogElement ? dialog.open : dialog.offsetParent !== null,
+  );
 }
 
 /**
@@ -192,20 +223,31 @@ async function photographDialog(
 ): Promise<void> {
   host.run(id);
   const shown = await settle(() => openDialog() !== undefined, 6000);
-  const said = document.querySelector('[data-testid="problem"] p.error, [data-testid="notice"]')?.textContent ?? "";
+  const said =
+    document.querySelector('[data-testid="problem"] p.error, [data-testid="notice"]')
+      ?.textContent ?? "";
   const dialog = openDialog();
-  report.check(`asked for ${id}: a dialog or a message`, true,
-    dialog ? `dialog: ${(dialog.getAttribute("aria-label") ?? dialog.textContent ?? "").trim().slice(0, 60)}`
-      : `no dialog; said: ${said.slice(0, 80)}`);
+  report.check(
+    `asked for ${id}: a dialog or a message`,
+    true,
+    dialog
+      ? `dialog: ${(dialog.getAttribute("aria-label") ?? dialog.textContent ?? "").trim().slice(0, 60)}`
+      : `no dialog; said: ${said.slice(0, 80)}`,
+  );
   if (!shown || !dialog) return;
-  if (ready) report.check(`the ${name} dialog showed what it is for`, await settle(ready, SETTLE_MS), "");
+  if (ready)
+    report.check(`the ${name} dialog showed what it is for`, await settle(ready, SETTLE_MS), "");
   await pause(300);
   measureControls(report, `the ${name} dialog`);
   await shot(`more-${name}`);
-  const cancel = [...dialog.querySelectorAll<HTMLButtonElement>("button")]
-    .find((b) => /^(Cancel|Close)$/.test((b.textContent ?? "").trim()));
+  const cancel = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+    /^(Cancel|Close)$/.test((b.textContent ?? "").trim()),
+  );
   if (cancel) cancel.click();
-  else dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  else
+    dialog.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
   const gone = await settle(() => openDialog() === undefined, 4000);
   report.check(`the ${name} dialog went away unanswered`, gone, "");
   await host.idle();
@@ -227,7 +269,9 @@ async function moreStates(
 ): Promise<void> {
   const button = (selector: string) => document.querySelector<HTMLButtonElement>(selector);
   const escape = () =>
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
 
   // The find bar, with a query that matches and the results listed.
   button('button[aria-label="Find in document"]')?.click();
@@ -241,13 +285,16 @@ async function moreStates(
   }
   await shot("more-find");
   [...document.querySelectorAll<HTMLButtonElement>(".find-panel button")]
-    .find((b) => b.textContent === "Close")?.click();
+    .find((b) => b.textContent === "Close")
+    ?.click();
 
   // A tool armed: its status row, with the colour and width beside Cancel.
-  host.run("edit.drawBox"); await host.idle();
+  host.run("edit.drawBox");
+  await host.idle();
   await shot("more-armed");
   [...document.querySelectorAll<HTMLButtonElement>(".tool-state button")]
-    .find((b) => b.textContent === "Cancel")?.click();
+    .find((b) => b.textContent === "Cancel")
+    ?.click();
 
   // A menu open, the Highlight one, which carries the swatches.
   button('button[data-group="highlight"]')?.click();
@@ -286,7 +333,8 @@ async function moreStates(
 
   // A command found by a word its title does not have.
   [...document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((b) => b.textContent === "Commands")?.click();
+    .find((b) => b.textContent === "Commands")
+    ?.click();
   await pause(300);
   const field = document.querySelector<HTMLInputElement>(".tpdf-palette input");
   if (field) {
@@ -295,13 +343,16 @@ async function moreStates(
     await pause(200);
     measureControls(report, "the palette");
     await shot("more-keyword");
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+    );
     await pause(200);
   }
 
   // The header's menu where there is no menu bar. Not drawn on macOS.
-  const windowMenu = [...document.querySelectorAll<HTMLElement>("header details summary")]
-    .find((summary) => summary.textContent === "Menu");
+  const windowMenu = [...document.querySelectorAll<HTMLElement>("header details summary")].find(
+    (summary) => summary.textContent === "Menu",
+  );
   if (windowMenu) {
     windowMenu.click();
     await pause(200);
@@ -321,22 +372,31 @@ async function moreStates(
   // The print preview, with the marks above on its first sheet. Not on macOS,
   // where Print opens the system panel, which nothing here can close.
   if (!isMac()) {
-    await photographDialog(host, report, shot, "file.print", "print", () =>
-      document.querySelector(`.${PRINT_PREVIEW} img[src]`) !== null);
+    await photographDialog(
+      host,
+      report,
+      shot,
+      "file.print",
+      "print",
+      () => document.querySelector(`.${PRINT_PREVIEW} img[src]`) !== null,
+    );
   }
 
   // A command that asks a question in the palette before it can run.
   // Reached as a reader reaches it: `host.run` refuses a command that wants
   // an answer and has none.
   [...document.querySelectorAll<HTMLButtonElement>("button")]
-    .find((b) => b.textContent === "Commands")?.click();
+    .find((b) => b.textContent === "Commands")
+    ?.click();
   await pause(300);
   const question = () => document.querySelector<HTMLInputElement>(".tpdf-palette input");
   if (question()) {
     question()!.value = "dropdown";
     question()!.dispatchEvent(new InputEvent("input", { bubbles: true }));
     await pause(200);
-    question()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    question()!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
     await pause(300);
   }
   if (question() && question()!.offsetParent !== null) {
@@ -346,16 +406,21 @@ async function moreStates(
     measureControls(report, "the palette's question");
     await shot("more-question");
     for (let press = 0; press < 2 && question()?.offsetParent; press++) {
-      question()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      question()!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+      );
       await pause(200);
     }
   }
 
   // The text editor's chrome over the page. It refuses while redactions are
   // pending, so the two the README's states marked are undone first.
-  host.run("edit.undo"); await host.idle();
-  host.run("edit.undo"); await host.idle();
-  host.run("edit.editText"); await host.idle();
+  host.run("edit.undo");
+  await host.idle();
+  host.run("edit.undo");
+  await host.idle();
+  host.run("edit.editText");
+  await host.idle();
   await pause(600);
   await shot("more-edittext");
   escape();
@@ -372,8 +437,11 @@ async function moreStates(
   // wording was first applied where most messages are set, a text test of
   // that line passed, and the picture still showed `(os error 2)`.
   const problem = document.querySelector('[data-testid="problem"] p.error')?.textContent ?? "";
-  report.check("a failed open is said without the operating system's number",
-    problem.startsWith("Could not open") && !problem.includes("os error"), problem.slice(0, 80));
+  report.check(
+    "a failed open is said without the operating system's number",
+    problem.startsWith("Could not open") && !problem.includes("os error"),
+    problem.slice(0, 80),
+  );
   await shot("more-problem");
 }
 
@@ -389,14 +457,19 @@ const LEAST_TARGET = 24;
  * decided by the layout it lands in.
  */
 function measureControls(report: Report, where: string): void {
-  const controls = [...document.querySelectorAll<HTMLElement>(
-    "button, summary, input, select, textarea, [role=button], [role=tab], [role=option]",
-  )].filter((control) => control.offsetParent !== null);
+  const controls = [
+    ...document.querySelectorAll<HTMLElement>(
+      "button, summary, input, select, textarea, [role=button], [role=tab], [role=option]",
+    ),
+  ].filter((control) => control.offsetParent !== null);
   const said = (control: HTMLElement) =>
-    (control.textContent ?? "").trim() || control.getAttribute("aria-label") ||
-    control.getAttribute("title") || control.getAttribute("placeholder") ||
+    (control.textContent ?? "").trim() ||
+    control.getAttribute("aria-label") ||
+    control.getAttribute("title") ||
+    control.getAttribute("placeholder") ||
     (control.id && document.querySelector(`label[for="${control.id}"]`)?.textContent) ||
-    control.closest("label")?.textContent || "";
+    control.closest("label")?.textContent ||
+    "";
   const describe = (control: HTMLElement) =>
     `${control.tagName.toLowerCase()}${control.className ? `.${String(control.className).split(" ")[0]}` : ""}` +
     `[${(said(control) || control.dataset.testid || "?").slice(0, 24)}]`;
@@ -410,8 +483,14 @@ function measureControls(report: Report, where: string): void {
     const box = control.getBoundingClientRect();
     return `${describe(control)} ${Math.round(box.width)}x${Math.round(box.height)}`;
   });
-  report.check(`measured ${controls.length} controls in ${where}: unnamed`, true,
-    `${unnamed.length} ${unnamed.map(describe).join(" ")}`.trim());
-  report.check(`measured ${controls.length} controls in ${where}: under ${LEAST_TARGET} px`, true,
-    `${small.length} ${[...new Set(sizes)].join(" ")}`.trim());
+  report.check(
+    `measured ${controls.length} controls in ${where}: unnamed`,
+    true,
+    `${unnamed.length} ${unnamed.map(describe).join(" ")}`.trim(),
+  );
+  report.check(
+    `measured ${controls.length} controls in ${where}: under ${LEAST_TARGET} px`,
+    true,
+    `${small.length} ${[...new Set(sizes)].join(" ")}`.trim(),
+  );
 }

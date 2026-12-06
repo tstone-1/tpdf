@@ -97,7 +97,7 @@ describe("afterRecognition", () => {
     expect(said).toBe(
       "Saved a.pdf. Text was added to 1 of 1 page (40 words). " +
         "German (Germany), de-DE is not available on this computer, " +
-        'so the recognizer chose the language itself. ' +
+        "so the recognizer chose the language itself. " +
         'Choose another with "Recognize text: language...".',
     );
   });
@@ -134,7 +134,9 @@ describe("afterRecognition", () => {
     const more = read({ nothingRead: [3], refused: [2, 4] });
     const said = afterRecognition(more, "a.pdf");
     expect(said).toContain("1 of 4 pages");
-    expect(said).toContain("No text was recognized on page 3. The recognizer refused pages 2, 4, which");
+    expect(said).toContain(
+      "No text was recognized on page 3. The recognizer refused pages 2, 4, which",
+    );
     // Nothing is said about refusing when no page was refused.
     expect(afterRecognition(read(), "a.pdf")).not.toContain("refused");
   });

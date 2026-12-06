@@ -14,9 +14,19 @@ import type { PageText } from "./text";
 
 /** A highlight with nothing typed on it, which wants the words it covers. */
 const bare = (id: number, page: number): Comment => ({
-  id, page, object: null, kind: "highlight", author: "Timo", body: "", subject: "",
-  date: "2026-08-12 10:15", rect: [100, 100, 124, 124], quads: [100, 700, 150, 712],
-  reply_to: null, hidden: false, color: null,
+  id,
+  page,
+  object: null,
+  kind: "highlight",
+  author: "Timo",
+  body: "",
+  subject: "",
+  date: "2026-08-12 10:15",
+  rect: [100, 100, 124, 124],
+  quads: [100, 700, 150, 712],
+  reply_to: null,
+  hidden: false,
+  color: null,
 });
 
 /** A walk over `rounds`, one list of comments per round, the last repeated. */
@@ -26,7 +36,10 @@ function walkOver(rounds: Comment[][], over: Partial<CommentWalk> = {}) {
   const walk: CommentWalk = {
     comments: () => rounds[Math.min(round++, rounds.length - 1)] ?? null,
     asked: new Set(),
-    text: (slot) => { read.push(slot); return Promise.resolve(null); },
+    text: (slot) => {
+      read.push(slot);
+      return Promise.resolve(null);
+    },
     found: () => true,
     ...over,
   };
@@ -64,8 +77,19 @@ describe("the comment-word walk", () => {
   it("hands over the words each round finds", async () => {
     const found: [number, string][] = [];
     const { walk } = walkOver([[bare(1, 3)]], {
-      text: () => Promise.resolve({ codes: [], boxes: [], width_pt: 600, height_pt: 800, quarter_turns: 0, extract_ms: 0 }),
-      found: (words) => { found.push(...words); return true; },
+      text: () =>
+        Promise.resolve({
+          codes: [],
+          boxes: [],
+          width_pt: 600,
+          height_pt: 800,
+          quarter_turns: 0,
+          extract_ms: 0,
+        }),
+      found: (words) => {
+        found.push(...words);
+        return true;
+      },
     });
     await fillCommentWords(walk);
     expect(found.map(([id]) => id)).toEqual([1]);
@@ -82,13 +106,27 @@ describe("the comment-word walk", () => {
 });
 
 /** A page with no characters: every comment on it is answered with no words. */
-const EMPTY: PageText = { codes: [], boxes: [], width_pt: 600, height_pt: 800, quarter_turns: 0, extract_ms: 0 };
+const EMPTY: PageText = {
+  codes: [],
+  boxes: [],
+  width_pt: 600,
+  height_pt: 800,
+  quarter_turns: 0,
+  extract_ms: 0,
+};
 
 /** What one call of {@link CommentWords.fill} is given, over one list of comments. */
-function fillOver(items: () => Comment[] | null, read: number[], found: () => boolean = () => true) {
+function fillOver(
+  items: () => Comment[] | null,
+  read: number[],
+  found: () => boolean = () => true,
+) {
   return {
     comments: items,
-    text: (slot: number) => { read.push(slot); return Promise.resolve(EMPTY); },
+    text: (slot: number) => {
+      read.push(slot);
+      return Promise.resolve(EMPTY);
+    },
     found,
   };
 }
@@ -113,10 +151,18 @@ describe("what one document's comment walk keeps", () => {
     const state = new CommentWords();
     let visible = true;
     const read: number[] = [];
-    const walk = fillOver(() => visible ? [bare(1, 2), bare(2, 3)] : null, read);
+    const walk = fillOver(() => (visible ? [bare(1, 2), bare(2, 3)] : null), read);
     let answer!: (page: PageText) => void;
-    const pending = new Promise<PageText>(resolve => { answer = resolve; });
-    const first = state.fill({ ...walk, text: slot => { read.push(slot); return pending; } });
+    const pending = new Promise<PageText>((resolve) => {
+      answer = resolve;
+    });
+    const first = state.fill({
+      ...walk,
+      text: (slot) => {
+        read.push(slot);
+        return pending;
+      },
+    });
     expect(read).toEqual([2]);
     visible = false;
     answer(EMPTY);
@@ -144,7 +190,13 @@ describe("what one document's comment walk keeps", () => {
 
   it("keeps no words for a document that has gone", async () => {
     const state = new CommentWords();
-    await state.fill(fillOver(() => [bare(1, 2)], [], () => false));
+    await state.fill(
+      fillOver(
+        () => [bare(1, 2)],
+        [],
+        () => false,
+      ),
+    );
     expect(state.words.size).toBe(0);
   });
 
@@ -154,7 +206,12 @@ describe("what one document's comment walk keeps", () => {
     const read: number[] = [];
     const first = state.fill({
       comments: () => [bare(1, 2)],
-      text: (slot) => { read.push(slot); return new Promise((resolve) => { answer = resolve; }); },
+      text: (slot) => {
+        read.push(slot);
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
+      },
       found: () => true,
     });
     expect(state.filling).toBe(true);
@@ -167,11 +224,13 @@ describe("what one document's comment walk keeps", () => {
 
   it("lowers the comment walk's flag when it fails, so the next call walks", async () => {
     const state = new CommentWords();
-    await expect(state.fill({
-      comments: () => [bare(1, 2)],
-      text: () => Promise.reject(new Error("no page")),
-      found: () => true,
-    })).rejects.toThrow("no page");
+    await expect(
+      state.fill({
+        comments: () => [bare(1, 2)],
+        text: () => Promise.reject(new Error("no page")),
+        found: () => true,
+      }),
+    ).rejects.toThrow("no page");
     expect(state.filling).toBe(false);
   });
 });

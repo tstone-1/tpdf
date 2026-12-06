@@ -30,7 +30,14 @@ const NAMED: Record<string, readonly string[]> = {
   "file.recogniseTextLanguage": ["ocr language"],
   "file.protect": ["encrypt", "protect", "lock", "secure", "security"],
   "file.unprotect": ["decrypt", "unlock", "unprotect", "remove password"],
-  "file.signDocument": ["signature", "certificate", "digital signature", "esign", "e-sign", "timestamp"],
+  "file.signDocument": [
+    "signature",
+    "certificate",
+    "digital signature",
+    "esign",
+    "e-sign",
+    "timestamp",
+  ],
   "file.addCertificateFile": ["p12", "pfx", "pkcs12", "import", "signing key", "digital id"],
   "file.addValidationData": ["ltv", "revocation"],
   "file.findHiddenText": ["hidden", "invisible"],
@@ -177,7 +184,13 @@ export const GERMAN_KEYWORDS: Record<string, readonly string[]> = {
   "file.recognisePage": ["fehlendes wort", "texterkennung"],
   "file.protect": ["verschlüsseln", "schützen", "sperren", "kennwort", "sicherheit"],
   "file.unprotect": ["entschlüsseln", "entsperren", "passwort entfernen", "kennwort"],
-  "file.signDocument": ["unterschrift", "unterschreiben", "zertifikat", "digitale signatur", "zeitstempel"],
+  "file.signDocument": [
+    "unterschrift",
+    "unterschreiben",
+    "zertifikat",
+    "digitale signatur",
+    "zeitstempel",
+  ],
   "file.addCertificateFile": ["importieren", "signaturschlüssel", "digitale id"],
   "file.findHiddenText": ["versteckt", "unsichtbar"],
   "file.compareWith": ["unterschiede", "änderungen", "versionen"],
@@ -280,7 +293,10 @@ export function attachKeywords(
 ): void {
   const german = isGerman(locale);
   for (const command of registry.all()) {
-    const named = [...(KEYWORDS[command.id] ?? []), ...(german ? (GERMAN_KEYWORDS[command.id] ?? []) : [])];
+    const named = [
+      ...(KEYWORDS[command.id] ?? []),
+      ...(german ? (GERMAN_KEYWORDS[command.id] ?? []) : []),
+    ];
     Object.defineProperty(command, "keywords", {
       get: () => {
         if (!english) return [...named, ...respelled(command.title)];

@@ -33,11 +33,7 @@ const PAGE = { width_pt: 600, height_pt: 800 };
 const TEXT: PageText = {
   codes: [97, 98, 32, 99, 100],
   boxes: [
-    50, 100, 150, 300,
-    150, 100, 250, 300,
-    0, 0, 0, 0,
-    300, 100, 400, 300,
-    400, 100, 500, 300,
+    50, 100, 150, 300, 150, 100, 250, 300, 0, 0, 0, 0, 300, 100, 400, 300, 400, 100, 500, 300,
   ],
   width_pt: 600,
   height_pt: 800,
@@ -140,11 +136,19 @@ describe("a selection drag the browser cancels", () => {
     const viewer = await build();
     viewer.armRedact();
     const counts = (): number[] =>
-      ["pointermove", "pointerup", "pointercancel"].map((name) => dom.root.listeners.get(name)?.size ?? 0);
+      ["pointermove", "pointerup", "pointercancel"].map(
+        (name) => dom.root.listeners.get(name)?.size ?? 0,
+      );
     const resting = counts();
     const from = at(60, 200);
     const to = at(140, 200);
-    dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, clientX: from.x, clientY: from.y, target: dom.root });
+    dom.root.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      clientX: from.x,
+      clientY: from.y,
+      target: dom.root,
+    });
     dom.root.dispatch("pointermove", { pointerId: 1, clientX: to.x, clientY: to.y });
     dom.root.dispatch("pointercancel", { pointerId: 1, clientX: to.x, clientY: to.y });
     const kept = ((await viewer.selectionQuadsByPage()) ?? []).map((one) => one.text).join("|");
@@ -160,14 +164,20 @@ describe("a selection drag the browser cancels", () => {
     dom.root.dispatch("pointerup", { pointerId: 1, clientX: further.x, clientY: further.y });
     await settle();
     expect(marked).toEqual([]);
-    expect(((await viewer.selectionQuadsByPage()) ?? []).map((one) => one.text).join("|")).toBe(kept);
+    expect(((await viewer.selectionQuadsByPage()) ?? []).map((one) => one.text).join("|")).toBe(
+      kept,
+    );
     viewer.destroy();
   });
 });
 
 describe("the redaction tool pressed on text", () => {
   it("marks a tagged running header when dragged and ignores a collapsed click", async () => {
-    pageText = { ...TEXT, runs: [{ tag: "P", path: ["P"], start: 3, end: 5 }], artifacts: [[0, 2]] };
+    pageText = {
+      ...TEXT,
+      runs: [{ tag: "P", path: ["P"], start: 3, end: 5 }],
+      artifacts: [[0, 2]],
+    };
     const viewer = await build();
     viewer.armRedact();
     drag(at(60, 200), at(60, 200));
@@ -179,53 +189,74 @@ describe("the redaction tool pressed on text", () => {
     viewer.destroy();
   });
 
-  it.each(["tool", "palette"] as const)("finishing an earlier %s mark leaves the next drag intact", async (route) => {
-    let release!: () => void;
-    const pending = new Promise<void>((resolve) => { release = resolve; });
-    const viewer = await build(() => pending);
-    if (route === "tool") viewer.armRedact();
-    drag(at(60, 200), at(240, 200));
-    if (route === "palette") {
-      void viewer.redactSelected(async (selected) => {
-        marked.push(selected.map((row) => row.text).join("|"));
-        await pending;
-        return true;
-      }, true);
-    }
-    await settle();
-    expect(marked).toEqual(["ab"]);
-    const from = at(305, 200);
-    const to = at(490, 200);
-    dom.root.dispatch("pointerdown", { pointerId: 1, button: 0, clientX: from.x, clientY: from.y, target: dom.root });
-    release();
-    await settle();
-    dom.root.dispatch("pointermove", { pointerId: 1, clientX: to.x, clientY: to.y });
-    dom.root.dispatch("pointerup", { pointerId: 1, clientX: to.x, clientY: to.y });
-    await settle();
-    if (route === "tool") expect(marked).toEqual(["ab", "cd"]);
-    else expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual(["cd"]);
-    viewer.destroy();
-  });
+  it.each(["tool", "palette"] as const)(
+    "finishing an earlier %s mark leaves the next drag intact",
+    async (route) => {
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const viewer = await build(() => pending);
+      if (route === "tool") viewer.armRedact();
+      drag(at(60, 200), at(240, 200));
+      if (route === "palette") {
+        void viewer.redactSelected(async (selected) => {
+          marked.push(selected.map((row) => row.text).join("|"));
+          await pending;
+          return true;
+        }, true);
+      }
+      await settle();
+      expect(marked).toEqual(["ab"]);
+      const from = at(305, 200);
+      const to = at(490, 200);
+      dom.root.dispatch("pointerdown", {
+        pointerId: 1,
+        button: 0,
+        clientX: from.x,
+        clientY: from.y,
+        target: dom.root,
+      });
+      release();
+      await settle();
+      dom.root.dispatch("pointermove", { pointerId: 1, clientX: to.x, clientY: to.y });
+      dom.root.dispatch("pointerup", { pointerId: 1, clientX: to.x, clientY: to.y });
+      await settle();
+      if (route === "tool") expect(marked).toEqual(["ab", "cd"]);
+      else expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual(["cd"]);
+      viewer.destroy();
+    },
+  );
 
-  it.each([false, true])("keeps the tool put away after Escape (another tool armed: %s)", async (otherTool) => {
-    const viewer = await build();
-    drag(at(60, 200), at(240, 200));
-    let release!: (ok: boolean) => void;
-    const pending = new Promise<boolean>((resolve) => { release = resolve; });
-    const write = vi.fn(() => pending);
-    const marking = viewer.redactSelected(write, true);
-    await settle();
-    expect(write).toHaveBeenCalledOnce();
-    if (otherTool) viewer.armRedact();
-    dom.root.dispatch("keydown", {
-      key: "Escape", ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, target: dom.root,
-    });
-    expect(viewer.hasSelection).toBe(otherTool);
-    release(true);
-    await marking;
-    expect(viewer.redactArmed).toBe(false);
-    viewer.destroy();
-  });
+  it.each([false, true])(
+    "keeps the tool put away after Escape (another tool armed: %s)",
+    async (otherTool) => {
+      const viewer = await build();
+      drag(at(60, 200), at(240, 200));
+      let release!: (ok: boolean) => void;
+      const pending = new Promise<boolean>((resolve) => {
+        release = resolve;
+      });
+      const write = vi.fn(() => pending);
+      const marking = viewer.redactSelected(write, true);
+      await settle();
+      expect(write).toHaveBeenCalledOnce();
+      if (otherTool) viewer.armRedact();
+      dom.root.dispatch("keydown", {
+        key: "Escape",
+        ctrlKey: false,
+        altKey: false,
+        metaKey: false,
+        shiftKey: false,
+        target: dom.root,
+      });
+      expect(viewer.hasSelection).toBe(otherTool);
+      release(true);
+      await marking;
+      expect(viewer.redactArmed).toBe(false);
+      viewer.destroy();
+    },
+  );
 
   it("arms the palette tool only after it records the selected words", async () => {
     const viewer = await build();
@@ -296,7 +327,8 @@ describe("the redaction tool pressed on text", () => {
     const viewer = await build();
     viewer.armRedact();
     const cursor = (): string =>
-      (viewer as unknown as { surfaceHost: { style: { cursor: string } } }).surfaceHost.style.cursor;
+      (viewer as unknown as { surfaceHost: { style: { cursor: string } } }).surfaceHost.style
+        .cursor;
 
     hover(at(100, 200));
     expect(cursor()).toBe("text");
@@ -312,7 +344,11 @@ it("only the selecting pointer can extend, cancel or finish a text redaction", a
   const start = at(60, 200);
   const end = at(140, 200);
   dom.root.dispatch("pointerdown", {
-    button: 0, pointerId: 1, clientX: start.x, clientY: start.y, target: dom.root,
+    button: 0,
+    pointerId: 1,
+    clientX: start.x,
+    clientY: start.y,
+    target: dom.root,
   });
   for (const event of ["pointermove", "pointercancel", "pointerup"]) {
     dom.root.dispatch(event, { pointerId: 2, clientX: end.x, clientY: end.y });

@@ -101,9 +101,7 @@ describe("CommentList", () => {
 
   it("shows what the comment says and who said it", () => {
     const list = panel();
-    list.setComments(
-      comments([comment({ id: 0, body: "Check this figure.", author: "Timo" })]),
-    );
+    list.setComments(comments([comment({ id: 0, body: "Check this figure.", author: "Timo" })]));
     expect(list.rowText(0)).toEqual({
       body: "Check this figure.",
       byline: "Timo · 2026-08-12 10:15",
@@ -124,7 +122,7 @@ describe("CommentList", () => {
   });
 
   it("resolves replies to their own panel when comment ids repeat in two panes", () => {
-    const lists = ["left", "right"].map(id => {
+    const lists = ["left", "right"].map((id) => {
       const host = document.createElement("div");
       host.id = id;
       (dom.root as unknown as HTMLElement).appendChild(host);
@@ -132,11 +130,11 @@ describe("CommentList", () => {
       list.setComments(comments([comment({ id: 0, body: id }), comment({ id: 1, reply_to: 0 })]));
       return list;
     });
-    const rows = lists.flatMap(list => [list.elementFor(0)!, list.elementFor(1)!]);
-    expect(new Set(rows.map(row => row.id)).size).toBe(rows.length);
+    const rows = lists.flatMap((list) => [list.elementFor(0)!, list.elementFor(1)!]);
+    expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
     for (const list of lists) {
       const target = list.elementFor(1)!.getAttribute("aria-describedby");
-      expect(rows.find(row => row.id === target)).toBe(list.elementFor(0));
+      expect(rows.find((row) => row.id === target)).toBe(list.elementFor(0));
     }
   });
 
@@ -222,7 +220,9 @@ describe("CommentList", () => {
 
   it("lists a bare highlight by the words it covers, once they arrive", () => {
     const list = panel();
-    list.setComments(comments([comment({ id: 7, kind: "highlight", body: "", quads: BARE_QUADS })]));
+    list.setComments(
+      comments([comment({ id: 7, kind: "highlight", body: "", quads: BARE_QUADS })]),
+    );
     // Before: the kind, drawn as not the reader's own.
     expect(list.rowText(7)).toMatchObject({
       body: "Highlight, no comment",
@@ -239,7 +239,9 @@ describe("CommentList", () => {
 
   it("flattens the covered words to the one line a row has", () => {
     const list = panel();
-    list.setComments(comments([comment({ id: 7, kind: "highlight", body: "", quads: BARE_QUADS })]));
+    list.setComments(
+      comments([comment({ id: 7, kind: "highlight", body: "", quads: BARE_QUADS })]),
+    );
     list.setWords(new Map([[7, "over\ntwo   lines"]]));
     expect(list.rowText(7).body).toBe("over two lines");
   });
@@ -274,14 +276,21 @@ describe("CommentList", () => {
 
   it("leaves a previous page's row untouched when new words arrive", () => {
     const list = panel();
-    list.setComments(comments([1, 2].map(id =>
-      comment({ id, page: id, kind: "highlight", body: "", quads: BARE_QUADS }))));
+    list.setComments(
+      comments(
+        [1, 2].map((id) =>
+          comment({ id, page: id, kind: "highlight", body: "", quads: BARE_QUADS }),
+        ),
+      ),
+    );
     list.setWords(new Map([[1, "first page"]]));
     const body = list.elementFor(1)!.children[1]!.children[0]!;
     let writes = 0;
     Object.defineProperty(body, "textContent", {
       get: () => "first page",
-      set: () => { writes++; },
+      set: () => {
+        writes++;
+      },
     });
     list.setWords(new Map([[2, "second page"]]));
     expect(writes).toBe(0);
@@ -293,10 +302,14 @@ describe("CommentList", () => {
     // comment happens to hold that id in the next file --- and reads perfectly
     // plausibly, which is why this is worth a test rather than a comment.
     const list = panel();
-    list.setComments(comments([comment({ id: 3, kind: "highlight", body: "", quads: BARE_QUADS })]));
+    list.setComments(
+      comments([comment({ id: 3, kind: "highlight", body: "", quads: BARE_QUADS })]),
+    );
     list.setWords(new Map([[3, "words from the first document"]]));
     expect(list.rowText(3).body).toBe("words from the first document");
-    list.setComments(comments([comment({ id: 3, kind: "highlight", body: "", quads: BARE_QUADS })]));
+    list.setComments(
+      comments([comment({ id: 3, kind: "highlight", body: "", quads: BARE_QUADS })]),
+    );
     expect(list.rowText(3).body).toBe("Highlight, no comment");
   });
 
@@ -323,7 +336,9 @@ describe("CommentList", () => {
 
   it("ignores words for a comment that is not listed", () => {
     const list = panel();
-    list.setComments(comments([comment({ id: 1, kind: "highlight", body: "", quads: BARE_QUADS })]));
+    list.setComments(
+      comments([comment({ id: 1, kind: "highlight", body: "", quads: BARE_QUADS })]),
+    );
     list.setWords(new Map([[99, "nobody's"]]));
     expect(list.rowText(1).body).toBe("Highlight, no comment");
     expect(list.rowCount).toBe(1);

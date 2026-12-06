@@ -19,10 +19,21 @@ import {
 import { regionRequest } from "./regionshot";
 
 const DRAWING: GraphicFound = {
-  objects: 1, original: null, no_svg: null, width: 2015, height: 363, extension: "", object: null, rect: null,
+  objects: 1,
+  original: null,
+  no_svg: null,
+  width: 2015,
+  height: 363,
+  extension: "",
+  object: null,
+  rect: null,
 };
 const JPEG: GraphicFound = { ...DRAWING, original: "jpg", no_svg: null, width: 157, height: 51 };
-const TEXTUAL: GraphicFound = { ...DRAWING, objects: 2, no_svg: "it holds text, which the SVG cannot draw yet; save it as PNG" };
+const TEXTUAL: GraphicFound = {
+  ...DRAWING,
+  objects: 2,
+  no_svg: "it holds text, which the SVG cannot draw yet; save it as PNG",
+};
 
 describe("a click", () => {
   it("is sent as a point-sized square centred where it landed", () => {
@@ -39,7 +50,11 @@ describe("a click", () => {
   it("outlines the graphic in laid-out points, and nothing when the click found none", () => {
     const { request } = clickRequest({ doc: 1, page: 0 }, 100, 50, 2);
     const s = request.scale;
-    const found = { ...DRAWING, object: 3, rect: [10 * s, 20 * s, 250 * s, 65 * s] as [number, number, number, number] };
+    const found = {
+      ...DRAWING,
+      object: 3,
+      rect: [10 * s, 20 * s, 250 * s, 65 * s] as [number, number, number, number],
+    };
     // Mutation: the rectangle not divided by the tile's scale -> red.
     expect(clickedBox(request, found)).toEqual({ left: 10, top: 20, right: 250, bottom: 65 });
     expect(clickedBox(request, DRAWING)).toBeNull();
@@ -56,13 +71,22 @@ describe("graphicRequest", () => {
     // Mutation: x and y swapped, or the scale not the tile's -> red.
     expect(doc).toBe(4);
     expect(request).toEqual({
-      page: 2, turns: 1, crop: [0, 0, 500, 700], scale: tile.scale,
-      rect: [tile.x, tile.y, tile.width, tile.height], format: "svg",
+      page: 2,
+      turns: 1,
+      crop: [0, 0, 500, 700],
+      scale: tile.scale,
+      rect: [tile.x, tile.y, tile.width, tile.height],
+      format: "svg",
     });
   });
 
   it("sends no crop for a page shown with the file's own", () => {
-    const { request } = graphicRequest({ doc: 0, page: 0 }, { left: 0, top: 0, right: 5, bottom: 5 }, 1, "png");
+    const { request } = graphicRequest(
+      { doc: 0, page: 0 },
+      { left: 0, top: 0, right: 5, bottom: 5 },
+      1,
+      "png",
+    );
     expect("crop" in request).toBe(false);
     expect(request.turns).toBe(0);
   });
@@ -75,7 +99,10 @@ describe("graphicChoices", () => {
 
   it("offers the stored JPEG beside the PNG", () => {
     expect(graphicChoices(JPEG).map((c) => c.format)).toEqual(["svg", "original", "png"]);
-    expect(graphicChoices({ ...JPEG, original: "png" }).map((c) => c.format)).toEqual(["svg", "png"]);
+    expect(graphicChoices({ ...JPEG, original: "png" }).map((c) => c.format)).toEqual([
+      "svg",
+      "png",
+    ]);
   });
 
   it("leaves SVG out when the backend says it cannot be made", () => {
@@ -123,10 +150,20 @@ describe("graphicName and graphicSaid", () => {
   });
 
   it("says what was made, by what was made", () => {
-    expect(graphicSaid(DRAWING)).toBe("Copied the graphic, 2015 by 363 pixels on a transparent background.");
-    expect(graphicSaid({ ...DRAWING, extension: "svg" }, "logo.svg")).toBe("Saved the graphic as logo.svg.");
-    expect(graphicSaid({ ...JPEG, extension: "svg" }, "photo.svg")).toBe("Saved the graphic as photo.svg.");
-    expect(graphicSaid({ ...JPEG, extension: "jpg" }, "logo.jpg")).toMatch(/picture as logo\.jpg, as the document stores it/);
-    expect(graphicSaid({ ...DRAWING, extension: "png" }, "logo.png")).toMatch(/logo\.png, 2015 by 363 pixels/);
+    expect(graphicSaid(DRAWING)).toBe(
+      "Copied the graphic, 2015 by 363 pixels on a transparent background.",
+    );
+    expect(graphicSaid({ ...DRAWING, extension: "svg" }, "logo.svg")).toBe(
+      "Saved the graphic as logo.svg.",
+    );
+    expect(graphicSaid({ ...JPEG, extension: "svg" }, "photo.svg")).toBe(
+      "Saved the graphic as photo.svg.",
+    );
+    expect(graphicSaid({ ...JPEG, extension: "jpg" }, "logo.jpg")).toMatch(
+      /picture as logo\.jpg, as the document stores it/,
+    );
+    expect(graphicSaid({ ...DRAWING, extension: "png" }, "logo.png")).toMatch(
+      /logo\.png, 2015 by 363 pixels/,
+    );
   });
 });

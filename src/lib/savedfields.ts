@@ -73,7 +73,14 @@ export interface FieldEdited {
 export interface FieldTarget {
   object: [number, number];
   page: number;
-  patch: { field_pages?: number[]; rect?: [number, number, number, number]; name?: string; removed?: boolean; props?: FieldProps; value?: string };
+  patch: {
+    field_pages?: number[];
+    rect?: [number, number, number, number];
+    name?: string;
+    removed?: boolean;
+    props?: FieldProps;
+    value?: string;
+  };
 }
 
 type Rect = [number, number, number, number];
@@ -90,10 +97,16 @@ function sharedEdit(widget: FormWidget, state: Pick<EditState, "fields">): Field
 }
 
 /** Field properties belong to the terminal field even when its widgets span pages. */
-function sharedTarget(form: Form, found: { widget: FormWidget; page: PageId }, patch: FieldTarget["patch"]): FieldTarget {
+function sharedTarget(
+  form: Form,
+  found: { widget: FormWidget; page: PageId },
+  patch: FieldTarget["patch"],
+): FieldTarget {
   const { widget, page } = found;
   if (same(widget.object, widget.widget)) return target(found, patch);
-  const pages = form.widgets.filter((other) => same(other.object, widget.object)).map((other) => other.page);
+  const pages = form.widgets
+    .filter((other) => same(other.object, widget.object))
+    .map((other) => other.page);
   return { object: widget.object, page, patch: { ...patch, field_pages: [...new Set(pages)] } };
 }
 
@@ -104,7 +117,8 @@ export function leafName(full: string): string {
 
 /** The id of the page of the opened file a widget is on, if it is still there. */
 function pageOf(widget: FormWidget, pages: readonly PageView[]): PageId | undefined {
-  return pages.find((page) => "baseline" in page.source && page.source.baseline === widget.page)?.id;
+  return pages.find((page) => "baseline" in page.source && page.source.baseline === widget.page)
+    ?.id;
 }
 
 /**
@@ -131,24 +145,30 @@ export function asMarks(form: Form, state: Pick<EditState, "fields" | "pages">):
     const page = pageOf(widget, state.pages);
     const edit = editOf(widget, state);
     if (page === undefined || edit?.removed) return [];
-    const kind = widget.control.kind === "checkbox" || widget.control.kind === "radio"
-      ? "checkbox"
-      : widget.control.kind === "signature" ? "signature"
-      : widget.multiline ? "multiline" : "text";
-    return [{
-      id: SAVED_BASE + at,
-      kind: "field",
-      stamp: null,
-      page,
-      quads: [...(edit?.rect ?? widget.display_rect)],
-      strokes: [],
-      color: [0.1, 0.35, 0.75],
-      width: INK_WIDTH,
-      note: sharedEdit(widget, state)?.name ?? leafName(widget.name),
-      lines: [],
-      field: { kind, border: false },
-      fieldUnit: widget.unit ?? 1,
-    } satisfies MarkView];
+    const kind =
+      widget.control.kind === "checkbox" || widget.control.kind === "radio"
+        ? "checkbox"
+        : widget.control.kind === "signature"
+          ? "signature"
+          : widget.multiline
+            ? "multiline"
+            : "text";
+    return [
+      {
+        id: SAVED_BASE + at,
+        kind: "field",
+        stamp: null,
+        page,
+        quads: [...(edit?.rect ?? widget.display_rect)],
+        strokes: [],
+        color: [0.1, 0.35, 0.75],
+        width: INK_WIDTH,
+        note: sharedEdit(widget, state)?.name ?? leafName(widget.name),
+        lines: [],
+        field: { kind, border: false },
+        fieldUnit: widget.unit ?? 1,
+      } satisfies MarkView,
+    ];
   });
 }
 
@@ -172,12 +192,21 @@ function named(
   return { widget, page, rect: editOf(widget, state)?.rect ?? widget.display_rect };
 }
 
-function target(found: { widget: FormWidget; page: PageId }, patch: FieldTarget["patch"]): FieldTarget {
+function target(
+  found: { widget: FormWidget; page: PageId },
+  patch: FieldTarget["patch"],
+): FieldTarget {
   return { object: found.widget.widget, page: found.page, patch };
 }
 
 /** A saved field moved by an offset, as a change to its widget. */
-export function moved(form: Form, state: Pick<EditState, "fields" | "pages">, id: number, dx: number, dy: number): FieldTarget | null {
+export function moved(
+  form: Form,
+  state: Pick<EditState, "fields" | "pages">,
+  id: number,
+  dx: number,
+  dy: number,
+): FieldTarget | null {
   const found = named(form, state, id);
   if (!found) return null;
   const [left, top, right, bottom] = found.rect;
@@ -185,13 +214,22 @@ export function moved(form: Form, state: Pick<EditState, "fields" | "pages">, id
 }
 
 /** A saved field given a new rectangle. */
-export function placed(form: Form, state: Pick<EditState, "fields" | "pages">, id: number, rect: Rect): FieldTarget | null {
+export function placed(
+  form: Form,
+  state: Pick<EditState, "fields" | "pages">,
+  id: number,
+  rect: Rect,
+): FieldTarget | null {
   const found = named(form, state, id);
   return found ? target(found, { rect }) : null;
 }
 
 /** A saved field removed. */
-export function removed(form: Form, state: Pick<EditState, "fields" | "pages">, id: number): FieldTarget | null {
+export function removed(
+  form: Form,
+  state: Pick<EditState, "fields" | "pages">,
+  id: number,
+): FieldTarget | null {
   const found = named(form, state, id);
   return found ? target(found, { removed: true }) : null;
 }
@@ -234,14 +272,16 @@ export function renamed(
   const found = named(form, state, id);
   if (!found) return null;
   const top = !found.widget.name.includes(".");
-  const others = form.widgets.filter((other) => !same(other.object, found.widget.object) && !other.name.includes("."));
-  const taken = top && (
-    others.some((other) => {
+  const others = form.widgets.filter(
+    (other) => !same(other.object, found.widget.object) && !other.name.includes("."),
+  );
+  const taken =
+    top &&
+    (others.some((other) => {
       const edit = editOf(other, state);
       return !edit?.removed && (sharedEdit(other, state)?.name ?? other.name) === name;
-    })
-    || state.marks.some((mark) => mark.kind === "field" && mark.note === name)
-  );
+    }) ||
+      state.marks.some((mark) => mark.kind === "field" && mark.note === name));
   if (taken) return TEXT().nameTaken(name);
   return sharedTarget(form, found, { name });
 }
@@ -292,11 +332,15 @@ function buttonValue(widget: FormWidget, state: Pick<EditState, "fields">): stri
 
 /** Qualified names after saved-widget removals and pending terminal-field renames. */
 export function effectiveFieldNames(form: Form, fields: readonly FieldEdited[]): string[] {
-  const edits = new Map(fields.map(field => [field.object.join(":"), field]));
-  return form.widgets.flatMap(widget => {
+  const edits = new Map(fields.map((field) => [field.object.join(":"), field]));
+  return form.widgets.flatMap((widget) => {
     if (edits.get(widget.widget.join(":"))?.removed) return [];
     const leaf = edits.get(widget.object.join(":"))?.name;
-    return [leaf === undefined ? widget.name : widget.name.slice(0, widget.name.lastIndexOf(".") + 1) + leaf];
+    return [
+      leaf === undefined
+        ? widget.name
+        : widget.name.slice(0, widget.name.lastIndexOf(".") + 1) + leaf,
+    ];
   });
 }
 
@@ -304,7 +348,12 @@ export function effectiveFieldNames(form: Form, fields: readonly FieldEdited[]):
  * The values a group's buttons already have: the ones placed in this session
  * and the ones the file's form has under that name.
  */
-export function radioValues(group: string, marks: readonly MarkView[], form: Form | null, fields: readonly FieldEdited[]): Set<string> {
+export function radioValues(
+  group: string,
+  marks: readonly MarkView[],
+  form: Form | null,
+  fields: readonly FieldEdited[],
+): Set<string> {
   const values = savedRadioValues(group, form, fields);
   for (const mark of marks) {
     if (mark.kind === "field" && mark.note === group && mark.field?.kind === "radio") {
@@ -319,8 +368,12 @@ export function radioValueTaken(value: string): string {
 }
 
 /** Export values still occupied after pending group and widget edits. */
-function savedRadioValues(group: string, form: Form | null, fields: readonly FieldEdited[]): Set<string> {
-  const edits = new Map(fields.map(field => [field.object.join(":"), field]));
+function savedRadioValues(
+  group: string,
+  form: Form | null,
+  fields: readonly FieldEdited[],
+): Set<string> {
+  const edits = new Map(fields.map((field) => [field.object.join(":"), field]));
   const byField = new Map<string, (string | undefined)[]>();
   for (const widget of form?.widgets ?? []) {
     const control = widget.control;
@@ -355,22 +408,28 @@ export function properties(
   if (!found) return null;
   const { widget } = found;
   const shared = sharedEdit(widget, state);
-  const changed = <K extends keyof FieldProps>(part: K): FieldProps[K] | undefined => shared?.props?.[part];
+  const changed = <K extends keyof FieldProps>(part: K): FieldProps[K] | undefined =>
+    shared?.props?.[part];
   const kind = widget.control.kind;
   return {
     name: shared?.name ?? leafName(widget.name),
     tooltip: changed("tooltip") ?? widget.tooltip ?? "",
     required: changed("required") ?? widget.required ?? false,
     readOnly: changed("read_only") ?? widget.read_only ?? false,
-    maxLength: kind === "text" ? changed("max_length") ?? widget.max_length ?? 0 : null,
-    align: kind === "text" || kind === "choice" ? changed("align") ?? widget.align ?? "left" : null,
-    options: widget.control.kind === "choice"
-      ? changed("options") ?? widget.control.options.map((option) => option.label)
-      : widget.control.kind === "radio" ? [buttonValue(widget, state)] : null,
+    maxLength: kind === "text" ? (changed("max_length") ?? widget.max_length ?? 0) : null,
+    align:
+      kind === "text" || kind === "choice" ? (changed("align") ?? widget.align ?? "left") : null,
+    options:
+      widget.control.kind === "choice"
+        ? (changed("options") ?? widget.control.options.map((option) => option.label))
+        : widget.control.kind === "radio"
+          ? [buttonValue(widget, state)]
+          : null,
     ...(kind === "radio" ? { single: true } : {}),
     ...(widget.multiline && kind === "text" ? { multiline: true } : {}),
-    textSize: kind === "text" || kind === "choice" ? changed("text_size") ?? widget.text_size ?? 0 : null,
-    defaultValue: kind === "text" ? changed("default_value") ?? widget.default_value ?? "" : null,
+    textSize:
+      kind === "text" || kind === "choice" ? (changed("text_size") ?? widget.text_size ?? 0) : null,
+    defaultValue: kind === "text" ? (changed("default_value") ?? widget.default_value ?? "") : null,
   };
 }
 
@@ -383,13 +442,19 @@ export function differing(now: FieldProperties, to: FieldProperties): FieldProps
   if (to.tooltip !== now.tooltip) props.tooltip = to.tooltip;
   if (to.required !== now.required) props.required = to.required;
   if (to.readOnly !== now.readOnly) props.read_only = to.readOnly;
-  if (now.maxLength !== null && to.maxLength !== null && to.maxLength !== now.maxLength) props.max_length = to.maxLength;
+  if (now.maxLength !== null && to.maxLength !== null && to.maxLength !== now.maxLength)
+    props.max_length = to.maxLength;
   if (now.align !== null && to.align !== null && to.align !== now.align) props.align = to.align;
-  if (now.options !== null && to.options !== null
-    && (to.options.length !== now.options.length || to.options.some((option, at) => option !== now.options![at]))) {
+  if (
+    now.options !== null &&
+    to.options !== null &&
+    (to.options.length !== now.options.length ||
+      to.options.some((option, at) => option !== now.options![at]))
+  ) {
     props.options = [...to.options];
   }
-  if (now.textSize != null && to.textSize != null && to.textSize !== now.textSize) props.text_size = to.textSize;
+  if (now.textSize != null && to.textSize != null && to.textSize !== now.textSize)
+    props.text_size = to.textSize;
   if (now.defaultValue != null && to.defaultValue != null && to.defaultValue !== now.defaultValue) {
     props.default_value = to.defaultValue;
   }
@@ -409,13 +474,14 @@ export function placedProperties(mark: MarkView | undefined): FieldProperties | 
     tooltip: field.tooltip ?? "",
     required: field.required ?? false,
     readOnly: field.read_only ?? false,
-    maxLength: text ? field.max_length ?? 0 : null,
-    align: field.kind === "checkbox" || field.kind === "radio" ? null : field.align ?? "left",
-    options: field.kind === "dropdown" || field.kind === "radio" ? [...(field.options ?? [])] : null,
+    maxLength: text ? (field.max_length ?? 0) : null,
+    align: field.kind === "checkbox" || field.kind === "radio" ? null : (field.align ?? "left"),
+    options:
+      field.kind === "dropdown" || field.kind === "radio" ? [...(field.options ?? [])] : null,
     ...(field.kind === "radio" ? { single: true } : {}),
     ...(field.kind === "multiline" ? { multiline: true } : {}),
-    textSize: text || field.kind === "dropdown" ? field.text_size ?? 0 : null,
-    defaultValue: text ? field.default_value ?? "" : null,
+    textSize: text || field.kind === "dropdown" ? (field.text_size ?? 0) : null,
+    defaultValue: text ? (field.default_value ?? "") : null,
   };
 }
 
@@ -457,8 +523,12 @@ export function revalued(
   const group = sharedEdit(found.widget, state)?.name ?? found.widget.name;
   const taken = !found.widget.name.includes(".")
     ? radioValues(group, state.marks, form, state.fields ?? []).has(value)
-    : form.widgets.some((other) => same(other.object, found.widget.object)
-      && !editOf(other, state)?.removed && buttonValue(other, state) === value);
+    : form.widgets.some(
+        (other) =>
+          same(other.object, found.widget.object) &&
+          !editOf(other, state)?.removed &&
+          buttonValue(other, state) === value,
+      );
   if (taken) return radioValueTaken(value);
   return target(found, { value });
 }
@@ -533,9 +603,11 @@ export function redrawn(
 ): number[] {
   const changes = (edits: readonly FieldEdited[]) =>
     new Map(edits.map((edit) => [edit.object.join(":"), JSON.stringify(edit)]));
-  const previous = changes(before), next = changes(after);
+  const previous = changes(before),
+    next = changes(after);
   const changed = (key: string) => previous.get(key) !== next.get(key);
-  const pages = widgets.filter((widget) => changed(widget.widget.join(":")) || changed(widget.object.join(":")))
+  const pages = widgets
+    .filter((widget) => changed(widget.widget.join(":")) || changed(widget.object.join(":")))
     .map((widget) => widget.page);
   return [...new Set(pages)];
 }

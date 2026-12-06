@@ -55,15 +55,17 @@ import { catalog } from "./i18n";
 
 const TEXT = catalog({
   "en-US": {
-    lost: (count: number) => count === 1 ? "1 mark is not on any page." : `${count} marks are not on any page.`,
+    lost: (count: number) =>
+      count === 1 ? "1 mark is not on any page." : `${count} marks are not on any page.`,
     noNote: "No note",
     marks: "Marks",
     nothingMarked: "You have not marked anything in this document.",
   },
   "de-DE": {
-    lost: (count: number) => count === 1
-      ? "1 Markierung liegt auf keiner Seite."
-      : `${count} Markierungen liegen auf keiner Seite.`,
+    lost: (count: number) =>
+      count === 1
+        ? "1 Markierung liegt auf keiner Seite."
+        : `${count} Markierungen liegen auf keiner Seite.`,
     noNote: "Keine Notiz",
     marks: "Markierungen",
     nothingMarked: "Du hast in diesem Dokument nichts markiert.",
@@ -145,8 +147,7 @@ export class MarkList {
 
     this.notice = document.createElement("div");
     this.notice.setAttribute("role", "status");
-    this.notice.style.cssText =
-      "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
+    this.notice.style.cssText = "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
 
     this.list = document.createElement("div");
     this.list.setAttribute("role", "listbox");
@@ -265,34 +266,28 @@ export class MarkList {
     const element = this.elements.get(id);
     if (!element) return;
     element.setAttribute("aria-selected", String(on));
-    element.style.background = on
-      ? "color-mix(in srgb, currentColor 12%, transparent)"
-      : "";
+    element.style.background = on ? "color-mix(in srgb, currentColor 12%, transparent)" : "";
   }
 
   private paint(): void {
     const active = document.activeElement as HTMLElement | null;
     const hadFocus = active !== null && this.list.contains(active);
     if (hadFocus) this.focused = idOf(active) ?? idOf(active.parentElement) ?? this.focused;
-    const previousIndex = hadFocus && this.focused !== null ? [...this.elements.keys()].indexOf(this.focused) : 0;
+    const previousIndex =
+      hadFocus && this.focused !== null ? [...this.elements.keys()].indexOf(this.focused) : 0;
     this.list.replaceChildren();
     this.elements.clear();
 
     this.say(noticeFor(this.rows));
 
     if (this.rows.length === 0) {
-      this.list.appendChild(
-        placeholder(TEXT().nothingMarked),
-      );
+      this.list.appendChild(placeholder(TEXT().nothingMarked));
       this.focused = null;
       return;
     }
 
     // The roving tabindex has to land somewhere before the first Tab.
-    if (
-      this.focused === null ||
-      !this.rows.some((row) => row.mark.id === this.focused)
-    ) {
+    if (this.focused === null || !this.rows.some((row) => row.mark.id === this.focused)) {
       const next = Math.max(0, Math.min(previousIndex, this.rows.length - 1));
       this.focused = this.rows[next]?.mark.id ?? null;
     }
@@ -302,7 +297,8 @@ export class MarkList {
       this.list.appendChild(element);
     }
     if (this.selected !== null) this.mark(this.selected, true);
-    if (hadFocus && this.focused !== null) this.elements.get(this.focused)?.focus({ preventScroll: true });
+    if (hadFocus && this.focused !== null)
+      this.elements.get(this.focused)?.focus({ preventScroll: true });
   }
 
   private say(text: string): void {
@@ -435,10 +431,7 @@ export class MarkList {
   private move(delta: number): void {
     if (this.rows.length === 0) return;
     const at = this.rows.findIndex((row) => row.mark.id === this.focused);
-    const next = Math.max(
-      0,
-      Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1),
-    );
+    const next = Math.max(0, Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1));
     const target = this.rows[next];
     if (!target) return;
     this.focus(target.mark.id);
@@ -511,4 +504,3 @@ function idOf(target: EventTarget | null): number | null {
   const id = Number(raw);
   return Number.isFinite(id) ? id : null;
 }
-

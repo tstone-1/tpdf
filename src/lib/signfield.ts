@@ -25,7 +25,12 @@ export interface SignTarget {
 
 /** Only a named empty signature field can be addressed by the signing worker. */
 export function isEmptySignature(widget: FormWidget): boolean {
-  return !widget.read_only && widget.name !== "" && widget.control.kind === "signature" && !widget.control.signed;
+  return (
+    !widget.read_only &&
+    widget.name !== "" &&
+    widget.control.kind === "signature" &&
+    !widget.control.signed
+  );
 }
 
 // Scans are replaced on reopen. Pending edits live outside the scanned form.
@@ -41,7 +46,9 @@ export function emptySignatureFields(form: Form | null): readonly FormWidget[] {
   if (known) return known;
   const counts = new Map<string, number>();
   for (const widget of form.widgets) counts.set(widget.name, (counts.get(widget.name) ?? 0) + 1);
-  const fields = form.widgets.filter((widget) => isEmptySignature(widget) && counts.get(widget.name) === 1);
+  const fields = form.widgets.filter(
+    (widget) => isEmptySignature(widget) && counts.get(widget.name) === 1,
+  );
   signable.set(form, fields);
   return fields;
 }
@@ -51,10 +58,14 @@ export function emptySignatureFields(form: Form | null): readonly FormWidget[] {
  * file's as it is shown: signing refuses unsaved changes, so it then is not asked.
  */
 export function signTarget(widget: FormWidget, pages: readonly PageView[]): SignTarget | null {
-  const page = pages.find((one) => "baseline" in one.source && one.source.baseline === widget.page)?.id;
+  const page = pages.find(
+    (one) => "baseline" in one.source && one.source.baseline === widget.page,
+  )?.id;
   if (page === undefined || !isEmptySignature(widget)) return null;
   return {
-    name: widget.name, page, rect: [...widget.display_rect],
+    name: widget.name,
+    page,
+    rect: [...widget.display_rect],
     ...(widget.unit !== undefined ? { unit: widget.unit } : {}),
     ...(widget.hidden ? { hidden: true } : {}),
   };

@@ -68,7 +68,8 @@ export interface HiddenText {
 const TEXT = catalog({
   "en-US": {
     starting: "Comparing text with the pages...",
-    progress: (page: number, of: number) => `Comparing text with the pages: page ${page} of ${of}...`,
+    progress: (page: number, of: number) =>
+      `Comparing text with the pages: page ${page} of ${of}...`,
     notChecked:
       "Not checked yet. “Find text the pages do not show” compares the text in this " +
       "document with what its pages look like.",
@@ -80,18 +81,22 @@ const TEXT = catalog({
   },
   "de-DE": {
     starting: "Text wird mit den Seiten verglichen...",
-    progress: (page: number, of: number) => `Text wird mit den Seiten verglichen: Seite ${page} von ${of}...`,
+    progress: (page: number, of: number) =>
+      `Text wird mit den Seiten verglichen: Seite ${page} von ${of}...`,
     notChecked:
       "Noch nicht geprüft. „Text finden, den die Seiten nicht zeigen“ vergleicht den Text in diesem " +
       "Dokument mit dem, wie seine Seiten aussehen.",
-    unsaved: "Geprüft wurde die gespeicherte Datei. Deine ungespeicherten Änderungen waren nicht Teil davon.",
+    unsaved:
+      "Geprüft wurde die gespeicherte Datei. Deine ungespeicherten Änderungen waren nicht Teil davon.",
     pageGone: "Diese Seite ist nicht mehr im Dokument.",
-    firstRows: (shown: number, of: number) => `Die ersten ${shown} von ${of} Passagen werden angezeigt.`,
+    firstRows: (shown: number, of: number) =>
+      `Die ersten ${shown} von ${of} Passagen werden angezeigt.`,
     page: (page: number) => `Seite ${page}`,
     offPage: (page: number) => `Seite ${page}, außerhalb der Seite`,
   },
   "de-DE-formal": {
-    unsaved: "Geprüft wurde die gespeicherte Datei. Ihre ungespeicherten Änderungen waren nicht Teil davon.",
+    unsaved:
+      "Geprüft wurde die gespeicherte Datei. Ihre ungespeicherten Änderungen waren nicht Teil davon.",
   },
 });
 

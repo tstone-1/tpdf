@@ -98,7 +98,9 @@ function releaseNotes(): string {
   if (body === undefined) return "";
   const lines = body.split("\n");
   const indent = Math.min(
-    ...lines.filter((line) => line.trim() !== "").map((line) => line.length - line.trimStart().length),
+    ...lines
+      .filter((line) => line.trim() !== "")
+      .map((line) => line.length - line.trimStart().length),
   );
   return lines.map((line) => line.slice(indent)).join("\n");
 }
@@ -202,7 +204,10 @@ describe("the README against the command registry", () => {
 
   it("checks capability markers on both sides of the absence section", () => {
     const marker = (id: string) => `<!-- not-built: ${id} -->`;
-    const split = absentSection([marker("before"), ABSENT_SECTION, marker("inside"), "## Later", marker("after")].join("\n"), ABSENT_SECTION);
+    const split = absentSection(
+      [marker("before"), ABSENT_SECTION, marker("inside"), "## Later", marker("after")].join("\n"),
+      ABSENT_SECTION,
+    );
     expect(claims(split.elsewhere, ABSENT)).toEqual(["before", "after"]);
     expect(claims(split.body, ABSENT)).toEqual(["inside"]);
   });
@@ -274,9 +279,7 @@ describe("the README against the command registry", () => {
   it("classifies every registered command", () => {
     // The invariant the stamp episode needed: a command is claimed in the
     // README or excluded here, and there is no third place for one to sit.
-    const unclassified = registered.filter(
-      (id) => !builtClaims.includes(id) && !(id in UNLISTED),
-    );
+    const unclassified = registered.filter((id) => !builtClaims.includes(id) && !(id in UNLISTED));
     expect(
       unclassified,
       "registered, and neither claimed in the README nor excluded with a reason",
@@ -362,7 +365,10 @@ describe("the release notes against the command registry", () => {
     // every registered command is claimed there or excluded with a reason --- so
     // it is the one this defers to.
     const readmeAbsent = claims(absentSection(readme, ABSENT_SECTION).body, ABSENT);
-    expect(readmeAbsent.length, "the README's own list is empty, so there is nothing to agree with").toBeGreaterThan(0);
+    expect(
+      readmeAbsent.length,
+      "the README's own list is empty, so there is nothing to agree with",
+    ).toBeGreaterThan(0);
     const only = absentClaims.filter((id) => !readmeAbsent.includes(id));
     expect(only, "called unbuilt in the release notes and not in the README").toEqual([]);
   });

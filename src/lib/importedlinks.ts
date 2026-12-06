@@ -50,10 +50,17 @@ export class ImportedLinks {
   }
 
   /** A pending edit or undo can move the link rectangles in this file. */
-  invalidate(changed: readonly TextPage[], opened: number, sources: readonly SourceView[]): ReadonlySet<number> | undefined {
+  invalidate(
+    changed: readonly TextPage[],
+    opened: number,
+    sources: readonly SourceView[],
+  ): ReadonlySet<number> | undefined {
     const affected = new Map<number, Set<number>>();
     for (const page of changed) {
-      const handle = page.source === undefined ? opened : sources.find(source => source.source === page.source)?.doc;
+      const handle =
+        page.source === undefined
+          ? opened
+          : sources.find((source) => source.source === page.source)?.doc;
       if (handle === undefined) continue;
       const pages = affected.get(handle) ?? new Set<number>();
       pages.add(page.page);
@@ -62,7 +69,11 @@ export class ImportedLinks {
     for (const [doc, pages] of affected) {
       this.revisions.set(doc, this.revision(doc) + 1);
       const previous = this.answers.get(doc);
-      if (previous) this.answers.set(doc, previous.filter(link => !pages.has(link.page)));
+      if (previous)
+        this.answers.set(
+          doc,
+          previous.filter((link) => !pages.has(link.page)),
+        );
       this.asked.delete(doc);
     }
     return affected.get(opened);

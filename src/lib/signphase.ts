@@ -74,8 +74,7 @@ function cut(text: string, length = 160): string {
 export function readBack(sections: ShownSection[], authority: string): Verdict[] {
   const signed = sections.filter(
     (section) =>
-      section.title.startsWith("Signature") &&
-      section.rows.some((row) => row.name === "Integrity"),
+      section.title.startsWith("Signature") && section.rows.some((row) => row.name === "Integrity"),
   );
   const verdicts: Verdict[] = [
     {
@@ -120,9 +119,7 @@ export function readBack(sections: ShownSection[], authority: string): Verdict[]
     name: "every revocation row reads not checked",
     // The signer's and the authority's at least: fewer is a row gone missing,
     // and an empty list would make "every" true of nothing.
-    ok:
-      revocations.length >= 2 &&
-      revocations.every((r) => r.value.startsWith("not checked —")),
+    ok: revocations.length >= 2 && revocations.every((r) => r.value.startsWith("not checked —")),
     detail: revocations.map((r) => `${r.name}: ${cut(r.value, 40)}`).join("; ") || "none",
   });
   return verdicts;
@@ -171,7 +168,12 @@ export function closing(sentence: string, name: string, authority: string): Verd
  * few is a count that is not counting --- which would make every "asked for
  * nothing" beside it true for no reason.
  */
-export function keyRequests(name: string, before: number, after: number, expected: number): Verdict {
+export function keyRequests(
+  name: string,
+  before: number,
+  after: number,
+  expected: number,
+): Verdict {
   return {
     name,
     ok: after - before === expected,

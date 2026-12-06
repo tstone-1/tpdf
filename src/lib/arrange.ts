@@ -31,10 +31,12 @@ const TEXT = catalog({
     picked: "ausgewählt",
     pickedNotice: (count: number) =>
       `${count} ausgewählt. Anordnen richtet sie aus, verteilt sie und passt ihre Größe an; die zuerst ausgewählte gibt den anderen die Richtung vor.`,
-    pickAnother: "1 ausgewählt. Halte Umschalt gedrückt und klicke eine weitere an, um sie gemeinsam anzuordnen.",
+    pickAnother:
+      "1 ausgewählt. Halte Umschalt gedrückt und klicke eine weitere an, um sie gemeinsam anzuordnen.",
   },
   "de-DE-formal": {
-    pickAnother: "1 ausgewählt. Halten Sie Umschalt gedrückt und klicken Sie eine weitere an, um sie gemeinsam anzuordnen.",
+    pickAnother:
+      "1 ausgewählt. Halten Sie Umschalt gedrückt und klicken Sie eine weitere an, um sie gemeinsam anzuordnen.",
   },
 });
 
@@ -91,7 +93,12 @@ const width = (quad: Quad): number => quad.right - quad.left;
 const height = (quad: Quad): number => quad.bottom - quad.top;
 
 function moved(quad: Quad, dx: number, dy: number): Quad {
-  return { left: quad.left + dx, top: quad.top + dy, right: quad.right + dx, bottom: quad.bottom + dy };
+  return {
+    left: quad.left + dx,
+    top: quad.top + dy,
+    right: quad.right + dx,
+    bottom: quad.bottom + dy,
+  };
 }
 
 /** A rectangle shifted back onto the page, by the least that brings it on. */
@@ -146,20 +153,25 @@ export function arrange(quads: readonly Quad[], how: Arrangement, page: Size): Q
   // No test of `needs(how)` here: one mark aligned with itself does not move,
   // and two spaced evenly are the outer two, which stay.
   if (!first || !sound) return [...quads];
-  const each = (place: (quad: Quad) => Quad): Quad[] => quads.map((quad) => onPage(place(quad), page));
+  const each = (place: (quad: Quad) => Quad): Quad[] =>
+    quads.map((quad) => onPage(place(quad), page));
   switch (how) {
     case "left":
       return each((quad) => moved(quad, first.left - quad.left, 0));
     case "right":
       return each((quad) => moved(quad, first.right - quad.right, 0));
     case "center":
-      return each((quad) => moved(quad, (first.left + first.right - quad.left - quad.right) / 2, 0));
+      return each((quad) =>
+        moved(quad, (first.left + first.right - quad.left - quad.right) / 2, 0),
+      );
     case "top":
       return each((quad) => moved(quad, 0, first.top - quad.top));
     case "bottom":
       return each((quad) => moved(quad, 0, first.bottom - quad.bottom));
     case "middle":
-      return each((quad) => moved(quad, 0, (first.top + first.bottom - quad.top - quad.bottom) / 2));
+      return each((quad) =>
+        moved(quad, 0, (first.top + first.bottom - quad.top - quad.bottom) / 2),
+      );
     case "distributeAcross":
       return spread(quads, true).map((quad) => onPage(quad, page));
     case "distributeDown":
@@ -169,7 +181,11 @@ export function arrange(quads: readonly Quad[], how: Arrangement, page: Size): Q
     case "sameHeight":
       return each((quad) => ({ ...quad, bottom: quad.top + height(first) }));
     case "sameSize":
-      return each((quad) => ({ ...quad, right: quad.left + width(first), bottom: quad.top + height(first) }));
+      return each((quad) => ({
+        ...quad,
+        right: quad.left + width(first),
+        bottom: quad.top + height(first),
+      }));
     case "pageCenter":
     case "pageMiddle": {
       // The picked marks as one block, so what a reader lined up stays lined up.
@@ -194,7 +210,8 @@ export function together(
   want: { dx: number; dy: number },
   page: Size,
 ): { dx: number; dy: number } {
-  if (quads.length === 0 || !Number.isFinite(want.dx) || !Number.isFinite(want.dy)) return { dx: 0, dy: 0 };
+  if (quads.length === 0 || !Number.isFinite(want.dx) || !Number.isFinite(want.dy))
+    return { dx: 0, dy: 0 };
   const left = Math.min(...quads.map((quad) => quad.left));
   const top = Math.min(...quads.map((quad) => quad.top));
   const right = Math.max(...quads.map((quad) => quad.right));
@@ -208,7 +225,9 @@ export function together(
 /** Whether an arrangement moved this rectangle by more than rounding. */
 export function differs(a: Quad, b: Quad): boolean {
   const far = (x: number, y: number): boolean => Math.abs(x - y) > 0.01;
-  return far(a.left, b.left) || far(a.top, b.top) || far(a.right, b.right) || far(a.bottom, b.bottom);
+  return (
+    far(a.left, b.left) || far(a.top, b.top) || far(a.right, b.right) || far(a.bottom, b.bottom)
+  );
 }
 
 /**
@@ -296,7 +315,11 @@ const PICKED_LINE = new RegExp(`^\\d+ ${TEXT().picked}\\. `);
  * another to add, says so. A line about the picked marks is taken away when
  * it stops being true, and a line about anything else is left.
  */
-export function noticeAfterPick(count: number, more: boolean, current: string | null): string | null {
+export function noticeAfterPick(
+  count: number,
+  more: boolean,
+  current: string | null,
+): string | null {
   if (count > 1) return pickedNotice(count);
   if (count === 1 && more) return PICK_ANOTHER;
   return current !== null && PICKED_LINE.test(current) ? null : current;

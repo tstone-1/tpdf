@@ -123,7 +123,12 @@ function drag(
 }
 
 /** Sends one wheel event; the fields a test leaves out are a plain wheel's. */
-function wheel(fields: { deltaX?: number; deltaY?: number; deltaMode?: number; shiftKey?: boolean }): void {
+function wheel(fields: {
+  deltaX?: number;
+  deltaY?: number;
+  deltaMode?: number;
+  shiftKey?: boolean;
+}): void {
   dom.root.dispatch("wheel", {
     deltaX: 0,
     deltaY: 0,
@@ -309,16 +314,12 @@ describe("Middle-button panning", () => {
     const viewer = build();
     const home = anchor(viewer);
 
-    drag(
-      1,
+    drag(1, { x: 500, y: 400 }, [
+      // Far enough left to run out of page: the overhang is 300 px.
+      { x: -600, y: 400 },
+      // And back to the press.
       { x: 500, y: 400 },
-      [
-        // Far enough left to run out of page: the overhang is 300 px.
-        { x: -600, y: 400 },
-        // And back to the press.
-        { x: 500, y: 400 },
-      ],
-    );
+    ]);
 
     expect(anchor(viewer).left).toBe(home.left);
   });
@@ -437,7 +438,9 @@ describe("Middle-button panning", () => {
     );
     expect(tracks).toHaveLength(1);
     const track = tracks[0]!;
-    const resting = ["pointermove", "pointerup", "pointercancel"].map((name) => track.listeners.get(name)?.size ?? 0);
+    const resting = ["pointermove", "pointerup", "pointercancel"].map(
+      (name) => track.listeners.get(name)?.size ?? 0,
+    );
 
     // The control first: a drag still held does scroll, so "nothing moved"
     // below is about the cancel and not about a track that never scrolls.
@@ -452,9 +455,11 @@ describe("Middle-button panning", () => {
     track.dispatch("pointercancel", { pointerId: 1, clientX: 890, clientY: 50 });
     track.dispatch("pointermove", { pointerId: 1, clientX: 890, clientY: 300 });
     expect(anchor(viewer).top).toBe(held);
-    expect(["pointermove", "pointerup", "pointercancel"].map((name) => track.listeners.get(name)?.size ?? 0)).toEqual(
-      resting,
-    );
+    expect(
+      ["pointermove", "pointerup", "pointercancel"].map(
+        (name) => track.listeners.get(name)?.size ?? 0,
+      ),
+    ).toEqual(resting);
   });
 });
 
@@ -471,7 +476,9 @@ it("records the owner of the middle-button pan", () => {
 
 it("keeps the scrollbar active after a different touch ends", () => {
   const viewer = build();
-  const track = dom.root.children.find(child => (child.style.cssText ?? "").includes("bottom:0"))!;
+  const track = dom.root.children.find((child) =>
+    (child.style.cssText ?? "").includes("bottom:0"),
+  )!;
   track.dispatch("pointerdown", { button: 0, pointerId: 1, clientX: 890, clientY: 50 });
   const before = anchor(viewer).top;
   track.dispatch("pointercancel", { pointerId: 2, clientX: 890, clientY: 55 });

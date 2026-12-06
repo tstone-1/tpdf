@@ -11,13 +11,7 @@ import { Sidebar } from "../sidebar";
 import { tileUrl, fetchRequiredTile } from "../tiles";
 import { rowHeightFor } from "../thumbnails";
 import { Viewer, type ViewerStatus } from "../viewer";
-import {
-  check,
-  eventually,
-  key,
-  settle,
-  skip,
-} from "./common";
+import { check, eventually, key, settle, skip } from "./common";
 
 /**
  * Inverting the page, at both ends of the path.
@@ -123,10 +117,10 @@ async function rendererInvertCheck(
       format: "raw",
     });
 
-  const [plainPixels, darkPixels] = await Promise.all([
-    request(false),
-    request(true),
-  ]).catch(() => [null, null]);
+  const [plainPixels, darkPixels] = await Promise.all([request(false), request(true)]).catch(() => [
+    null,
+    null,
+  ]);
   if (!plainPixels || !darkPixels || plainPixels.length !== darkPixels.length) {
     skip(exact, "the tile requests did not complete");
     skip(moved, "the tile requests did not complete");
@@ -149,10 +143,7 @@ async function rendererInvertCheck(
       : "the inverted tile is byte-identical, so the exact check below proves nothing",
   );
   if (differences === 0) {
-    skip(
-      exact,
-      "the two tiles are identical, so there is nothing to compare against",
-    );
+    skip(exact, "the two tiles are identical, so there is nothing to compare against");
     return;
   }
 
@@ -189,10 +180,7 @@ async function screenInvertCheck(
   const surface = viewer.compositedSurface;
   if (!surface) {
     for (const name of [darker, back, dropped, reported]) {
-      skip(
-        name,
-        "this layout composites per tile, so there is no single surface",
-      );
+      skip(name, "this layout composites per tile, so there is no single surface");
     }
     return;
   }
@@ -226,10 +214,7 @@ async function screenInvertCheck(
   // measuring nothing. `vector-heavy` is dense linework and lands here.
   if (before < 0.6) {
     for (const name of [darker, back, dropped]) {
-      skip(
-        name,
-        `the page is already dark at ${(before * 100).toFixed(0)}% lightness`,
-      );
+      skip(name, `the page is already dark at ${(before * 100).toFixed(0)}% lightness`);
     }
     const wasInverted = viewer.inverted;
     viewer.setInverted(true);
@@ -329,11 +314,9 @@ export async function rotatedTileCheck(
       format: "raw",
     });
 
-  const [upright, again, turned] = await Promise.all([
-    request(0),
-    request(0),
-    request(1),
-  ]).catch(() => [null, null, null]);
+  const [upright, again, turned] = await Promise.all([request(0), request(0), request(1)]).catch(
+    () => [null, null, null],
+  );
   if (!upright || !again || !turned) {
     skip(name, "the tile requests did not complete");
     return;
@@ -382,9 +365,7 @@ async function identical(a: ImageBitmap, b: ImageBitmap): Promise<boolean> {
  * line: a one-line error returns a different line number entirely.
  */
 export function sameLine(a: string, b: string): boolean {
-  return (
-    core(a).length >= CORE_CHARS && (b.includes(core(a)) || a.includes(core(b)))
-  );
+  return core(a).length >= CORE_CHARS && (b.includes(core(a)) || a.includes(core(b)));
 }
 
 /** The comparable middle of a sample, with an edge character trimmed each end. */
@@ -457,9 +438,7 @@ export function rotatedStripCheck(
 
 /** Every tab button in the sidebar, in order. */
 export function panelTabs(): HTMLElement[] {
-  return [
-    ...document.querySelectorAll<HTMLElement>('.tpdf-sidebar [role="tab"]'),
-  ];
+  return [...document.querySelectorAll<HTMLElement>('.tpdf-sidebar [role="tab"]')];
 }
 
 /** Whether a panel is displayed. */
@@ -494,9 +473,7 @@ export async function navigateFromStrip(
   // `maxScroll` and leaves the page before it still at the top of the viewport
   // --- the same clamp the outline's destination check already guards against.
   const candidates = strip.mounted.filter((page) => page !== here);
-  const target =
-    candidates.filter((page) => page < doc.page_count - 1).pop() ??
-    candidates.pop();
+  const target = candidates.filter((page) => page < doc.page_count - 1).pop() ?? candidates.pop();
   if (target === undefined) {
     skip(name, `no row other than page ${here + 1} is currently built`);
     return;
@@ -514,10 +491,7 @@ export async function navigateFromStrip(
   viewer.goToStart();
   await settle(() => viewer.idle);
   if (!canLand) {
-    skip(
-      name,
-      `page ${target + 1} of ${doc.page_count} cannot reach the top of the viewport`,
-    );
+    skip(name, `page ${target + 1} of ${doc.page_count} cannot reach the top of the viewport`);
     return;
   }
 
@@ -575,8 +549,7 @@ export async function yieldChecks(
     rendered: number[];
   },
 ): Promise<void> {
-  const yields =
-    "the strip withdraws its work when the viewer needs the renderer";
+  const yields = "the strip withdraws its work when the viewer needs the renderer";
   const quiet = "a hidden strip asks for nothing";
   const resumes = "and starts again when it is shown";
 
@@ -587,8 +560,7 @@ export async function yieldChecks(
     return strip.outstanding;
   };
 
-  const why =
-    "no thumbnail stayed in flight long enough to collide with anything";
+  const why = "no thumbnail stayed in flight long enough to collide with anything";
   if (!(await caught())) {
     skip(yields, why);
     skip(quiet, why);
@@ -622,11 +594,7 @@ export async function yieldChecks(
         `the viewer wanting tiles; outstanding=${strip.outstanding}`,
     );
   } else if (strip.outstanding) {
-    check(
-      yields,
-      false,
-      "the thumbnail is still rendering with the viewer waiting behind it",
-    );
+    check(yields, false, "the thumbnail is still rendering with the viewer waiting behind it");
   } else {
     skip(yields, "the thumbnail finished before the viewer asked for anything");
   }
@@ -720,9 +688,7 @@ export function pickNeedle(codes: number[]): string | null {
   const latin = text.match(/[A-Za-z]{5,}/g);
   if (latin?.length) {
     const lead = latin[0]?.toLowerCase();
-    return (
-      latin.find((word) => word.toLowerCase() !== lead) ?? latin[0] ?? null
-    );
+    return latin.find((word) => word.toLowerCase() !== lead) ?? latin[0] ?? null;
   }
   // Any script's letters, and **two** of them is a word in Chinese or Japanese.
   // Five would be a sentence, and the run this picks has to be short enough that

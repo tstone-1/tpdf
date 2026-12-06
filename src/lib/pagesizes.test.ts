@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  PAGE_SIZES,
-  PAGE_SIZE_NAMES,
-  dimensionsOf,
-  type PageSizeName,
-} from "./pagesizes";
+import { PAGE_SIZES, PAGE_SIZE_NAMES, dimensionsOf, type PageSizeName } from "./pagesizes";
 
 /**
  * The sizes, checked against facts that are not the table.
@@ -31,10 +26,7 @@ describe("the page sizes a reader can insert", () => {
   it("is portrait throughout, so turning is what makes a landscape page", () => {
     for (const name of PAGE_SIZE_NAMES) {
       const size = PAGE_SIZES[name];
-      expect(
-        size.height,
-        `${name} must be taller than it is wide`,
-      ).toBeGreaterThan(size.width);
+      expect(size.height, `${name} must be taller than it is wide`).toBeGreaterThan(size.width);
     }
   });
 
@@ -54,10 +46,7 @@ describe("the page sizes a reader can insert", () => {
     for (const name of a) {
       const size = PAGE_SIZES[name];
       const ratio = size.height / size.width;
-      expect(
-        Math.abs(ratio - Math.SQRT2) / Math.SQRT2,
-        `${name} is ${ratio}`,
-      ).toBeLessThan(0.005);
+      expect(Math.abs(ratio - Math.SQRT2) / Math.SQRT2, `${name} is ${ratio}`).toBeLessThan(0.005);
     }
   });
 

@@ -61,13 +61,7 @@ import type { MarkKind, MarkView } from "./pages";
 import { catalog, message } from "./i18n";
 import { PointerDrag, type DragPoint } from "./drag";
 import { place, POPUP_WIDTH, PopupSubmission, type Anchor } from "./popup";
-import {
-  cssColor,
-  PALETTE,
-  sameColor,
-  type MarkColor,
-  type Swatch,
-} from "./markcolors";
+import { cssColor, PALETTE, sameColor, type MarkColor, type Swatch } from "./markcolors";
 
 export function canRecolorMark(mark: MarkView): boolean {
   return !isSaved(mark.id) && mark.kind !== "signature" && mark.kind !== "picture";
@@ -336,8 +330,9 @@ export class MarkPopup {
    * have no button and slide every ring one place along. With the predicate,
    * that state cannot be written.
    */
-  private readonly offered: readonly (Swatch & { rgb: MarkColor })[] =
-    PALETTE.filter((entry): entry is Swatch & { rgb: MarkColor } => entry.rgb !== null);
+  private readonly offered: readonly (Swatch & { rgb: MarkColor })[] = PALETTE.filter(
+    (entry): entry is Swatch & { rgb: MarkColor } => entry.rgb !== null,
+  );
 
   constructor(host: HTMLElement, opts: MarkPopupOptions) {
     this.host = host;
@@ -391,18 +386,35 @@ export class MarkPopup {
     this.plain.addEventListener("input", draft);
 
     this.signatureSize.textContent = TEXT().size;
-    for (const [label, factor] of [[TEXT().smaller, 0.8], [TEXT().larger, 1.25]] as const) {
-      const button = document.createElement("button"); button.type = "button"; button.textContent = label;
+    for (const [label, factor] of [
+      [TEXT().smaller, 0.8],
+      [TEXT().larger, 1.25],
+    ] as const) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
       button.style.cssText = "margin:0 6px 8px 0;padding:4px 8px";
       button.addEventListener("click", () => {
-        if (this.shown !== null) this.opts.onSignatureSize?.(this.shown, Math.max(4, Math.min(2000, this.signatureWidth * factor)));
+        if (this.shown !== null)
+          this.opts.onSignatureSize?.(
+            this.shown,
+            Math.max(4, Math.min(2000, this.signatureWidth * factor)),
+          );
       });
       this.signatureSize.append(button);
     }
     this.together.textContent = TOGETHER;
     this.together.hidden = true;
     this.together.style.cssText = "margin-top:0.35rem;opacity:0.6;font-size:12px;";
-    this.element.append(this.header(), this.colors(), this.signatureSize, this.formatting.element, this.input, this.together, this.actions());
+    this.element.append(
+      this.header(),
+      this.colors(),
+      this.signatureSize,
+      this.formatting.element,
+      this.input,
+      this.together,
+      this.actions(),
+    );
     host.appendChild(this.element);
   }
 
@@ -419,7 +431,9 @@ export class MarkPopup {
     return this.shown !== null && (this.input.value !== this.was || this.formatting.changed);
   }
 
-  get canCloseOnScroll(): boolean { return this.submission.canCloseOnScroll; }
+  get canCloseOnScroll(): boolean {
+    return this.submission.canCloseOnScroll;
+  }
 
   /** The popup element. For the check harness. */
   get node(): HTMLElement {
@@ -459,7 +473,11 @@ export class MarkPopup {
     // A second mark clicked while the first is open is still a close, and its
     // note has to be committed before this one takes the box over.
     if (this.shown !== null && this.shown !== mark.id) {
-      this.submission.after(() => this.writeDraft(), () => this.display(mark, at, focus, together), () => this.input.focus());
+      this.submission.after(
+        () => this.writeDraft(),
+        () => this.display(mark, at, focus, together),
+        () => this.input.focus(),
+      );
     } else {
       this.submission.cancelNavigation();
       this.display(mark, at, focus, together);
@@ -477,9 +495,12 @@ export class MarkPopup {
     this.remove.textContent = removeLabel(mark.kind);
     // A field's note is its name and a link's is where it goes, so the box
     // says so and is one line for both.
-    const label = mark.kind === "field"
-      ? TEXT().fieldName
-      : mark.kind === "link" ? TEXT().goesTo : TEXT().note_;
+    const label =
+      mark.kind === "field"
+        ? TEXT().fieldName
+        : mark.kind === "link"
+          ? TEXT().goesTo
+          : TEXT().note_;
     const rich = !["field", "link", "textbox"].includes(mark.kind);
     const field = rich ? this.formatting.field : this.plain;
     if (this.input !== field) {
@@ -527,7 +548,11 @@ export class MarkPopup {
     if (changedMark || (!this.hasDraft && !this.input.readOnly)) {
       const refilled = !changedMark && this.input.value !== mark.note;
       this.was = mark.note;
-      if (changedMark || refilled || JSON.stringify(mark.styles ?? []) !== JSON.stringify(this.formatting.styles)) {
+      if (
+        changedMark ||
+        refilled ||
+        JSON.stringify(mark.styles ?? []) !== JSON.stringify(this.formatting.styles)
+      ) {
         this.formatting.load(rich ? mark.note : "", rich ? mark.styles : []);
         if (!rich) this.input.value = mark.note;
       }
@@ -561,7 +586,12 @@ export class MarkPopup {
   hide(commit = true, closed?: () => void): void {
     if (this.shown === null) return;
     const close = () => this.dismiss(closed);
-    if (commit) this.submission.after(() => this.writeDraft(), close, () => this.input.focus());
+    if (commit)
+      this.submission.after(
+        () => this.writeDraft(),
+        close,
+        () => this.input.focus(),
+      );
     else close();
   }
 
@@ -583,7 +613,9 @@ export class MarkPopup {
     if (this.shown === mark) this.opts.onClose(restoreFocus);
   }
 
-  async saveDraft(): Promise<void> { await this.writeDraft(); }
+  async saveDraft(): Promise<void> {
+    await this.writeDraft();
+  }
 
   private writeDraft(): void | Promise<void> {
     if (this.submission.pending) return this.submission.pending;
@@ -596,13 +628,17 @@ export class MarkPopup {
       this.formatting.baseline = this.formatting.styles;
       // A click-away during the write must not submit the same edit twice.
       this.was = words;
-      return this.submission.write(this.input, () => this.opts.onNote(mark, words, ...this.formatting.args), () => {
-        if (this.shown === mark) {
-          this.was = before;
-          this.formatting.baseline = previousStyles;
-          this.opts.onDraft(mark, this.input.value);
-        }
-      });
+      return this.submission.write(
+        this.input,
+        () => this.opts.onNote(mark, words, ...this.formatting.args),
+        () => {
+          if (this.shown === mark) {
+            this.was = before;
+            this.formatting.baseline = previousStyles;
+            this.opts.onDraft(mark, this.input.value);
+          }
+        },
+      );
     }
   }
 
@@ -678,8 +714,7 @@ export class MarkPopup {
     const row = document.createElement("div");
     row.setAttribute("role", "group");
     row.setAttribute("aria-label", message("markColor"));
-    row.style.cssText =
-      "display:flex;gap:0.45rem;align-items:center;margin-bottom:0.45rem;";
+    row.style.cssText = "display:flex;gap:0.45rem;align-items:center;margin-bottom:0.45rem;";
 
     for (const entry of this.offered) {
       const rgb = entry.rgb;
@@ -711,8 +746,7 @@ export class MarkPopup {
   /** The kind, and a close affordance for a reader who will not guess Escape. */
   private header(): HTMLElement {
     const row = document.createElement("div");
-    row.style.cssText =
-      "display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.35rem;";
+    row.style.cssText = "display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.35rem;";
 
     const kind = this.title;
     kind.style.cssText = "flex:1;min-width:0;cursor:move;";

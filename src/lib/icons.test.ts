@@ -45,7 +45,10 @@ function shapeOf(part: IconPart): Shape {
 
 const names = Object.keys(ICONS) as IconName[];
 const files = new Map(
-  Object.entries(vendored).map(([path, text]) => [path.split("/").pop()!.replace(".svg", ""), text]),
+  Object.entries(vendored).map(([path, text]) => [
+    path.split("/").pop()!.replace(".svg", ""),
+    text,
+  ]),
 );
 
 describe("icons", () => {
@@ -64,16 +67,20 @@ describe("icons", () => {
   });
 
   it("vendors no file that nothing draws, and four icons are ours", () => {
-    const used = new Set(names.map((name) => ICONS[name].source).filter((source) => source !== null));
+    const used = new Set(
+      names.map((name) => ICONS[name].source).filter((source) => source !== null),
+    );
     expect([...files.keys()].sort()).toEqual([...used].sort());
-    expect(names.filter((name) => ICONS[name].source === null).sort()).toEqual(["compare", "redact", "unshown", "width"]);
+    expect(names.filter((name) => ICONS[name].source === null).sort()).toEqual([
+      "compare",
+      "redact",
+      "unshown",
+      "width",
+    ]);
   });
 
   it("gives every button on the tool row a picture of its own", () => {
-    const row = [
-      ...TOOL_ACTIONS,
-      ...TOOL_GROUPS.filter((group) => group.id !== "color"),
-    ];
+    const row = [...TOOL_ACTIONS, ...TOOL_GROUPS.filter((group) => group.id !== "color")];
     expect(row.length).toBe(11);
     for (const entry of row) expect(entry.icon, entry.id).toBeDefined();
     const drawn = row.map((entry) => entry.icon);

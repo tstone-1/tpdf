@@ -131,15 +131,26 @@ export const MENU_LAYOUT: LayoutSection[] = [
     // "About tpdf" leads, which is where a reader looks for it on both
     // platforms and is also the order the question comes in: which version is
     // this, and is there a newer one. The first answers without the network.
-    items: ["app.about", "app.checkForUpdates", "app.installUpdate",
+    items: [
+      "app.about",
+      "app.checkForUpdates",
+      "app.installUpdate",
       // Beside the install rather than anywhere else, because the two are one
       // sequence: whichever of them is live, it is the next thing to press.
-      "app.restartForUpdate", SEPARATOR,
-      "app.disableAutomaticUpdates", "app.enableAutomaticUpdates", SEPARATOR,
+      "app.restartForUpdate",
+      SEPARATOR,
+      "app.disableAutomaticUpdates",
+      "app.enableAutomaticUpdates",
+      SEPARATOR,
       // Where a Mac reader looks for it: VS Code and others put their
       // equivalent in the application menu.
-      "app.installCommandLineTool", "app.uninstallCommandLineTool", SEPARATOR,
-      "app.makeDefaultPdfApp", "app.enableExplorerIntegration", "app.disableExplorerIntegration"],
+      "app.installCommandLineTool",
+      "app.uninstallCommandLineTool",
+      SEPARATOR,
+      "app.makeDefaultPdfApp",
+      "app.enableExplorerIntegration",
+      "app.disableExplorerIntegration",
+    ],
   },
   {
     title: TEXT().file,
@@ -611,8 +622,7 @@ const NO_ACCELERATOR: Record<string, string> = {
   "edit.copy": "⌘C copies the find field's text when the field has focus",
   "edit.selectAll": "⌘A selects the find field's text when the field has focus",
   "edit.pastePicture": "⌘V pastes text into the find field; handleWindowKey sends it",
-  "edit.clearSelection":
-    "Esc closes the find bar, and a menu accelerator on it would fire first",
+  "edit.clearSelection": "Esc closes the find bar, and a menu accelerator on it would fire first",
 };
 
 /** One item as the Rust side wants it. */
@@ -654,8 +664,12 @@ export function buildMenu(registry: CommandRegistry): SectionSpec[] {
         {
           kind: "command",
           id: command.id,
-          title: entry === "view.moveToOtherSide" ? TEXT().otherSide
-            : entry === "view.syncScrolling" ? TEXT().toggleScroll : command.title,
+          title:
+            entry === "view.moveToOtherSide"
+              ? TEXT().otherSide
+              : entry === "view.syncScrolling"
+                ? TEXT().toggleScroll
+                : command.title,
           accelerator: acceleratorFor(command.id),
           enabled: command.enabled?.() ?? true,
         },
@@ -674,9 +688,7 @@ export function buildMenu(registry: CommandRegistry): SectionSpec[] {
  */
 export function acceleratorFor(id: string): string | null {
   if (id in NO_ACCELERATOR) return null;
-  const binding = BINDINGS[id as BoundCommand] as
-    | (typeof BINDINGS)[BoundCommand]
-    | undefined;
+  const binding = BINDINGS[id as BoundCommand] as (typeof BINDINGS)[BoundCommand] | undefined;
   return binding ? accelerator(binding) : null;
 }
 

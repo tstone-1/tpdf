@@ -14,7 +14,9 @@ const ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" 
 
 /** `paths` in the file manager's order, by file name. */
 export function folderOrder(paths: readonly string[]): string[] {
-  return [...paths].sort((a, b) => ORDER.compare(basename(a), basename(b)) || (a < b ? -1 : a > b ? 1 : 0));
+  return [...paths].sort(
+    (a, b) => ORDER.compare(basename(a), basename(b)) || (a < b ? -1 : a > b ? 1 : 0),
+  );
 }
 
 /**
@@ -23,7 +25,9 @@ export function folderOrder(paths: readonly string[]): string[] {
  * a folder is told where it ends.
  */
 export async function neighbourIn(
-  paths: readonly string[], current: string, step: 1 | -1,
+  paths: readonly string[],
+  current: string,
+  step: 1 | -1,
   sameFile: (path: string) => Promise<boolean>,
 ): Promise<string | null> {
   const sorted = folderOrder(paths);
@@ -32,7 +36,11 @@ export async function neighbourIn(
     // The same file can also have a differently named alias at the other
     // end of this folder. Prefer the listing that corresponds to this name.
     const name = basename(current).normalize().toLowerCase();
-    const candidates = sorted.map((path, i) => ({ i, path, sameName: basename(path).normalize().toLowerCase() === name }));
+    const candidates = sorted.map((path, i) => ({
+      i,
+      path,
+      sameName: basename(path).normalize().toLowerCase() === name,
+    }));
     candidates.sort((a, b) => Number(b.sameName) - Number(a.sameName));
     for (const { i, path } of candidates) {
       if (await sameFile(path)) {
@@ -44,7 +52,7 @@ export async function neighbourIn(
   if (at < 0) return null;
   for (let i = at + step; i >= 0 && i < sorted.length; i += step) {
     const candidate = sorted[i]!;
-    if (!await sameFile(candidate)) return candidate;
+    if (!(await sameFile(candidate))) return candidate;
   }
   return null;
 }

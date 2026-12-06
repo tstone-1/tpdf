@@ -6,35 +6,46 @@ import { catalog } from "./i18n";
 const TEXT = catalog({
   "en-US": {
     oldDamaged: "The old saved signature is damaged. Use Forget saved signature to remove it.",
-    differ: "The old and protected saved signatures differ. Use Forget saved signature before saving a new one.",
+    differ:
+      "The old and protected saved signatures differ. Use Forget saved signature before saving a new one.",
     unverified: "The protected signature could not be verified. The old copy has been retained.",
     changed: "The old saved signature changed during migration.",
     damaged: "The protected signature is damaged.",
     invalid: "Invalid signature pixels.",
   },
   "de-DE": {
-    oldDamaged: "Die alte gespeicherte Unterschrift ist beschädigt. Entferne sie mit „Gespeicherte Unterschrift entfernen“.",
-    differ: "Die alte und die geschützte gespeicherte Unterschrift unterscheiden sich. Wähle „Gespeicherte Unterschrift entfernen“, bevor du eine neue speicherst.",
-    unverified: "Die geschützte Unterschrift konnte nicht überprüft werden. Die alte Kopie wurde behalten.",
+    oldDamaged:
+      "Die alte gespeicherte Unterschrift ist beschädigt. Entferne sie mit „Gespeicherte Unterschrift entfernen“.",
+    differ:
+      "Die alte und die geschützte gespeicherte Unterschrift unterscheiden sich. Wähle „Gespeicherte Unterschrift entfernen“, bevor du eine neue speicherst.",
+    unverified:
+      "Die geschützte Unterschrift konnte nicht überprüft werden. Die alte Kopie wurde behalten.",
     changed: "Die alte gespeicherte Unterschrift hat sich während der Übernahme geändert.",
     damaged: "Die geschützte Unterschrift ist beschädigt.",
     invalid: "Die Pixel der Unterschrift sind ungültig.",
   },
   "de-DE-formal": {
-    oldDamaged: "Die alte gespeicherte Unterschrift ist beschädigt. Entfernen Sie sie mit „Gespeicherte Unterschrift entfernen“.",
-    differ: "Die alte und die geschützte gespeicherte Unterschrift unterscheiden sich. Wählen Sie „Gespeicherte Unterschrift entfernen“, bevor Sie eine neue speichern.",
+    oldDamaged:
+      "Die alte gespeicherte Unterschrift ist beschädigt. Entfernen Sie sie mit „Gespeicherte Unterschrift entfernen“.",
+    differ:
+      "Die alte und die geschützte gespeicherte Unterschrift unterscheiden sich. Wählen Sie „Gespeicherte Unterschrift entfernen“, bevor Sie eine neue speichern.",
   },
 });
 
 type Action = { kind: "load" } | { kind: "save"; image: SignatureImage } | { kind: "forget" };
 export type SignatureStorage = (action: Action) => Promise<SignatureImage | null>;
 const protectedStore: SignatureStorage = (action) => call("signature_store", { action });
-const same = (a: SignatureImage, b: SignatureImage) => a.width === b.width && a.height === b.height
-  && a.rgba.length === b.rgba.length && a.rgba.every((v, i) => v === b.rgba[i]);
+const same = (a: SignatureImage, b: SignatureImage) =>
+  a.width === b.width &&
+  a.height === b.height &&
+  a.rgba.length === b.rgba.length &&
+  a.rgba.every((v, i) => v === b.rgba[i]);
 
 /** Move legacy pixels only after the protected copy has been independently read back. */
-export async function migrateSignature(storage: Pick<Storage, "getItem" | "removeItem">,
-  store: SignatureStorage): Promise<void> {
+export async function migrateSignature(
+  storage: Pick<Storage, "getItem" | "removeItem">,
+  store: SignatureStorage,
+): Promise<void> {
   const raw = storage.getItem(SIGNATURE_KEY);
   if (raw === null) return;
   const image: unknown = JSON.parse(raw);
@@ -75,9 +86,11 @@ export async function rememberSignature(image: SignatureImage): Promise<void> {
 export function forgetSignature(): Promise<void> {
   // A retry requested during deletion must wait until both copies are gone.
   const previous = migration;
-  return trackMigration((async () => {
-    await previous?.catch(() => {});
-    await protectedStore({ kind: "forget" });
-    localStorage.removeItem(SIGNATURE_KEY);
-  })());
+  return trackMigration(
+    (async () => {
+      await previous?.catch(() => {});
+      await protectedStore({ kind: "forget" });
+      localStorage.removeItem(SIGNATURE_KEY);
+    })(),
+  );
 }

@@ -104,10 +104,12 @@ export function fitZoom(mode: Fitted, viewport: Viewport, page: PagePoints): num
   if (mode === "content") {
     // `page` is the content box here, not the sheet: SumatraPDF's Fit Content,
     // which fits that box on both axes, as fit-page fits the sheet.
-    return clampZoom(Math.min(
-      (viewport.width - CONTENT_MARGIN * 2) / page.width_pt,
-      (viewport.height - CONTENT_MARGIN * 2) / page.height_pt,
-    ));
+    return clampZoom(
+      Math.min(
+        (viewport.width - CONTENT_MARGIN * 2) / page.width_pt,
+        (viewport.height - CONTENT_MARGIN * 2) / page.height_pt,
+      ),
+    );
   }
   if (mode === "height") return clampZoom(viewport.height / page.height_pt);
   const wide = (viewport.width - FIT_MARGIN * 2) / page.width_pt;

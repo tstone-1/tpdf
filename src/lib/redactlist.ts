@@ -56,7 +56,7 @@ const TEXT = catalog({
     reading: "Reading the page…",
     noText: "No text in this region",
     unreadable: "Could not read the page",
-    marked: (count: number) => count === 1 ? "1 region marked" : `${count} regions marked`,
+    marked: (count: number) => (count === 1 ? "1 region marked" : `${count} regions marked`),
     nothingRemoved: (marked: string) => `${marked}. Nothing has been removed yet.`,
     lost: (said: string, count: number) =>
       count === 1 ? `${said} 1 is not on any page.` : `${said} ${count} are not on any page.`,
@@ -80,18 +80,22 @@ const TEXT = catalog({
     unsupporteds: "things of a kind tpdf cannot read",
     other: "something else",
     others: "other things",
-    unmeasured: "Also covers text a removal leaves in place: it is written in a way tpdf cannot measure, " +
+    unmeasured:
+      "Also covers text a removal leaves in place: it is written in a way tpdf cannot measure, " +
       "such as vertically or right to left, and taking it out would move the text after it on its line",
-    pictures: (count: number) => count === 1 ? "a picture it covers, whole" : `${count} pictures it covers, whole`,
-    drawings: (count: number) => count === 1 ? "a drawing inside it" : `${count} drawings inside it`,
-    cuts: (count: number) => count === 1 ? "a line at its edge" : `${count} lines at its edge`,
+    pictures: (count: number) =>
+      count === 1 ? "a picture it covers, whole" : `${count} pictures it covers, whole`,
+    drawings: (count: number) =>
+      count === 1 ? "a drawing inside it" : `${count} drawings inside it`,
+    cuts: (count: number) => (count === 1 ? "a line at its edge" : `${count} lines at its edge`),
     cutsOnly: (cut: string) => `Cuts ${cut}`,
     alsoRemoves: (said: string) => `Also removes ${said}`,
     andCuts: (removes: string, cut: string) => `${removes}, and cuts ${cut}`,
     staysOne: "The picture is also drawn elsewhere in this document and stays there",
-    staysMany: (count: number) => count === 1
-      ? "1 of the pictures is also drawn elsewhere in this document and stays there"
-      : `${count} of the pictures are also drawn elsewhere in this document and stay there`,
+    staysMany: (count: number) =>
+      count === 1
+        ? "1 of the pictures is also drawn elsewhere in this document and stays there"
+        : `${count} of the pictures are also drawn elsewhere in this document and stay there`,
     regions: "Regions marked for removal",
     nothingMarked: "You have not marked anything for removal in this document.",
     removeRegion: "Remove region",
@@ -104,14 +108,17 @@ const TEXT = catalog({
     reading: "Seite wird gelesen…",
     noText: "Kein Text in diesem Bereich",
     unreadable: "Die Seite konnte nicht gelesen werden",
-    marked: (count: number) => count === 1 ? "1 Bereich markiert" : `${count} Bereiche markiert`,
+    marked: (count: number) => (count === 1 ? "1 Bereich markiert" : `${count} Bereiche markiert`),
     nothingRemoved: (marked: string) => `${marked}. Noch wurde nichts entfernt.`,
     lost: (said: string, count: number) =>
-      count === 1 ? `${said} 1 liegt auf keiner Seite.` : `${said} ${count} liegen auf keiner Seite.`,
+      count === 1
+        ? `${said} 1 liegt auf keiner Seite.`
+        : `${said} ${count} liegen auf keiner Seite.`,
     many: (count: number, several: string) => `${count} ${several}`,
     drawnTimes: (what: string, drawn: number) => `${what}, ${drawn}-mal gezeichnet`,
     and: "und",
-    alsoCovers: (said: string) => `Deckt auch ab, was eine Schwärzung nicht entfernen kann: ${said}`,
+    alsoCovers: (said: string) =>
+      `Deckt auch ab, was eine Schwärzung nicht entfernen kann: ${said}`,
     image: "ein Bild",
     images: "Bilder",
     path: "eine Zeichnung",
@@ -128,20 +135,25 @@ const TEXT = catalog({
     unsupporteds: "Dinge einer Art, die tpdf nicht lesen kann",
     other: "etwas anderes",
     others: "andere Dinge",
-    unmeasured: "Deckt auch Text ab, den eine Schwärzung stehen lässt: Er ist so geschrieben, dass tpdf ihn nicht vermessen kann, " +
+    unmeasured:
+      "Deckt auch Text ab, den eine Schwärzung stehen lässt: Er ist so geschrieben, dass tpdf ihn nicht vermessen kann, " +
       "etwa senkrecht oder von rechts nach links, und ihn zu entfernen würde den Text danach in seiner Zeile verschieben",
-    pictures: (count: number) => count === 1
-      ? "ein Bild, das er abdeckt, vollständig"
-      : `${count} Bilder, die er abdeckt, vollständig`,
-    drawings: (count: number) => count === 1 ? "eine Zeichnung darin" : `${count} Zeichnungen darin`,
-    cuts: (count: number) => count === 1 ? "eine Linie an seinem Rand" : `${count} Linien an seinem Rand`,
+    pictures: (count: number) =>
+      count === 1
+        ? "ein Bild, das er abdeckt, vollständig"
+        : `${count} Bilder, die er abdeckt, vollständig`,
+    drawings: (count: number) =>
+      count === 1 ? "eine Zeichnung darin" : `${count} Zeichnungen darin`,
+    cuts: (count: number) =>
+      count === 1 ? "eine Linie an seinem Rand" : `${count} Linien an seinem Rand`,
     cutsOnly: (cut: string) => `Schneidet ${cut}`,
     alsoRemoves: (said: string) => `Entfernt auch ${said}`,
     andCuts: (removes: string, cut: string) => `${removes} und schneidet ${cut}`,
     staysOne: "Das Bild ist auch an anderer Stelle in diesem Dokument gezeichnet und bleibt dort",
-    staysMany: (count: number) => count === 1
-      ? "1 der Bilder ist auch an anderer Stelle in diesem Dokument gezeichnet und bleibt dort"
-      : `${count} der Bilder sind auch an anderer Stelle in diesem Dokument gezeichnet und bleiben dort`,
+    staysMany: (count: number) =>
+      count === 1
+        ? "1 der Bilder ist auch an anderer Stelle in diesem Dokument gezeichnet und bleibt dort"
+        : `${count} der Bilder sind auch an anderer Stelle in diesem Dokument gezeichnet und bleiben dort`,
     regions: "Zum Schwärzen markierte Bereiche",
     nothingMarked: "Du hast in diesem Dokument nichts zum Schwärzen markiert.",
     removeRegion: "Bereich entfernen",
@@ -321,7 +333,10 @@ export async function fillRedactionRegions(walk: RedactionWalk): Promise<void> {
     const source = slot === undefined ? undefined : walk.sourceOf(slot);
     if (source !== undefined) {
       try {
-        const plans = await walk.plans(source, asked.map((region) => region.area));
+        const plans = await walk.plans(
+          source,
+          asked.map((region) => region.area),
+        );
         if (!walk.current()) return;
         // A file page does not move when another page does, so this differs
         // only when this region's page itself was deleted or replaced.
@@ -514,7 +529,9 @@ export const UNHANDLED_KINDS = unhandledKinds();
  * {@link UNHANDLED_KINDS} in one locale. British English is the backend's own
  * wording, which is what `redactlist.test.ts` holds it equal to.
  */
-export function unhandledKinds(locale?: UiLocale): readonly (readonly [kind: string, one: string, several: string])[] {
+export function unhandledKinds(
+  locale?: UiLocale,
+): readonly (readonly [kind: string, one: string, several: string])[] {
   const text = TEXT(locale);
   return [
     ["image", text.image, text.images],
@@ -600,10 +617,7 @@ export function takesFor(plan: RegionPlan | undefined): string {
   // *not* removed.
   const elsewhere = pictures > 0 ? (plan?.shared?.length ?? 0) : 0;
   if (elsewhere === 0) return sentence;
-  const stays =
-    pictures === 1
-      ? TEXT().staysOne
-      : TEXT().staysMany(elsewhere);
+  const stays = pictures === 1 ? TEXT().staysOne : TEXT().staysMany(elsewhere);
   return `${sentence}. ${stays}`;
 }
 
@@ -626,8 +640,7 @@ export class RedactList {
 
     this.notice = document.createElement("div");
     this.notice.setAttribute("role", "status");
-    this.notice.style.cssText =
-      "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
+    this.notice.style.cssText = "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
 
     this.list = document.createElement("div");
     this.list.setAttribute("role", "listbox");
@@ -651,7 +664,9 @@ export class RedactList {
     this.paint();
   }
 
-  destroy(): void { this.picker?.destroy(); }
+  destroy(): void {
+    this.picker?.destroy();
+  }
 
   /**
    * Rows currently drawn. For the check harness and the tests.
@@ -757,20 +772,13 @@ export class RedactList {
     this.say(noticeFor(this.rows));
 
     if (this.rows.length === 0) {
-      this.list.appendChild(
-        placeholder(
-          TEXT().nothingMarked,
-        ),
-      );
+      this.list.appendChild(placeholder(TEXT().nothingMarked));
       this.focused = null;
       return;
     }
 
     // The roving tabindex has to land somewhere before the first Tab.
-    if (
-      this.focused === null ||
-      !this.rows.some((row) => row.redaction.id === this.focused)
-    ) {
+    if (this.focused === null || !this.rows.some((row) => row.redaction.id === this.focused)) {
       this.focused = this.rows[0]?.redaction.id ?? null;
     }
     for (const row of this.rows) {
@@ -935,10 +943,7 @@ export class RedactList {
   private move(delta: number): void {
     if (this.rows.length === 0) return;
     const at = this.rows.findIndex((row) => row.redaction.id === this.focused);
-    const next = Math.max(
-      0,
-      Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1),
-    );
+    const next = Math.max(0, Math.min((at < 0 ? 0 : at) + delta, this.rows.length - 1));
     const target = this.rows[next];
     if (!target) return;
     this.focus(target.redaction.id);
@@ -947,9 +952,7 @@ export class RedactList {
 
   /** Whether a row can be activated at all. */
   private placed(id: number): boolean {
-    return this.rows.some(
-      (row) => row.redaction.id === id && row.page !== null,
-    );
+    return this.rows.some((row) => row.redaction.id === id && row.page !== null);
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {

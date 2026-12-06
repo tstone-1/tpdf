@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  MAX_BYTES,
-  afterProtect,
-  beyondAscii,
-  judge,
-  suggestedName,
-} from "./protect";
+import { MAX_BYTES, afterProtect, beyondAscii, judge, suggestedName } from "./protect";
 
 describe("judge", () => {
   it("accepts a password typed the same way twice", () => {
@@ -70,6 +64,8 @@ describe("afterProtect", () => {
 
   it("adds what a copy from a changed source is told", () => {
     const said = afterProtect({ changed: true }, "/out/a.pdf", true);
-    expect(said).toMatch(/^Saved a\.pdf\. It needs the new password to open\. The file was written, but/);
+    expect(said).toMatch(
+      /^Saved a\.pdf\. It needs the new password to open\. The file was written, but/,
+    );
   });
 });

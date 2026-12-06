@@ -8,7 +8,15 @@
  * reader types is a value of an input, never markup.
  */
 
-import { defaults, judge, POSITION_TITLES, POSITIONS, type AddedText, type Kind, type Position } from "./addtext";
+import {
+  defaults,
+  judge,
+  POSITION_TITLES,
+  POSITIONS,
+  type AddedText,
+  type Kind,
+  type Position,
+} from "./addtext";
 import { button, footer, paragraph, row, section } from "./dialogparts";
 import { catalog } from "./i18n";
 
@@ -18,10 +26,12 @@ export const DIALOG_CLASS = "tpdf-add-text";
 const TEXT = catalog({
   "en-US": {
     numbersTitle: "Save a copy with page numbers",
-    numbersIntro: "{page} is the current number and {pages} the final printed number. Add words around them for a header or a footer.",
+    numbersIntro:
+      "{page} is the current number and {pages} the final printed number. Add words around them for a header or a footer.",
     firstNumber: "First number",
     watermarkTitle: "Save a copy with a watermark",
-    watermarkIntro: "The text is written across each page, turned and see-through, over what is on it.",
+    watermarkIntro:
+      "The text is written across each page, turned and see-through, over what is on it.",
     opacityPercent: "Opacity, percent",
     chooseWhere: "Choose where to save...",
     text: "Text",
@@ -35,10 +45,12 @@ const TEXT = catalog({
   },
   "de-DE": {
     numbersTitle: "Kopie mit Seitenzahlen speichern",
-    numbersIntro: "{page} ist die aktuelle Seitenzahl und {pages} die letzte gedruckte Seitenzahl. Ergänze Wörter darum herum für eine Kopf- oder Fußzeile.",
+    numbersIntro:
+      "{page} ist die aktuelle Seitenzahl und {pages} die letzte gedruckte Seitenzahl. Ergänze Wörter darum herum für eine Kopf- oder Fußzeile.",
     firstNumber: "Erste Zahl",
     watermarkTitle: "Kopie mit Wasserzeichen speichern",
-    watermarkIntro: "Der Text wird quer über jede Seite geschrieben, gedreht und durchscheinend, über ihren Inhalt.",
+    watermarkIntro:
+      "Der Text wird quer über jede Seite geschrieben, gedreht und durchscheinend, über ihren Inhalt.",
     opacityPercent: "Deckkraft, Prozent",
     chooseWhere: "Speicherort wählen...",
     text: "Text",
@@ -51,7 +63,8 @@ const TEXT = catalog({
     cancel: "Abbrechen",
   },
   "de-DE-formal": {
-    numbersIntro: "{page} ist die aktuelle Seitenzahl und {pages} die letzte gedruckte Seitenzahl. Ergänzen Sie Wörter darum herum für eine Kopf- oder Fußzeile.",
+    numbersIntro:
+      "{page} ist die aktuelle Seitenzahl und {pages} die letzte gedruckte Seitenzahl. Ergänzen Sie Wörter darum herum für eine Kopf- oder Fußzeile.",
   },
 });
 
@@ -59,8 +72,18 @@ const TEXT = catalog({
 function wordingOf(kind: Kind): { title: string; intro: string; extra: string; save: string } {
   const text = TEXT();
   return kind === "numbers"
-    ? { title: text.numbersTitle, intro: text.numbersIntro, extra: text.firstNumber, save: text.chooseWhere }
-    : { title: text.watermarkTitle, intro: text.watermarkIntro, extra: text.opacityPercent, save: text.chooseWhere };
+    ? {
+        title: text.numbersTitle,
+        intro: text.numbersIntro,
+        extra: text.firstNumber,
+        save: text.chooseWhere,
+      }
+    : {
+        title: text.watermarkTitle,
+        intro: text.watermarkIntro,
+        extra: text.opacityPercent,
+        save: text.chooseWhere,
+      };
 }
 
 export class AddTextDialog {
@@ -108,7 +131,10 @@ export class AddTextDialog {
     this.extraLabel = document.createElement("span");
     const place = section(text.placing);
     const line = row();
-    line.append(this.labelled(text.position, this.position), this.labelled(text.sizePoints, this.size));
+    line.append(
+      this.labelled(text.position, this.position),
+      this.labelled(text.sizePoints, this.size),
+    );
     const second = document.createElement("label");
     second.append(this.extraLabel, this.extra);
     second.style.cssText = "display:inline-flex;gap:6px;align-items:center;";
@@ -129,8 +155,19 @@ export class AddTextDialog {
     cancel.addEventListener("click", () => this.settle(null));
     this.save.addEventListener("click", () => this.submit());
 
-    this.dialog.append(this.heading, this.intro, words, place, which, this.problem, footer(cancel, this.save));
-    this.dialog.addEventListener("cancel", (event) => { event.preventDefault(); this.settle(null); });
+    this.dialog.append(
+      this.heading,
+      this.intro,
+      words,
+      place,
+      which,
+      this.problem,
+      footer(cancel, this.save),
+    );
+    this.dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      this.settle(null);
+    });
     this.dialog.addEventListener("keydown", (event) => {
       // The window's key handler binds Enter and Escape; both are this dialog's.
       event.stopPropagation();
@@ -142,13 +179,20 @@ export class AddTextDialog {
         this.settle(null);
         return;
       }
-      if (event.key === "Enter" && event.target !== this.position && event.target !== cancel && event.target !== this.save) {
+      if (
+        event.key === "Enter" &&
+        event.target !== this.position &&
+        event.target !== cancel &&
+        event.target !== this.save
+      ) {
         event.preventDefault();
         this.submit();
       }
     });
     for (const field of [this.text, this.size, this.extra, this.pages]) {
-      field.addEventListener("input", () => { this.problem.textContent = ""; });
+      field.addEventListener("input", () => {
+        this.problem.textContent = "";
+      });
     }
     host.append(this.dialog);
   }
@@ -176,7 +220,8 @@ export class AddTextDialog {
     this.size.value = String(start.size);
     this.extraLabel.textContent = wording.extra;
     this.extra.setAttribute("aria-label", wording.extra);
-    this.extra.value = kind === "numbers" ? String(start.first_number) : String(Math.round(start.opacity * 100));
+    this.extra.value =
+      kind === "numbers" ? String(start.first_number) : String(Math.round(start.opacity * 100));
     this.pages.value = "";
     this.problem.textContent = "";
     this.save.textContent = wording.save;
@@ -196,13 +241,17 @@ export class AddTextDialog {
   }
 
   private submit(): void {
-    const judged = judge(this.kind, {
-      text: this.text.value,
-      position: this.position.value as Position,
-      size: this.size.value,
-      extra: this.extra.value,
-      pages: this.pages.value,
-    }, this.count);
+    const judged = judge(
+      this.kind,
+      {
+        text: this.text.value,
+        position: this.position.value as Position,
+        size: this.size.value,
+        extra: this.extra.value,
+        pages: this.pages.value,
+      },
+      this.count,
+    );
     if (typeof judged === "string") {
       this.problem.textContent = judged;
       return;

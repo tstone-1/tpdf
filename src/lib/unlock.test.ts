@@ -26,11 +26,7 @@ function backend(password: string): {
       tried.push(given);
       if (given === password) return Promise.resolve("opened");
       return Promise.reject(
-        refusal(
-          given === undefined
-            ? {}
-            : { reason: "That password did not open this document." },
-        ),
+        refusal(given === undefined ? {} : { reason: "That password did not open this document." }),
       );
     },
   };
@@ -44,9 +40,7 @@ describe("openWithPassword", () => {
     // `vi.fn()` alone resolves `undefined`, which is neither a password nor a
     // decline, and the mutation proving this test hung the runner instead.
     const ask = vi.fn().mockResolvedValue(null);
-    await expect(openWithPassword(() => Promise.resolve("opened"), ask)).resolves.toBe(
-      "opened",
-    );
+    await expect(openWithPassword(() => Promise.resolve("opened"), ask)).resolves.toBe("opened");
     // The control for every test below: a dialog in front of an ordinary
     // document would be the most visible defect this module could have.
     expect(ask).not.toHaveBeenCalled();
@@ -96,9 +90,7 @@ describe("openWithPassword", () => {
     // `vi.fn()` alone resolves `undefined`, which is neither a password nor a
     // decline, and the mutation proving this test hung the runner instead.
     const ask = vi.fn().mockResolvedValue(null);
-    await expect(openWithPassword(() => Promise.reject(broken), ask)).rejects.toEqual(
-      broken,
-    );
+    await expect(openWithPassword(() => Promise.reject(broken), ask)).rejects.toEqual(broken);
     // A password dialog in front of a corrupt file asks a reader for something
     // that cannot help, and no answer ends it.
     expect(ask).not.toHaveBeenCalled();

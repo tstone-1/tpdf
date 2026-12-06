@@ -48,16 +48,12 @@ describe("areasFrom", () => {
    * implementation that returned nothing at all would pass.
    */
   it("drops a run with no width and keeps the one beside it", () => {
-    expect(areasFrom([10, 20, 10, 32, 10, 40, 110, 52])).toEqual([
-      [10, 40, 110, 52],
-    ]);
+    expect(areasFrom([10, 20, 10, 32, 10, 40, 110, 52])).toEqual([[10, 40, 110, 52]]);
   });
 
   /** The other side of the same rule, which a width-only check cannot see. */
   it("drops a run with no height and keeps the one beside it", () => {
-    expect(areasFrom([10, 20, 110, 20, 10, 40, 110, 52])).toEqual([
-      [10, 40, 110, 52],
-    ]);
+    expect(areasFrom([10, 20, 110, 20, 10, 40, 110, 52])).toEqual([[10, 40, 110, 52]]);
   });
 
   /**
@@ -104,7 +100,6 @@ describe("areasFrom", () => {
     expect(areasFrom([10, 20, 110, 32, 10, 40])).toEqual([[10, 20, 110, 32]]);
   });
 });
-
 
 describe("Selection.hasText", () => {
   /** A page of `chars` letters, each with a box, laid out left to right. */

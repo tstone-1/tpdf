@@ -35,7 +35,8 @@ const TEXT = catalog({
   "de-DE": {
     choicesNeeded: "Die Auswahlmöglichkeiten, durch Semikolon getrennt: Ja; Nein; Vielleicht",
     emptyChoice: "Zwischen zwei Semikolons steht eine leere Auswahlmöglichkeit",
-    tooManyChoices: (most: number) => `Eine Auswahlliste bietet höchstens ${most} Auswahlmöglichkeiten`,
+    tooManyChoices: (most: number) =>
+      `Eine Auswahlliste bietet höchstens ${most} Auswahlmöglichkeiten`,
     choiceTooLong: (most: number) => `Eine Auswahlmöglichkeit hat höchstens ${most} Zeichen`,
     choiceControl: "Eine Auswahlmöglichkeit darf kein Steuerzeichen enthalten",
     choiceTwice: (choice: string) => `„${choice}“ steht doppelt da`,
@@ -205,8 +206,15 @@ export function placing(
     return { field: { kind: "radio", border: false, options: [`Choice ${n}`] }, name: armed.group };
   }
   return {
-    field: { kind: armed.kind, border, ...(armed.options.length > 0 ? { options: armed.options } : {}) },
-    name: nextFieldName(armed.kind, takenNames(form ? effectiveFieldNames(form, fields) : formNames, marks)),
+    field: {
+      kind: armed.kind,
+      border,
+      ...(armed.options.length > 0 ? { options: armed.options } : {}),
+    },
+    name: nextFieldName(
+      armed.kind,
+      takenNames(form ? effectiveFieldNames(form, fields) : formNames, marks),
+    ),
   };
 }
 

@@ -28,7 +28,8 @@ function outline(n: number): Outline {
     total: n,
     limits: { cycles: 0, too_deep: 0, over_budget: false, titles_clipped: 0 },
     walk_ms: 0,
-    page_labels: [], clipped_labels: [],
+    page_labels: [],
+    clipped_labels: [],
   };
 }
 
@@ -145,7 +146,9 @@ describe("Sidebar keyboard activation", () => {
     expect(tabs).toEqual(["outline", "hidden"]);
     expect(bar.hiddenText.rowCount).toBe(0);
     bar.setHiddenText({
-      found: [{ page: 2, text: "Jane Example", rect: [1, 2, 3, 4], characters: 11, offPage: false }],
+      found: [
+        { page: 2, text: "Jane Example", rect: [1, 2, 3, 4], characters: 11, offPage: false },
+      ],
       summary: "1 passage is in the file and not visible on the page, on 1 page.",
       notLookedAt: "Not looked at: comments.",
       unsaved: false,
@@ -217,12 +220,11 @@ describe("Sidebar keyboard activation", () => {
       total: 1,
       limits: { cycles: 0, too_deep: 0, over_budget: false, titles_clipped: 0 },
       walk_ms: 0,
-      page_labels: [], clipped_labels: [],
+      page_labels: [],
+      clipped_labels: [],
     });
 
-    const row = bar.elementFor("0") as unknown as
-      | (FakeElement & { parent: FakeElement })
-      | null;
+    const row = bar.elementFor("0") as unknown as (FakeElement & { parent: FakeElement }) | null;
     expect(row).not.toBeNull();
     // Not disabled: a row that does something must not be drawn as one that
     // does not.
@@ -232,9 +234,7 @@ describe("Sidebar keyboard activation", () => {
 
     row!.parent.dispatch("keydown", { key: "Enter", target: row });
 
-    expect(webbed).toEqual([
-      { kind: "web", token: 4, host: "example.org", rest: "/spec" },
-    ]);
+    expect(webbed).toEqual([{ kind: "web", token: 4, host: "example.org", rest: "/spec" }]);
     expect(navigated).toEqual([]);
     bar.destroy();
   });
@@ -247,7 +247,9 @@ describe("Sidebar keyboard activation", () => {
     // reader is sent somewhere they did not ask for.
     const navigated: number[] = [];
     const bar = tree(navigated);
-    const row = bar.elementFor("2") as unknown as { parent: { dispatch: (t: string, e: unknown) => void } } | null;
+    const row = bar.elementFor("2") as unknown as {
+      parent: { dispatch: (t: string, e: unknown) => void };
+    } | null;
     expect(row).not.toBeNull();
 
     row!.parent.dispatch("keydown", { key: "Enter", target: row });
@@ -267,7 +269,8 @@ describe("Sidebar keyboard activation", () => {
       total: kids + 2,
       limits: { cycles: 0, too_deep: 0, over_budget: false, titles_clipped: 0 },
       walk_ms: 0,
-      page_labels: [], clipped_labels: [],
+      page_labels: [],
+      clipped_labels: [],
     };
   }
 
@@ -285,7 +288,7 @@ describe("Sidebar keyboard activation", () => {
 
   it("updates the current chapter when a new crop changes its displayed offset", () => {
     let crop = 0;
-    const bar = tree([], [], [], (_page, top) => top === null ? null : top - crop);
+    const bar = tree([], [], [], (_page, top) => (top === null ? null : top - crop));
     const doc = outline(1);
     doc.items[0]!.target = { kind: "page", page: 0, top_pt: 300 };
     bar.setOutline(doc);
@@ -409,7 +412,9 @@ describe("Sidebar keyboard activation", () => {
     // nothing has been focused, so nothing should be activated either.
     const navigated: number[] = [];
     const bar = tree(navigated);
-    const row = bar.elementFor("0") as unknown as { parent: { dispatch: (t: string, e: unknown) => void } };
+    const row = bar.elementFor("0") as unknown as {
+      parent: { dispatch: (t: string, e: unknown) => void };
+    };
     row.parent.dispatch("keydown", { key: "Enter", target: { dataset: {} } });
 
     expect(navigated).toEqual([0]);

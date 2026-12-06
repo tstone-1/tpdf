@@ -86,8 +86,13 @@ export class PendingImports {
   }
 
   /** The backend has one prepared file per document. Keep prepares in request order. */
-  prepare(doc: number, open: () => Promise<PreparedImport>, current: () => boolean,
-    dismiss: () => void, ask: () => void): Promise<void> {
+  prepare(
+    doc: number,
+    open: () => Promise<PreparedImport>,
+    current: () => boolean,
+    dismiss: () => void,
+    ask: () => void,
+  ): Promise<void> {
     return this.#prepares.run(async () => {
       if (!current()) return;
       const prepared = await open();
@@ -181,7 +186,9 @@ export function rangePreview(raw: string, file: PreparedImport): string {
   const range = chosenPages(raw, file);
   if (!range.slots) return "";
   if (range.slots.length === file.pages) {
-    return file.pages === 1 ? TEXT().insertOnly(file.name) : TEXT().insertAll(file.pages, file.name);
+    return file.pages === 1
+      ? TEXT().insertOnly(file.name)
+      : TEXT().insertAll(file.pages, file.name);
   }
   return TEXT().insert(namePages(range.slots), file.name);
 }

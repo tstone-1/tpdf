@@ -159,7 +159,12 @@ export function turnedView(text: PageText, turns: number): PageText {
 export function turnQuad(quad: Quad, turns: number, width: number, height: number): Quad {
   switch (quarterTurns(turns)) {
     case 1:
-      return { left: height - quad.bottom, top: quad.left, right: height - quad.top, bottom: quad.right };
+      return {
+        left: height - quad.bottom,
+        top: quad.left,
+        right: height - quad.top,
+        bottom: quad.right,
+      };
     case 2:
       return {
         left: width - quad.right,
@@ -168,7 +173,12 @@ export function turnQuad(quad: Quad, turns: number, width: number, height: numbe
         bottom: height - quad.top,
       };
     case 3:
-      return { left: quad.top, top: width - quad.right, right: quad.bottom, bottom: width - quad.left };
+      return {
+        left: quad.top,
+        top: width - quad.right,
+        right: quad.bottom,
+        bottom: width - quad.left,
+      };
     default:
       return quad;
   }
@@ -190,12 +200,7 @@ export function turnQuad(quad: Quad, turns: number, width: number, height: numbe
  * would come to disagree at a quarter turn only, which no unrotated corpus can
  * see.
  */
-export function unturnQuad(
-  quad: Quad,
-  turns: number,
-  width: number,
-  height: number,
-): Quad {
+export function unturnQuad(quad: Quad, turns: number, width: number, height: number): Quad {
   return turnQuad(quad, -turns, width, height);
 }
 
@@ -301,10 +306,7 @@ export class TextCache {
    * supply a stale one and be served a cached answer measured under a different
    * box, which is the one thing the cache must not do.
    */
-  private readonly crops = new Map<
-    TextKey,
-    readonly [number, number, number, number]
-  >();
+  private readonly crops = new Map<TextKey, readonly [number, number, number, number]>();
   private readonly pending = new Map<TextKey, Promise<PageText | null>>();
   /**
    * How many times each page's question has changed, for the pages it has.
@@ -359,7 +361,11 @@ export class TextCache {
    */
   private readonly extra = new Map<TextKey, number>();
 
-  constructor(doc: number, private readonly ask: (args: Commands["page_text"]["args"]) => Promise<PageText> = args => call("page_text", args)) {
+  constructor(
+    doc: number,
+    private readonly ask: (args: Commands["page_text"]["args"]) => Promise<PageText> = (args) =>
+      call("page_text", args),
+  ) {
     this.doc = doc;
   }
 
@@ -412,16 +418,11 @@ export class TextCache {
    * Drops **this page's** entry, the same scope {@link setPageTurns} uses and
    * for the same reason: a crop is one page's, unlike a view rotation.
    */
-  setPageCrop(
-    page: TextKey,
-    crop: readonly [number, number, number, number] | undefined,
-  ): void {
+  setPageCrop(page: TextKey, crop: readonly [number, number, number, number] | undefined): void {
     const was = this.crops.get(page);
     const same =
       was === crop ||
-      (was !== undefined &&
-        crop !== undefined &&
-        was.every((value, at) => value === crop[at]));
+      (was !== undefined && crop !== undefined && was.every((value, at) => value === crop[at]));
     if (same) return;
     if (crop === undefined) this.crops.delete(page);
     else this.crops.set(page, crop);
@@ -429,7 +430,9 @@ export class TextCache {
   }
 
   /** Drops one page's extraction, and everything derived from it. */
-  invalidatePage(page: TextKey): void { this.forget(page); }
+  invalidatePage(page: TextKey): void {
+    this.forget(page);
+  }
 
   private forget(page: TextKey): void {
     // Including the record that asking was pointless. This is a page whose
@@ -492,11 +495,7 @@ export class TextCache {
    * discards one.
    */
   worthAsking(page: TextKey): boolean {
-    return (
-      !this.pages.has(page) &&
-      !this.pending.has(page) &&
-      !this.unreadable.has(page)
-    );
+    return !this.pages.has(page) && !this.pending.has(page) && !this.unreadable.has(page);
   }
 
   /** A page's text if it has already arrived, without asking for it. */
@@ -704,10 +703,7 @@ export function charQuad(text: PageText, index: number): Quad {
  * Empty for an empty `quads`, which is the ordinary case: most annotations carry
  * no `/QuadPoints` at all.
  */
-export function coveredIndices(
-  text: PageText,
-  quads: readonly number[],
-): number[] {
+export function coveredIndices(text: PageText, quads: readonly number[]): number[] {
   const out: number[] = [];
   if (quads.length < 4) return out;
   for (let at = 0; at < text.codes.length; at += 1) {
@@ -747,10 +743,7 @@ export function coveredIndices(
  * which is the question a reader is asking when they check whether they dragged
  * the right box.
  */
-export function touchedIndices(
-  text: PageText,
-  quads: readonly number[],
-): number[] {
+export function touchedIndices(text: PageText, quads: readonly number[]): number[] {
   const out: number[] = [];
   if (quads.length < 4) return out;
   for (let at = 0; at < text.codes.length; at += 1) {
@@ -782,17 +775,10 @@ function overlapsBox(
   const top = quads[base + 1];
   const right = quads[base + 2];
   const bottom = quads[base + 3];
-  if (
-    left === undefined ||
-    top === undefined ||
-    right === undefined ||
-    bottom === undefined
-  ) {
+  if (left === undefined || top === undefined || right === undefined || bottom === undefined) {
     return false;
   }
-  return (
-    box.right >= left && box.left <= right && box.bottom >= top && box.top <= bottom
-  );
+  return box.right >= left && box.left <= right && box.bottom >= top && box.top <= bottom;
 }
 
 /**
@@ -840,12 +826,7 @@ export function placedBox(
   const top = boxes[base + 1];
   const right = boxes[base + 2];
   const bottom = boxes[base + 3];
-  if (
-    left === undefined ||
-    top === undefined ||
-    right === undefined ||
-    bottom === undefined
-  ) {
+  if (left === undefined || top === undefined || right === undefined || bottom === undefined) {
     return null;
   }
   if (!(right > left) || !(bottom > top)) return null;
@@ -859,22 +840,12 @@ export function placedBox(
  * exactly on the boundary of a rectangle drawn round it is inside it, and the
  * alternative is a character dropped for being too well aligned.
  */
-export function coversPoint(
-  quads: readonly number[],
-  base: number,
-  x: number,
-  y: number,
-): boolean {
+export function coversPoint(quads: readonly number[], base: number, x: number, y: number): boolean {
   const left = quads[base];
   const top = quads[base + 1];
   const right = quads[base + 2];
   const bottom = quads[base + 3];
-  if (
-    left === undefined ||
-    top === undefined ||
-    right === undefined ||
-    bottom === undefined
-  ) {
+  if (left === undefined || top === undefined || right === undefined || bottom === undefined) {
     return false;
   }
   return x >= left && x <= right && y >= top && y <= bottom;
@@ -1137,9 +1108,7 @@ const WHITESPACE = /\s/u;
  * decoder puts where it could not read one.
  */
 export function charOf(code: number): string {
-  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff
-    ? String.fromCodePoint(code)
-    : "�";
+  return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : "�";
 }
 
 /**

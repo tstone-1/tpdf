@@ -121,13 +121,14 @@ describe("fitZoom", () => {
     // A column of text 300 x 600 points: the height binds in a wide window and
     // the width in a narrow one, each less the margin on both of its sides.
     const column = { width_pt: 300, height_pt: 600 };
-    expect(fitZoom("content", { width: 2000, height: 800 }, column))
-      .toBe((800 - CONTENT_MARGIN * 2) / 600);
-    expect(fitZoom("content", { width: 500, height: 2000 }, column))
-      .toBe((500 - CONTENT_MARGIN * 2) / 300);
+    expect(fitZoom("content", { width: 2000, height: 800 }, column)).toBe(
+      (800 - CONTENT_MARGIN * 2) / 600,
+    );
+    expect(fitZoom("content", { width: 500, height: 2000 }, column)).toBe(
+      (500 - CONTENT_MARGIN * 2) / 300,
+    );
   });
 });
-
 
 describe("nextStop", () => {
   it("steps to the neighbouring stop in each direction", () => {

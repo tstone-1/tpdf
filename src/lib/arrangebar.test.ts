@@ -10,7 +10,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { registerAppCommands, type AppActions } from "./appcommands";
-import { ArrangeBar, BAR_GROUPS, BAR_HEIGHT, BAR_WIDTH, barCommand, barLabel, barSpot, type BarCommand } from "./arrangebar";
+import {
+  ArrangeBar,
+  BAR_GROUPS,
+  BAR_HEIGHT,
+  BAR_WIDTH,
+  barCommand,
+  barLabel,
+  barSpot,
+  type BarCommand,
+} from "./arrangebar";
 import { CommandRegistry } from "./commands";
 import type { Anchor } from "./popup";
 import { installFakeDom, type FakeDom, type FakeElement } from "./testdom";
@@ -54,7 +63,13 @@ function bar(): ArrangeBar {
     command: (id) => {
       const over = state[id];
       if (over === null) return undefined;
-      return { title: `Arrange: ${id}`, enabled: true, why: null, run: () => ran.push(id), ...over };
+      return {
+        title: `Arrange: ${id}`,
+        enabled: true,
+        why: null,
+        run: () => ran.push(id),
+        ...over,
+      };
     },
   });
 }
@@ -134,7 +149,10 @@ describe("the arrange bar's buttons", () => {
   it("are the ten arrangements between marks, in two groups with a rule between", () => {
     const made = bar();
     expect(made.buttons.map((one) => one.id)).toEqual(IDS);
-    expect(BAR_GROUPS.map((group) => group.map((one) => one.id))).toEqual([IDS.slice(0, 6), IDS.slice(6)]);
+    expect(BAR_GROUPS.map((group) => group.map((one) => one.id))).toEqual([
+      IDS.slice(0, 6),
+      IDS.slice(6),
+    ]);
     const tags = node(made).children.map((child) => child.getAttribute("role") ?? child.tagName);
     expect(tags).toEqual([...Array(6).fill("button"), "separator", ...Array(4).fill("button")]);
     expect(node(made).getAttribute("role")).toBe("toolbar");
@@ -143,7 +161,10 @@ describe("the arrange bar's buttons", () => {
     expect(new Set(pictures).size).toBe(IDS.length);
     for (const one of made.buttons) {
       const inside = (one.button as unknown as FakeElement).children;
-      expect(inside.map((child) => child.tagName), one.id).toEqual(["svg"]);
+      expect(
+        inside.map((child) => child.tagName),
+        one.id,
+      ).toEqual(["svg"]);
       expect(inside[0]!.children.length, one.id).toBeGreaterThan(2);
     }
   });
@@ -165,7 +186,10 @@ describe("the arrange bar's buttons", () => {
     };
     const made = bar();
     made.sync(TWO);
-    const named = (id: string) => [button(made, id).getAttribute("aria-label"), (button(made, id) as unknown as { title: string }).title];
+    const named = (id: string) => [
+      button(made, id).getAttribute("aria-label"),
+      (button(made, id) as unknown as { title: string }).title,
+    ];
     expect(named("edit.alignLeft")).toEqual(["Align left", "Align left"]);
     expect(named("edit.sameWidth")).toEqual(["Same width", "Same width"]);
     expect(barLabel("Arrange: centre on the page: twice")).toBe("Centre on the page: twice");
@@ -174,7 +198,11 @@ describe("the arrange bar's buttons", () => {
 
   it("show a command that cannot run as disabled, say why, and do not run it", () => {
     state = {
-      "edit.distributeAcross": { title: "Arrange: distribute horizontally", enabled: false, why: "needs three picked" },
+      "edit.distributeAcross": {
+        title: "Arrange: distribute horizontally",
+        enabled: false,
+        why: "needs three picked",
+      },
       "edit.distributeDown": { title: "Arrange: distribute vertically", enabled: false, why: null },
       "edit.alignTop": { title: "Arrange: align top", why: "is never said of one that can run" },
     };
@@ -182,13 +210,23 @@ describe("the arrange bar's buttons", () => {
     made.sync(TWO);
     const shown = (id: string) => {
       const one = button(made, id);
-      return [one.getAttribute("aria-disabled"), (one as unknown as { title: string }).title, one.style.opacity];
+      return [
+        one.getAttribute("aria-disabled"),
+        (one as unknown as { title: string }).title,
+        one.style.opacity,
+      ];
     };
-    expect(shown("edit.distributeAcross")).toEqual(["true", "Distribute horizontally needs three picked", "0.35"]);
+    expect(shown("edit.distributeAcross")).toEqual([
+      "true",
+      "Distribute horizontally needs three picked",
+      "0.35",
+    ]);
     // Nothing to say, as when the document is busy: the name alone.
     expect(shown("edit.distributeDown")).toEqual(["true", "Distribute vertically", "0.35"]);
     expect(shown("edit.alignTop")).toEqual(["false", "Align top", "1"]);
-    expect(button(made, "edit.distributeAcross").getAttribute("aria-label")).toBe("Distribute horizontally");
+    expect(button(made, "edit.distributeAcross").getAttribute("aria-label")).toBe(
+      "Distribute horizontally",
+    );
     button(made, "edit.distributeAcross").dispatch("pointerdown", { button: 0 });
     button(made, "edit.distributeDown").dispatch("pointerdown", { button: 0 });
     expect(ran).toEqual([]);
@@ -203,7 +241,9 @@ describe("the arrange bar's buttons", () => {
     state = {};
     made.sync([...TWO, { left: 600, top: 500, right: 700, bottom: 520 }]);
     expect(button(made, "edit.distributeAcross").getAttribute("aria-disabled")).toBe("false");
-    expect((button(made, "edit.distributeAcross") as unknown as { title: string }).title).toBe("Edit.distributeAcross");
+    expect((button(made, "edit.distributeAcross") as unknown as { title: string }).title).toBe(
+      "Edit.distributeAcross",
+    );
     // It stops being runnable between a frame and a press: the press asks.
     state = { "edit.alignLeft": { enabled: false } };
     button(made, "edit.alignLeft").dispatch("pointerdown", { button: 0 });
@@ -303,23 +343,53 @@ describe("where the arrange bar goes", () => {
     expect(barSpot(HOST, { left: 899, top: 300, right: 1300, bottom: 400 })).not.toBeNull();
     const made = bar();
     made.sync(TWO);
-    made.sync([{ left: 100, top: 10, right: 400, bottom: 300 }, { left: 500, top: 400, right: 800, bottom: 690 }]);
+    made.sync([
+      { left: 100, top: 10, right: 400, bottom: 300 },
+      { left: 500, top: 400, right: 800, bottom: 690 },
+    ]);
     expect(onScreen(made)).toBe(false);
   });
 
   it("is held inside the host at each edge", () => {
     // Marks at the left and at the right edge: slid in to the margin.
-    expect(barSpot(HOST, { left: 0, top: 300, right: 60, bottom: 320 })).toEqual({ left: 8, top: 300 - 10 - BAR_HEIGHT });
-    expect(barSpot(HOST, { left: 860, top: 300, right: 900, bottom: 320 })).toEqual({ left: 900 - 8 - BAR_WIDTH, top: 300 - 10 - BAR_HEIGHT });
+    expect(barSpot(HOST, { left: 0, top: 300, right: 60, bottom: 320 })).toEqual({
+      left: 8,
+      top: 300 - 10 - BAR_HEIGHT,
+    });
+    expect(barSpot(HOST, { left: 860, top: 300, right: 900, bottom: 320 })).toEqual({
+      left: 900 - 8 - BAR_WIDTH,
+      top: 300 - 10 - BAR_HEIGHT,
+    });
     // Beside tall marks that reach past the top, or past the bottom.
     expect(barSpot(HOST, { left: 100, top: -600, right: 300, bottom: 30 })?.top).toBe(40);
-    expect(barSpot(HOST, { left: 100, top: -900, right: 300, bottom: 695 })).toEqual({ left: 310, top: 8 });
-    expect(barSpot(HOST, { left: 100, top: 5, right: 300, bottom: 2000 })).toEqual({ left: 310, top: 700 - 8 - BAR_HEIGHT });
+    expect(barSpot(HOST, { left: 100, top: -900, right: 300, bottom: 695 })).toEqual({
+      left: 310,
+      top: 8,
+    });
+    expect(barSpot(HOST, { left: 100, top: 5, right: 300, bottom: 2000 })).toEqual({
+      left: 310,
+      top: 700 - 8 - BAR_HEIGHT,
+    });
     // A host too narrow for the bar has none.
-    expect(barSpot({ width: BAR_WIDTH + 15, height: 700 }, { left: 100, top: 300, right: 160, bottom: 320 })).toBeNull();
-    expect(barSpot({ width: BAR_WIDTH + 16, height: 700 }, { left: 100, top: 300, right: 160, bottom: 320 })).toEqual({ left: 8, top: 300 - 10 - BAR_HEIGHT });
+    expect(
+      barSpot(
+        { width: BAR_WIDTH + 15, height: 700 },
+        { left: 100, top: 300, right: 160, bottom: 320 },
+      ),
+    ).toBeNull();
+    expect(
+      barSpot(
+        { width: BAR_WIDTH + 16, height: 700 },
+        { left: 100, top: 300, right: 160, bottom: 320 },
+      ),
+    ).toEqual({ left: 8, top: 300 - 10 - BAR_HEIGHT });
     // And one too low for it has none.
-    expect(barSpot({ width: 900, height: BAR_HEIGHT + 15 }, { left: 100, top: 5, right: 160, bottom: 20 })).toBeNull();
+    expect(
+      barSpot(
+        { width: 900, height: BAR_HEIGHT + 15 },
+        { left: 100, top: 5, right: 160, bottom: 20 },
+      ),
+    ).toBeNull();
   });
 
   it("is never over the marks and never outside the host, wherever they are", () => {
@@ -327,14 +397,28 @@ describe("where the arrange bar goes", () => {
     let sides = 0;
     for (let left = -150; left <= 850; left += 50) {
       for (let top = -150; top <= 650; top += 50) {
-        for (const [wide, high] of [[40, 16], [300, 120], [700, 60], [120, 660], [880, 680]] as const) {
+        for (const [wide, high] of [
+          [40, 16],
+          [300, 120],
+          [700, 60],
+          [120, 660],
+          [880, 680],
+        ] as const) {
           const box = { left, top, right: left + wide, bottom: top + high };
           const at = barSpot(HOST, box);
           if (!at) continue;
           placed += 1;
-          const own = { left: at.left, top: at.top, right: at.left + BAR_WIDTH, bottom: at.top + BAR_HEIGHT };
+          const own = {
+            left: at.left,
+            top: at.top,
+            right: at.left + BAR_WIDTH,
+            bottom: at.top + BAR_HEIGHT,
+          };
           expect(overlap(own, box), JSON.stringify(box)).toBe(false);
-          expect(own.left >= 8 && own.top >= 8 && own.right <= 892 && own.bottom <= 692, JSON.stringify(box)).toBe(true);
+          expect(
+            own.left >= 8 && own.top >= 8 && own.right <= 892 && own.bottom <= 692,
+            JSON.stringify(box),
+          ).toBe(true);
           if (own.bottom > box.top && own.top < box.bottom) sides += 1;
         }
       }
@@ -360,7 +444,10 @@ describe("where the arrange bar goes", () => {
 
 describe("the arrange bar on the application's commands", () => {
   /** The registry as the application builds it, over actions that record. */
-  function registered(picked: number, busy = false): { registry: CommandRegistry; fired: string[] } {
+  function registered(
+    picked: number,
+    busy = false,
+  ): { registry: CommandRegistry; fired: string[] } {
     const fired: string[] = [];
     const named: Partial<AppActions> = {
       viewer: () => ({}) as ReturnType<AppActions["viewer"]>,
@@ -377,11 +464,24 @@ describe("the arrange bar on the application's commands", () => {
     return { registry, fired };
   }
 
-  const HOWS = ["left", "center", "right", "top", "middle", "bottom", "distributeAcross", "distributeDown", "sameWidth", "sameHeight"];
+  const HOWS = [
+    "left",
+    "center",
+    "right",
+    "top",
+    "middle",
+    "bottom",
+    "distributeAcross",
+    "distributeDown",
+    "sameWidth",
+    "sameHeight",
+  ];
 
   it("has a registered Arrange command behind every button, and a press runs that arrangement", () => {
     const { registry, fired } = registered(3);
-    const made = new ArrangeBar(dom.root as unknown as HTMLElement, { command: (id) => barCommand(registry, id) });
+    const made = new ArrangeBar(dom.root as unknown as HTMLElement, {
+      command: (id) => barCommand(registry, id),
+    });
     made.sync([...TWO, { left: 600, top: 500, right: 700, bottom: 520 }]);
     expect(onScreen(made)).toBe(true);
     for (const id of IDS) {
@@ -399,7 +499,9 @@ describe("the arrange bar on the application's commands", () => {
 
   it("greys spacing with two picked and says it needs three, as the command does", () => {
     const { registry, fired } = registered(2);
-    const made = new ArrangeBar(dom.root as unknown as HTMLElement, { command: (id) => barCommand(registry, id) });
+    const made = new ArrangeBar(dom.root as unknown as HTMLElement, {
+      command: (id) => barCommand(registry, id),
+    });
     made.sync(TWO);
     const off = IDS.filter((id) => button(made, id).getAttribute("aria-disabled") === "true");
     expect(off).toEqual(["edit.distributeAcross", "edit.distributeDown"]);
@@ -417,10 +519,16 @@ describe("the arrange bar on the application's commands", () => {
 
   it("greys every button while the document is busy, with nothing to say about how many are picked", () => {
     const { registry, fired } = registered(3, true);
-    const made = new ArrangeBar(dom.root as unknown as HTMLElement, { command: (id) => barCommand(registry, id) });
+    const made = new ArrangeBar(dom.root as unknown as HTMLElement, {
+      command: (id) => barCommand(registry, id),
+    });
     made.sync(TWO);
-    expect(IDS.filter((id) => button(made, id).getAttribute("aria-disabled") === "true")).toEqual(IDS);
-    expect((button(made, "edit.alignLeft") as unknown as { title: string }).title).toBe("Align left");
+    expect(IDS.filter((id) => button(made, id).getAttribute("aria-disabled") === "true")).toEqual(
+      IDS,
+    );
+    expect((button(made, "edit.alignLeft") as unknown as { title: string }).title).toBe(
+      "Align left",
+    );
     button(made, "edit.alignLeft").dispatch("pointerdown", { button: 0 });
     expect(fired).toEqual([]);
   });
@@ -428,7 +536,11 @@ describe("the arrange bar on the application's commands", () => {
   it("answers nothing for an id no command has", () => {
     const { registry } = registered(3);
     expect(barCommand(registry, "edit.alignNowhere")).toBeUndefined();
-    expect(barCommand(registry, "edit.alignLeft")).toMatchObject({ title: "Arrange: align left", enabled: true, why: null });
+    expect(barCommand(registry, "edit.alignLeft")).toMatchObject({
+      title: "Arrange: align left",
+      enabled: true,
+      why: null,
+    });
     // A command with no `enabled` of its own can always run, and has no reason not to.
     const plain = new CommandRegistry();
     plain.register({ id: "x.y", title: "Group: thing", run: () => {} });

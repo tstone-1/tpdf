@@ -80,8 +80,7 @@ export class NewPasswordDialog {
     this.problem.style.cssText = "margin:0.6rem 0 0;min-height:1.55em;";
 
     const buttons = document.createElement("div");
-    buttons.style.cssText =
-      "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
+    buttons.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
     const cancel = this.button(TEXT().cancel, () => this.settle(null));
     const save = this.button(TEXT().chooseWhere, () => void this.submit());
     save.style.fontWeight = "600";
@@ -95,7 +94,13 @@ export class NewPasswordDialog {
     this.backdrop.addEventListener("click", (event) => {
       if (event.target === this.backdrop) this.settle(null);
     });
-    passwordKeys(this.backdrop, [this.first, this.second], save, () => this.settle(null), () => void this.submit());
+    passwordKeys(
+      this.backdrop,
+      [this.first, this.second],
+      save,
+      () => this.settle(null),
+      () => void this.submit(),
+    );
   }
 
   /** Whether it is on screen. */
@@ -111,8 +116,7 @@ export class NewPasswordDialog {
     this.problem.textContent = "";
     if (!this.shown) {
       const active = document.activeElement as { focus?: () => void } | null;
-      this.returnFocus =
-        typeof active?.focus === "function" ? (active as HTMLElement) : null;
+      this.returnFocus = typeof active?.focus === "function" ? (active as HTMLElement) : null;
     }
     this.shown = true;
     this.backdrop.style.display = "flex";
@@ -144,12 +148,20 @@ export class NewPasswordDialog {
     try {
       await call("validate_new_password", { password });
     } catch (error) {
-      if (this.pending === pending && this.first.value === password && this.second.value === password) {
+      if (
+        this.pending === pending &&
+        this.first.value === password &&
+        this.second.value === password
+      ) {
         this.problem.textContent = spokenError(error);
       }
       return;
     }
-    if (this.pending === pending && this.first.value === password && this.second.value === password) {
+    if (
+      this.pending === pending &&
+      this.first.value === password &&
+      this.second.value === password
+    ) {
       this.settle(password);
     }
   }

@@ -58,22 +58,23 @@ beforeEach(() => {
   // No tile ever arrives: these tests are about the overlay, which is drawn
   // every frame whether or not there is a page under it.
   tiles.fetchTile.mockImplementation(() => new Promise(() => {}));
-  const recorder = new Proxy<Record<string, unknown>>({}, {
-    get: (held, name: string) =>
-      name in held
-        ? held[name]
-        : (...args: unknown[]) => {
-            calls.push({ name, args });
-            return { width: 0 };
-          },
-    set: (held, name: string, value) => {
-      held[name] = value;
-      return true;
+  const recorder = new Proxy<Record<string, unknown>>(
+    {},
+    {
+      get: (held, name: string) =>
+        name in held
+          ? held[name]
+          : (...args: unknown[]) => {
+              calls.push({ name, args });
+              return { width: 0 };
+            },
+      set: (held, name: string, value) => {
+        held[name] = value;
+        return true;
+      },
     },
-  });
-  vi.spyOn(FakeElement.prototype, "getContext").mockImplementation(function (
-    ...args: unknown[]
-  ) {
+  );
+  vi.spyOn(FakeElement.prototype, "getContext").mockImplementation(function (...args: unknown[]) {
     return (args.length === 1 ? recorder : null) as null;
   });
 });
@@ -86,8 +87,17 @@ afterEach(() => {
 
 function one(id: number, kind: MarkKind, over: Partial<MarkView> = {}): MarkView {
   return {
-    id, kind, stamp: null, page: pageId(1), quads: [100, 100, 300, 160], strokes: [],
-    color: [0.85, 0.15, 0.15], width: INK_WIDTH, note: "", lines: [], ...over,
+    id,
+    kind,
+    stamp: null,
+    page: pageId(1),
+    quads: [100, 100, 300, 160],
+    strokes: [],
+    color: [0.85, 0.15, 0.15],
+    width: INK_WIDTH,
+    note: "",
+    lines: [],
+    ...over,
   };
 }
 
@@ -128,7 +138,10 @@ async function painted(): Promise<string[]> {
   for (let turn = 0; turn < 4; turn++) dom.runFrames();
   const from = calls.map((call) => call.name).lastIndexOf("clearRect");
   if (from < 0) throw new Error("the overlay was never painted");
-  return calls.slice(from).filter((call) => call.name === "fillText").map((call) => String(call.args[0]));
+  return calls
+    .slice(from)
+    .filter((call) => call.name === "fillText")
+    .map((call) => String(call.args[0]));
 }
 
 /** Types `text` into the open box, as a keystroke does: the value, then the event. */
@@ -295,12 +308,17 @@ describe("what the page draws while a note is typed", () => {
   });
 
   it("keeps a refused draft editable and waits for its correction before writing", async () => {
-    const viewer = build(false, (note) => note.includes("α") ? "unsupported character" : undefined);
+    const viewer = build(false, (note) =>
+      note.includes("α") ? "unsupported character" : undefined,
+    );
     viewer.showMark(1);
     viewer.markNoteField.readOnly = false;
     type(viewer, "a + α");
     let writes = 0;
-    const save = async () => { await viewer.settleNotes(); writes++; };
+    const save = async () => {
+      await viewer.settleNotes();
+      writes++;
+    };
     await expect(save()).rejects.toThrow("unsupported character");
     const field = viewer.markNoteField;
     expect(viewer.markOpen).toBe(1);

@@ -6,10 +6,23 @@
 import { describe, expect, it } from "vitest";
 
 import backend from "../../src-tauri/src/addedtext.rs?raw";
-import { afterAdding, decimal, defaults, judge, POSITIONS, suggestedName, type Typed } from "./addtext";
+import {
+  afterAdding,
+  decimal,
+  defaults,
+  judge,
+  POSITIONS,
+  suggestedName,
+  type Typed,
+} from "./addtext";
 
 const typed = (over: Partial<Typed> = {}): Typed => ({
-  text: "Page {page} of {pages}", position: "bottom-center", size: "10", extra: "1", pages: "", ...over,
+  text: "Page {page} of {pages}",
+  position: "bottom-center",
+  size: "10",
+  extra: "1",
+  pages: "",
+  ...over,
 });
 
 describe("the names and defaults are addedtext.rs's", () => {
@@ -19,8 +32,12 @@ describe("the names and defaults are addedtext.rs's", () => {
   });
 
   it("starts from the backend's two sets of defaults", () => {
-    const body = (name: string) => new RegExp(`pub fn ${name}\\([^)]*\\) -> Self \\{([\\s\\S]*?)\\n    \\}`).exec(backend)?.[1] ?? "";
-    const numbers = body("page_numbers"), watermark = body("watermark");
+    const body = (name: string) =>
+      new RegExp(`pub fn ${name}\\([^)]*\\) -> Self \\{([\\s\\S]*?)\\n    \\}`).exec(
+        backend,
+      )?.[1] ?? "";
+    const numbers = body("page_numbers"),
+      watermark = body("watermark");
     expect(numbers).toContain('text: "Page {page} of {pages}".into()');
     expect(numbers).toContain("position: Position::BottomCenter");
     expect(numbers).toContain(`size: ${defaults("numbers").size}.0`);
@@ -35,7 +52,9 @@ describe("the names and defaults are addedtext.rs's", () => {
 describe("judge", () => {
   it("turns what was typed into the line to write", () => {
     expect(judge("numbers", typed({ pages: "2-3", extra: "5" }), 4)).toEqual({
-      ...defaults("numbers"), first_number: 5, pages: [1, 2],
+      ...defaults("numbers"),
+      first_number: 5,
+      pages: [1, 2],
     });
     const mark = judge("watermark", typed({ text: "COPY", extra: "25", position: "top-right" }), 1);
     expect(mark).toMatchObject({ text: "COPY", opacity: 0.25, angle: 45, position: "top-right" });
@@ -53,16 +72,23 @@ describe("judge", () => {
       [{ pages: "9" }, "This document has 4 pages"],
     ] as [Partial<Typed>, string][]) {
       const got = judge("numbers", typed(over), 4);
-      expect(typeof got === "string" && got.includes(said), `${JSON.stringify(over)}: ${JSON.stringify(got)}`).toBe(true);
+      expect(
+        typeof got === "string" && got.includes(said),
+        `${JSON.stringify(over)}: ${JSON.stringify(got)}`,
+      ).toBe(true);
     }
     expect(judge("watermark", typed({ extra: "0" }), 1)).toContain("opacity");
-    expect(judge("watermark", typed({ text: "x".repeat(200) }), 1)).toMatchObject({ text: "x".repeat(200) });
+    expect(judge("watermark", typed({ text: "x".repeat(200) }), 1)).toMatchObject({
+      text: "x".repeat(200),
+    });
   });
 
   it("takes a decimal comma, and no thousands separator", () => {
     expect(judge("numbers", typed({ size: "10,5" }), 1)).toMatchObject({ size: 10.5 });
-    expect(judge("watermark", typed({ size: " 12,25 ", extra: "12,5" }), 1))
-      .toMatchObject({ size: 12.25, opacity: 0.125 });
+    expect(judge("watermark", typed({ size: " 12,25 ", extra: "12,5" }), 1)).toMatchObject({
+      size: 12.25,
+      opacity: 0.125,
+    });
     // The first page number reads "1,5" as 1.5 too, and refuses it as not whole.
     expect(judge("numbers", typed({ extra: "1,5" }), 1)).toContain("whole number");
     // A thousands separator, or two commas, is not guessed at.
@@ -90,13 +116,19 @@ describe("judge", () => {
 
   it("explains both numbering bounds and identifies discretionary hyphens before saving", () => {
     expect(judge("numbers", typed({ extra: "1000001" }), 1)).toContain("0 to 1,000,000");
-    expect(judge("numbers", typed({ extra: "1000000" }), 1)).toMatchObject({ first_number: 1_000_000 });
+    expect(judge("numbers", typed({ extra: "1000000" }), 1)).toMatchObject({
+      first_number: 1_000_000,
+    });
     expect(judge("numbers", typed({ text: "co\u00adoperate" }), 1)).toContain("soft hyphen");
-    expect(judge("numbers", typed({ text: "co-operate" }), 1)).toMatchObject({ text: "co-operate" });
+    expect(judge("numbers", typed({ text: "co-operate" }), 1)).toMatchObject({
+      text: "co-operate",
+    });
   });
 
   it("writes German text, which Latin-1 has", () => {
-    expect(judge("numbers", typed({ text: "Seite {page} von {pages} für Prüfung" }), 1)).toMatchObject({
+    expect(
+      judge("numbers", typed({ text: "Seite {page} von {pages} für Prüfung" }), 1),
+    ).toMatchObject({
       text: "Seite {page} von {pages} für Prüfung",
     });
   });
@@ -115,7 +147,11 @@ describe("names and sentences", () => {
   });
 
   it("says what was saved", () => {
-    expect(afterAdding({}, "/a/b numbered.pdf", "numbers")).toBe("Saved b numbered.pdf with page numbers.");
-    expect(afterAdding({ changed: true }, "c.pdf", "watermark")).toMatch(/^Saved c.pdf with a watermark. The file was written/);
+    expect(afterAdding({}, "/a/b numbered.pdf", "numbers")).toBe(
+      "Saved b numbered.pdf with page numbers.",
+    );
+    expect(afterAdding({ changed: true }, "c.pdf", "watermark")).toMatch(
+      /^Saved c.pdf with a watermark. The file was written/,
+    );
   });
 });

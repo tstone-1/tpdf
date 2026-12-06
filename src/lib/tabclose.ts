@@ -16,7 +16,12 @@ export type CloseWhich = "others" | "left" | "right";
  * left and right are taken in it, because that is the strip the reader sees
  * them in. Other tabs are every tab in the window but `id`.
  */
-export function tabsToClose<T>(all: readonly T[], row: readonly T[], id: T, which: CloseWhich): T[] {
+export function tabsToClose<T>(
+  all: readonly T[],
+  row: readonly T[],
+  id: T,
+  which: CloseWhich,
+): T[] {
   if (which === "others") return all.filter((tab) => tab !== id);
   const at = row.indexOf(id);
   if (at < 0) return [];
@@ -24,7 +29,10 @@ export function tabsToClose<T>(all: readonly T[], row: readonly T[], id: T, whic
 }
 
 /** Approval covers the edit snapshot shown in the batch prompt. Each later edit produces a new snapshot. */
-export function needsDiscardApproval<T extends { dirty: boolean }>(state: T, approved?: ReadonlySet<T>): boolean {
+export function needsDiscardApproval<T extends { dirty: boolean }>(
+  state: T,
+  approved?: ReadonlySet<T>,
+): boolean {
   return state.dirty && !approved?.has(state);
 }
 
@@ -57,9 +65,12 @@ export class ClosedTabs {
   }
 
   /** A failed open or a cancelled password prompt leaves the same tab available for retry. */
-  async reopen(isOpen: (path: string) => boolean, open: (path: string) => Promise<number | null>): Promise<void> {
+  async reopen(
+    isOpen: (path: string) => boolean,
+    open: (path: string) => Promise<number | null>,
+  ): Promise<void> {
     const path = this.latest(isOpen);
-    if (path !== null && await open(path) !== null) this.reopened(path);
+    if (path !== null && (await open(path)) !== null) this.reopened(path);
   }
 
   /** Takes a document off the list once it is reopened. */

@@ -331,7 +331,11 @@ export function render(binding: Binding, locale: UiLocale = UI_LOCALE): string {
   // every menu on this platform does: ⌘O, but `n` for the unmodified key.
   const key =
     binding.shown ??
-    (word !== undefined ? text[word] : modified && first.length === 1 ? first.toUpperCase() : first);
+    (word !== undefined
+      ? text[word]
+      : modified && first.length === 1
+        ? first.toUpperCase()
+        : first);
   if (!MAC) {
     // Windows order and Windows spelling: Ctrl, Alt, Shift, joined by `+`. Not
     // a cosmetic difference --- this function renders every shortcut a reader
@@ -580,7 +584,8 @@ function plainKey(key: string): string | null {
 export function matches(id: BoundCommand, event: KeyboardEvent): boolean {
   const binding: Binding = BINDINGS[id];
   const accel = event.metaKey || event.ctrlKey;
-  if (binding.ctrl ? (!event.ctrlKey || event.metaKey) : accel !== (binding.accel ?? false)) return false;
+  if (binding.ctrl ? !event.ctrlKey || event.metaKey : accel !== (binding.accel ?? false))
+    return false;
   // On a US keyboard Shift produces the advertised plus. Unshifted plus
   // on other layouts and the equals shortcut still match normally.
   const shiftedPlus = id === "view.zoomIn" && event.key === "+";
@@ -591,7 +596,13 @@ export function matches(id: BoundCommand, event: KeyboardEvent): boolean {
   // inside a text field too. The browser names the key itself as `AltGraph`;
   // a held ⌘ is never AltGr, so the macOS Option chords the same table serves
   // are left alone whatever the browser reports for Option.
-  if (binding.alt && event.ctrlKey && !event.metaKey && event.getModifierState?.("AltGraph") === true) return false;
+  if (
+    binding.alt &&
+    event.ctrlKey &&
+    !event.metaKey &&
+    event.getModifierState?.("AltGraph") === true
+  )
+    return false;
   // Position *or* character --- see `Binding.code`. The character alone leaves
   // ⌘\ untypable on a German keyboard; the position alone would move the chord
   // for everyone whose layout is not the one it was written on.

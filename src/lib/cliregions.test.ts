@@ -51,7 +51,8 @@ function narrowed(areas: readonly (readonly number[])[]): number[][] {
 describe("the command-line tool's regions", () => {
   it("asks about every reading case four ways, and some of them mark something", () => {
     // Split-line cases exercise reading order. Region selection uses character indices.
-    const names = reading.cases.filter(({ name }) => !name.startsWith("split-line"))
+    const names = reading.cases
+      .filter(({ name }) => !name.startsWith("split-line"))
       .flatMap(({ name }) => Array<string>(4).fill(name));
     expect(names.length).toBeGreaterThan(0);
     expect(runs.map(({ name }) => name)).toEqual(names);

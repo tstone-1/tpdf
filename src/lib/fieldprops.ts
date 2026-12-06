@@ -16,8 +16,17 @@ import { validateChoices } from "./fieldnames";
 import type { EditState } from "./edits";
 import type { Form, FormAlign } from "./forms";
 import {
-  type FieldProperties, type FieldProps, type FieldTarget,
-  differing, isSaved, placedProperties, propertied, properties, radioValues, radioValueTaken, revalued,
+  type FieldProperties,
+  type FieldProps,
+  type FieldTarget,
+  differing,
+  isSaved,
+  placedProperties,
+  propertied,
+  properties,
+  radioValues,
+  radioValueTaken,
+  revalued,
 } from "./savedfields";
 import { catalog } from "./i18n";
 
@@ -25,7 +34,8 @@ const TEXT = catalog({
   "en-US": {
     tooltipTooLong: (most: number) => `A tooltip is at most ${most} characters`,
     tooltipControl: "A tooltip cannot contain a control character",
-    maxLengthRange: (most: number) => `The most characters is a number from 1 to ${most}, or empty for no limit`,
+    maxLengthRange: (most: number) =>
+      `The most characters is a number from 1 to ${most}, or empty for no limit`,
     alignmentChoice: "The alignment is left, center or right",
     buttonValue: "The value this button gives its group",
     radioOneValue: "A radio button has one value",
@@ -33,7 +43,8 @@ const TEXT = catalog({
     textSizeRange: (min: number, max: number) =>
       `The text size is ${min} to ${max} points, or empty for one that follows the field's height`,
     defaultControl: "A default value cannot contain a control character",
-    defaultTooLong: (most: number) => `The default value has more than the ${most} characters the field takes`,
+    defaultTooLong: (most: number) =>
+      `The default value has more than the ${most} characters the field takes`,
     nothingChanged: "Nothing about the field was changed.",
     fieldProperties: "Field properties",
     tooltip: "Tooltip",
@@ -49,7 +60,8 @@ const TEXT = catalog({
     followsHeight: "Follows the field's height",
     defaultValue: "Default value",
     choicesCaption: "Choices, one per line",
-    quotedChoices: "The file contains a line break inside a choice. Edit the quoted choices as a JSON list.",
+    quotedChoices:
+      "The file contains a line break inside a choice. Edit the quoted choices as a JSON list.",
     paddedChoice: "Remove spaces from the beginning or end of each choice.",
     blankChoice: "Enter a choice on each line or remove the empty line.",
     textSizeCaption: "Text size, in points",
@@ -67,7 +79,8 @@ const TEXT = catalog({
   "de-DE": {
     tooltipTooLong: (most: number) => `Ein Tooltip hat höchstens ${most} Zeichen`,
     tooltipControl: "Ein Tooltip darf kein Steuerzeichen enthalten",
-    maxLengthRange: (most: number) => `Die Höchstzahl an Zeichen ist eine Zahl von 1 bis ${most}, oder leer für keine Grenze`,
+    maxLengthRange: (most: number) =>
+      `Die Höchstzahl an Zeichen ist eine Zahl von 1 bis ${most}, oder leer für keine Grenze`,
     alignmentChoice: "Die Ausrichtung ist links, zentriert oder rechts",
     buttonValue: "Der Wert, den diese Schaltfläche ihrer Gruppe gibt",
     radioOneValue: "Ein Optionsfeld hat einen einzigen Wert",
@@ -75,7 +88,8 @@ const TEXT = catalog({
     textSizeRange: (min: number, max: number) =>
       `Die Schriftgröße ist ${min} bis ${max} Punkt, oder leer für eine, die sich nach der Höhe des Felds richtet`,
     defaultControl: "Ein Standardwert darf kein Steuerzeichen enthalten",
-    defaultTooLong: (most: number) => `Der Standardwert hat mehr als die ${most} Zeichen, die das Feld aufnimmt`,
+    defaultTooLong: (most: number) =>
+      `Der Standardwert hat mehr als die ${most} Zeichen, die das Feld aufnimmt`,
     nothingChanged: "Am Feld wurde nichts geändert.",
     fieldProperties: "Feldeigenschaften",
     tooltip: "Tooltip",
@@ -91,7 +105,8 @@ const TEXT = catalog({
     followsHeight: "Richtet sich nach der Höhe des Felds",
     defaultValue: "Standardwert",
     choicesCaption: "Auswahlmöglichkeiten, eine pro Zeile",
-    quotedChoices: "Die Datei enthält einen Zeilenumbruch in einer Auswahlmöglichkeit. Die Werte in Anführungszeichen als JSON-Liste bearbeiten.",
+    quotedChoices:
+      "Die Datei enthält einen Zeilenumbruch in einer Auswahlmöglichkeit. Die Werte in Anführungszeichen als JSON-Liste bearbeiten.",
     paddedChoice: "Leerzeichen am Anfang oder Ende einer Auswahlmöglichkeit entfernen.",
     blankChoice: "Pro Zeile eine Auswahlmöglichkeit eingeben oder die leere Zeile entfernen.",
     textSizeCaption: "Schriftgröße in Punkt",
@@ -137,20 +152,31 @@ function hasMultilineLabel(now: FieldProperties): boolean {
 }
 
 function choiceText(now: FieldProperties): string {
-  return hasMultilineLabel(now) ? JSON.stringify(now.options, null, 2) : (now.options ?? []).join("\n");
+  return hasMultilineLabel(now)
+    ? JSON.stringify(now.options, null, 2)
+    : (now.options ?? []).join("\n");
 }
 
-function readChoices(now: FieldProperties, raw: string): { options: string[] } | { problem: string } {
+function readChoices(
+  now: FieldProperties,
+  raw: string,
+): { options: string[] } | { problem: string } {
   let options: string[];
   if (hasMultilineLabel(now)) {
     let value: unknown;
-    try { value = JSON.parse(raw); } catch { return { problem: TEXT().quotedChoices }; }
-    if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string")) return { problem: TEXT().quotedChoices };
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      return { problem: TEXT().quotedChoices };
+    }
+    if (!Array.isArray(value) || !value.every((entry) => typeof entry === "string"))
+      return { problem: TEXT().quotedChoices };
     options = value;
   } else {
     options = raw.split(/\r?\n/);
   }
-  if (options.length === 0 || options.includes("")) return { problem: now.single ? TEXT().buttonValue : TEXT().blankChoice };
+  if (options.length === 0 || options.includes(""))
+    return { problem: now.single ? TEXT().buttonValue : TEXT().blankChoice };
   if (options.some((option) => option !== option.trim())) return { problem: TEXT().paddedChoice };
   return validateChoices(options);
 }
@@ -209,9 +235,10 @@ export function read(now: FieldProperties, typed: Typed): FieldProperties | { pr
   }
   let options: string[] | null = null;
   if (now.options !== null) {
-    const parsed = typed.options === choiceText(now)
-      ? { options: now.options }
-      : readChoices(now, typed.options);
+    const parsed =
+      typed.options === choiceText(now)
+        ? { options: now.options }
+        : readChoices(now, typed.options);
     if ("problem" in parsed) return parsed;
     if (now.single && parsed.options.length !== 1) return { problem: TEXT().radioOneValue };
     if (now.single && parsed.options[0] === "Off") return { problem: TEXT().offReserved };
@@ -225,7 +252,11 @@ export function read(now: FieldProperties, typed: Typed): FieldProperties | { pr
   if (now.textSize != null) {
     const text = typed.textSize.trim().replace(",", ".");
     const size = text === "" ? 0 : Number(text);
-    if (text !== "" && typed.textSize !== String(now.textSize) && (!/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(text) || size < MIN_TEXT_SIZE || size > MAX_TEXT_SIZE)) {
+    if (
+      text !== "" &&
+      typed.textSize !== String(now.textSize) &&
+      (!/^[0-9]{1,3}(\.[0-9]{1,2})?$/.test(text) || size < MIN_TEXT_SIZE || size > MAX_TEXT_SIZE)
+    ) {
       return { problem: TEXT().textSizeRange(MIN_TEXT_SIZE, MAX_TEXT_SIZE) };
     }
     sized.textSize = size;
@@ -233,13 +264,21 @@ export function read(now: FieldProperties, typed: Typed): FieldProperties | { pr
   if (now.defaultValue != null) {
     const value = originalText(typed.defaultValue, now.defaultValue);
     const singleLine = now.multiline ? value.replaceAll("\n", "") : value;
-    if (value !== now.defaultValue && /\p{Cc}/u.test(singleLine)) return { problem: TEXT().defaultControl };
+    if (value !== now.defaultValue && /\p{Cc}/u.test(singleLine))
+      return { problem: TEXT().defaultControl };
     const most = maxLength || MAX_LENGTH;
-    if ((value !== now.defaultValue || maxLength !== now.maxLength) && [...value].length > most) return { problem: TEXT().defaultTooLong(most) };
+    if ((value !== now.defaultValue || maxLength !== now.maxLength) && [...value].length > most)
+      return { problem: TEXT().defaultTooLong(most) };
     sized.defaultValue = value;
   }
   return {
-    name: now.name, tooltip, required: typed.required, readOnly: typed.readOnly, maxLength, align, options,
+    name: now.name,
+    tooltip,
+    required: typed.required,
+    readOnly: typed.readOnly,
+    maxLength,
+    align,
+    options,
     ...(now.single ? { single: true } : {}),
     ...(now.multiline ? { multiline: true } : {}),
     ...sized,
@@ -316,10 +355,14 @@ export async function changeProperties(deps: PropertiesDeps): Promise<boolean> {
   const form = deps.form();
   if (!after || !state) return false;
   if (!isSaved(after.id)) {
-    const mark = state.marks.find(one => one.id === after.id);
+    const mark = state.marks.find((one) => one.id === after.id);
     const value = to.options?.[0];
-    if (mark?.field?.kind === "radio" && value !== undefined && value !== after.now.options?.[0]
-      && radioValues(mark.note, state.marks, form, state.fields ?? []).has(value)) {
+    if (
+      mark?.field?.kind === "radio" &&
+      value !== undefined &&
+      value !== after.now.options?.[0] &&
+      radioValues(mark.note, state.marks, form, state.fields ?? []).has(value)
+    ) {
       deps.say(radioValueTaken(value));
       return false;
     }
@@ -344,9 +387,11 @@ export async function changeProperties(deps: PropertiesDeps): Promise<boolean> {
   // A radio field and its widget can share a PDF object. In that case
   // both changes must reach the journal under that object in a single patch.
   const one = target && button && target.object.join() === button.object.join();
-  deps.refield(one
-    ? [{ ...target, patch: { ...target.patch, ...button.patch } }]
-    : [target, button].filter((made): made is FieldTarget => made !== null));
+  deps.refield(
+    one
+      ? [{ ...target, patch: { ...target.patch, ...button.patch } }]
+      : [target, button].filter((made): made is FieldTarget => made !== null),
+  );
   return true;
 }
 
@@ -370,7 +415,11 @@ export class FieldPropertiesDialog {
   private readonly defaultValue: HTMLTextAreaElement;
   /** The rows a field's kind may not have, hidden for it. */
   private readonly rows: {
-    maxLength: HTMLElement; align: HTMLElement; options: HTMLElement; textSize: HTMLElement; defaultValue: HTMLElement;
+    maxLength: HTMLElement;
+    align: HTMLElement;
+    options: HTMLElement;
+    textSize: HTMLElement;
+    defaultValue: HTMLElement;
   };
   /** The caption over the choices, which a radio button reads as its value. */
   private readonly optionsCaption: HTMLElement;
@@ -397,7 +446,8 @@ export class FieldPropertiesDialog {
       "font:13px/1.55 system-ui,-apple-system,sans-serif;padding:1rem;";
 
     this.heading = document.createElement("h2");
-    this.heading.style.cssText = "margin:0 0 0.6rem;font-size:15px;font-weight:600;overflow-wrap:anywhere;";
+    this.heading.style.cssText =
+      "margin:0 0 0.6rem;font-size:15px;font-weight:600;overflow-wrap:anywhere;";
 
     const text = TEXT();
     this.tooltip = this.textarea(text.tooltip);
@@ -409,7 +459,11 @@ export class FieldPropertiesDialog {
     this.align = document.createElement("select");
     this.align.setAttribute("aria-label", text.alignment);
     this.align.style.cssText = FIELD_STYLE;
-    for (const [value, label] of [["left", text.left], ["center", text.center], ["right", text.right]] as const) {
+    for (const [value, label] of [
+      ["left", text.left],
+      ["center", text.center],
+      ["right", text.right],
+    ] as const) {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
@@ -467,9 +521,14 @@ export class FieldPropertiesDialog {
         event.preventDefault();
         event.stopPropagation();
         this.settle(null);
-      } else if (event.key === "Enter" && event.target !== cancel && event.target !== apply && event.target !== this.tooltip
-        && (event.target !== this.options || this.now?.single)
-        && (event.target !== this.defaultValue || !this.now?.multiline)) {
+      } else if (
+        event.key === "Enter" &&
+        event.target !== cancel &&
+        event.target !== apply &&
+        event.target !== this.tooltip &&
+        (event.target !== this.options || this.now?.single) &&
+        (event.target !== this.defaultValue || !this.now?.multiline)
+      ) {
         event.preventDefault();
         event.stopPropagation();
         this.submit();
@@ -498,9 +557,11 @@ export class FieldPropertiesDialog {
     this.rows.options.style.display = now.options === null ? "none" : "block";
     this.rows.textSize.style.display = now.textSize == null ? "none" : "block";
     this.rows.defaultValue.style.display = now.defaultValue == null ? "none" : "block";
-    this.optionsCaption.textContent = hasMultilineLabel(now) ? TEXT().quotedChoices : now.single
-      ? TEXT().buttonValueCaption
-      : TEXT().choicesCaption;
+    this.optionsCaption.textContent = hasMultilineLabel(now)
+      ? TEXT().quotedChoices
+      : now.single
+        ? TEXT().buttonValueCaption
+        : TEXT().choicesCaption;
     this.options.rows = now.single ? 1 : 3;
     this.options.placeholder = now.single ? "" : TEXT().choicesExample;
     const active = document.activeElement as { focus?: () => void } | null;

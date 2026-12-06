@@ -44,7 +44,8 @@ const READERS: [string, Record<string, unknown>, (limits: never) => unknown][] =
   [
     "Properties",
     properties.limits,
-    (limits: Limits) => JSON.stringify(sections({ ...(properties as unknown as Properties), limits })),
+    (limits: Limits) =>
+      JSON.stringify(sections({ ...(properties as unknown as Properties), limits })),
   ],
   ["Comments", comments.limits, (limits: CommentLimits) => commentNotice(limits)],
   ["Links", links.limits, (limits: LinkLimits) => linkNotice(limits)],
@@ -65,6 +66,8 @@ describe("every counter in a reply's limits is worded", () => {
   it("the control: a key nothing reads is caught", () => {
     const [, sample, say] = READERS[0]!;
     const extended = { ...sample, a_counter_nobody_words: 1 };
-    expect(say(only(extended, "a_counter_nobody_words") as never)).toBe(say(zeroed(extended) as never));
+    expect(say(only(extended, "a_counter_nobody_words") as never)).toBe(
+      say(zeroed(extended) as never),
+    );
   });
 });

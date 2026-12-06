@@ -29,7 +29,10 @@ function command(
   id: string,
   title: string,
   extra: {
-    keys?: string; enabled?: () => boolean; run?: () => void; keywords?: readonly string[];
+    keys?: string;
+    enabled?: () => boolean;
+    run?: () => void;
+    keywords?: readonly string[];
   } = {},
 ): Command {
   return { id, title, run: () => {}, ...extra };
@@ -45,7 +48,9 @@ describe("fuzzyMatch", () => {
     // "Größe" is one word: the e after the ß is inside it, as the e after
     // the s of "Base" is. A German title must not score as many words.
     expect(fuzzyMatch("e", "Größe")?.score).toBe(fuzzyMatch("e", "Grose")?.score);
-    expect(fuzzyMatch("l", "Seite löschen")?.score).toBeGreaterThan(fuzzyMatch("l", "Seiteblöschen")?.score ?? 0);
+    expect(fuzzyMatch("l", "Seite löschen")?.score).toBeGreaterThan(
+      fuzzyMatch("l", "Seiteblöschen")?.score ?? 0,
+    );
   });
 
   it("answers positions in the title as written, where lower case would lengthen it", () => {
@@ -105,7 +110,9 @@ describe("fuzzyMatch", () => {
 
   it("matches a word where it stands, not at the first letters that fit", () => {
     // Greedy alone took the S of Save and then "maller".
-    expect(fuzzyMatch("smaller", "Save a smaller copy...")?.positions).toEqual([7, 8, 9, 10, 11, 12, 13]);
+    expect(fuzzyMatch("smaller", "Save a smaller copy...")?.positions).toEqual([
+      7, 8, 9, 10, 11, 12, 13,
+    ]);
     // And the t of Edit, the e and x of existing, and the t after them.
     expect(fuzzyMatch("text", "Edit existing text...")?.positions).toEqual([14, 15, 16, 17]);
   });
@@ -167,11 +174,7 @@ describe("rank", () => {
   });
 
   it("lifts recents to the front of an empty query", () => {
-    expect(titles(rank("", commands, ["edit.copy"]))).toEqual([
-      "Copy",
-      "Fit width",
-      "Find next",
-    ]);
+    expect(titles(rank("", commands, ["edit.copy"]))).toEqual(["Copy", "Fit width", "Find next"]);
   });
 
   it("never offers a disabled command", () => {
@@ -213,9 +216,7 @@ describe("CommandRegistry", () => {
   it("refuses a disabled command, so a stale shortcut does nothing", () => {
     let ran = 0;
     const registry = new CommandRegistry();
-    registry.register(
-      command("a", "A", { enabled: () => false, run: () => void ran++ }),
-    );
+    registry.register(command("a", "A", { enabled: () => false, run: () => void ran++ }));
     expect(registry.run("a")).toBe(false);
     expect(ran).toBe(0);
   });
@@ -283,9 +284,7 @@ describe("a title the query matches whole", () => {
   });
 
   it("ranks it first from the other registration order too", () => {
-    expect(titles(rank("Redact and save", [...pair].reverse()))[0]).toBe(
-      "Redact and save",
-    );
+    expect(titles(rank("Redact and save", [...pair].reverse()))[0]).toBe("Redact and save");
   });
 
   it("is case-insensitive, as every other match here is", () => {
@@ -303,10 +302,7 @@ describe("a title the query matches whole", () => {
     // A one-character title matches everything as a subsequence, so without
     // this the bonus could carry a title nobody meant above a real match. It
     // does not: the exact hit is only compared against titles that also match.
-    const noisy = [
-      command("a", "S"),
-      command("b", "Save a copy\u2026"),
-    ];
+    const noisy = [command("a", "S"), command("b", "Save a copy\u2026")];
     expect(titles(rank("Save a copy\u2026", noisy))[0]).toBe("Save a copy\u2026");
   });
 });
@@ -398,14 +394,8 @@ describe("replace", () => {
       { id: "file.recent.0", title: "Open a.pdf", run: () => {} },
       { id: "file.recent.1", title: "Open b.pdf", run: () => {} },
     ]);
-    reg.replace("file.recent.", [
-      { id: "file.recent.0", title: "Open c.pdf", run: () => {} },
-    ]);
-    expect(reg.all().map((c) => c.id)).toEqual([
-      "view.zoomIn",
-      "file.open",
-      "file.recent.0",
-    ]);
+    reg.replace("file.recent.", [{ id: "file.recent.0", title: "Open c.pdf", run: () => {} }]);
+    expect(reg.all().map((c) => c.id)).toEqual(["view.zoomIn", "file.open", "file.recent.0"]);
     expect(reg.find("file.recent.0")?.title).toBe("Open c.pdf");
   });
 
@@ -422,14 +412,10 @@ describe("replace", () => {
     // These ids are reused for different documents, so a stale entry would rank
     // the *new* document at position 3 because the *old* one was run.
     const { reg } = registry();
-    reg.replace("file.recent.", [
-      { id: "file.recent.0", title: "Open a.pdf", run: () => {} },
-    ]);
+    reg.replace("file.recent.", [{ id: "file.recent.0", title: "Open a.pdf", run: () => {} }]);
     reg.run("file.recent.0");
     expect(reg.recents()).toContain("file.recent.0");
-    reg.replace("file.recent.", [
-      { id: "file.recent.0", title: "Open b.pdf", run: () => {} },
-    ]);
+    reg.replace("file.recent.", [{ id: "file.recent.0", title: "Open b.pdf", run: () => {} }]);
     expect(reg.recents()).not.toContain("file.recent.0");
   });
 
@@ -442,7 +428,6 @@ describe("replace", () => {
     expect(reg.recents()).toContain("view.zoomIn");
   });
 });
-
 
 describe("keywords", () => {
   /*
@@ -524,7 +509,12 @@ describe("keywords", () => {
   });
 
   it("does not offer a disabled command for its keyword either", () => {
-    const off = [command("file.compress", "Save a smaller copy...", { keywords: ["compress"], enabled: () => false })];
+    const off = [
+      command("file.compress", "Save a smaller copy...", {
+        keywords: ["compress"],
+        enabled: () => false,
+      }),
+    ];
     expect(rank("compress", off)).toEqual([]);
   });
 });

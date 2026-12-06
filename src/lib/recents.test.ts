@@ -38,9 +38,10 @@ describe("labelsFor", () => {
   it("keeps lengthening while a pair is still ambiguous", () => {
     // One extra directory is not always enough, and stopping after one is the
     // obvious implementation that produces two identical rows anyway.
-    expect(
-      labelsFor(["/a/shared/2026/report.pdf", "/b/shared/2026/report.pdf"]),
-    ).toEqual(["a/shared/2026/report.pdf", "b/shared/2026/report.pdf"]);
+    expect(labelsFor(["/a/shared/2026/report.pdf", "/b/shared/2026/report.pdf"])).toEqual([
+      "a/shared/2026/report.pdf",
+      "b/shared/2026/report.pdf",
+    ]);
   });
 
   it("stops rather than looping when two labels can never differ", () => {
@@ -55,7 +56,8 @@ describe("labelsFor", () => {
 
   it("keeps a literal backslash in an absolute POSIX path", () => {
     expect(labelsFor([String.raw`/notes/a\b/report.pdf`, "/notes/a/b/report.pdf"])).toEqual([
-      String.raw`a\b/report.pdf`, "b/report.pdf",
+      String.raw`a\b/report.pdf`,
+      "b/report.pdf",
     ]);
   });
 

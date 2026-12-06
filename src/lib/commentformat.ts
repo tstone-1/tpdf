@@ -2,7 +2,9 @@
 import { catalog } from "./i18n";
 
 export type CommentStyle = [start: number, end: number, flags: number];
-const strike = 8, subscript = 16, superscript = 32;
+const strike = 8,
+  subscript = 16,
+  superscript = 32;
 const basicCommands = ["bold", "italic", "underline"] as const;
 const commands = [...basicCommands, "strikeThrough", "subscript", "superscript"] as const;
 
@@ -13,8 +15,28 @@ export function commentBody(text: string, styles?: CommentStyle[]): CommentBody 
 }
 
 const text = catalog({
-  "en-US": { bold: "Bold", italic: "Italic", underline: "Underline", strikeThrough: "Strikethrough", subscript: "Subscript", superscript: "Superscript", more: "More formatting", buttons: "BIU", toolbar: "Text formatting" },
-  "de-DE": { bold: "Fett", italic: "Kursiv", underline: "Unterstreichen", strikeThrough: "Durchstreichen", subscript: "Tiefstellen", superscript: "Hochstellen", more: "Weitere Formatierungen", buttons: "FKU", toolbar: "Textformatierung" },
+  "en-US": {
+    bold: "Bold",
+    italic: "Italic",
+    underline: "Underline",
+    strikeThrough: "Strikethrough",
+    subscript: "Subscript",
+    superscript: "Superscript",
+    more: "More formatting",
+    buttons: "BIU",
+    toolbar: "Text formatting",
+  },
+  "de-DE": {
+    bold: "Fett",
+    italic: "Kursiv",
+    underline: "Unterstreichen",
+    strikeThrough: "Durchstreichen",
+    subscript: "Tiefstellen",
+    superscript: "Hochstellen",
+    more: "Weitere Formatierungen",
+    buttons: "FKU",
+    toolbar: "Textformatierung",
+  },
 });
 
 export type CommentField = HTMLElement & { value: string; readOnly: boolean };
@@ -81,15 +103,24 @@ export function readComment(root: HTMLElement): { text: string; styles: CommentS
       } else if (tag) {
         let style = flags;
         const css = elem.style;
-        if (tag === "b" || tag === "strong" || css.fontWeight === "bold" || Number(css.fontWeight) >= 600) style |= 1;
+        if (
+          tag === "b" ||
+          tag === "strong" ||
+          css.fontWeight === "bold" ||
+          Number(css.fontWeight) >= 600
+        )
+          style |= 1;
         if (css.fontWeight === "normal" || css.fontWeight === "400") style &= ~1;
         if (tag === "i" || tag === "em" || css.fontStyle === "italic") style |= 2;
         if (css.fontStyle === "normal") style &= ~2;
         const decoration = css.textDecorationLine || css.textDecoration || "";
         if (tag === "u" || decoration.includes("underline")) style |= 4;
-        if (tag === "s" || tag === "strike" || tag === "del" || decoration.includes("line-through")) style |= strike;
-        if (tag === "sub" || css.verticalAlign === "sub") style = (style & ~superscript) | subscript;
-        if (tag === "sup" || css.verticalAlign === "super") style = (style & ~subscript) | superscript;
+        if (tag === "s" || tag === "strike" || tag === "del" || decoration.includes("line-through"))
+          style |= strike;
+        if (tag === "sub" || css.verticalAlign === "sub")
+          style = (style & ~superscript) | subscript;
+        if (tag === "sup" || css.verticalAlign === "super")
+          style = (style & ~subscript) | superscript;
         if (css.verticalAlign === "baseline") style &= ~(subscript | superscript);
         const next = children[index + 1] as HTMLElement | undefined;
         const followed = next ? !["DIV", "P"].includes(next.tagName) : followedInline;
@@ -144,7 +175,7 @@ export class CommentFormatting {
     this.more.textContent = "…";
     this.more.title = labels.more;
     this.more.setAttribute("aria-label", labels.more);
-    this.more.addEventListener("mousedown", e => e.preventDefault());
+    this.more.addEventListener("mousedown", (e) => e.preventDefault());
     this.more.addEventListener("click", () => this.expand(this.extra.hidden === true));
     this.extra.className = "comment-extra-formats";
     this.buttons = commands.map((command, i) => {
@@ -156,12 +187,13 @@ export class CommentFormatting {
         exponent.textContent = "2";
         button.append("x", exponent);
       } else {
-        button.textContent = command === "strikeThrough" ? labels.strikeThrough.charAt(0) : labels.buttons.charAt(i);
+        button.textContent =
+          command === "strikeThrough" ? labels.strikeThrough.charAt(0) : labels.buttons.charAt(i);
       }
       button.title = labels[command];
       button.setAttribute("aria-label", labels[command]);
       button.setAttribute("aria-pressed", "false");
-      button.addEventListener("mousedown", e => e.preventDefault());
+      button.addEventListener("mousedown", (e) => e.preventDefault());
       button.addEventListener("click", () => apply(command));
       (i < basicCommands.length ? this.element : this.extra).append(button);
       return button;
@@ -170,12 +202,17 @@ export class CommentFormatting {
     this.expand(false);
     const selectionChanged = () => {
       const sel = document.getSelection?.();
-      if (!sel?.rangeCount || !field.contains(sel.anchorNode) || !field.contains(sel.focusNode)) return;
+      if (!sel?.rangeCount || !field.contains(sel.anchorNode) || !field.contains(sel.focusNode))
+        return;
       this.savedRange = sel.getRangeAt(0).cloneRange();
-      commands.forEach((cmd, i) => this.buttons[i]!.setAttribute("aria-pressed",
-        document.queryCommandIndeterm(cmd) ? "mixed" : String(document.queryCommandState(cmd))));
+      commands.forEach((cmd, i) =>
+        this.buttons[i]!.setAttribute(
+          "aria-pressed",
+          document.queryCommandIndeterm(cmd) ? "mixed" : String(document.queryCommandState(cmd)),
+        ),
+      );
     };
-    const apply = (cmd: typeof commands[number]) => {
+    const apply = (cmd: (typeof commands)[number]) => {
       if (this.field.readOnly) return;
       if (document.activeElement !== field) {
         const range = this.savedRange;
@@ -198,7 +235,11 @@ export class CommentFormatting {
       // WebKit routes native Paste to the old editing selection even after
       // the page takes focus. The toolbar can restore its saved range.
       const selection = document.getSelection?.();
-      if (selection?.rangeCount && field.contains(selection.anchorNode) && field.contains(selection.focusNode)) {
+      if (
+        selection?.rangeCount &&
+        field.contains(selection.anchorNode) &&
+        field.contains(selection.focusNode)
+      ) {
         selection.removeAllRanges();
       }
     });
@@ -209,17 +250,25 @@ export class CommentFormatting {
       selectionChanged();
     });
     field.addEventListener("keydown", (event) => {
-      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.isComposing) return;
-      const cmd = basicCommands.find(name => name[0] === event.key.toLowerCase());
-      if (cmd) { event.preventDefault(); event.stopPropagation(); apply(cmd); }
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey || event.isComposing)
+        return;
+      const cmd = basicCommands.find((name) => name[0] === event.key.toLowerCase());
+      if (cmd) {
+        event.preventDefault();
+        event.stopPropagation();
+        apply(cmd);
+      }
     });
-    field.addEventListener("paste", event => {
+    field.addEventListener("paste", (event) => {
       event.preventDefault();
       event.stopPropagation();
       const words = event.clipboardData?.getData("text/plain");
       if (words && !this.field.readOnly) document.execCommand("insertText", false, words);
     });
-    field.addEventListener("drop", event => { event.preventDefault(); event.stopPropagation(); });
+    field.addEventListener("drop", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+    });
   }
 
   private expand(open: boolean): void {
@@ -235,8 +284,12 @@ export class CommentFormatting {
     for (const button of this.buttons) button.setAttribute("aria-pressed", "false");
   }
 
-  get args(): [] | [CommentStyle[]] { return this.styles.length ? [this.styles] : []; }
+  get args(): [] | [CommentStyle[]] {
+    return this.styles.length ? [this.styles] : [];
+  }
   get changed(): boolean {
-    return this.styles !== this.baseline && JSON.stringify(this.styles) !== JSON.stringify(this.baseline);
+    return (
+      this.styles !== this.baseline && JSON.stringify(this.styles) !== JSON.stringify(this.baseline)
+    );
   }
 }

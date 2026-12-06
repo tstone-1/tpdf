@@ -112,13 +112,7 @@ function build(dom: FakeDom, pageCount = 3): Viewer {
 }
 
 /** Presses page 0 at a point in its own points, and hands back what opened. */
-function pressAt(
-  dom: FakeDom,
-  viewer: Viewer,
-  x: number,
-  y: number,
-  read: () => number,
-): number {
+function pressAt(dom: FakeDom, viewer: Viewer, x: number, y: number, read: () => number): number {
   const v = viewer as unknown as Placing;
   const origin = v.scroller.pageOrigin(0);
   dom.root.dispatch("pointerdown", {
@@ -197,18 +191,20 @@ describe("a rectangle on a page an edit turned", () => {
       viewer.setPageTurns(0, turn);
       await settle();
 
-      viewer.setMarks([{
-        id: 3,
-        kind: "highlight",
-        stamp: null,
-        page: pageId(1),
-        quads: [...RECT],
-        strokes: [],
-        color: [1, 1, 0],
-        width: INK_WIDTH,
-        note: "",
-        lines: [],
-      }]);
+      viewer.setMarks([
+        {
+          id: 3,
+          kind: "highlight",
+          stamp: null,
+          page: pageId(1),
+          quads: [...RECT],
+          strokes: [],
+          color: [1, 1, 0],
+          width: INK_WIDTH,
+          note: "",
+          lines: [],
+        },
+      ]);
       const marks = region(
         dom,
         viewer,
@@ -237,18 +233,20 @@ describe("a rectangle on a page an edit turned", () => {
       viewer.setPageTurns(0, turn);
       await settle();
 
-      viewer.setMarks([{
-        id: 3,
-        kind: "highlight",
-        stamp: null,
-        page: pageId(1),
-        quads: [...RECT],
-        strokes: [],
-        color: [1, 1, 0],
-        width: INK_WIDTH,
-        note: "",
-        lines: [],
-      }]);
+      viewer.setMarks([
+        {
+          id: 3,
+          kind: "highlight",
+          stamp: null,
+          page: pageId(1),
+          quads: [...RECT],
+          strokes: [],
+          color: [1, 1, 0],
+          width: INK_WIDTH,
+          note: "",
+          lines: [],
+        },
+      ]);
       const marks = region(
         dom,
         viewer,
@@ -272,53 +270,82 @@ describe("a rectangle on a page an edit turned", () => {
     });
   }
 
-  it.each([false, true])("keeps the accessible phrase linked under a quarter turn (crop %s)", async (crop) => {
-    const dom = installFakeDom();
-    const viewer = build(dom, 1);
-    core.invoke.mockImplementation(async (command) => {
-      if (command === "page_geometry") return { width_pt: 500, height_pt: 700, left: 100, top: 100 };
-      if (command === "document_mapping") return [];
-      if (command === "page_text") return { ...pageText(), boxes: crop
-        ? [10, 10, 20, 22, 20, 10, 30, 22] : [110, 110, 120, 122, 120, 110, 130, 122] };
-      return null;
-    });
-    try {
-      viewer.setPages([{ id: pageId(1), source: { baseline: 0 }, turns: 1,
-        ...(crop ? { crop: [100, 0, 600, 700] as [number, number, number, number] } : {}) }]);
-      await settle();
-      viewer.setLinks([{ ...link(), rect: [109, 109, 119, 123] }]);
-      await viewer.loadText(0);
-      (viewer as unknown as { syncAccessibleText(visible: number[]): void }).syncAccessibleText([0]);
-      const span = viewer.accessibleText.elementFor(0)?.querySelector("span");
-      expect(span?.getAttribute("role")).toBe("link");
-      expect(span?.textContent).toBe("a");
-    } finally { viewer.destroy(); dom.restore(); }
-  });
+  it.each([false, true])(
+    "keeps the accessible phrase linked under a quarter turn (crop %s)",
+    async (crop) => {
+      const dom = installFakeDom();
+      const viewer = build(dom, 1);
+      core.invoke.mockImplementation(async (command) => {
+        if (command === "page_geometry")
+          return { width_pt: 500, height_pt: 700, left: 100, top: 100 };
+        if (command === "document_mapping") return [];
+        if (command === "page_text")
+          return {
+            ...pageText(),
+            boxes: crop
+              ? [10, 10, 20, 22, 20, 10, 30, 22]
+              : [110, 110, 120, 122, 120, 110, 130, 122],
+          };
+        return null;
+      });
+      try {
+        viewer.setPages([
+          {
+            id: pageId(1),
+            source: { baseline: 0 },
+            turns: 1,
+            ...(crop ? { crop: [100, 0, 600, 700] as [number, number, number, number] } : {}),
+          },
+        ]);
+        await settle();
+        viewer.setLinks([{ ...link(), rect: [109, 109, 119, 123] }]);
+        await viewer.loadText(0);
+        (viewer as unknown as { syncAccessibleText(visible: number[]): void }).syncAccessibleText([
+          0,
+        ]);
+        const span = viewer.accessibleText.elementFor(0)?.querySelector("span");
+        expect(span?.getAttribute("role")).toBe("link");
+        expect(span?.textContent).toBe("a");
+      } finally {
+        viewer.destroy();
+        dom.restore();
+      }
+    },
+  );
 
-  it.each([true, false])("routes a press on a link overlapped by a comment (hidden %s)", async (hidden) => {
-    const dom = installFakeDom();
-    const viewer = build(dom);
-    try {
-      viewer.setComments([{ ...comment(), hidden }]);
-      viewer.setLinks([link()]);
-      await settle();
-      const selected = pressAt(dom, viewer, 120, 70, () => hidden ? viewer.linkFocus : viewer.commentOpen);
-      expect(selected).toBe(hidden ? 9 : 7);
-      expect(hidden ? viewer.commentOpen : viewer.linkFocus).toBe(-1);
-    } finally {
-      viewer.destroy();
-      dom.restore();
-    }
-  });
+  it.each([true, false])(
+    "routes a press on a link overlapped by a comment (hidden %s)",
+    async (hidden) => {
+      const dom = installFakeDom();
+      const viewer = build(dom);
+      try {
+        viewer.setComments([{ ...comment(), hidden }]);
+        viewer.setLinks([link()]);
+        await settle();
+        const selected = pressAt(dom, viewer, 120, 70, () =>
+          hidden ? viewer.linkFocus : viewer.commentOpen,
+        );
+        expect(selected).toBe(hidden ? 9 : 7);
+        expect(hidden ? viewer.commentOpen : viewer.linkFocus).toBe(-1);
+      } finally {
+        viewer.destroy();
+        dom.restore();
+      }
+    },
+  );
 
   it("moves comment and link hit boxes with a top crop and with its undo", async () => {
     const dom = installFakeDom();
     const viewer = build(dom, 1);
     const base = { id: pageId(1), source: { baseline: 0 } as const, turns: 0 };
     const cropped = { ...base, crop: [0, 0, 600, 775] as [number, number, number, number] };
-    core.invoke.mockImplementation(async (command, args) => command === "page_geometry"
-      ? { width_pt: 600, height_pt: args.crop ? 775 : 800, left: 0, top: args.crop ? 25 : 0 }
-      : command === "page_text" ? pageText() : null);
+    core.invoke.mockImplementation(async (command, args) =>
+      command === "page_geometry"
+        ? { width_pt: 600, height_pt: args.crop ? 775 : 800, left: 0, top: args.crop ? 25 : 0 }
+        : command === "page_text"
+          ? pageText()
+          : null,
+    );
     viewer.setComments([comment()]);
     viewer.setLinks([{ ...link(), rect: [200, 50, 240, 90] }]);
     try {
@@ -333,7 +360,10 @@ describe("a rectangle on a page an edit turned", () => {
           viewer.clearLinkFocus();
         }
       }
-    } finally { viewer.destroy(); dom.restore(); }
+    } finally {
+      viewer.destroy();
+      dom.restore();
+    }
   });
 
   it("puts the rectangle somewhere else once the page is turned", async () => {
@@ -397,18 +427,20 @@ describe("what a turned page does to a place in it", () => {
       const dom = installFakeDom();
       const viewer = build(dom);
       viewer.setPageTurns(0, turn);
-      viewer.setMarks([{
-        id: 3,
-        kind: "highlight",
-        stamp: null,
-        page: pageId(1),
-        quads: [...RECT],
-        strokes: [],
-        color: [1, 1, 0],
-        width: INK_WIDTH,
-        note: "",
-        lines: [],
-      }]);
+      viewer.setMarks([
+        {
+          id: 3,
+          kind: "highlight",
+          stamp: null,
+          page: pageId(1),
+          quads: [...RECT],
+          strokes: [],
+          color: [1, 1, 0],
+          width: INK_WIDTH,
+          note: "",
+          lines: [],
+        },
+      ]);
       const found = region(
         dom,
         viewer,
@@ -450,7 +482,11 @@ describe("what a turned page does to a place in it", () => {
     try {
       await settle();
       viewer.rotateBy(-1);
-      for (const [pageTurns, expected] of [[1, 120], [2, 40], [3, 500]] as const) {
+      for (const [pageTurns, expected] of [
+        [1, 120],
+        [2, 40],
+        [3, 500],
+      ] as const) {
         viewer.setPageTurns(0, pageTurns);
         expect(viewer.fileDestinationTop(0, 120, edges)).toBe(expected);
       }
@@ -529,12 +565,16 @@ describe("what a turned page does to a place in it", () => {
 it("submits an open reply on its original page when thumbnails swap", async () => {
   const dom = installFakeDom();
   const pages = [0, 1].map((baseline) => ({
-    id: pageId(baseline + 1), source: { baseline }, turns: 0,
+    id: pageId(baseline + 1),
+    source: { baseline },
+    turns: 0,
   }));
   let map = new PageMap(pages);
   const write = vi.fn();
   const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-    doc: 1, pageCount: 2, pages: [{ width_pt: 600, height_pt: 800 }],
+    doc: 1,
+    pageCount: 2,
+    pages: [{ width_pt: 600, height_pt: 800 }],
     onCommentReply: (parent, body) => write(commentTarget(parent, map), body),
   });
   try {
@@ -542,7 +582,9 @@ it("submits an open reply on its original page when thumbnails swap", async () =
     viewer.setComments(commentsIn([{ ...comment(), object: [12, 0] }], map));
     viewer.showComment(7);
     viewer.replyToComment();
-    const box = Array.from(viewer.commentPopup.children).find((n) => n.getAttribute("role") === "textbox");
+    const box = Array.from(viewer.commentPopup.children).find(
+      (n) => n.getAttribute("role") === "textbox",
+    );
     expect(box).toBeDefined();
     (box as HTMLTextAreaElement).value = "Reply";
     viewer.goToPage(0);
@@ -564,7 +606,9 @@ it("opens a link in the gap between highlighted lines", async () => {
   const viewer = build(dom);
   try {
     viewer.setLinks([link()]);
-    viewer.setComments([{ ...comment(), kind: "highlight", quads: [100, 50, 140, 57, 100, 83, 140, 90] }]);
+    viewer.setComments([
+      { ...comment(), kind: "highlight", quads: [100, 50, 140, 57, 100, 83, 140, 90] },
+    ]);
     await settle();
     expect(pressAt(dom, viewer, 120, 70, () => viewer.linkFocus)).toBe(9);
   } finally {

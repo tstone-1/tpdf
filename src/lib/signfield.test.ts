@@ -6,8 +6,16 @@ import { emptySignatureFields, fieldSize, isEmptySignature, signTarget } from ".
 
 function widget(n: number, name: string, extra: Partial<FormWidget> = {}): FormWidget {
   return {
-    object: [n, 0], widget: [n, 0], page: 0, rect: [0, 0, 0, 0], display_rect: [20, 30, 180, 70], name,
-    value: "", control: { kind: "signature", signed: false }, multiline: false, max_length: null,
+    object: [n, 0],
+    widget: [n, 0],
+    page: 0,
+    rect: [0, 0, 0, 0],
+    display_rect: [20, 30, 180, 70],
+    name,
+    value: "",
+    control: { kind: "signature", signed: false },
+    multiline: false,
+    max_length: null,
     reason: "This field type is not supported yet",
     ...extra,
   };
@@ -34,7 +42,15 @@ describe("the signature fields somebody can sign", () => {
   it("are the ones that hold no signature, in the form's order, each in one place", () => {
     expect(emptySignatureFields(form).map((one) => one.name)).toEqual(["Approved", "Witness"]);
     expect(emptySignatureFields(null)).toEqual([]);
-    expect(form.widgets.map(isEmptySignature)).toEqual([false, false, true, true, true, true, false]);
+    expect(form.widgets.map(isEmptySignature)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 
   it("skips a locked signature even when it comes first or is the only choice", () => {
@@ -53,8 +69,16 @@ describe("the signature fields somebody can sign", () => {
 
   it("are signed where they are: by name, on the page's id, in the rectangle as displayed", () => {
     expect(fieldSize(signTarget({ ...form.widgets[2]!, unit: 2 }, PAGES)!)).toEqual([320, 80]);
-    expect(signTarget(form.widgets[2]!, PAGES)).toEqual({ name: "Approved", page: 5, rect: [20, 30, 180, 70] });
-    expect(signTarget(form.widgets[5]!, PAGES)).toEqual({ name: "Witness", page: 8, rect: [20, 30, 180, 70] });
+    expect(signTarget(form.widgets[2]!, PAGES)).toEqual({
+      name: "Approved",
+      page: 5,
+      rect: [20, 30, 180, 70],
+    });
+    expect(signTarget(form.widgets[5]!, PAGES)).toEqual({
+      name: "Witness",
+      page: 8,
+      rect: [20, 30, 180, 70],
+    });
     // A copy, so that nothing the signing does to it reaches the form.
     expect(signTarget(form.widgets[2]!, PAGES)?.rect).not.toBe(form.widgets[2]!.display_rect);
   });

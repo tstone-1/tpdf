@@ -33,8 +33,18 @@
 import { catalog, type UiLocale } from "./i18n";
 
 const TEXT = catalog({
-  "en-US": { failed: "some pages could not be drawn", preparing: "preparing page", sharp: "sharpening", ahead: "loading ahead" },
-  "de-DE": { failed: "Einige Seiten konnten nicht angezeigt werden", preparing: "Seite wird vorbereitet", sharp: "Darstellung wird geschärft", ahead: "Weitere Seiten werden geladen" },
+  "en-US": {
+    failed: "some pages could not be drawn",
+    preparing: "preparing page",
+    sharp: "sharpening",
+    ahead: "loading ahead",
+  },
+  "de-DE": {
+    failed: "Einige Seiten konnten nicht angezeigt werden",
+    preparing: "Seite wird vorbereitet",
+    sharp: "Darstellung wird geschärft",
+    ahead: "Weitere Seiten werden geladen",
+  },
 });
 
 /**

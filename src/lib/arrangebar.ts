@@ -94,20 +94,96 @@ interface BarButton {
  */
 export const BAR_GROUPS: readonly (readonly BarButton[])[] = [
   [
-    { id: "edit.alignLeft", parts: [{ d: "M4 3v18" }, { rect: [8, 6, 12, 4, 1], filled: true }, { rect: [8, 14, 7, 4, 1], filled: true }] },
-    { id: "edit.alignCenter", parts: [{ d: "M12 3v18" }, { rect: [5, 6, 14, 4, 1], filled: true }, { rect: [8, 14, 8, 4, 1], filled: true }] },
-    { id: "edit.alignRight", parts: [{ d: "M20 3v18" }, { rect: [4, 6, 12, 4, 1], filled: true }, { rect: [9, 14, 7, 4, 1], filled: true }] },
-    { id: "edit.alignTop", parts: [{ d: "M3 4h18" }, { rect: [6, 8, 4, 12, 1], filled: true }, { rect: [14, 8, 4, 7, 1], filled: true }] },
-    { id: "edit.alignMiddle", parts: [{ d: "M3 12h18" }, { rect: [6, 5, 4, 14, 1], filled: true }, { rect: [14, 8, 4, 8, 1], filled: true }] },
-    { id: "edit.alignBottom", parts: [{ d: "M3 20h18" }, { rect: [6, 4, 4, 12, 1], filled: true }, { rect: [14, 9, 4, 7, 1], filled: true }] },
+    {
+      id: "edit.alignLeft",
+      parts: [
+        { d: "M4 3v18" },
+        { rect: [8, 6, 12, 4, 1], filled: true },
+        { rect: [8, 14, 7, 4, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.alignCenter",
+      parts: [
+        { d: "M12 3v18" },
+        { rect: [5, 6, 14, 4, 1], filled: true },
+        { rect: [8, 14, 8, 4, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.alignRight",
+      parts: [
+        { d: "M20 3v18" },
+        { rect: [4, 6, 12, 4, 1], filled: true },
+        { rect: [9, 14, 7, 4, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.alignTop",
+      parts: [
+        { d: "M3 4h18" },
+        { rect: [6, 8, 4, 12, 1], filled: true },
+        { rect: [14, 8, 4, 7, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.alignMiddle",
+      parts: [
+        { d: "M3 12h18" },
+        { rect: [6, 5, 4, 14, 1], filled: true },
+        { rect: [14, 8, 4, 8, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.alignBottom",
+      parts: [
+        { d: "M3 20h18" },
+        { rect: [6, 4, 4, 12, 1], filled: true },
+        { rect: [14, 9, 4, 7, 1], filled: true },
+      ],
+    },
   ],
   [
     // Two rules with the marks spaced between them.
-    { id: "edit.distributeAcross", parts: [{ d: "M3 3v18" }, { d: "M21 3v18" }, { rect: [8, 7, 2, 10, 1], filled: true }, { rect: [14, 7, 2, 10, 1], filled: true }] },
-    { id: "edit.distributeDown", parts: [{ d: "M3 3h18" }, { d: "M3 21h18" }, { rect: [7, 8, 10, 2, 1], filled: true }, { rect: [7, 14, 10, 2, 1], filled: true }] },
+    {
+      id: "edit.distributeAcross",
+      parts: [
+        { d: "M3 3v18" },
+        { d: "M21 3v18" },
+        { rect: [8, 7, 2, 10, 1], filled: true },
+        { rect: [14, 7, 2, 10, 1], filled: true },
+      ],
+    },
+    {
+      id: "edit.distributeDown",
+      parts: [
+        { d: "M3 3h18" },
+        { d: "M3 21h18" },
+        { rect: [7, 8, 10, 2, 1], filled: true },
+        { rect: [7, 14, 10, 2, 1], filled: true },
+      ],
+    },
     // Two marks of one width, or one height, and an arrow along it.
-    { id: "edit.sameWidth", parts: [{ rect: [5, 4, 14, 2, 1], filled: true }, { rect: [5, 18, 14, 2, 1], filled: true }, { d: "M5 12h14" }, { d: "m8 9-3 3 3 3" }, { d: "m16 9 3 3-3 3" }] },
-    { id: "edit.sameHeight", parts: [{ rect: [4, 5, 2, 14, 1], filled: true }, { rect: [18, 5, 2, 14, 1], filled: true }, { d: "M12 5v14" }, { d: "m9 8 3-3 3 3" }, { d: "m9 16 3 3 3-3" }] },
+    {
+      id: "edit.sameWidth",
+      parts: [
+        { rect: [5, 4, 14, 2, 1], filled: true },
+        { rect: [5, 18, 14, 2, 1], filled: true },
+        { d: "M5 12h14" },
+        { d: "m8 9-3 3 3 3" },
+        { d: "m16 9 3 3-3 3" },
+      ],
+    },
+    {
+      id: "edit.sameHeight",
+      parts: [
+        { rect: [4, 5, 2, 14, 1], filled: true },
+        { rect: [18, 5, 2, 14, 1], filled: true },
+        { d: "M12 5v14" },
+        { d: "m9 8 3-3 3 3" },
+        { d: "m9 16 3 3 3-3" },
+      ],
+    },
   ],
 ];
 
@@ -171,8 +247,16 @@ export function barSpot(
 ): { left: number; top: number } | null {
   const seen = box.right > 0 && box.left < host.width && box.bottom > 0 && box.top < host.height;
   if (!seen) return null;
-  const across = within((box.left + box.right - BAR_WIDTH) / 2, MARGIN, host.width - BAR_WIDTH - MARGIN);
-  const down = within((box.top + box.bottom - BAR_HEIGHT) / 2, MARGIN, host.height - BAR_HEIGHT - MARGIN);
+  const across = within(
+    (box.left + box.right - BAR_WIDTH) / 2,
+    MARGIN,
+    host.width - BAR_WIDTH - MARGIN,
+  );
+  const down = within(
+    (box.top + box.bottom - BAR_HEIGHT) / 2,
+    MARGIN,
+    host.height - BAR_HEIGHT - MARGIN,
+  );
   const places = [
     { left: across, top: box.top - GAP - BAR_HEIGHT },
     { left: across, top: box.bottom + GAP },
@@ -180,10 +264,10 @@ export function barSpot(
     { left: box.left - GAP - BAR_WIDTH, top: down },
   ];
   const fits = (place: { left: number; top: number }): boolean =>
-    place.left >= MARGIN
-    && place.top >= MARGIN
-    && place.left + BAR_WIDTH <= host.width - MARGIN
-    && place.top + BAR_HEIGHT <= host.height - MARGIN;
+    place.left >= MARGIN &&
+    place.top >= MARGIN &&
+    place.left + BAR_WIDTH <= host.width - MARGIN &&
+    place.top + BAR_HEIGHT <= host.height - MARGIN;
   return places.find(fits) ?? null;
 }
 
@@ -265,9 +349,10 @@ export class ArrangeBar {
    * open and nothing has to keep the two apart.
    */
   sync(marks: readonly Anchor[], held = false): void {
-    const at = marks.length >= BETWEEN && !held
-      ? barSpot({ width: this.host.clientWidth, height: this.host.clientHeight }, around(marks))
-      : null;
+    const at =
+      marks.length >= BETWEEN && !held
+        ? barSpot({ width: this.host.clientWidth, height: this.host.clientHeight }, around(marks))
+        : null;
     // A host that answers for none of the commands has no bar, and one that
     // is missing any of them has none either: a bar with a hole in it is a
     // registry and a table that disagree, which a reader cannot do anything

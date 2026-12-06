@@ -49,7 +49,12 @@
  * other way.
  */
 
-import { CommentFormatting, paintComment, type CommentField, type CommentStyle } from "./commentformat";
+import {
+  CommentFormatting,
+  paintComment,
+  type CommentField,
+  type CommentStyle,
+} from "./commentformat";
 import { bylineOf, labelFor, noCommentLabel, type Comment } from "./comments";
 import { catalog } from "./i18n";
 import { matches } from "./keys";
@@ -189,7 +194,9 @@ export class CommentPopup {
     return this.shown;
   }
 
-  get canCloseOnScroll(): boolean { return this.submission.canCloseOnScroll; }
+  get canCloseOnScroll(): boolean {
+    return this.submission.canCloseOnScroll;
+  }
 
   /** The popup element. For the check harness. */
   get node(): HTMLElement {
@@ -209,7 +216,13 @@ export class CommentPopup {
    * wrong when they clicked the mark, where it would take focus off the page and
    * stop the arrow keys scrolling.
    */
-  show(comment: Comment, replies: readonly Comment[], at: Anchor, focus: boolean, opened?: () => void): void {
+  show(
+    comment: Comment,
+    replies: readonly Comment[],
+    at: Anchor,
+    focus: boolean,
+    opened?: () => void,
+  ): void {
     if (this.shown === comment.id && this.editing) {
       if (opened) this.submission.cancelNavigation();
       this.place(at);
@@ -217,10 +230,14 @@ export class CommentPopup {
       opened?.();
       return;
     }
-    this.submission.after(() => this.writeDraft(), () => {
-      this.display(comment, replies, at, focus);
-      opened?.();
-    }, () => this.editor?.focus());
+    this.submission.after(
+      () => this.writeDraft(),
+      () => {
+        this.display(comment, replies, at, focus);
+        opened?.();
+      },
+      () => this.editor?.focus(),
+    );
   }
 
   private display(comment: Comment, replies: readonly Comment[], at: Anchor, focus: boolean): void {
@@ -242,12 +259,21 @@ export class CommentPopup {
    * data requirements apply: an addressable annotation and a complete body.
    */
   get editable(): boolean {
-    return this.shown !== null && this.subject?.object != null && !this.subject.body_clipped && !this.subject.contents_locked;
+    return (
+      this.shown !== null &&
+      this.subject?.object != null &&
+      !this.subject.body_clipped &&
+      !this.subject.contents_locked
+    );
   }
 
   get hasDraft(): boolean {
     const text = this.editor?.value;
-    return text !== undefined && (text !== this.was || !!this.formatting?.changed) && (this.mode === "body" || text.trim() !== "");
+    return (
+      text !== undefined &&
+      (text !== this.was || !!this.formatting?.changed) &&
+      (this.mode === "body" || text.trim() !== "")
+    );
   }
 
   /** Whether the editor is open, so a second arming is not a reset. */
@@ -339,17 +365,19 @@ export class CommentPopup {
     // --- which is what makes an editor closed untouched send nothing.
     this.was = mode === "body" ? comment.body : "";
     this.mode = mode;
-    this.formatting = mode === "reply" || comment.kind !== "freetext" ? new CommentFormatting() : null;
+    this.formatting =
+      mode === "reply" || comment.kind !== "freetext" ? new CommentFormatting() : null;
     const box = this.formatting?.field ?? document.createElement("textarea");
     if (this.formatting) this.formatting.load(this.was, mode === "body" ? comment.styles : []);
     else box.value = this.was;
     box.setAttribute("aria-label", mode === "body" ? TEXT().commentText : TEXT().yourReply);
     if (!this.formatting) (box as HTMLTextAreaElement).rows = 4;
-    if (!this.formatting) box.style.cssText =
-      "width:100%;box-sizing:border-box;resize:vertical;font:inherit;" +
-      "color:inherit;background:Field;margin:0.1rem 0 0.2rem;" +
-      "border:1px solid color-mix(in srgb, currentColor 35%, transparent);" +
-      "border-radius:4px;padding:0.3rem;";
+    if (!this.formatting)
+      box.style.cssText =
+        "width:100%;box-sizing:border-box;resize:vertical;font:inherit;" +
+        "color:inherit;background:Field;margin:0.1rem 0 0.2rem;" +
+        "border:1px solid color-mix(in srgb, currentColor 35%, transparent);" +
+        "border-radius:4px;padding:0.3rem;";
     // Escape reaches the popup's own handler and closes the whole thing, which
     // commits. What must not happen is the *page* seeing these keys: a reader
     // typing "n" in a comment would otherwise page forward.
@@ -370,7 +398,12 @@ export class CommentPopup {
   /** Hides the popup, committing the body unless told not to. */
   hide(commit = true, closed?: () => void): void {
     const close = () => this.dismiss(closed);
-    if (commit) this.submission.after(() => this.writeDraft(), close, () => this.editor?.focus());
+    if (commit)
+      this.submission.after(
+        () => this.writeDraft(),
+        close,
+        () => this.editor?.focus(),
+      );
     else close();
   }
 
@@ -408,9 +441,16 @@ export class CommentPopup {
       const words = field.value;
       this.was = words;
       const write = mode === "body" ? this.opts.onRewrite : this.opts.onReply;
-      return this.submission.write(field, () => write(comment, words, ...(format?.args ?? [])), () => {
-        if (this.editor === field) { this.was = before; if (format) format.baseline = previousStyles; }
-      });
+      return this.submission.write(
+        field,
+        () => write(comment, words, ...(format?.args ?? [])),
+        () => {
+          if (this.editor === field) {
+            this.was = before;
+            if (format) format.baseline = previousStyles;
+          }
+        },
+      );
     }
   }
 
@@ -524,8 +564,7 @@ export class CommentPopup {
 /** Who wrote it, when, and what kind of mark it is. */
 function header(comment: Comment): HTMLElement {
   const row = document.createElement("div");
-  row.style.cssText =
-    "display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.35rem;";
+  row.style.cssText = "display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.35rem;";
 
   const who = document.createElement("strong");
   who.textContent = comment.author.trim() || TEXT().unknown;
@@ -567,10 +606,10 @@ function body(comment: Comment): HTMLElement {
   element.textContent = comment.body_clipped
     ? [text, TEXT().previewOnly].filter(Boolean).join("\n\n")
     : text || noCommentLabel(comment.kind);
-  if (comment.styles?.length && !comment.body_clipped) paintComment(element, comment.body, comment.styles);
+  if (comment.styles?.length && !comment.body_clipped)
+    paintComment(element, comment.body, comment.styles);
   element.style.cssText =
-    "white-space:pre-wrap;overflow-wrap:anywhere;" +
-    (text ? "" : "opacity:0.6;font-style:italic;");
+    "white-space:pre-wrap;overflow-wrap:anywhere;" + (text ? "" : "opacity:0.6;font-style:italic;");
   return element;
 }
 

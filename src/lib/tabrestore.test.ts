@@ -2,12 +2,27 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Place, Session, Sides } from "./session";
 import {
-  TabRecorder, afterLaunch, afterReopen, launchPlan, openBehind, sidesToRestore, tabsToReopen, unopenedAtLaunch,
-  withUnopened, type TabHost,
+  TabRecorder,
+  afterLaunch,
+  afterReopen,
+  launchPlan,
+  openBehind,
+  sidesToRestore,
+  tabsToReopen,
+  unopenedAtLaunch,
+  withUnopened,
+  type TabHost,
 } from "./tabrestore";
 
 const place = (path: string): Place => ({
-  path, page: 0, top_pt: 0, zoom: 1, fit: "width", turns: 0, sidebar: false, page_count: 1,
+  path,
+  page: 0,
+  top_pt: 0,
+  zoom: 1,
+  fit: "width",
+  turns: 0,
+  sidebar: false,
+  page_count: 1,
 });
 
 const session = (extra: Partial<Session> = {}): Session => ({
@@ -31,7 +46,11 @@ describe("what a launch opens", () => {
     const { restore_tabs: _, ...older } = session();
     expect(launchPlan(older, [])).toEqual(plan);
     expect(launchPlan({ places: [] }, [])).toEqual({
-      show: [], resuming: true, behind: [], order: [], sides: null,
+      show: [],
+      resuming: true,
+      behind: [],
+      order: [],
+      sides: null,
     });
   });
 
@@ -55,12 +74,17 @@ describe("what a launch opens", () => {
 
   it("falls back to the tab read most recently, then to the first", () => {
     for (const active_tab of [null, "/closed.pdf"]) {
-      expect(launchPlan(session({ active_tab }), []).show, String(active_tab)).toEqual([request("/c.pdf")]);
+      expect(launchPlan(session({ active_tab }), []).show, String(active_tab)).toEqual([
+        request("/c.pdf"),
+      ]);
     }
     const { active_tab: _, ...older } = session();
     expect(launchPlan(older, []).show).toEqual([request("/c.pdf")]);
     const unread = session({ active_tab: null, places: [place("/closed.pdf")] });
-    expect(launchPlan(unread, [])).toMatchObject({ show: [request("/a.pdf")], behind: ["/b.pdf", "/c.pdf"] });
+    expect(launchPlan(unread, [])).toMatchObject({
+      show: [request("/a.pdf")],
+      behind: ["/b.pdf", "/c.pdf"],
+    });
   });
 
   it("falls back to the last document when no tab was recorded", () => {
@@ -74,7 +98,7 @@ describe("what a launch opens", () => {
     const requests = [request("/new.pdf", "1"), request("/new.pdf", "8")];
     const plan = launchPlan(session(), requests);
     expect(plan.show).toEqual(requests);
-    expect(plan.order.filter(path => path === "/new.pdf")).toHaveLength(1);
+    expect(plan.order.filter((path) => path === "/new.pdf")).toHaveLength(1);
   });
 
   it("shows what the launcher handed over, with the tabs behind it", () => {
@@ -87,7 +111,11 @@ describe("what a launch opens", () => {
     });
     // With the preference off a handed file is all that opens, as before.
     expect(launchPlan(session({ restore_tabs: false }), [request("/new.pdf")])).toEqual({
-      show: [request("/new.pdf")], resuming: false, behind: [], order: [], sides: null,
+      show: [request("/new.pdf")],
+      resuming: false,
+      behind: [],
+      order: [],
+      sides: null,
     });
   });
 });
@@ -111,16 +139,22 @@ describe("opening tabs behind the one showing", () => {
         if (missing.includes(path)) throw new Error("no such file");
         log.push(`open ${path}`);
       },
-      arrange: (order) => { log.push(`arrange ${order.join(" ")}`); },
+      arrange: (order) => {
+        log.push(`arrange ${order.join(" ")}`);
+      },
       showing: () => showing,
-      showFirst: async () => { log.push("show first"); },
+      showFirst: async () => {
+        log.push("show first");
+      },
     };
     return { log, tabs };
   };
 
   it("opens each in turn, then orders the strip", async () => {
     const { log, tabs } = host();
-    expect(await openBehind(["/a.pdf", "/c.pdf"], ["/a.pdf", "/b.pdf", "/c.pdf"], tabs)).toEqual([]);
+    expect(await openBehind(["/a.pdf", "/c.pdf"], ["/a.pdf", "/b.pdf", "/c.pdf"], tabs)).toEqual(
+      [],
+    );
     expect(log).toEqual(["open /a.pdf", "open /c.pdf", "arrange /a.pdf /b.pdf /c.pdf"]);
   });
 
@@ -155,7 +189,9 @@ describe("the sides to put back", () => {
 
   it("are the recorded ones when every tab opened, the right in tab order", () => {
     expect(sidesToRestore(sides, open, "/a.pdf")).toEqual({
-      right: ["/b.pdf", "/c.pdf"], beside: "/b.pdf", share: 0.3,
+      right: ["/b.pdf", "/c.pdf"],
+      beside: "/b.pdf",
+      share: 0.3,
     });
   });
 
@@ -170,7 +206,9 @@ describe("the sides to put back", () => {
     expect(sidesToRestore(sides, ["/b.pdf", "/c.pdf"], "/b.pdf")).toBeNull();
     // One tab of the right side is enough for a split.
     expect(sidesToRestore(sides, ["/a.pdf", "/c.pdf"], "/a.pdf")).toEqual({
-      right: ["/c.pdf"], beside: null, share: 0.3,
+      right: ["/c.pdf"],
+      beside: null,
+      share: 0.3,
     });
   });
 
@@ -205,12 +243,17 @@ describe("recording the open tabs", () => {
     expect(sent).toEqual([[["/a.pdf"], "/a.pdf"]]);
     answers[0]?.();
     await new Promise((resolve) => setTimeout(resolve));
-    expect(sent).toEqual([[["/a.pdf"], "/a.pdf"], [["/a.pdf", "/b.pdf"], "/b.pdf"]]);
+    expect(sent).toEqual([
+      [["/a.pdf"], "/a.pdf"],
+      [["/a.pdf", "/b.pdf"], "/b.pdf"],
+    ]);
   });
 
   it("writes when only the tab showing changed, or only the order", async () => {
     const sent: [string[], string | null][] = [];
-    const tabs = new TabRecorder(async (paths, active) => { sent.push([paths, active]); });
+    const tabs = new TabRecorder(async (paths, active) => {
+      sent.push([paths, active]);
+    });
     tabs.note(["/a.pdf", "/b.pdf"], "/a.pdf");
     tabs.note(["/a.pdf", "/b.pdf"], "/b.pdf");
     tabs.note(["/b.pdf", "/a.pdf"], "/b.pdf");
@@ -226,7 +269,9 @@ describe("recording the open tabs", () => {
 
   it("writes the two sides with the tabs, and when only they changed", async () => {
     const sent: unknown[] = [];
-    const tabs = new TabRecorder(async (paths, active, sides) => { sent.push([paths, active, sides]); });
+    const tabs = new TabRecorder(async (paths, active, sides) => {
+      sent.push([paths, active, sides]);
+    });
     const open = ["/a.pdf", "/b.pdf"];
     const right = ["/b.pdf"];
     tabs.note(open, "/a.pdf");
@@ -251,7 +296,9 @@ describe("recording the open tabs", () => {
     let release = () => {};
     const tabs = new TabRecorder((paths) => {
       sent.push(paths);
-      return new Promise<void>((resolve) => { release = resolve; });
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
     });
     const live = ["/a.pdf"];
     tabs.note(["/first.pdf"], null);
@@ -318,7 +365,9 @@ describe("recording the open tabs", () => {
 
   it("writes nothing while a launch is still opening tabs, then the final list", async () => {
     const sent: [string[], string | null][] = [];
-    const tabs = new TabRecorder(async (paths, active) => { sent.push([paths, active]); });
+    const tabs = new TabRecorder(async (paths, active) => {
+      sent.push([paths, active]);
+    });
     tabs.hold();
     tabs.note(["/b.pdf"], "/b.pdf");
     const growing = ["/b.pdf", "/a.pdf"];
@@ -334,7 +383,10 @@ describe("recording the open tabs", () => {
     tabs.hold();
     tabs.release();
     await tabs.settled();
-    expect(sent).toEqual([[["/b.pdf", "/a.pdf"], "/b.pdf"], [["/b.pdf"], "/b.pdf"]]);
+    expect(sent).toEqual([
+      [["/b.pdf", "/a.pdf"], "/b.pdf"],
+      [["/b.pdf"], "/b.pdf"],
+    ]);
   });
 });
 
@@ -345,7 +397,9 @@ describe("tabs from last time that a launch could not open", () => {
     // and the next launch did not try the other again. Mutation: write `paths`
     // in `note` instead of `withUnopened(...)` -> red.
     const sent: string[][] = [];
-    const tabs = new TabRecorder(async (paths) => { sent.push(paths); });
+    const tabs = new TabRecorder(async (paths) => {
+      sent.push(paths);
+    });
     tabs.hold();
     tabs.note(["/b.pdf", "/c.pdf"], "/b.pdf");
     tabs.keepUnopened(["/a.pdf"], ["/a.pdf", "/b.pdf", "/c.pdf"]);
@@ -361,7 +415,9 @@ describe("tabs from last time that a launch could not open", () => {
   it("is an ordinary tab once it has opened, and goes when it is closed", async () => {
     // Mutation: drop the filter that forgets an unopened tab once it is open -> red.
     const sent: string[][] = [];
-    const tabs = new TabRecorder(async (paths) => { sent.push(paths); });
+    const tabs = new TabRecorder(async (paths) => {
+      sent.push(paths);
+    });
     tabs.keepUnopened(["/a.pdf"], ["/a.pdf", "/b.pdf"]);
     tabs.note(["/b.pdf", "/a.pdf"], "/a.pdf");
     tabs.note(["/b.pdf"], "/b.pdf");
@@ -376,7 +432,9 @@ describe("tabs from last time that a launch could not open", () => {
       ["/Docs/A.pdf", "/docs/a.pdf", true],
     ] as const) {
       const sent: string[][] = [];
-      const tabs = new TabRecorder(async (paths) => { sent.push(paths); });
+      const tabs = new TabRecorder(async (paths) => {
+        sent.push(paths);
+      });
       tabs.keepUnopened([retained], [retained, "/b.pdf"]);
       await tabs.opened(reopened, async (path, candidates) => {
         expect(path).toBe(reopened);
@@ -395,14 +453,21 @@ describe("tabs from last time that a launch could not open", () => {
     const tabs = new TabRecorder(async () => {});
     tabs.keepUnopened(["\\\\offline\\share\\retained.pdf"], []);
     let probes = 0;
-    await tabs.opened("C:/docs/report.pdf", async () => { probes++; return null; });
+    await tabs.opened("C:/docs/report.pdf", async () => {
+      probes++;
+      return null;
+    });
     expect(probes).toBe(0);
   });
 
   it("goes back after the tab before it, or first when none is open", () => {
     const order = ["/a.pdf", "/b.pdf", "/c.pdf", "/d.pdf"];
-    expect(withUnopened(["/a.pdf", "/d.pdf"], ["/b.pdf", "/c.pdf"], order))
-      .toEqual(["/a.pdf", "/b.pdf", "/c.pdf", "/d.pdf"]);
+    expect(withUnopened(["/a.pdf", "/d.pdf"], ["/b.pdf", "/c.pdf"], order)).toEqual([
+      "/a.pdf",
+      "/b.pdf",
+      "/c.pdf",
+      "/d.pdf",
+    ]);
     expect(withUnopened(["/c.pdf"], ["/a.pdf"], order)).toEqual(["/a.pdf", "/c.pdf"]);
     expect(withUnopened([], ["/b.pdf", "/a.pdf"], order)).toEqual(["/a.pdf", "/b.pdf"]);
     // Control: nothing unopened is the list as it is.
@@ -414,7 +479,10 @@ describe("tabs from last time that a launch could not open", () => {
     const open = new Set(["/a.pdf"]);
     // `/b.pdf` was to be shown first and is not open; `/c.pdf` was refused.
     // Capture the real foreground refusal when the open completes.
-    expect(unopenedAtLaunch(saved, ["/b.pdf", "/c.pdf"], (path) => open.has(path))).toEqual(["/b.pdf", "/c.pdf"]);
+    expect(unopenedAtLaunch(saved, ["/b.pdf", "/c.pdf"], (path) => open.has(path))).toEqual([
+      "/b.pdf",
+      "/c.pdf",
+    ]);
     // The foreground tab opened successfully, then the reader closed it.
     expect(unopenedAtLaunch(saved, ["/c.pdf"], (path) => open.has(path))).toEqual(["/c.pdf"]);
     // Control: everything opened.
@@ -425,7 +493,13 @@ describe("tabs from last time that a launch could not open", () => {
     const handed = session({ restore_tabs: false });
     expect(unopenedAtLaunch(handed, ["/new.pdf"], () => false)).toEqual([]);
     const alone = session({ tabs: [] });
-    expect(unopenedAtLaunch(alone, launchPlan(alone, []).show.map(r => r.path), () => false)).toEqual([]);
+    expect(
+      unopenedAtLaunch(
+        alone,
+        launchPlan(alone, []).show.map((r) => r.path),
+        () => false,
+      ),
+    ).toEqual([]);
   });
 
   it("are said, by name for one and counted for several", () => {

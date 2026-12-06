@@ -70,12 +70,18 @@ function promptTail(): string {
   return prompt !== null && prompt !== "reload" ? prompt.message.trim() : "";
 }
 
-export async function diskChangeCheck(host: OpenCheckHost, expected: string, report: Report): Promise<void> {
+export async function diskChangeCheck(
+  host: OpenCheckHost,
+  expected: string,
+  report: Report,
+): Promise<void> {
   const [first, second] = expected.split("|");
   if (!first || !second) throw new Error("two disposable copies in one folder required");
   const shown = () => document.querySelector('[data-testid="problem"]')?.textContent?.trim() ?? "";
-  const reloadOffer = () => document.querySelector<HTMLButtonElement>('[data-testid="offer-requestReload"]');
-  const dismiss = () => document.querySelector<HTMLButtonElement>('[data-testid="problem-dismiss"]')?.click();
+  const reloadOffer = () =>
+    document.querySelector<HTMLButtonElement>('[data-testid="offer-requestReload"]');
+  const dismiss = () =>
+    document.querySelector<HTMLButtonElement>('[data-testid="problem-dismiss"]')?.click();
   const doc = () => host.edits()?.doc ?? -1;
   const tail = promptTail();
   // `includes`, not `endsWith`: the bar's text is read off the element that
@@ -96,7 +102,10 @@ export async function diskChangeCheck(host: OpenCheckHost, expected: string, rep
     report.emit(`${REWRITE_REQUEST} ${requests}`);
     const deadline = performance.now() + SETTLE_MS;
     while ((await stamp()) === before) {
-      if (performance.now() > deadline) throw new Error(`${label}: the copy on disk did not change; is tabs_check.py answering ${REWRITE_REQUEST}?`);
+      if (performance.now() > deadline)
+        throw new Error(
+          `${label}: the copy on disk did not change; is tabs_check.py answering ${REWRITE_REQUEST}?`,
+        );
       await pause(100);
     }
   };
@@ -107,7 +116,8 @@ export async function diskChangeCheck(host: OpenCheckHost, expected: string, rep
   report.emit("[disk-change] opening the first copy");
   await host.open(first);
   await host.idle();
-  if (!await settle(() => host.viewer()?.idle === true, SETTLE_MS)) throw new Error("the viewer did not settle");
+  if (!(await settle(() => host.viewer()?.idle === true, SETTLE_MS)))
+    throw new Error("the viewer did not settle");
   // Refused when it is already the mode, which leaves the mode as wanted.
   host.run("file.onDiskChange.ask");
 
@@ -120,19 +130,29 @@ export async function diskChangeCheck(host: OpenCheckHost, expected: string, rep
     const started = performance.now();
     const answered = await settle(asking, ANSWER_MS);
     const controlMs = performance.now() - started;
-    report.check("with the bar empty, a change on disk is asked about at once", answered,
-      `${Math.round(controlMs)} ms; ${state()}`);
+    report.check(
+      "with the bar empty, a change on disk is asked about at once",
+      answered,
+      `${Math.round(controlMs)} ms; ${state()}`,
+    );
     if (!answered) return;
     const invited = doc();
     await host.apply((edits) => edits.rotate(edits.state.pages[0]!.id, 1));
     reloadOffer()?.click();
     const discard = () => document.querySelector<HTMLButtonElement>('[data-testid="offer-reload"]');
-    report.check("Reload checks edits made after the invitation",
-      await settle(() => discard() !== null, SETTLE_MS) && doc() === invited
-        && document.querySelector('[data-testid="offer-saveCopy"]') !== null, state());
+    report.check(
+      "Reload checks edits made after the invitation",
+      (await settle(() => discard() !== null, SETTLE_MS)) &&
+        doc() === invited &&
+        document.querySelector('[data-testid="offer-saveCopy"]') !== null,
+      state(),
+    );
     discard()?.click();
-    report.check("the confirmed discard reloads the document",
-      await settle(() => doc() >= 0 && doc() !== invited, SETTLE_MS), state());
+    report.check(
+      "the confirmed discard reloads the document",
+      await settle(() => doc() >= 0 && doc() !== invited, SETTLE_MS),
+      state(),
+    );
     await host.idle();
 
     // 2. Mode `ask`, a message on screen.
@@ -144,10 +164,17 @@ export async function diskChangeCheck(host: OpenCheckHost, expected: string, rep
     await rewrite("ask");
     const held = holdFor(controlMs);
     await pause(held);
-    report.check("the message stays while the file has changed on disk",
-      shown() === message && reloadOffer() === null && doc() === opened, `${held} ms later: ${state()}`);
+    report.check(
+      "the message stays while the file has changed on disk",
+      shown() === message && reloadOffer() === null && doc() === opened,
+      `${held} ms later: ${state()}`,
+    );
     dismiss();
-    report.check("once it is dismissed, the change is asked about", await settle(asking, ANSWER_MS), state());
+    report.check(
+      "once it is dismissed, the change is asked about",
+      await settle(asking, ANSWER_MS),
+      state(),
+    );
     report.check("and nothing was reloaded while it was asked", doc() === opened, state());
     dismiss();
     await settle(() => shown() === "", SETTLE_MS);
@@ -162,8 +189,11 @@ export async function diskChangeCheck(host: OpenCheckHost, expected: string, rep
     const before = doc();
     await rewrite("reload");
     await pause(held);
-    report.check("an automatic reload waits while a message is on screen",
-      shown() === again && doc() === before, `${held} ms later: ${state()}`);
+    report.check(
+      "an automatic reload waits while a message is on screen",
+      shown() === again && doc() === before,
+      `${held} ms later: ${state()}`,
+    );
     dismiss();
     const reloaded = await settle(() => doc() !== before && doc() >= 0, ANSWER_MS);
     report.check("and reloads once it is dismissed", reloaded && host.path() === first, state());

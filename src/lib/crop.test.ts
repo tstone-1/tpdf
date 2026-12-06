@@ -21,11 +21,30 @@ import { hasPendingCropContent, intoCrop, outOfCrop, uncropped, type CropGeometr
 const at: CropGeometry = { width_pt: 400, height_pt: 500, left: 30, top: 40 };
 
 it("requires saved ink only on the page being measured, including a new blank page", () => {
-  const page = { id: pageId(7), source: { blank: { width: 200, height: 300 } }, turns: 0 } satisfies PageView;
-  const state = { ...NOTHING_OPEN, pages: [page], dirty: true, marks: [{
-    id: 1, page: page.id, kind: "square" as const, stamp: null, quads: [10, 10, 30, 30], strokes: [],
-    lines: [], width: 1, color: [0, 0, 0] as [number, number, number], note: "",
-  }] };
+  const page = {
+    id: pageId(7),
+    source: { blank: { width: 200, height: 300 } },
+    turns: 0,
+  } satisfies PageView;
+  const state = {
+    ...NOTHING_OPEN,
+    pages: [page],
+    dirty: true,
+    marks: [
+      {
+        id: 1,
+        page: page.id,
+        kind: "square" as const,
+        stamp: null,
+        quads: [10, 10, 30, 30],
+        strokes: [],
+        lines: [],
+        width: 1,
+        color: [0, 0, 0] as [number, number, number],
+        note: "",
+      },
+    ],
+  };
   expect(hasPendingCropContent(page, state, null)).toBe(true);
   expect(hasPendingCropContent({ ...page, id: pageId(9) }, state, null)).toBe(false);
   expect(hasPendingCropContent(page, NOTHING_OPEN, null)).toBe(false);
@@ -68,12 +87,9 @@ describe("outOfCrop", () => {
     const quads = [70, 160, 120, 180, 70, 190, 200, 210];
     const back = outOfCrop(quads, at);
     expect(back).toEqual([100, 200, 150, 220, 100, 230, 230, 250]);
-    expect(intoCrop([back[0], back[1], back[2], back[3]] as [
-      number,
-      number,
-      number,
-      number,
-    ], at)).toEqual([70, 160, 120, 180]);
+    expect(
+      intoCrop([back[0], back[1], back[2], back[3]] as [number, number, number, number], at),
+    ).toEqual([70, 160, 120, 180]);
   });
 
   it("alternates the two offsets rather than applying one of them", () => {

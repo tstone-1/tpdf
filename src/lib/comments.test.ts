@@ -52,11 +52,7 @@ const NOTHING_CUT: CommentLimits = {
 
 describe("rowsOf", () => {
   it("puts a reply under the comment it answers", () => {
-    const rows = rowsOf([
-      comment({ id: 0 }),
-      comment({ id: 1 }),
-      comment({ id: 2, reply_to: 0 }),
-    ]);
+    const rows = rowsOf([comment({ id: 0 }), comment({ id: 1 }), comment({ id: 2, reply_to: 0 })]);
     expect(rows.map((row) => [row.comment.id, row.depth])).toEqual([
       [0, 0],
       [2, 1],
@@ -146,7 +142,11 @@ describe("hitTest", () => {
 
 describe("viewRect and turnedFor", () => {
   it("turns each highlighted line with the comment", () => {
-    const mark = comment({ id: 1, rect: [10, 20, 30, 60], quads: [10, 20, 30, 28, 10, 52, 30, 60] });
+    const mark = comment({
+      id: 1,
+      rect: [10, 20, 30, 60],
+      quads: [10, 20, 30, 28, 10, 52, 30, 60],
+    });
     const turned = turnedFor([mark], 1, 600, 800);
     expect(hitTest(turned, mark.page, 776, 20)?.id).toBe(mark.id);
     expect(hitTest(turned, mark.page, 760, 20)).toBeNull();
@@ -233,9 +233,7 @@ describe("noticeFor", () => {
 
 describe("summaryOf and bylineOf", () => {
   it("flattens a body to one line", () => {
-    expect(
-      summaryOf(comment({ id: 1, body: "Two things:\n\nfirst, and second." })).text,
-    ).toBe(
+    expect(summaryOf(comment({ id: 1, body: "Two things:\n\nfirst, and second." })).text).toBe(
       "Two things: first, and second.",
     );
   });

@@ -9,15 +9,33 @@ type Rect = [number, number, number, number];
 
 function mark(id: number, kind: MarkKind, note: string, field?: PlacedField): MarkView {
   return {
-    id, kind, stamp: null, page: pageId(5), quads: [20, 20, 120, 40], strokes: [],
-    color: [0.2, 0.4, 0.6], width: 3, note, lines: [], ...(field ? { field } : {}),
+    id,
+    kind,
+    stamp: null,
+    page: pageId(5),
+    quads: [20, 20, 120, 40],
+    strokes: [],
+    color: [0.2, 0.4, 0.6],
+    width: 3,
+    note,
+    lines: [],
+    ...(field ? { field } : {}),
   };
 }
 
 function widget(n: number, name: string, extra: Partial<FormWidget> = {}): FormWidget {
   return {
-    object: [n, 0], widget: [n, 0], page: 0, rect: [0, 0, 0, 0], display_rect: [20, 20, 120, 40], name,
-    value: "", control: { kind: "text" }, multiline: false, max_length: null, reason: null,
+    object: [n, 0],
+    widget: [n, 0],
+    page: 0,
+    rect: [0, 0, 0, 0],
+    display_rect: [20, 20, 120, 40],
+    name,
+    value: "",
+    control: { kind: "text" },
+    multiline: false,
+    max_length: null,
+    reason: null,
     ...extra,
   };
 }
@@ -28,7 +46,14 @@ const RECT: Rect = [32, 32, 132, 52];
 
 const MARKS: MarkView[] = [
   mark(1, "field", "Text 1", {
-    kind: "text", border: true, tooltip: "Tip", required: true, max_length: 9, align: "right", text_size: 9, default_value: "n/a",
+    kind: "text",
+    border: true,
+    tooltip: "Tip",
+    required: true,
+    max_length: 9,
+    align: "right",
+    text_size: 9,
+    default_value: "n/a",
   }),
   mark(2, "field", "Pay", { kind: "radio", border: false, options: ["Choice 1"], read_only: true }),
   mark(3, "field", "Dropdown 1", { kind: "dropdown", border: false, options: ["A", "B"] }),
@@ -41,69 +66,153 @@ const MARKS: MarkView[] = [
 const FORM: Form = {
   widgets: [
     widget(11, "Name", {
-      tooltip: "Your name", max_length: 30, align: "center", required: true, text_size: 10.5, default_value: "Ada",
+      tooltip: "Your name",
+      max_length: 30,
+      align: "center",
+      required: true,
+      text_size: 10.5,
+      default_value: "Ada",
     }),
     widget(12, "Notes", { multiline: true }),
     widget(13, "Agree", { control: { kind: "checkbox" }, read_only: true }),
     widget(14, "Colour", {
-      control: { kind: "choice", combo: true, editable: false, multiple: false,
-        options: [{ export: "r", label: "Red" }, { export: "g", label: "Green" }] },
+      control: {
+        kind: "choice",
+        combo: true,
+        editable: false,
+        multiple: false,
+        options: [
+          { export: "r", label: "Red" },
+          { export: "g", label: "Green" },
+        ],
+      },
       value: [],
     }),
-    widget(15, "Send", { control: { kind: "radio", index: 0, states: [bytes("Choice 1")], unison: false, no_toggle_off: true }, value: [] }),
+    widget(15, "Send", {
+      control: {
+        kind: "radio",
+        index: 0,
+        states: [bytes("Choice 1")],
+        unison: false,
+        no_toggle_off: true,
+      },
+      value: [],
+    }),
     widget(16, "List", {
-      control: { kind: "choice", combo: false, editable: false, multiple: false, options: [{ export: "a", label: "a" }] }, value: [],
+      control: {
+        kind: "choice",
+        combo: false,
+        editable: false,
+        multiple: false,
+        options: [{ export: "a", label: "a" }],
+      },
+      value: [],
     }),
     widget(17, "Typed", {
-      control: { kind: "choice", combo: true, editable: true, multiple: false, options: [{ export: "a", label: "a" }] }, value: "",
+      control: {
+        kind: "choice",
+        combo: true,
+        editable: true,
+        multiple: false,
+        options: [{ export: "a", label: "a" }],
+      },
+      value: "",
     }),
-    widget(18, "Group.Inner", { control: { kind: "radio", index: 0, states: [bytes("x")], unison: false, no_toggle_off: true }, value: [] }),
+    widget(18, "Group.Inner", {
+      control: {
+        kind: "radio",
+        index: 0,
+        states: [bytes("x")],
+        unison: false,
+        no_toggle_off: true,
+      },
+      value: [],
+    }),
     widget(19, "Sig", { control: { kind: "unsupported" } }),
-    widget(20, "Approved", { control: { kind: "signature", signed: true }, reason: "This field type is not supported yet", tooltip: "Sign here" }),
+    widget(20, "Approved", {
+      control: { kind: "signature", signed: true },
+      reason: "This field type is not supported yet",
+      tooltip: "Sign here",
+    }),
   ],
 };
 const NAMES = FORM.widgets.map((one) => one.name);
 
-const state = (marks: MarkView[] = MARKS, fields: FieldEdited[] = []) => ({ marks, fields, pages: PAGES });
-const copy = (id: number, marks: MarkView[] = MARKS, border = false) => copyOf(id, RECT, state(marks), FORM, NAMES, border);
+const state = (marks: MarkView[] = MARKS, fields: FieldEdited[] = []) => ({
+  marks,
+  fields,
+  pages: PAGES,
+});
+const copy = (id: number, marks: MarkView[] = MARKS, border = false) =>
+  copyOf(id, RECT, state(marks), FORM, NAMES, border);
 
 describe("the copy of a placed mark", () => {
   it("duplicates the words and ranges from the open editor together", () => {
-    const state = {marks: MARKS, fields: [], pages: PAGES};
-    const styled = copyOf(4, RECT, state, null, [], false, {id: 4, note: "a new box", styles: [[6, 9, 1]]});
-    expect(styled).toMatchObject({note: "a new box", styles: [[6, 9, 1]]});
+    const state = { marks: MARKS, fields: [], pages: PAGES };
+    const styled = copyOf(4, RECT, state, null, [], false, {
+      id: 4,
+      note: "a new box",
+      styles: [[6, 9, 1]],
+    });
+    expect(styled).toMatchObject({ note: "a new box", styles: [[6, 9, 1]] });
   });
 
   it("is a field of the same kind and properties under the next free name, where it was told to go", () => {
     expect(copy(1)).toEqual({
-      kind: "field", page: 5, quads: [32, 32, 132, 52], note: "Text 2", color: [0.2, 0.4, 0.6], width: 3,
+      kind: "field",
+      page: 5,
+      quads: [32, 32, 132, 52],
+      note: "Text 2",
+      color: [0.2, 0.4, 0.6],
+      width: 3,
       field: {
-        kind: "text", border: true, tooltip: "Tip", required: true, max_length: 9, align: "right", text_size: 9, default_value: "n/a",
+        kind: "text",
+        border: true,
+        tooltip: "Tip",
+        required: true,
+        max_length: 9,
+        align: "right",
+        text_size: 9,
+        default_value: "n/a",
       },
     });
-    expect(copy(7)).toMatchObject({ note: "Checkbox 2", field: { kind: "checkbox", border: false } });
+    expect(copy(7)).toMatchObject({
+      note: "Checkbox 2",
+      field: { kind: "checkbox", border: false },
+    });
   });
 
   it("reserves the pending name and radio value of the original", () => {
-    expect(copyOf(1, RECT, state(), FORM, NAMES, false, { id: 1, note: "Text 2" }))
-      .toMatchObject({ note: "Text 3" });
-    expect(copyOf(2, RECT, state(), FORM, NAMES, false, { id: 2, note: "New Group" }))
-      .toMatchObject({ note: "New Group", field: { options: ["Choice 2"] } });
+    expect(copyOf(1, RECT, state(), FORM, NAMES, false, { id: 1, note: "Text 2" })).toMatchObject({
+      note: "Text 3",
+    });
+    expect(
+      copyOf(2, RECT, state(), FORM, NAMES, false, { id: 2, note: "New Group" }),
+    ).toMatchObject({ note: "New Group", field: { options: ["Choice 2"] } });
   });
 
   it("keeps a dropdown's choices", () => {
-    expect(copy(3)).toMatchObject({ note: "Dropdown 2", field: { kind: "dropdown", border: false, options: ["A", "B"] } });
+    expect(copy(3)).toMatchObject({
+      note: "Dropdown 2",
+      field: { kind: "dropdown", border: false, options: ["A", "B"] },
+    });
   });
 
   it("keeps a radio button in its group, with the next value the group does not have", () => {
     expect(copy(2)).toMatchObject({
-      note: "Pay", field: { kind: "radio", border: false, options: ["Choice 2"], read_only: true },
+      note: "Pay",
+      field: { kind: "radio", border: false, options: ["Choice 2"], read_only: true },
     });
   });
 
   it("is a box or an ellipse with its note, colour and line", () => {
     expect(copy(4)).toEqual({
-      kind: "square", page: 5, quads: [32, 32, 132, 52], note: "a box", color: [0.2, 0.4, 0.6], width: 3,
+      kind: "square",
+      page: 5,
+      quads: [32, 32, 132, 52],
+      note: "a box",
+      color: [0.2, 0.4, 0.6],
+      width: 3,
     });
     expect(copy(5)).toMatchObject({ kind: "ellipse", note: "" });
   });
@@ -119,40 +228,75 @@ describe("the copy of a field of the file", () => {
 
   it("is a placed field of its kind, with its properties and a name the form does not have", () => {
     expect(saved(0, true)).toEqual({
-      kind: "field", page: 5, quads: [32, 32, 132, 52], note: "Text 2", color: [0.1, 0.35, 0.75], width: 1,
+      kind: "field",
+      page: 5,
+      quads: [32, 32, 132, 52],
+      note: "Text 2",
+      color: [0.1, 0.35, 0.75],
+      width: 1,
       field: {
-        kind: "text", border: true, tooltip: "Your name", required: true, max_length: 30, align: "center",
-        text_size: 10.5, default_value: "Ada",
+        kind: "text",
+        border: true,
+        tooltip: "Your name",
+        required: true,
+        max_length: 30,
+        align: "center",
+        text_size: 10.5,
+        default_value: "Ada",
       },
     });
     // A size that follows the field and no default are not carried as nought and nothing.
     const lines = saved(1);
     expect(typeof lines === "object" && lines.field).toEqual({ kind: "multiline", border: false });
     expect(saved(1)).toMatchObject({ field: { kind: "multiline", border: false } });
-    expect(saved(2)).toMatchObject({ note: "Checkbox 2", field: { kind: "checkbox", read_only: true } });
-    expect(saved(3)).toMatchObject({ note: "Dropdown 2", field: { kind: "dropdown", options: ["Red", "Green"] } });
+    expect(saved(2)).toMatchObject({
+      note: "Checkbox 2",
+      field: { kind: "checkbox", read_only: true },
+    });
+    expect(saved(3)).toMatchObject({
+      note: "Dropdown 2",
+      field: { kind: "dropdown", options: ["Red", "Green"] },
+    });
   });
 
   it("carries what a reader has changed about it and not yet saved", () => {
-    const edits: FieldEdited[] = [{ object: [11, 0], page: 5, removed: false, props: { tooltip: "Changed", required: false } }];
+    const edits: FieldEdited[] = [
+      { object: [11, 0], page: 5, removed: false, props: { tooltip: "Changed", required: false } },
+    ];
     const got = copyOf(SAVED_BASE, RECT, state(MARKS, edits), FORM, NAMES, false);
     expect(got).toMatchObject({ field: { tooltip: "Changed" } });
     expect((got as Copy).field?.required).toBeUndefined();
   });
 
   it("is an empty signature field for a signature field, signed or not", () => {
-    expect(saved(9, true)).toMatchObject({ note: "Signature 1", field: { kind: "signature", border: true, tooltip: "Sign here" } });
+    expect(saved(9, true)).toMatchObject({
+      note: "Signature 1",
+      field: { kind: "signature", border: true, tooltip: "Sign here" },
+    });
   });
 
   it("joins a radio button's group, past the values the file's buttons have", () => {
-    expect(saved(4)).toMatchObject({ note: "Send", field: { kind: "radio", options: ["Choice 2"] } });
+    expect(saved(4)).toMatchObject({
+      note: "Send",
+      field: { kind: "radio", options: ["Choice 2"] },
+    });
   });
 
   it("duplicates into the renamed group using its pending export values", () => {
-    const control = { kind: "radio", states: [bytes("Choice 1"), bytes("Choice 3")], unison: false, no_toggle_off: true } as const;
-    const form: Form = { widgets: [0, 1].map(index => widget(15, "Send", {
-      widget: [16 + index, 0], control: { ...control, states: [...control.states], index },
-    })) };
+    const control = {
+      kind: "radio",
+      states: [bytes("Choice 1"), bytes("Choice 3")],
+      unison: false,
+      no_toggle_off: true,
+    } as const;
+    const form: Form = {
+      widgets: [0, 1].map((index) =>
+        widget(15, "Send", {
+          widget: [16 + index, 0],
+          control: { ...control, states: [...control.states], index },
+        }),
+      ),
+    };
     const edits: FieldEdited[] = [
       { object: [15, 0], page: 5, removed: false, name: "Method" },
       { object: [16, 0], page: 5, removed: false, value: "Choice 2" },
@@ -169,7 +313,9 @@ describe("the copy of a field of the file", () => {
     expect(saved(7)).toBe("A radio button inside a group of fields cannot be duplicated yet");
     expect(saved(8)).toBe("This kind of field cannot be duplicated");
     expect(saved(40)).toBe("That field is no longer in the document");
-    expect(copyOf(SAVED_BASE, RECT, state(), null, NAMES, false)).toBe("That field is no longer in the document");
+    expect(copyOf(SAVED_BASE, RECT, state(), null, NAMES, false)).toBe(
+      "That field is no longer in the document",
+    );
   });
 });
 
@@ -179,7 +325,8 @@ function deps(picked: number[], update: { refuse?: boolean; none?: boolean } = {
   const said: string[] = [];
   const pickedAfter: number[][] = [];
   const it: DuplicateDeps = {
-    copies: () => (update.none ? null : { sweep: 9, rects: picked.map((id) => ({ mark: id, rect: RECT })) }),
+    copies: () =>
+      update.none ? null : { sweep: 9, rects: picked.map((id) => ({ mark: id, rect: RECT })) },
     state: () => state(world.marks),
     form: () => FORM,
     formNames: () => NAMES,
@@ -187,7 +334,10 @@ function deps(picked: number[], update: { refuse?: boolean; none?: boolean } = {
     make: async (one, sweep) => {
       made.push([one, sweep]);
       if (update.refuse) return;
-      world.marks = [...world.marks, { ...mark(world.next, one.kind, one.note, one.field), quads: one.quads }];
+      world.marks = [
+        ...world.marks,
+        { ...mark(world.next, one.kind, one.note, one.field), quads: one.quads },
+      ];
       return world.next++;
     },
     pick: (ids) => pickedAfter.push(ids),
@@ -200,7 +350,10 @@ describe("duplicating the picked marks", () => {
   it("makes a copy of each under the one gesture and picks the copies", async () => {
     const run = deps([1, 4]);
     await expect(duplicate(run.deps)).resolves.toBe(2);
-    expect(run.made.map(([one, sweep]) => [one.kind, one.note, sweep])).toEqual([["field", "Text 2", 9], ["square", "a box", 9]]);
+    expect(run.made.map(([one, sweep]) => [one.kind, one.note, sweep])).toEqual([
+      ["field", "Text 2", 9],
+      ["square", "a box", 9],
+    ]);
     expect(run.pickedAfter).toEqual([[50, 51]]);
     expect(run.said).toEqual([]);
   });
@@ -209,7 +362,10 @@ describe("duplicating the picked marks", () => {
     const run = deps([1, 1, 2, 2]);
     await duplicate(run.deps);
     expect(run.made.map(([one]) => [one.note, one.field?.options?.[0]])).toEqual([
-      ["Text 2", undefined], ["Text 3", undefined], ["Pay", "Choice 2"], ["Pay", "Choice 3"],
+      ["Text 2", undefined],
+      ["Text 3", undefined],
+      ["Pay", "Choice 2"],
+      ["Pay", "Choice 3"],
     ]);
   });
 

@@ -56,7 +56,13 @@
 import { catalog } from "./i18n";
 import { Lifetime } from "./lifetime";
 import { filePage, quarterTurns, type PageAddress } from "./pages";
-import { displayedSize, thumbnailSize, THUMB_MAX_HEIGHT, TIER1_WIDTH, type PageSize } from "./scroller";
+import {
+  displayedSize,
+  thumbnailSize,
+  THUMB_MAX_HEIGHT,
+  TIER1_WIDTH,
+  type PageSize,
+} from "./scroller";
 import { cancelTile, fetchTile, nextRequestId, type TileSource } from "./tiles";
 
 const TEXT = catalog({
@@ -154,7 +160,9 @@ export interface ThumbnailOptions {
    * the page, while `undefined` means there is nothing to ask a worker for.
    */
   addressOf?: (slot: number) => PageAddress | undefined;
-  geometryOf?: (slot: number) => (Pick<TileSource, "turns" | "crop"> & { size: PageSize }) | undefined;
+  geometryOf?: (
+    slot: number,
+  ) => (Pick<TileSource, "turns" | "crop"> & { size: PageSize }) | undefined;
   /** Geometry of page 1, taken as representative --- as `scroller.ts` does. */
   page: PageSize;
   tier1: Tier1Access;
@@ -199,11 +207,7 @@ export interface ThumbnailOptions {
  * top of the panel, so it is unaffected by scrolling --- which is what lets a
  * drag that scrolls the strip under it stay pointed at the same gap.
  */
-export function insertionGap(
-  contentY: number,
-  rowHeight: number,
-  pageCount: number,
-): number {
+export function insertionGap(contentY: number, rowHeight: number, pageCount: number): number {
   if (rowHeight <= 0) return 0;
   const gap = Math.round(contentY / rowHeight);
   return Math.max(0, Math.min(gap, pageCount));
@@ -237,8 +241,7 @@ export function stripWindow(
   overscan: number,
 ): { first: number; last: number } {
   if (pageCount <= 0 || rowHeight <= 0) return { first: 0, last: -1 };
-  const clamp = (page: number): number =>
-    Math.max(0, Math.min(page, pageCount - 1));
+  const clamp = (page: number): number => Math.max(0, Math.min(page, pageCount - 1));
   const first = clamp(Math.floor(scrollTop / rowHeight) - overscan);
   // `height` can be zero before the panel has been laid out, which must still
   // yield the one row at `first` rather than an empty window --- otherwise the
@@ -286,7 +289,11 @@ export function nextWanted(
 export function rowHeightFor(page: PageSize, turns = 0): number {
   const shown = displayedSize(page, turns);
   const scale = THUMB_WIDTH / Math.max(1, shown.width_pt);
-  return Math.max(1, Math.min(Math.round(shown.height_pt * scale), THUMB_MAX_HEIGHT)) + LABEL_HEIGHT + ROW_PADDING * 2;
+  return (
+    Math.max(1, Math.min(Math.round(shown.height_pt * scale), THUMB_MAX_HEIGHT)) +
+    LABEL_HEIGHT +
+    ROW_PADDING * 2
+  );
 }
 
 interface Outstanding {
@@ -450,8 +457,7 @@ export class Thumbnails {
     this.thumbHeight = this.rowHeight - LABEL_HEIGHT - ROW_PADDING * 2;
 
     this.host = document.createElement("div");
-    this.host.style.cssText =
-      "flex:1;min-height:0;overflow:auto;position:relative;";
+    this.host.style.cssText = "flex:1;min-height:0;overflow:auto;position:relative;";
     this.host.addEventListener("scroll", () => this.layout());
 
     this.list = document.createElement("div");
@@ -739,7 +745,10 @@ export class Thumbnails {
   /** Device-pixel height of a thumbnail bitmap at {@link TIER1_WIDTH}. */
   private thumbPixels(): number {
     const shown = this.displayed();
-    return Math.max(1, Math.min(THUMB_MAX_HEIGHT, Math.round((shown.height_pt * TIER1_WIDTH) / shown.width_pt)));
+    return Math.max(
+      1,
+      Math.min(THUMB_MAX_HEIGHT, Math.round((shown.height_pt * TIER1_WIDTH) / shown.width_pt)),
+    );
   }
 
   /** A single page was cropped or turned. Its row and the other pages stay put. */
@@ -809,10 +818,7 @@ export class Thumbnails {
       window,
       this.current,
       (p) =>
-        this.bitmaps.has(p) ||
-        this.borrowing.has(p) ||
-        this.failed.has(p) ||
-        this.blank.has(p),
+        this.bitmaps.has(p) || this.borrowing.has(p) || this.failed.has(p) || this.blank.has(p),
     );
     if (page === null) return;
 
@@ -1229,8 +1235,7 @@ export class Thumbnails {
       const box = this.host.getBoundingClientRect();
       const above = press.clientY - box.top;
       const below = box.top + box.height - press.clientY;
-      const by =
-        above < EDGE_ZONE ? -EDGE_SPEED : below < EDGE_ZONE ? EDGE_SPEED : 0;
+      const by = above < EDGE_ZONE ? -EDGE_SPEED : below < EDGE_ZONE ? EDGE_SPEED : 0;
       if (by === 0) return;
       const was = this.host.scrollTop;
       this.host.scrollTop = Math.max(
@@ -1255,9 +1260,7 @@ export class Thumbnails {
     const row = this.rows.get(page);
     if (!row) return;
     row.setAttribute("aria-selected", String(on));
-    row.style.background = on
-      ? "color-mix(in srgb, currentColor 12%, transparent)"
-      : "";
+    row.style.background = on ? "color-mix(in srgb, currentColor 12%, transparent)" : "";
   }
 
   private focus(page: number): void {
@@ -1271,10 +1274,7 @@ export class Thumbnails {
 
   /** Moves the keyboard by `delta` rows. */
   private move(delta: number): void {
-    const next = Math.max(
-      0,
-      Math.min(this.focused + delta, this.opts.pageCount - 1),
-    );
+    const next = Math.max(0, Math.min(this.focused + delta, this.opts.pageCount - 1));
     this.focus(next);
     this.scrollTo(next);
     this.rows.get(next)?.focus();

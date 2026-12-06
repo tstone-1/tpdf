@@ -22,7 +22,7 @@ if (import.meta.env.DEV) {
     // every row with a background of its own painted over the shadow: the
     // toolbar and the left panel had no red edge and the page area had one
     // only on the right. Reported from use. It takes no pointer events.
-    "body::after{content:\"\";position:fixed;inset:0;border:3px solid #d42a2a;" +
+    'body::after{content:"";position:fixed;inset:0;border:3px solid #d42a2a;' +
     "pointer-events:none;z-index:2147483647}" +
     'header::before{content:"DEV";font:700 12px/1 system-ui,sans-serif;letter-spacing:0.08em;' +
     "padding:4px 7px;margin-right:6px;border-radius:4px;background:#d42a2a;color:#fff}";

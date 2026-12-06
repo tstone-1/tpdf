@@ -61,22 +61,10 @@ import type { MarkColor } from "./markcolors";
 import type { SectionSpec } from "./menubar";
 import type { Outline } from "./outline";
 import type { WebLinkSource } from "./weblinkdialog";
-import type {
-  FilePage,
-  MarkKind,
-  PlacedField,
-  PageId,
-  RegionPlan,
-  StampName,
-} from "./pages";
+import type { FilePage, MarkKind, PlacedField, PageId, RegionPlan, StampName } from "./pages";
 import type { Properties } from "./properties";
 import type { ScrollBenchConfig } from "./scrollbench";
-import type {
-  Carry,
-  PageMapping,
-  PageMatches,
-  SearchOptions,
-} from "./search";
+import type { Carry, PageMapping, PageMatches, SearchOptions } from "./search";
 import type { Favourite, Place, Session, Sides } from "./session";
 import type { Choices, Placement, SignOutcome, SignRecord } from "./signing";
 import type { AppearanceOptions, SignaturePreview } from "./signappearance";
@@ -342,7 +330,10 @@ export interface Commands {
     reply: EditState;
   };
   page_import_cancel: { args: { doc: DocHandle; pending: number }; reply: boolean };
-  annot_mark: { args: { doc: DocHandle; mark: NewMark; sweep?: number; unit?: number }; reply: EditState };
+  annot_mark: {
+    args: { doc: DocHandle; mark: NewMark; sweep?: number; unit?: number };
+    reply: EditState;
+  };
   annot_paste: { args: Uint8Array; reply: EditState };
   annot_cut: { args: { doc: DocHandle; marks: number[]; sweep: number }; reply: EditState };
   annot_remove: {
@@ -353,7 +344,10 @@ export interface Commands {
     args: { doc: DocHandle; page: PageId; area: Rect };
     reply: EditState;
   };
-  redact_marks: { args: { doc: DocHandle; regions: readonly (readonly [PageId, Rect])[] }; reply: EditState };
+  redact_marks: {
+    args: { doc: DocHandle; regions: readonly (readonly [PageId, Rect])[] };
+    reply: EditState;
+  };
   redact_remove: {
     args: { doc: DocHandle; redaction: number };
     reply: EditState;
@@ -370,13 +364,28 @@ export interface Commands {
     args: { doc: DocHandle; source: string; path: string; fill: Fill };
     reply: Applied;
   };
-  redact_document: { args: { doc: DocHandle; source: string; fill: Fill }; reply: InPlaceRedaction };
+  redact_document: {
+    args: { doc: DocHandle; source: string; fill: Fill };
+    reply: InPlaceRedaction;
+  };
   ocr_copy: {
     args: { doc: DocHandle; source: string; path: string; run: number; language: string | null };
     reply: Recognised;
   };
-  recognise_page: { args: { doc: DocHandle; page: number; language: string | null }; reply: PageText };
-  search_text: { args: { page: number; codes: number[]; query: string; options: SearchOptions & { bounds?: [number, number] }; carry?: Carry | undefined }; reply: PageMatches };
+  recognise_page: {
+    args: { doc: DocHandle; page: number; language: string | null };
+    reply: PageText;
+  };
+  search_text: {
+    args: {
+      page: number;
+      codes: number[];
+      query: string;
+      options: SearchOptions & { bounds?: [number, number] };
+      carry?: Carry | undefined;
+    };
+    reply: PageMatches;
+  };
   ocr_cancel: { args: { run: number }; reply: void };
   ocr_languages: { args: NoArgs; reply: Offered };
   hidden_text: { args: { doc: DocHandle; run: number }; reply: HiddenText };
@@ -442,7 +451,10 @@ export interface Commands {
     reply: EditState;
   };
   form_tab_order: { args: { doc: DocHandle }; reply: EditState };
-  annot_resize_signature: { args: { doc: DocHandle; mark: number; width: number }; reply: EditState };
+  annot_resize_signature: {
+    args: { doc: DocHandle; mark: number; width: number };
+    reply: EditState;
+  };
   /** The body `picture.ts`'s `pictureBody` builds: a header and the pixels, as bytes. */
   annot_picture: { args: Uint8Array; reply: EditState };
   /** A picture's pixels as bytes, four a pixel; the size is in its `MarkView`. */
@@ -458,7 +470,10 @@ export interface Commands {
   /** What the region holds: pictures and drawings wholly inside it (`graphic.rs`). Exports nothing. */
   graphic_find: { args: { doc: number; request: GraphicRequest }; reply: GraphicFound };
   /** The region's graphic written at `path` in `request.format`; the reply says what was written. */
-  graphic_save: { args: { doc: number; request: GraphicRequest; path: string }; reply: GraphicFound };
+  graphic_save: {
+    args: { doc: number; request: GraphicRequest; path: string };
+    reply: GraphicFound;
+  };
   /** The region's graphic as PNG bytes, for the web view's clipboard on Windows. */
   graphic_png: { args: { doc: number; request: GraphicRequest }; reply: ArrayBuffer };
   /** The region's graphic put on the clipboard as a PNG; macOS and Linux. */
@@ -468,12 +483,28 @@ export interface Commands {
    * The reply is how many texts a clip or a cover hid, which the copy left out (`pagecopy.rs`).
    */
   page_copy_powerpoint: {
-    args: { doc: DocHandle; page: number; crop: [number, number, number, number] | null; turns: number };
+    args: {
+      doc: DocHandle;
+      page: number;
+      crop: [number, number, number, number] | null;
+      turns: number;
+    };
     reply: number;
   };
   /** An embedded file decoded in a worker and saved; the reply is its size in bytes. */
-  attachment_save: { args: { doc: DocHandle; source: string; index: number; path: string }; reply: number };
-  signature_store: { args: { action: { kind: "load" } | { kind: "save"; image: import("./signature").SignatureImage } | { kind: "forget" } }; reply: import("./signature").SignatureImage | null };
+  attachment_save: {
+    args: { doc: DocHandle; source: string; index: number; path: string };
+    reply: number;
+  };
+  signature_store: {
+    args: {
+      action:
+        | { kind: "load" }
+        | { kind: "save"; image: import("./signature").SignatureImage }
+        | { kind: "forget" };
+    };
+    reply: import("./signature").SignatureImage | null;
+  };
   edit_undo: { args: { doc: DocHandle }; reply: EditState };
   edit_redo: { args: { doc: DocHandle }; reply: EditState };
   edit_state: { args: { doc: DocHandle }; reply: EditState };
@@ -602,7 +633,10 @@ export interface Commands {
   };
   close_document: { args: { doc: DocHandle }; reply: void };
   reveal_file: { args: { path: string }; reply: void };
-  matching_open_path: { args: { path: string; candidates: string[]; forOutput?: boolean }; reply: string | null };
+  matching_open_path: {
+    args: { path: string; candidates: string[]; forOutput?: boolean };
+    reply: string | null;
+  };
   folder_pdfs: { args: { path: string }; reply: string[] };
   /** The reply counts the documents released. */
   release_documents: { args: NoArgs; reply: number };
@@ -637,10 +671,19 @@ export interface Commands {
     reply: Comparison;
   };
   document_outline: { args: { doc: DocHandle }; reply: Outline };
-  document_text_runs: { args: { doc: DocHandle; page: number; change?: import("./textedit").TextChange }; reply: import("./textedit").TextRuns };
-  text_replace: { args: { doc: DocHandle; page: number; change: import("./textedit").TextChange }; reply: EditState };
+  document_text_runs: {
+    args: { doc: DocHandle; page: number; change?: import("./textedit").TextChange };
+    reply: import("./textedit").TextRuns;
+  };
+  text_replace: {
+    args: { doc: DocHandle; page: number; change: import("./textedit").TextChange };
+    reply: EditState;
+  };
   document_form: { args: { doc: DocHandle }; reply: import("./forms").Form };
-  form_fill: { args: { doc: DocHandle; object: [number, number]; value: import("./forms").FormValue }; reply: EditState };
+  form_fill: {
+    args: { doc: DocHandle; object: [number, number]; value: import("./forms").FormValue };
+    reply: EditState;
+  };
   document_comments: { args: { doc: DocHandle }; reply: Comments };
   document_links: { args: { doc: DocHandle }; reply: Links };
   /**
@@ -698,7 +741,10 @@ export interface Commands {
   session_set_invert_pages: { args: { invert: boolean }; reply: void };
   session_set_favourites: { args: { favourites: Favourite[] }; reply: void };
   session_set_ocr_language: { args: { language: string | null }; reply: void };
-  session_set_tabs: { args: { paths: string[]; active: string | null; sides: Sides | null }; reply: void };
+  session_set_tabs: {
+    args: { paths: string[]; active: string | null; sides: Sides | null };
+    reply: void;
+  };
   session_set_restore_tabs: { args: { restore: boolean }; reply: void };
   /** Takes one document off the remembered list. The path is never opened. */
   session_forget: { args: { path: string }; reply: void };
@@ -728,7 +774,10 @@ export interface Commands {
     reply: { job: number; pages: PageSize[] };
   };
   /** One sheet of the held job as a PNG `data:` URL. */
-  print_preview_page: { args: { job: number; index: number; width: number; marks?: boolean }; reply: string };
+  print_preview_page: {
+    args: { job: number; index: number; width: number; marks?: boolean };
+    reply: string;
+  };
   /**
    * Prints the held job. With `settings` (Windows) on the printer the preview
    * chose, laid out as it showed; without, through the platform's dialog.
@@ -789,10 +838,7 @@ export function call<K extends keyof Commands>(
   ...rest: Args<K>
 ): Promise<Commands[K]["reply"]> {
   const [args] = rest as [Commands[K]["args"]?];
-  return invoke<Commands[K]["reply"]>(
-    command,
-    args,
-  );
+  return invoke<Commands[K]["reply"]>(command, args);
 }
 
 /** Physical points per native unit on the addressed file page. */
@@ -802,7 +848,7 @@ export async function physicalPageUnit(doc: DocHandle, page: FilePage): Promise<
 
 export async function physicalPageUnits(doc: DocHandle, pages: FilePage[]): Promise<number[]> {
   const units = await call("page_units", { doc, pages });
-  if (units.length !== pages.length || units.some(unit => !Number.isFinite(unit) || unit <= 0)) {
+  if (units.length !== pages.length || units.some((unit) => !Number.isFinite(unit) || unit <= 0)) {
     throw new Error("the page has an invalid user unit");
   }
   return units;

@@ -42,12 +42,21 @@ import type { Match } from "./search";
 
 /** The find bar and the results list share the reason a search could not run. */
 export function searchNotice(
-  search: Pick<SearchStatus, "problem" | "textless" | "running" | "unread" | "unsearchablePages" | "total" | "query">,
+  search: Pick<
+    SearchStatus,
+    "problem" | "textless" | "running" | "unread" | "unsearchablePages" | "total" | "query"
+  >,
 ): string {
   if (!search.query) return "";
   if (search.problem) return spoken(search.problem);
   if ((!search.running || search.textless) && (search.unread || search.unsearchablePages)) {
-    return statusFor(search.total, search.query, search.running, search.unsearchablePages, search.unread);
+    return statusFor(
+      search.total,
+      search.query,
+      search.running,
+      search.unsearchablePages,
+      search.unread,
+    );
   }
   if (!search.textless) return "";
   return search.running ? TEXT().noTextYet : TEXT().noTextScanned;
@@ -120,7 +129,6 @@ export class Results {
   get status(): string {
     return this.said;
   }
-
 
   /** Index of the highlighted row, or -1. For the tests. */
   get highlighted(): number {
@@ -198,7 +206,9 @@ export class Results {
     this.built = Math.min(matches.length, MAX_RESULT_ROWS);
 
     this.highlight(current);
-    this.say((query && notice) || statusFor(matches.length, query, running, unsearchablePages, unread));
+    this.say(
+      (query && notice) || statusFor(matches.length, query, running, unsearchablePages, unread),
+    );
   }
 
   /** Moves the highlight, scrolling the row into view if it is off screen. */
@@ -216,9 +226,7 @@ export class Results {
     const row = this.rows[index];
     if (!row) return;
     row.setAttribute("aria-selected", String(on));
-    row.style.background = on
-      ? "color-mix(in srgb, currentColor 12%, transparent)"
-      : "";
+    row.style.background = on ? "color-mix(in srgb, currentColor 12%, transparent)" : "";
   }
 
   /**
@@ -266,8 +274,7 @@ export class Results {
     row.setAttribute("aria-selected", "false");
     row.dataset.index = String(index);
     row.style.cssText =
-      "display:flex;gap:0.5rem;padding:0.25rem 0.7rem;cursor:default;" +
-      "align-items:baseline;";
+      "display:flex;gap:0.5rem;padding:0.25rem 0.7rem;cursor:default;" + "align-items:baseline;";
 
     const page = document.createElement("span");
     page.textContent = String(match.page + 1);
@@ -422,7 +429,8 @@ const TEXT = catalog({
       "nicht durchsucht werden; der Text dort ist nicht als lesbare Zeichen gespeichert.",
     noMatches: "Keine Treffer.",
     count: (total: number) => trefferOf(total),
-    capped: (total: number, shown: number) => `${trefferOf(total)}, die ersten ${shown} werden angezeigt`,
+    capped: (total: number, shown: number) =>
+      `${trefferOf(total)}, die ersten ${shown} werden angezeigt`,
   },
   "de-DE-formal": {
     typeToSearch: "Geben Sie einen Suchbegriff in das Suchfeld ein.",

@@ -50,7 +50,9 @@ describe("MarkPopup", () => {
     dom.restore();
   });
 
-  function popup(onNote: (id: number, note: string) => unknown = (id, note) => sent.push(`note:${id}:${note}`)): MarkPopup {
+  function popup(
+    onNote: (id: number, note: string) => unknown = (id, note) => sent.push(`note:${id}:${note}`),
+  ): MarkPopup {
     dom.root.clientWidth = 900;
     dom.root.clientHeight = 700;
     return new MarkPopup(dom.root as unknown as HTMLElement, {
@@ -84,23 +86,25 @@ describe("MarkPopup", () => {
 
   it("keeps a pending draft and its formatting when dismissal or switching is refused", async () => {
     let refuse!: (reason: string) => void;
-    let answer: unknown = new Promise<string>(resolve => { refuse = resolve; });
+    let answer: unknown = new Promise<string>((resolve) => {
+      refuse = resolve;
+    });
     const note = popup(() => answer);
-    note.show(mark({id: 7, note: "old"}), anchor(), false);
+    note.show(mark({ id: 7, note: "old" }), anchor(), false);
     const bold = document.createElement("b");
     bold.append("new");
     note.field.replaceChildren(bold);
     (note.field as unknown as FakeElement).dispatch("input", {});
     note.hide();
-    note.show(mark({id: 8}), anchor(), false);
+    note.show(mark({ id: 8 }), anchor(), false);
     expect(note.openId).toBe(7);
     const saved = note.saveDraft();
     refuse("refused");
     await expect(saved).rejects.toThrow("refused");
-    expect(note.body).toEqual({note: "new", styles: [[0, 3, 1]]});
+    expect(note.body).toEqual({ note: "new", styles: [[0, 3, 1]] });
     expect(note.hasDraft).toBe(true);
     answer = undefined;
-    note.show(mark({id: 8}), anchor(), false);
+    note.show(mark({ id: 8 }), anchor(), false);
     expect(note.openId).toBe(8);
   });
 
@@ -125,9 +129,9 @@ describe("MarkPopup", () => {
    * at the note rather than at the row that moved it.
    */
   function box(note: MarkPopup): { value: string } {
-    const field = (
-      note.node as unknown as { children: { value?: string }[] }
-    ).children.find((child) => typeof child.value === "string");
+    const field = (note.node as unknown as { children: { value?: string }[] }).children.find(
+      (child) => typeof child.value === "string",
+    );
     if (!field) throw new Error("the popup has no box to type in");
     return field as { value: string };
   }
@@ -183,9 +187,9 @@ describe("MarkPopup", () => {
   it("offers color on a new field and hides every swatch on a saved field", () => {
     const note = popup();
     note.show(mark({ kind: "field", id: 5 }), anchor(), false);
-    expect(note.colorButtons.every(button => !button.hidden)).toBe(true);
+    expect(note.colorButtons.every((button) => !button.hidden)).toBe(true);
     note.show(mark({ kind: "field", id: SAVED_BASE }), anchor(), false);
-    expect(note.colorButtons.every(button => button.hidden)).toBe(true);
+    expect(note.colorButtons.every((button) => button.hidden)).toBe(true);
   });
 
   it("updates the color while preserving a draft across a model update", () => {
@@ -210,9 +214,7 @@ describe("MarkPopup", () => {
         "aria-label",
       ),
     );
-    expect(shown).toEqual(
-      PALETTE.filter((entry) => entry.rgb !== null).map((entry) => entry.name),
-    );
+    expect(shown).toEqual(PALETTE.filter((entry) => entry.rgb !== null).map((entry) => entry.name));
     expect(shown).not.toContain(DEFAULT_SWATCH.name);
     expect(shown.length).toBeGreaterThan(1);
   });
@@ -234,9 +236,9 @@ describe("MarkPopup", () => {
     const note = popup();
     note.show(mark({ id: 7, color: [1, 0.9, 0.2] }), anchor(), false);
 
-    swatch(note, "green").dispatch("pointerdown", {button: 2});
+    swatch(note, "green").dispatch("pointerdown", { button: 2 });
     expect(sent).toEqual([]);
-    swatch(note, "green").dispatch("pointerdown", {button: 2});
+    swatch(note, "green").dispatch("pointerdown", { button: 2 });
     expect(sent).toEqual([]);
     swatch(note, "green").dispatch("click", {});
     expect(sent).toEqual(["color:7:0.35,0.8,0.35"]);
@@ -524,7 +526,11 @@ describe("MarkPopup", () => {
 
   it("says Shift picks another only when it is told so, and for that opening only", () => {
     const note = popup();
-    const line = note.togetherLine as unknown as { hidden: boolean; textContent: string; parent: unknown };
+    const line = note.togetherLine as unknown as {
+      hidden: boolean;
+      textContent: string;
+      parent: unknown;
+    };
     expect(line.textContent).toBe(TOGETHER);
     expect(TOGETHER).toBe("Shift-click another to arrange them together");
     expect(line.parent).toBe(note.node);
@@ -555,7 +561,10 @@ describe("MarkPopup", () => {
 
   /** Types `text` as a keystroke does: the value changes, then the event fires. */
   function type(note: MarkPopup, text: string): void {
-    const field = note.field as unknown as { value: string; dispatch: (t: string, e: object) => void };
+    const field = note.field as unknown as {
+      value: string;
+      dispatch: (t: string, e: object) => void;
+    };
     field.value = text;
     field.dispatch("input", {});
   }
@@ -617,10 +626,9 @@ describe("MarkPopup", () => {
     // that hid itself here would leave `markOpen` saying it was still open.
     const note = popup();
     note.show(mark({ id: 7 }), anchor(), false);
-    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch(
-      "keydown",
-      { key: "Escape" },
-    );
+    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch("keydown", {
+      key: "Escape",
+    });
 
     expect(closed).toBe(1);
     expect(note.openId).toBe(7);

@@ -332,4 +332,3 @@ describe("inSlots", () => {
     expect(inSlots([hit], 3)).toEqual([{ ...hit, page: 2, endPage: 3 }]);
   });
 });
-

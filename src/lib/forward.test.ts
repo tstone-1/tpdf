@@ -25,8 +25,14 @@ describe("A --forward-search value", () => {
   });
 
   it("is a file and a line, split at the last colon", () => {
-    expect(parseForward("/proj/ch/intro.tex:12")).toEqual({ source: "/proj/ch/intro.tex", line: 12 });
-    expect(parseForward(" C:\\proj\\intro.tex:7 ")).toEqual({ source: "C:\\proj\\intro.tex", line: 7 });
+    expect(parseForward("/proj/ch/intro.tex:12")).toEqual({
+      source: "/proj/ch/intro.tex",
+      line: 12,
+    });
+    expect(parseForward(" C:\\proj\\intro.tex:7 ")).toEqual({
+      source: "C:\\proj\\intro.tex",
+      line: 7,
+    });
   });
 
   it("refuses a value that is not a file and a line", () => {
@@ -42,6 +48,8 @@ describe("A --forward-search value", () => {
   it("says nothing when the line asked for is the one shown, and which line otherwise", () => {
     const found = { page: 1, line: 6, boxes: [] };
     expect(forwardSaid(found, 6)).toBeNull();
-    expect(forwardSaid(found, 5)).toBe("Line 5 made nothing on the page; showing line 6, the nearest that did.");
+    expect(forwardSaid(found, 5)).toBe(
+      "Line 5 made nothing on the page; showing line 6, the nearest that did.",
+    );
   });
 });

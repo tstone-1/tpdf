@@ -24,12 +24,21 @@ describe("a typed length", () => {
     expect(parseKnownLength(raw)).toEqual({ value, unit, decimals });
   });
 
-  it.each(["", "195", "cm", "0 cm", "0,0 cm", "-5 cm", "1.234,5 cm", "1 2 cm", "5 averyverylongunit", "1e3 cm", "Infinity m"])(
-    "%j is refused",
-    (raw) => {
-      expect(parseKnownLength(raw)).toBe(null);
-    },
-  );
+  it.each([
+    "",
+    "195",
+    "cm",
+    "0 cm",
+    "0,0 cm",
+    "-5 cm",
+    "1.234,5 cm",
+    "1 2 cm",
+    "5 averyverylongunit",
+    "1e3 cm",
+    "Infinity m",
+  ])("%j is refused", (raw) => {
+    expect(parseKnownLength(raw)).toBe(null);
+  });
 
   it("refuses a number too long to be finite rather than scaling by infinity", () => {
     expect(parseKnownLength(`${"9".repeat(400)} cm`)).toBe(null);
@@ -75,8 +84,14 @@ describe("the geometry", () => {
 
   it("draws the end ticks across the line, at both ends", () => {
     expect(endTicks({ x: 0, y: 0 }, { x: 10, y: 0 }, 2)).toEqual([
-      [{ x: 0, y: -2 }, { x: 0, y: 2 }],
-      [{ x: 10, y: -2 }, { x: 10, y: 2 }],
+      [
+        { x: 0, y: -2 },
+        { x: 0, y: 2 },
+      ],
+      [
+        { x: 10, y: -2 },
+        { x: 10, y: 2 },
+      ],
     ]);
   });
 
@@ -171,6 +186,8 @@ describe("the measurements of a document", () => {
   });
 
   it("measures the same at any turn, since a turn moves a line and stretches nothing", () => {
-    expect(distance({ x: 0, y: 0 }, { x: 30, y: 40 })).toBe(distance({ x: 0, y: 0 }, { x: 40, y: 30 }));
+    expect(distance({ x: 0, y: 0 }, { x: 30, y: 40 })).toBe(
+      distance({ x: 0, y: 0 }, { x: 40, y: 30 }),
+    );
   });
 });

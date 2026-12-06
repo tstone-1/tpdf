@@ -141,7 +141,9 @@ describe("the sentences", () => {
   it("name the command by the title it is registered under", () => {
     // The title is spelled by locale, so both read one catalog entry: the
     // command by its key, here, and the sentence through `message`.
-    const key = /id: "file\.recogniseTextLanguage",\s+title: message\("([^"]+)", locale\)/.exec(commands)?.[1];
+    const key = /id: "file\.recogniseTextLanguage",\s+title: message\("([^"]+)", locale\)/.exec(
+      commands,
+    )?.[1];
     expect(key).toBe("recogniseLanguage");
     expect(CHOOSE_AGAIN).toContain(`"${message("recogniseLanguage")}"`);
   });
@@ -172,7 +174,10 @@ describe("RecognitionLanguage", () => {
     const state = new RecognitionLanguage();
     const log: string[] = [];
     await state.choose(
-      async () => { log.push("fetch"); return mac; },
+      async () => {
+        log.push("fetch");
+        return mac;
+      },
       // The palette reads the list as it opens, so it has to be held by now.
       () => log.push(state.question() === mac ? "ask, list held" : "ask, no list"),
       (problem) => log.push(`say ${problem}`),
@@ -184,7 +189,9 @@ describe("RecognitionLanguage", () => {
     const state = new RecognitionLanguage();
     const log: string[] = [];
     await state.choose(
-      async () => { throw new Error("no recogniser"); },
+      async () => {
+        throw new Error("no recogniser");
+      },
       () => log.push("ask"),
       (problem) => log.push(`say ${problem}`),
     );
@@ -195,7 +202,14 @@ describe("RecognitionLanguage", () => {
   it("keeps the current question when the menu is invoked twice", async () => {
     const state = new RecognitionLanguage();
     let asks = 0;
-    const open = () => state.choose(async () => windows, () => { asks++; }, () => {});
+    const open = () =>
+      state.choose(
+        async () => windows,
+        () => {
+          asks++;
+        },
+        () => {},
+      );
     await Promise.all([open(), open()]);
     await open();
     expect(asks).toBe(1);
@@ -239,31 +253,39 @@ describe("the language's wiring in App.svelte", () => {
   // and nothing imports it. That sees that a line is there and not whether it
   // runs (`sourcetext.ts`), so these hold the hand-over and no decision.
   it("recognises text in the language chosen", () => {
-    expect(missingFrom(functionIn(app, "async function recogniseText(): Promise<void> {"), [
-      "await edits.ocrCopy(source, chosen, recognitionRun, recognitionLanguage.language),",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function recogniseText(): Promise<void> {"), [
+        "await edits.ocrCopy(source, chosen, recognitionRun, recognitionLanguage.language),",
+      ]),
+    ).toEqual([]);
   });
 
   it("takes the choice from the session at launch, and has the session keep a new one", () => {
-    expect(missingFrom(app, [
-      "recognitionLanguage.restore(session.ocr_language);",
-      'sessionWrites.run(() => call("session_set_ocr_language", { language }))',
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "recognitionLanguage.restore(session.ocr_language);",
+        'sessionWrites.run(() => call("session_set_ocr_language", { language }))',
+      ]),
+    ).toEqual([]);
   });
 
   it("asks through the module, which fetches the list first", () => {
-    expect(missingFrom(functionIn(app, "async function chooseRecognitionLanguage(): Promise<void> {"), [
-      "await recognitionLanguage.choose(",
-      '() => call("ocr_languages"),',
-      '() => palette?.askFor("file.recogniseTextLanguage.choice"),',
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function chooseRecognitionLanguage(): Promise<void> {"), [
+        "await recognitionLanguage.choose(",
+        '() => call("ocr_languages"),',
+        '() => palette?.askFor("file.recogniseTextLanguage.choice"),',
+      ]),
+    ).toEqual([]);
   });
 
   it("answers the palette's commands from the held list", () => {
-    expect(missingFrom(app, [
-      "const offered = recognitionLanguage.question();",
-      "setRecognitionLanguage: (raw) => setRecognitionLanguage(raw),",
-      "dropRecognitionLanguages: () => recognitionLanguage.drop(),",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "const offered = recognitionLanguage.question();",
+        "setRecognitionLanguage: (raw) => setRecognitionLanguage(raw),",
+        "dropRecognitionLanguages: () => recognitionLanguage.drop(),",
+      ]),
+    ).toEqual([]);
   });
 });

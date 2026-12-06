@@ -132,13 +132,7 @@ interface Finding {
  * to. `node.text` is the cooked value, so an escaped form would be caught too.
  */
 function findingsIn(module: string, text: string): Finding[] {
-  const source = ts.createSourceFile(
-    module,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS,
-  );
+  const source = ts.createSourceFile(module, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const found: Finding[] = [];
   const walk = (node: ts.Node): void => {
     const literal =
@@ -150,7 +144,10 @@ function findingsIn(module: string, text: string): Finding[] {
     // A key of a `said/` catalog is Rust's English template, byte for byte, so
     // it holds Rust's `---` to match; the German beside it is what is shown.
     const templateKey =
-      module.startsWith("said/") && node.parent !== undefined && ts.isPropertyAssignment(node.parent) && node.parent.name === node;
+      module.startsWith("said/") &&
+      node.parent !== undefined &&
+      ts.isPropertyAssignment(node.parent) &&
+      node.parent.name === node;
     if (literal && !templateKey && node.text.includes(PROSE_DASH)) {
       const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
       found.push({ module, line: line + 1, text: node.text });

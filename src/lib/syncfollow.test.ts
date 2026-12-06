@@ -37,7 +37,8 @@ class Fake implements Follower {
 }
 
 function pair(now: () => number = () => 0) {
-  const left = new Fake(2), right = new Fake(5);
+  const left = new Fake(2),
+    right = new Fake(5);
   const follow = new SyncFollow<number, Fake>(new ScrollLock<number>(), now);
   follow.hold({ id: 1, viewer: left }, { id: 2, viewer: right });
   return { left, right, follow };
@@ -110,7 +111,9 @@ describe("SyncFollow", () => {
     const { left, right, follow } = pair();
     left.reading = { page: 50, fraction: 0 };
     // The short viewer can go only to page 9.
-    right.followTo = (page, fraction) => { right.reading = { page: Math.min(page, 9), fraction }; };
+    right.followTo = (page, fraction) => {
+      right.reading = { page: Math.min(page, 9), fraction };
+    };
     follow.step(1, left, false);
     expect(right.reading.page).toBe(9);
     // Closing a background tab reconciles the two fronts without replacing either.

@@ -218,17 +218,15 @@ describe("CommentPopup", () => {
   it("closes on Escape", () => {
     const note = popup();
     note.show(comment({ id: 0 }), [], anchor(), false);
-    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch(
-      "keydown",
-      { key: "Escape" },
-    );
+    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch("keydown", {
+      key: "Escape",
+    });
     expect(closed).toBe(1);
     // The control: another key is not a close, or the handler is a close button
     // wearing a keyboard's clothes.
-    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch(
-      "keydown",
-      { key: "a" },
-    );
+    (note.node as unknown as { dispatch: (t: string, e: object) => void }).dispatch("keydown", {
+      key: "a",
+    });
     expect(closed).toBe(1);
   });
 
@@ -412,12 +410,14 @@ describe("CommentPopup", () => {
     expect(rewrites).toEqual([]);
   });
 
-  it.each(["edit", "reply"] as const)("retains a refused %s on close and switch", async mode => {
+  it.each(["edit", "reply"] as const)("retains a refused %s on close and switch", async (mode) => {
     let refuse!: (reason: string) => void;
-    let answer: unknown = new Promise<string>(resolve => { refuse = resolve; });
+    let answer: unknown = new Promise<string>((resolve) => {
+      refuse = resolve;
+    });
     const note = popup(() => answer);
-    const other = comment({id: 2, object: [13, 0]});
-    note.show(comment({id: 1, object: [12, 0]}), [], anchor(), false);
+    const other = comment({ id: 2, object: [13, 0] });
+    note.show(comment({ id: 1, object: [12, 0] }), [], anchor(), false);
     note[mode]();
     const field = editorOf(note)!;
     field.value = "draft";
@@ -434,23 +434,29 @@ describe("CommentPopup", () => {
     expect(note.openId).toBe(2);
   });
 
-  it.each(["edit", "reply"] as const)("keeps the refused %s available to correct and retry", async (mode) => {
-    const note = popup((body) => body === "refused" ? "cannot store these words" : undefined);
-    note.show(comment({ id: 1, object: [12, 0] }), [], anchor(), false);
-    note[mode]();
-    const field = editorOf(note)!;
-    field.value = "refused";
-    await expect(note.settleDraft()).rejects.toThrow("cannot store these words");
-    expect(editorOf(note)?.value).toBe("refused");
-    expect(closed).toBe(0);
-    await expect(note.settleDraft()).rejects.toThrow("cannot store these words");
-    field.value = "corrected";
-    await note.settleDraft();
-    expect(closed).toBe(1);
-    expect((mode === "edit" ? rewrites : replies).map(({ body }) => body))
-      .toEqual(["refused", "refused", "corrected"]);
-    expect(mode === "edit" ? replies : rewrites).toEqual([]);
-  });
+  it.each(["edit", "reply"] as const)(
+    "keeps the refused %s available to correct and retry",
+    async (mode) => {
+      const note = popup((body) => (body === "refused" ? "cannot store these words" : undefined));
+      note.show(comment({ id: 1, object: [12, 0] }), [], anchor(), false);
+      note[mode]();
+      const field = editorOf(note)!;
+      field.value = "refused";
+      await expect(note.settleDraft()).rejects.toThrow("cannot store these words");
+      expect(editorOf(note)?.value).toBe("refused");
+      expect(closed).toBe(0);
+      await expect(note.settleDraft()).rejects.toThrow("cannot store these words");
+      field.value = "corrected";
+      await note.settleDraft();
+      expect(closed).toBe(1);
+      expect((mode === "edit" ? rewrites : replies).map(({ body }) => body)).toEqual([
+        "refused",
+        "refused",
+        "corrected",
+      ]);
+      expect(mode === "edit" ? replies : rewrites).toEqual([]);
+    },
+  );
 
   it("sends no reply when the box is closed with nothing in it", () => {
     // A reader who presses Reply and changes their mind. `was` is the empty

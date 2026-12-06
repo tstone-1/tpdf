@@ -31,17 +31,15 @@ function hit(page: number) {
  * request (alone or in a run) throws.
  */
 function backend(broken: number | null) {
-  core.invoke.mockImplementation(
-    (command: string, args: { page?: number; pages?: number[] }) => {
-      if (command !== "search_page") return Promise.resolve([]);
-      const asked = args.pages ?? [args.page ?? 0];
-      if (broken !== null && asked.includes(broken)) {
-        return Promise.reject(new Error("the worker did not answer"));
-      }
-      const [first, ...rest] = asked.map(hit);
-      return Promise.resolve({ ...first, more: rest.length > 0 ? rest : undefined });
-    },
-  );
+  core.invoke.mockImplementation((command: string, args: { page?: number; pages?: number[] }) => {
+    if (command !== "search_page") return Promise.resolve([]);
+    const asked = args.pages ?? [args.page ?? 0];
+    if (broken !== null && asked.includes(broken)) {
+      return Promise.reject(new Error("the worker did not answer"));
+    }
+    const [first, ...rest] = asked.map(hit);
+    return Promise.resolve({ ...first, more: rest.length > 0 ? rest : undefined });
+  });
 }
 
 beforeEach(() => {
@@ -82,51 +80,72 @@ describe("completeForMarking", () => {
   it("refuses while the scan is still running", () => {
     // Mutation: the `running` test removed. Marking then took the hits found so
     // far, which is what the window did until 2026-10-15.
-    const said = completeForMarking({ running: true, unread: 0, unsearchablePages: 0, count: 3 }) ?? "";
+    const said =
+      completeForMarking({ running: true, unread: 0, unsearchablePages: 0, count: 3 }) ?? "";
     expect(said).toContain("still running");
     expect(said).toContain("Nothing was marked");
   });
 
   it("refuses when a page could not be searched, and says how many", () => {
     // Mutation: the `unread` test removed.
-    expect(completeForMarking({ running: false, unread: 1, unsearchablePages: 0, count: 3 })).toContain(
-      "1 page could not be searched",
-    );
-    expect(completeForMarking({ running: false, unread: 4, unsearchablePages: 0, count: 3 })).toContain(
-      "4 pages could not be searched",
-    );
+    expect(
+      completeForMarking({ running: false, unread: 1, unsearchablePages: 0, count: 3 }),
+    ).toContain("1 page could not be searched");
+    expect(
+      completeForMarking({ running: false, unread: 4, unsearchablePages: 0, count: 3 }),
+    ).toContain("4 pages could not be searched");
   });
 
   it("lets a finished scan that read every page through, up to the count", () => {
     // The control: without it a function refusing everything passes the two
     // tests above.
-    expect(completeForMarking({ running: false, unread: 0, unsearchablePages: 0, count: 3 })).toBeNull();
     expect(
-      completeForMarking({ running: false, unread: 0, unsearchablePages: 0, count: MAX_MATCHES_TO_MARK + 1 }),
+      completeForMarking({ running: false, unread: 0, unsearchablePages: 0, count: 3 }),
+    ).toBeNull();
+    expect(
+      completeForMarking({
+        running: false,
+        unread: 0,
+        unsearchablePages: 0,
+        count: MAX_MATCHES_TO_MARK + 1,
+      }),
     ).not.toBeNull();
   });
 
   it("refuses until mapping settles, and then until an unmapped page has readable text", async () => {
     let answer!: (pages: { composite: number; guessing: number; truncated: boolean }[]) => void;
     let asked!: () => void;
-    const pending = new Promise<void>(resolve => { asked = resolve; });
+    const pending = new Promise<void>((resolve) => {
+      asked = resolve;
+    });
     core.invoke.mockImplementation((command: string) => {
-      if (command === "search_page") return Promise.resolve({
-        ...hit(0), more: [{ page: 1, matches: [], chars: 8 }],
-      });
+      if (command === "search_page")
+        return Promise.resolve({
+          ...hit(0),
+          more: [{ page: 1, matches: [], chars: 8 }],
+        });
       if (command === "document_mapping") {
         asked();
-        return new Promise(resolve => { answer = resolve; });
+        return new Promise((resolve) => {
+          answer = resolve;
+        });
       }
       throw new Error(command);
     });
     let recovered = false;
-    const search = new Search(1, 2, () => {}, undefined, undefined, (_doc, page) => recovered && page === 1);
+    const search = new Search(
+      1,
+      2,
+      () => {},
+      undefined,
+      undefined,
+      (_doc, page) => recovered && page === 1,
+    );
     const scan = search.run("cat", 0);
     await pending;
     expect(search.matches).toHaveLength(1);
     expect(search.markingRefusal).toContain("still running");
-    answer([0, 1].map(guessing => ({ composite: 1, guessing, truncated: false })));
+    answer([0, 1].map((guessing) => ({ composite: 1, guessing, truncated: false })));
     await scan;
     expect(search.markingRefusal).toContain("1 page has no readable character mapping");
     recovered = true;
@@ -134,7 +153,8 @@ describe("completeForMarking", () => {
   });
 
   it.each(["failed", "short", "truncated"] as const)(
-    "refuses bulk marking when a source mapping is %s", async outcome => {
+    "refuses bulk marking when a source mapping is %s",
+    async (outcome) => {
       const mapped = { guessing: 0, truncated: false, composite: 0 };
       core.invoke.mockImplementation(async (command: string) => {
         if (command === "search_page") return { ...hit(0), more: [hit(1)] };
@@ -155,11 +175,13 @@ describe("completeForMarking", () => {
   it("keeps a cancelled scan incomplete when its outstanding mapping reply arrives", async () => {
     let answer!: () => void;
     let asked!: () => void;
-    const pending = new Promise<void>(resolve => { asked = resolve; });
+    const pending = new Promise<void>((resolve) => {
+      asked = resolve;
+    });
     core.invoke.mockImplementation((command: string) => {
       if (command === "search_page") return Promise.resolve(hit(0));
       asked();
-      return new Promise(resolve => {
+      return new Promise((resolve) => {
         answer = () => resolve([{ guessing: 0, truncated: false, composite: 0 }]);
       });
     });
@@ -194,19 +216,23 @@ describe("completeForMarking", () => {
 describe("the window's wiring", () => {
   it("asks completeForMarking before marking, with the running scan and its unread pages", () => {
     const marking = functionIn(app, "async function redactMatches(): Promise<void> {");
-    expect(missingFrom(marking, [
-      "const refusal = searched.searchMarkRefusal;",
-      "const matches = searched.searchMatches;",
-      "const found = await searched.matchQuadsByPage(matches);",
-      "markBatch(model, applyEdit(",
-      "return owner.redactText(found);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(marking, [
+        "const refusal = searched.searchMarkRefusal;",
+        "const matches = searched.searchMatches;",
+        "const found = await searched.matchQuadsByPage(matches);",
+        "markBatch(model, applyEdit(",
+        "return owner.redactText(found);",
+      ]),
+    ).toEqual([]);
     // Asked before the quads are read: a refusal after them would mark nothing
     // either, but would cost the round trips first.
     expect(marking.indexOf("searched.searchMarkRefusal")).toBeLessThan(
       marking.indexOf("matchQuadsByPage(matches)"),
     );
-    expect(marking.indexOf("const matches = searched.searchMatches;")).toBeLessThan(marking.indexOf("applyEdit("));
+    expect(marking.indexOf("const matches = searched.searchMatches;")).toBeLessThan(
+      marking.indexOf("applyEdit("),
+    );
     expect(missingFrom(app, ["next.search.unread,"])).toEqual([]);
   });
 });

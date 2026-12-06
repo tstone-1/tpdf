@@ -9,24 +9,49 @@ import { SINGLE, type Spread } from "./scroller";
 import type { FitMode, Fitted } from "./zoom";
 
 /** A viewer that records what it was set to. */
-function viewer(spread: Spread = SINGLE, fit: FitMode = "width", zoom = 1.5): ScreenViewer & { log: string[] } {
+function viewer(
+  spread: Spread = SINGLE,
+  fit: FitMode = "width",
+  zoom = 1.5,
+): ScreenViewer & { log: string[] } {
   const log: string[] = [];
   const state = { spread, fit, zoom };
   return {
     log,
-    get spread() { return state.spread; },
-    get fitMode() { return state.fit; },
-    get currentZoom() { return state.zoom; },
-    setSpread(next: Spread) { state.spread = next; log.push(`spread ${next.columns} ${next.continuous ? "continuous" : "one at a time"}`); },
-    setFit(mode: Fitted) { state.fit = mode; log.push(`fit ${mode}`); },
-    setZoomFixed(next: number) { state.zoom = next; state.fit = "none"; log.push(`zoom ${next}`); },
+    get spread() {
+      return state.spread;
+    },
+    get fitMode() {
+      return state.fit;
+    },
+    get currentZoom() {
+      return state.zoom;
+    },
+    setSpread(next: Spread) {
+      state.spread = next;
+      log.push(`spread ${next.columns} ${next.continuous ? "continuous" : "one at a time"}`);
+    },
+    setFit(mode: Fitted) {
+      state.fit = mode;
+      log.push(`fit ${mode}`);
+    },
+    setZoomFixed(next: number) {
+      state.zoom = next;
+      state.fit = "none";
+      log.push(`zoom ${next}`);
+    },
   };
 }
 
 /** A window that records each change of full screen. */
 function window(): ScreenWindow & { calls: boolean[] } {
   const calls: boolean[] = [];
-  return { calls, setFullscreen: async (on: boolean) => { calls.push(on); } };
+  return {
+    calls,
+    setFullscreen: async (on: boolean) => {
+      calls.push(on);
+    },
+  };
 }
 
 describe("Full screen", () => {
@@ -68,8 +93,10 @@ describe("Presenting", () => {
   });
 
   it("restores each mount's own layout across a tab switch, unmount and reopen", async () => {
-    const screen = new ScreenMode(), win = window();
-    const a = viewer(SINGLE, "none", 1.5), b = viewer(SINGLE, "none", 0.75);
+    const screen = new ScreenMode(),
+      win = window();
+    const a = viewer(SINGLE, "none", 1.5),
+      b = viewer(SINGLE, "none", 0.75);
     await screen.present(win);
     screen.show(a);
     screen.show(b);
@@ -80,14 +107,25 @@ describe("Presenting", () => {
     const reopened = viewer(kept.spread, kept.fit, kept.zoom);
     screen.show(reopened);
     await screen.leave(win);
-    expect([reopened.fitMode, reopened.currentZoom, b.fitMode, b.currentZoom]).toEqual(["none", 1.5, "none", 0.75]);
+    expect([reopened.fitMode, reopened.currentZoom, b.fitMode, b.currentZoom]).toEqual([
+      "none",
+      1.5,
+      "none",
+      0.75,
+    ]);
     expect(b.spread).toEqual(SINGLE);
     expect(a.log).toEqual(["spread 1 one at a time", "fit page"]);
   });
 
   it("preserves the previous mode and layout after a native refusal and can retry", async () => {
-    const screen = new ScreenMode(), win = window(), shown = viewer(SINGLE, "none", 1.5);
-    const refused = { setFullscreen: async () => { throw Error("native refusal"); } };
+    const screen = new ScreenMode(),
+      win = window(),
+      shown = viewer(SINGLE, "none", 1.5);
+    const refused = {
+      setFullscreen: async () => {
+        throw Error("native refusal");
+      },
+    };
     await expect(screen.full(refused)).rejects.toThrow("native refusal");
     await expect(screen.present(refused)).rejects.toThrow("native refusal");
     screen.show(shown);

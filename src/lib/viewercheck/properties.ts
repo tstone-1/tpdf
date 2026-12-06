@@ -75,12 +75,19 @@ export async function propertiesChecks(doc: DocumentInfo): Promise<void> {
   // would make this a test of which fixture the sweep happened to open.
   const rendered = sections(properties);
   const file = rendered.find((section) => section.title === "File");
-  const attachment = file?.rows.find(row => row.name === "Attachments");
+  const attachment = file?.rows.find((row) => row.name === "Attachments");
   const count = properties.attachments;
-  const expected = count === null ? `Incomplete list (${properties.embedded?.length ?? 0} shown)`
-    : count === 0 ? undefined : `${count} embedded file${count === 1 ? "" : "s"}; Save an attachment saves one`;
-  check(PROPERTIES_CHECKS[5] as string, attachment?.value === expected,
-    `attachment count=${count}, displayed=${attachment?.value ?? "absent"}`);
+  const expected =
+    count === null
+      ? `Incomplete list (${properties.embedded?.length ?? 0} shown)`
+      : count === 0
+        ? undefined
+        : `${count} embedded file${count === 1 ? "" : "s"}; Save an attachment saves one`;
+  check(
+    PROPERTIES_CHECKS[5] as string,
+    attachment?.value === expected,
+    `attachment count=${count}, displayed=${attachment?.value ?? "absent"}`,
+  );
   const named = file?.rows.map((row) => row.name) ?? [];
   check(
     PROPERTIES_CHECKS[3] as string,
@@ -93,10 +100,7 @@ export async function propertiesChecks(doc: DocumentInfo): Promise<void> {
   // real document's own strings --- which is the input that can actually
   // introduce one, since a producer or a reason is the document's words.
   const words = rendered
-    .flatMap((section) => [
-      section.title,
-      ...section.rows.map((row) => row.name),
-    ])
+    .flatMap((section) => [section.title, ...section.rows.map((row) => row.name)])
     .join(" ")
     .toLowerCase();
   const said = VERDICT_WORDS.filter((word) => words.includes(word));
@@ -124,7 +128,6 @@ const PROPERTIES_CHECKS = [
   "no heading in the readout reads as a verdict on a signature",
   "the attachment row distinguishes an exact count from a partial list",
 ];
-
 
 /**
  * The five checks {@link coveredWordChecks} records, for the skip paths.

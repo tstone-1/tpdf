@@ -72,16 +72,19 @@ export const LINK_SLACK_PT = 1;
 /** Clip a convex link polygon to the visible rectangle in the same space. */
 function clippedPolygon(points: Point[], rect: Link["rect"]): Point[] {
   for (const edge of [0, 1, 2, 3] as const) {
-    const axis = edge % 2 as 0 | 1;
+    const axis = (edge % 2) as 0 | 1;
     const boundary = rect[edge];
-    const inside = (p: Point) => edge < 2 ? p[axis] >= boundary : p[axis] <= boundary;
+    const inside = (p: Point) => (edge < 2 ? p[axis] >= boundary : p[axis] <= boundary);
     const next: Point[] = [];
     let previous = points.at(-1);
     if (!previous) return [];
     for (const point of points) {
       if (inside(previous) !== inside(point)) {
         const t = (boundary - previous[axis]) / (point[axis] - previous[axis]);
-        next.push([previous[0] + t * (point[0] - previous[0]), previous[1] + t * (point[1] - previous[1])]);
+        next.push([
+          previous[0] + t * (point[0] - previous[0]),
+          previous[1] + t * (point[1] - previous[1]),
+        ]);
       }
       if (inside(point)) next.push(point);
       previous = point;
@@ -98,29 +101,44 @@ function clippedPolygon(points: Point[], rect: Link["rect"]): Point[] {
 /** Intersect file-space link geometry with a crop, keeping it in file space. */
 export function clippedLink(link: Link, box: Link["rect"]): Link | null {
   const r = link.rect;
-  const rect: Link["rect"] = [Math.max(box[0], r[0]), Math.max(box[1], r[1]),
-    Math.min(box[2], r[2]), Math.min(box[3], r[3])];
+  const rect: Link["rect"] = [
+    Math.max(box[0], r[0]),
+    Math.max(box[1], r[1]),
+    Math.min(box[2], r[2]),
+    Math.min(box[3], r[3]),
+  ];
   if (rect[0] >= rect[2] || rect[1] >= rect[3]) return null;
   if (!link.quads?.length) return { ...link, rect };
-  const quads = link.quads.map(q => clippedPolygon(q, rect)).filter(q => q.length);
+  const quads = link.quads.map((q) => clippedPolygon(q, rect)).filter((q) => q.length);
   if (!quads.length) return null;
   const corners = quads.flat();
-  const xs = corners.map(p => p[0]), ys = corners.map(p => p[1]);
-  return { ...link, quads, rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+  const xs = corners.map((p) => p[0]),
+    ys = corners.map((p) => p[1]);
+  return {
+    ...link,
+    quads,
+    rect: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+  };
 }
 
 /** Translate every hit region to the cropped page's origin. */
 export function offsetLink(link: Link, x: number, y: number): Link {
   const [l, t, r, b] = link.rect;
-  return { ...link, rect: [l - x, t - y, r - x, b - y],
-    ...(link.quads && { quads: link.quads.map(q => q.map(([px, py]): Point => [px - x, py - y])) }) };
+  return {
+    ...link,
+    rect: [l - x, t - y, r - x, b - y],
+    ...(link.quads && {
+      quads: link.quads.map((q) => q.map(([px, py]): Point => [px - x, py - y])),
+    }),
+  };
 }
 
 /** Distance from the pointer to each clockwise edge in displayed coordinates. */
 function containsPoint(points: Point[], x: number, y: number, slack: number): boolean {
   return points.every(([px, py], i) => {
     const [qx, qy] = points[(i + 1) % points.length]!;
-    const dx = qx - px, dy = qy - py;
+    const dx = qx - px,
+      dy = qy - py;
     return dx * (y - py) - dy * (x - px) >= -slack * Math.hypot(dx, dy);
   });
 }
@@ -144,15 +162,10 @@ export function linkAt(
     const width = right - left;
     const height = bottom - top;
     if (width <= 0 || height <= 0) continue;
-    if (
-      x < left - slack ||
-      x > right + slack ||
-      y < top - slack ||
-      y > bottom + slack
-    ) {
+    if (x < left - slack || x > right + slack || y < top - slack || y > bottom + slack) {
       continue;
     }
-    if (item.quads?.length && !item.quads.some(q => containsPoint(q, x, y, slack))) continue;
+    if (item.quads?.length && !item.quads.some((q) => containsPoint(q, x, y, slack))) continue;
     const area = width * height;
     if (area <= bestArea) {
       best = item;
@@ -175,14 +188,17 @@ export function turnedFor(
   height: number,
 ): Link[] {
   if (turns % 4 === 0) return [...items];
-  return items.map(link => {
+  return items.map((link) => {
     const r = viewRect(link.rect, turns, width, height);
     const rotate = ([x, y]: Point): Point => {
       const point = viewRect([x, y, x, y], turns, width, height);
       return [point.left, point.top];
     };
-    return { ...link, rect: [r.left, r.top, r.right, r.bottom],
-      ...(link.quads && { quads: link.quads.map(q => q.map(rotate)) }) };
+    return {
+      ...link,
+      rect: [r.left, r.top, r.right, r.bottom],
+      ...(link.quads && { quads: link.quads.map((q) => q.map(rotate)) }),
+    };
   });
 }
 
@@ -217,14 +233,20 @@ export function orderedLinks(items: readonly Link[]): Link[] {
   // Pairwise overlap is not transitive. Establish bands top-to-bottom before
   // ordering links across each band, keeping its first rectangle as the anchor.
   const across = (a: Link, b: Link) => a.rect[0] - b.rect[0] || a.id - b.id;
-  const byPosition = [...items].sort((a, b) => a.page - b.page || a.rect[1] - b.rect[1] || across(a, b));
+  const byPosition = [...items].sort(
+    (a, b) => a.page - b.page || a.rect[1] - b.rect[1] || across(a, b),
+  );
   const ordered: Link[] = [];
   let start = 0;
   while (start < byPosition.length) {
     const anchor = byPosition[start]!;
     let end = start + 1;
-    while (end < byPosition.length && byPosition[end]!.page === anchor.page &&
-           sameLine(anchor, byPosition[end]!)) end++;
+    while (
+      end < byPosition.length &&
+      byPosition[end]!.page === anchor.page &&
+      sameLine(anchor, byPosition[end]!)
+    )
+      end++;
     const band = byPosition.slice(start, end).sort(across);
     for (const link of band) ordered.push(link);
     start = end;
@@ -430,7 +452,9 @@ const TEXT = catalog({
     thisLink: (reason: string) => `This link ${reason}.`,
     overBudget: "too many links to list them all",
     crowded: (count: number) =>
-      count === 1 ? "one page had more links than tpdf lists" : `${count} pages had more links than tpdf lists`,
+      count === 1
+        ? "one page had more links than tpdf lists"
+        : `${count} pages had more links than tpdf lists`,
     unreadable: (count: number) =>
       count === 1 ? "one annotation could not be read" : `${count} annotations could not be read`,
     unresolved: (count: number) =>
@@ -605,10 +629,15 @@ export class History {
  */
 export function linkTitle(target: Target): string {
   switch (target.kind) {
-    case "page": return TEXT().goToPage(target.page + 1);
-    case "web": return TEXT().open(`${target.host}${target.rest}`);
-    case "broken": return TEXT().broken;
-    case "refused": return TEXT().refused(target.action);
-    case "none": return "";
+    case "page":
+      return TEXT().goToPage(target.page + 1);
+    case "web":
+      return TEXT().open(`${target.host}${target.rest}`);
+    case "broken":
+      return TEXT().broken;
+    case "refused":
+      return TEXT().refused(target.action);
+    case "none":
+      return "";
   }
 }

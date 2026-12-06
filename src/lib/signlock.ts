@@ -47,7 +47,8 @@ const TEXT = catalog({
       "weitere Signatur an.",
   },
   "de-DE-formal": {
-    unanswered: "Geben Sie an, ob noch jemand anderes signieren muss: Ein gesperrtes Dokument nimmt keine " +
+    unanswered:
+      "Geben Sie an, ob noch jemand anderes signieren muss: Ein gesperrtes Dokument nimmt keine " +
       "weitere Signatur an.",
   },
 });
@@ -65,20 +66,21 @@ export const LOCK_QUESTION = T.question;
  * (empty for none), and whether it locks. What a lock does stays on screen
  * beside the answer that makes one, as the line under it.
  */
-export const LOCK_ANSWERS: readonly { value: string; text: string; hint: string; lock: boolean }[] = [
-  {
-    value: "others",
-    text: T.others,
-    hint: "",
-    lock: false,
-  },
-  {
-    value: "last",
-    text: T.last,
-    hint: T.lastHint,
-    lock: true,
-  },
-];
+export const LOCK_ANSWERS: readonly { value: string; text: string; hint: string; lock: boolean }[] =
+  [
+    {
+      value: "others",
+      text: T.others,
+      hint: "",
+      lock: false,
+    },
+    {
+      value: "last",
+      text: T.last,
+      hint: T.lastHint,
+      lock: true,
+    },
+  ];
 
 /** What *Sign…* says while the question has no answer. */
 export const LOCK_UNANSWERED = T.unanswered;

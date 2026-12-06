@@ -11,13 +11,7 @@ import { MAX_RESULT_ROWS } from "../results";
 import { PLAIN_SEARCH } from "../search";
 import { Sidebar } from "../sidebar";
 import { Viewer, type ViewerStatus } from "../viewer";
-import {
-  check,
-  eventually,
-  key,
-  settle,
-  skip,
-} from "./common";
+import { check, eventually, key, settle, skip } from "./common";
 import type { ReadingManifest } from "./reading";
 import { pickNeedle, preview } from "./invert";
 
@@ -37,7 +31,9 @@ export async function searchSample(doc: DocumentInfo): Promise<SearchSample> {
   let characters = 0;
   let unread = 0;
   for (let page = 0; page < doc.page_count && !needle; page++) {
-    const text = await invoke<{ codes: number[] }>("page_text", { doc: doc.id, page }).catch(() => null);
+    const text = await invoke<{ codes: number[] }>("page_text", { doc: doc.id, page }).catch(
+      () => null,
+    );
     if (text) {
       if (text.codes.length && textPage === null) textPage = page;
       characters += text.codes.length;
@@ -47,8 +43,12 @@ export async function searchSample(doc: DocumentInfo): Promise<SearchSample> {
     }
   }
 
-  const skipReason = characters > 0 ? "no searchable word in the extracted text"
-    : unread ? "page text could not be read" : "the document has no extractable text";
+  const skipReason =
+    characters > 0
+      ? "no searchable word in the extracted text"
+      : unread
+        ? "page text could not be read"
+        : "the document has no extractable text";
   return { needle, textPage, characters, unread, skipReason };
 }
 
@@ -84,7 +84,9 @@ export async function searchChecks(
   const completed = await completedSearch(viewer, seen, probe, doc.page_count);
   check(
     "tells no text apart from no matches",
-    completed && (characters > 0 || unread === 0) && seen.status?.search.textless === (characters === 0),
+    completed &&
+      (characters > 0 || unread === 0) &&
+      seen.status?.search.textless === (characters === 0),
     `textless=${seen.status?.search.textless}, sampled characters=${characters}, unread pages=${unread}`,
   );
 
@@ -128,10 +130,7 @@ export async function searchChecks(
         `searched for "${needle}"`,
     );
   } else {
-    skip(
-      "a match covers the characters searched for",
-      "nothing was found to check",
-    );
+    skip("a match covers the characters searched for", "nothing was found to check");
   }
 
   // Same first match, not merely some match: both scans start from the same
@@ -178,7 +177,10 @@ export async function searchChecks(
 
 /** The last delivered status must belong to this search, including on timeout. */
 async function completedSearch(
-  viewer: Viewer, seen: { status: ViewerStatus | null; updates: number }, query: string, pageCount: number,
+  viewer: Viewer,
+  seen: { status: ViewerStatus | null; updates: number },
+  query: string,
+  pageCount: number,
 ): Promise<boolean> {
   // Identical snapshots are coalesced. Observe a distinct idle state before
   // repeating a query so even a one-frame scan has a completion to deliver.
@@ -191,8 +193,13 @@ async function completedSearch(
   viewer.search(query);
   const finished = () => {
     const result = seen.status?.search;
-    return seen.updates > before && result?.query === query && !result.running &&
-      !viewer.searching && result.scanned === pageCount;
+    return (
+      seen.updates > before &&
+      result?.query === query &&
+      !result.running &&
+      !viewer.searching &&
+      result.scanned === pageCount
+    );
   };
   await settle(finished);
   return finished();
@@ -249,8 +256,7 @@ export async function resultsChecks(
   const total = viewer.searchMatches.length;
   check(
     RESULTS_CHECKS[0],
-    needleFinished && results.rowCount === Math.min(total, MAX_RESULT_ROWS) &&
-      results.rowCount > 0,
+    needleFinished && results.rowCount === Math.min(total, MAX_RESULT_ROWS) && results.rowCount > 0,
     `${results.rowCount} rows for ${total} matches --- "${results.status}"`,
   );
 
@@ -266,14 +272,10 @@ export async function resultsChecks(
     // says at the indices the match reported. Both halves matter: the bold run
     // has to be the hit, and the row has to be about the right place.
     const row = results.rowText(0);
-    const onPage = String.fromCodePoint(
-      ...page.codes.slice(hit.start, hit.end),
-    );
+    const onPage = String.fromCodePoint(...page.codes.slice(hit.start, hit.end));
     check(
       RESULTS_CHECKS[1],
-      row.bold === onPage &&
-        row.page === String(hit.page + 1) &&
-        row.whole.includes(onPage),
+      row.bold === onPage && row.page === String(hit.page + 1) && row.whole.includes(onPage),
       `row 1 reads "${preview(row.whole)}" with "${row.bold}" bold on page ${row.page}; ` +
         `the document has "${preview(onPage)}" at ${hit.page}:${hit.start}`,
     );
@@ -301,9 +303,7 @@ export async function resultsChecks(
     const from = viewer.offset;
     // Through the row's own listener rather than by calling `onPick`, so what is
     // tested is the wiring a reader's finger goes through.
-    results
-      .rowAt(away)
-      ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    results.rowAt(away)?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     await settle(() => viewer.matchIndex === away && viewer.offset !== from);
     // **Not** `position.page`, which is the page at the *top edge*: `goToMatch`
     // deliberately leaves a third of a screen above the hit, so a match near the
@@ -374,9 +374,7 @@ export async function mappingChecks(
   seen: { status: ViewerStatus | null },
 ): Promise<void> {
   const manifest = await manifestOf();
-  const unreadable = (manifest?.pages ?? []).filter(
-    (page) => page.name === UNMAPPED_PAGE,
-  ).length;
+  const unreadable = (manifest?.pages ?? []).filter((page) => page.name === UNMAPPED_PAGE).length;
   // A query the generator says is on the page and cannot be found, so what a
   // reader sees is the whole defect: a word plainly visible, "No matches.", and
   // now the sentence saying why. Elsewhere any absent query does, since what is
@@ -421,8 +419,7 @@ export async function mappingChecks(
   const said = results.status;
   const names = said.includes("could not be searched");
   const counts =
-    unreadable === 0 ||
-    said.includes(unreadable === 1 ? "1 page" : `${unreadable} pages`);
+    unreadable === 0 || said.includes(unreadable === 1 ? "1 page" : `${unreadable} pages`);
   check(
     MAPPING_CHECKS[1],
     names === unreadable > 0 && counts,
@@ -465,9 +462,7 @@ export async function corpusEntry(): Promise<Record<string, unknown> | null> {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as unknown;
-    return typeof value === "object" && value !== null
-      ? (value as Record<string, unknown>)
-      : null;
+    return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : null;
   } catch {
     return null;
   }
@@ -511,13 +506,10 @@ async function searchOptionChecks(
   firstHit: { page: number; start: number } | undefined,
   pageCount: number,
 ): Promise<void> {
-  const done = (): boolean =>
-    !viewer.searching && (seen.status?.search.scanned ?? 0) >= pageCount;
+  const done = (): boolean => !viewer.searching && (seen.status?.search.scanned ?? 0) >= pageCount;
   const hitAtFirst = (): boolean =>
     !!firstHit &&
-    viewer.searchMatches.some(
-      (m) => m.page === firstHit.page && m.start === firstHit.start,
-    );
+    viewer.searchMatches.some((m) => m.page === firstHit.page && m.start === firstHit.start);
 
   if (!firstHit) {
     skipSearchOptions("the plain search found nothing to reason about");
@@ -722,19 +714,14 @@ async function searchesFromHere(
   // the needle comes from page 1 and this document does not repeat it --- which
   // is a check that cannot tell its own subject from its precondition.
   if (found && !viewer.searchMatches.some((m) => m.page >= from)) {
-    skip(
-      name,
-      `no match at or after page ${from + 1}, so wrapping to the start is correct`,
-    );
+    skip(name, `no match at or after page ${from + 1}, so wrapping to the start is correct`);
     return;
   }
   check(
     name,
     found && !!first && first.page >= from,
     `reading page ${from + 1}, first hit on page ${first ? first.page + 1 : "none"}` +
-      (first && first.page < from
-        ? " -- the scan restarted at the beginning"
-        : ""),
+      (first && first.page < from ? " -- the scan restarted at the beginning" : ""),
   );
 }
 
@@ -769,13 +756,16 @@ async function stepToAnotherPage(
   // A generator's expected lines establish pages on which this search must hit.
   // A regression that loses one of these pages must fail even if navigation skips.
   const manifest = await manifestOf();
-  const expected = manifest?.pages.filter(page =>
-    page.lines.some(line => line.toLowerCase().includes(needle.toLowerCase())),
-  ).map(page => page.page) ?? [];
+  const expected =
+    manifest?.pages
+      .filter((page) =>
+        page.lines.some((line) => line.toLowerCase().includes(needle.toLowerCase())),
+      )
+      .map((page) => page.page) ?? [];
   const finished = await completedSearch(viewer, seen, needle, pageCount);
   const pages = new Set(viewer.searchMatches.map((m) => m.page));
   const detail = `${viewer.searchMatches.length} matches on pages [${[...pages].join(", ")}], expected [${expected.join(", ")}], finished=${finished}`;
-  if (!finished || expected.some(page => !pages.has(page))) {
+  if (!finished || expected.some((page) => !pages.has(page))) {
     check(spread, false, detail);
     skip(name, "the expected search results did not arrive");
     return;
@@ -820,5 +810,4 @@ async function stepToAnotherPage(
 }
 
 /** The check that a guessed page is not read aloud, named once for its skips. */
-export const GUESSED_TEXT_CHECK =
-  "a page whose characters mean nothing is not read out";
+export const GUESSED_TEXT_CHECK = "a page whose characters mean nothing is not read out";

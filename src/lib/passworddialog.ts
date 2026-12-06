@@ -41,8 +41,18 @@ import { catalog, UI_LOCALE, type UiLocale } from "./i18n";
 import { passwordKeys } from "./passwordkeys";
 
 const TEXT = catalog({
-  "en-US": { dialog: "Password required", password: "Password", cancel: "Cancel", unlock: "Unlock" },
-  "de-DE": { dialog: "Passwort erforderlich", password: "Passwort", cancel: "Abbrechen", unlock: "Entsperren" },
+  "en-US": {
+    dialog: "Password required",
+    password: "Password",
+    cancel: "Cancel",
+    unlock: "Unlock",
+  },
+  "de-DE": {
+    dialog: "Passwort erforderlich",
+    password: "Passwort",
+    cancel: "Abbrechen",
+    unlock: "Entsperren",
+  },
 });
 
 /** Class on the backdrop, so the check harness can find it. */
@@ -80,7 +90,10 @@ export class PasswordDialog {
    */
   private shown = false;
 
-  constructor(host: HTMLElement, private readonly locale: UiLocale = UI_LOCALE) {
+  constructor(
+    host: HTMLElement,
+    private readonly locale: UiLocale = UI_LOCALE,
+  ) {
     this.backdrop = document.createElement("dialog");
     this.backdrop.className = DIALOG_CLASS;
     this.backdrop.style.cssText =
@@ -113,8 +126,7 @@ export class PasswordDialog {
       "background:Field;color:FieldText;";
 
     const buttons = document.createElement("div");
-    buttons.style.cssText =
-      "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
+    buttons.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
     const cancel = this.button(TEXT(this.locale).cancel, () => this.settle(null));
     const unlock = this.button(TEXT(this.locale).unlock, () => this.submit());
     unlock.style.fontWeight = "600";
@@ -128,7 +140,13 @@ export class PasswordDialog {
     this.backdrop.addEventListener("click", (event) => {
       if (event.target === this.backdrop) this.settle(null);
     });
-    passwordKeys(this.backdrop, [this.field], unlock, () => this.settle(null), () => this.submit());
+    passwordKeys(
+      this.backdrop,
+      [this.field],
+      unlock,
+      () => this.settle(null),
+      () => this.submit(),
+    );
   }
 
   /** Whether it is on screen. */
@@ -167,8 +185,7 @@ export class PasswordDialog {
       // by a test through this line; this one is, and the first run of that test
       // is what found it.
       const active = document.activeElement as { focus?: () => void } | null;
-      this.returnFocus =
-        typeof active?.focus === "function" ? (active as HTMLElement) : null;
+      this.returnFocus = typeof active?.focus === "function" ? (active as HTMLElement) : null;
     }
     this.shown = true;
     this.backdrop.style.display = "flex";

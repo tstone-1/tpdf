@@ -7,7 +7,7 @@ const why = [
   "page 1: object 7 is an image",
   "Smith is still in the file, on page 4",
   "the file is encrypted",
-  "page 2 has a QR code that still carries \"Smith\", which the redaction removed; redact the code too",
+  'page 2 has a QR code that still carries "Smith", which the redaction removed; redact the code too',
 ];
 const kinds = ["pictures", "found", "unchecked", "found"];
 
@@ -21,7 +21,9 @@ describe("reviewGroups", () => {
   });
 
   it("leaves out a kind no reason has", () => {
-    expect(reviewGroups([why[2]!], ["unchecked"])).toEqual([{ kind: "unchecked", reasons: [why[2]] }]);
+    expect(reviewGroups([why[2]!], ["unchecked"])).toEqual([
+      { kind: "unchecked", reasons: [why[2]] },
+    ]);
   });
 
   it("answers null for kinds that do not pair one for one with the reasons", () => {
@@ -38,9 +40,14 @@ describe("reviewLines", () => {
     expect(lines).toHaveLength(3);
     const laid = messageLines(["head", ...lines].join("\n"));
     expect(laid.map((line) => line.label)).toEqual([
-      null, "Still in the file", "Pictures and drawings to review", "Could not be checked",
+      null,
+      "Still in the file",
+      "Pictures and drawings to review",
+      "Could not be checked",
     ]);
-    expect(laid[1]!.value).toBe("check the details below; if you can locate the content on a page, mark it for redaction");
+    expect(laid[1]!.value).toBe(
+      "check the details below; if you can locate the content on a page, mark it for redaction",
+    );
     expect(laid[1]!.detail).toBe(`${why[1]}; ${why[3]}`);
   });
 
@@ -77,7 +84,9 @@ describe("the verdict sentences", () => {
     const laid = messageLines(said);
     expect(laid[0]!.value).toMatch(/^Redaction not verified\. Redacted 2 regions, 3 removals/);
     expect(laid.slice(1).map((line) => line.label)).toEqual([
-      "Still in the file", "Pictures and drawings to review", "Could not be checked",
+      "Still in the file",
+      "Pictures and drawings to review",
+      "Could not be checked",
     ]);
     for (const reason of why) expect(said).toContain(reason);
   });

@@ -39,7 +39,8 @@ const TEXT = catalog({
     beforeReload:
       "Reloading opens the file again and discards the edits you have not saved. " +
       "Save a copy first to keep them.",
-    reopenedUnverified: "The reopened PDF could not be matched to the redacted file. Treat this revision as unverified.",
+    reopenedUnverified:
+      "The reopened PDF could not be matched to the redacted file. Treat this revision as unverified.",
     beforeRedactingInPlace: (name: string) =>
       `Redacting removes the marked text from ${name} itself. There is no undo ` +
       "and no original left afterwards. Save a copy first to keep one.",
@@ -86,7 +87,8 @@ const TEXT = catalog({
       "so your edits were applied to the newer version.",
   },
   "de-DE": {
-    reopenedUnverified: "Die erneut geöffnete PDF konnte der geschwärzten Datei nicht zugeordnet werden. Diese Fassung ist ungeprüft.",
+    reopenedUnverified:
+      "Die erneut geöffnete PDF konnte der geschwärzten Datei nicht zugeordnet werden. Diese Fassung ist ungeprüft.",
     beforeReload:
       "Neu laden öffnet die Datei erneut und verwirft deine nicht gespeicherten Änderungen. " +
       "Speichere zuerst eine Kopie, um sie zu behalten.",
@@ -136,12 +138,14 @@ const TEXT = catalog({
       "Deine Änderungen wurden deshalb auf die neuere Fassung angewendet.",
   },
   "de-DE-formal": {
-    beforeReload: "Neu laden öffnet die Datei erneut und verwirft Ihre nicht gespeicherten Änderungen. " +
+    beforeReload:
+      "Neu laden öffnet die Datei erneut und verwirft Ihre nicht gespeicherten Änderungen. " +
       "Speichern Sie zuerst eine Kopie, um sie zu behalten.",
     beforeRedactingInPlace: (name: string) =>
       `Das Schwärzen entfernt den markierten Text aus ${name} selbst. Es lässt sich nicht ` +
       "rückgängig machen, und danach gibt es kein Original mehr. Speichern Sie zuerst eine Kopie, um eines zu behalten.",
-    afterCopyChanged: "Die Datei wurde geschrieben, aber das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
+    afterCopyChanged:
+      "Die Datei wurde geschrieben, aber das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
       "Ihre Änderungen wurden deshalb auf die neuere Fassung angewendet. Prüfen Sie die Datei, bevor Sie sich auf sie verlassen.",
     redactionNotVerified: (removed: string, why: string) =>
       `Schwärzung nicht bestätigt. Geschwärzt: ${removed}, aber tpdf konnte nicht nachweisen, dass die Datei sauber ist. ` +
@@ -149,7 +153,8 @@ const TEXT = catalog({
     redactionNotVerifiedHead: (removed: string) =>
       `Schwärzung nicht bestätigt. Geschwärzt: ${removed}, aber tpdf konnte nicht nachweisen, dass die Datei sauber ist. ` +
       "Behandeln Sie die Datei als ungeschwärzt, bis Sie sie geprüft haben.",
-    redactionAlsoChanged: " Außerdem hat sich das Original auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
+    redactionAlsoChanged:
+      " Außerdem hat sich das Original auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
       "Das Ergebnis beruht daher auf der neueren Fassung.",
     rasterNotVerified: (why: string) =>
       ` Die Kopie nur aus Bildern ist nicht bestätigt: tpdf konnte nicht nachweisen, dass sie sauber ist. Die Prüfung der geschriebenen Datei ergab: ${why}. ` +
@@ -157,9 +162,11 @@ const TEXT = catalog({
     rasterNotVerifiedHead:
       " Die Kopie nur aus Bildern ist nicht bestätigt: tpdf konnte nicht nachweisen, dass sie sauber ist. " +
       "Behandeln Sie sie als ungeschwärzt, bis Sie sie geprüft haben.",
-    splitChanged: " Das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. Ihre Änderungen " +
+    splitChanged:
+      " Das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. Ihre Änderungen " +
       "wurden deshalb auf die neuere Fassung angewendet. Prüfen Sie sie, bevor Sie sich auf sie verlassen.",
-    mergeChanged: " Das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
+    mergeChanged:
+      " Das Original hat sich auf dem Datenträger geändert, während Sie es geöffnet hatten. " +
       "Ihre Änderungen wurden deshalb auf die neuere Fassung angewendet.",
   },
 });
@@ -421,15 +428,20 @@ export function afterRedaction(applied: {
   // about a changed original joins the first line, which is the verdict's.
   const groups = applied.verified ? null : reviewGroups(applied.why, applied.kinds);
   if (groups !== null) {
-    const head = TEXT().redactionNotVerifiedHead(removed) +
+    const head =
+      TEXT().redactionNotVerifiedHead(removed) +
       (applied.changed ? TEXT().redactionAlsoChanged : "");
-    return [head, ...reviewLines(groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) })))]
-      .join("\n");
+    return [
+      head,
+      ...reviewLines(groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) }))),
+    ].join("\n");
   }
   const verdict = applied.verified
     ? TEXT().redactedClean(removed) +
       // What the clean verdict covers less of than usual: `redact::Applied::notes`.
-      (applied.notes?.length ? TEXT().redactionNote(applied.notes.map((n) => spoken(n)).join("; ")) : "")
+      (applied.notes?.length
+        ? TEXT().redactionNote(applied.notes.map((n) => spoken(n)).join("; "))
+        : "")
     : // Named as a failure to *prove* rather than as a failure to remove,
       // because those are different and only one of them is known. A blind spot
       // is a scan that could not look, and telling a reader their words are
@@ -440,15 +452,22 @@ export function afterRedaction(applied: {
 }
 
 /** Keep the verification verdict visible even when reopening the written file fails. */
-export async function afterRedactionReopen(message: string, success: boolean,
-  reopen: () => Promise<string | null>, matches?: () => Promise<boolean | null>): Promise<{ message: string; success: boolean }> {
+export async function afterRedactionReopen(
+  message: string,
+  success: boolean,
+  reopen: () => Promise<string | null>,
+  matches?: () => Promise<boolean | null>,
+): Promise<{ message: string; success: boolean }> {
   const problem = await reopen().catch(spokenError);
   if (matches) {
     // A failed reopen has no displayed output to compare. Keep the write report
     // with its error. A warning on a successful open still needs a byte match.
     const same = await matches().catch(() => false);
     if (same === false || (same === null && !problem)) {
-      return { message: [TEXT().reopenedUnverified, problem].filter(Boolean).join("\n"), success: false };
+      return {
+        message: [TEXT().reopenedUnverified, problem].filter(Boolean).join("\n"),
+        success: false,
+      };
     }
   }
   if (problem) return { message: message + "\n" + problem, success: false };
@@ -479,13 +498,21 @@ export function afterRedactionCopy(applied: Parameters<typeof afterRedaction>[0]
  * success only when there are none and no note qualifies the verdict.
  */
 export function afterRasterRedaction(
-  applied: { regions: number; verified: boolean; why: string[]; notes?: string[]; kinds?: string[] },
+  applied: {
+    regions: number;
+    verified: boolean;
+    why: string[];
+    notes?: string[];
+    kinds?: string[];
+  },
   name: string,
 ): { message: string; success: boolean } {
   const saved = TEXT().rasterSaved(name, applied.regions);
   const groups = applied.verified ? null : reviewGroups(applied.why, applied.kinds);
   if (groups !== null) {
-    const lines = reviewLines(groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) })));
+    const lines = reviewLines(
+      groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) })),
+    );
     return { message: [saved + TEXT().rasterNotVerifiedHead, ...lines].join("\n"), success: false };
   }
   if (!applied.verified) {
@@ -514,7 +541,11 @@ export function afterRasterRedaction(
  *
  * The changed-source sentence is appended, as for a split.
  */
-export function afterExtract(extracted: { changed?: boolean }, path: string, pages: number): string {
+export function afterExtract(
+  extracted: { changed?: boolean },
+  path: string,
+  pages: number,
+): string {
   const said = TEXT().extracted(pages, basename(path));
   return extracted.changed ? `${said} ${TEXT().afterCopyChanged}` : said;
 }
@@ -561,11 +592,7 @@ export function afterSplit(split: { changed?: boolean; paths: string[] }): strin
  * counts. Both facts are true and the reader needs both --- the merge happened,
  * and it was built from a document that is no longer the one on screen.
  */
-export function afterMerge(merged: {
-  changed?: boolean;
-  pages: number;
-  files: number;
-}): string {
+export function afterMerge(merged: { changed?: boolean; pages: number; files: number }): string {
   const said = TEXT().merged(merged.files, merged.pages);
   if (!merged.changed) return said;
   return `${said}${TEXT().mergeChanged}`;

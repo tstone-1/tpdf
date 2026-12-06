@@ -56,7 +56,10 @@ describe("the command-line tool's reading order", () => {
 
   it("finds the same lines, in the same order", () => {
     for (const c of cases) {
-      expect(readingLines(c.text).map((line) => line.ranges), c.name).toEqual(c.lines);
+      expect(
+        readingLines(c.text).map((line) => line.ranges),
+        c.name,
+      ).toEqual(c.lines);
     }
   });
 

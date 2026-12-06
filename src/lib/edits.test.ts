@@ -15,14 +15,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  Edits,
-  NOTHING_OPEN,
-  markMade,
-  queuedPage,
-  type EditState,
-  type MarkView,
-} from "./edits";
+import { Edits, NOTHING_OPEN, markMade, queuedPage, type EditState, type MarkView } from "./edits";
 import { Serial } from "./serial";
 import { pageId } from "./pages";
 import { INK_WIDTH } from "./markband";
@@ -152,9 +145,7 @@ describe("Edits", () => {
     await edits.refresh();
 
     core.invoke.mockRejectedValueOnce("a document must keep at least one page");
-    await expect(edits.delete(0)).rejects.toBe(
-      "a document must keep at least one page",
-    );
+    await expect(edits.delete(0)).rejects.toBe("a document must keep at least one page");
     expect(core.invoke).toHaveBeenLastCalledWith("page_delete", {
       doc: 4,
       page: 1,
@@ -200,7 +191,11 @@ describe("Edits", () => {
       const original = edits.state.pages;
       const reversed = { ...state(4), pages: [...original].reverse() };
       let release!: (state: EditState) => void;
-      core.invoke.mockReturnValueOnce(new Promise<EditState>((resolve) => { release = resolve; }));
+      core.invoke.mockReturnValueOnce(
+        new Promise<EditState>((resolve) => {
+          release = resolve;
+        }),
+      );
       const queue = new Serial();
       const reversing = queue.run(() => edits.reverse());
       const command = (() => {
@@ -225,7 +220,8 @@ describe("Edits", () => {
       };
       core.invoke.mockImplementationOnce(async (_cmd, args) => ({
         ...reversed,
-        pages: action === "delete" ? reversed.pages.filter((p) => p.id !== args.page) : reversed.pages,
+        pages:
+          action === "delete" ? reversed.pages.filter((p) => p.id !== args.page) : reversed.pages,
       }));
       release(reversed);
       await reversing;
@@ -536,9 +532,14 @@ describe("Edits", () => {
     core.invoke.mockResolvedValueOnce([2]).mockResolvedValueOnce(state(1));
     await edits.mark("ink", pageId(1), [], [[1, 2, 4, 5]], "", null, null, null, 5);
     expect(core.invoke).toHaveBeenCalledWith("page_units", { doc: 9, pages: [0] });
-    expect(core.invoke).toHaveBeenLastCalledWith("annot_mark", expect.objectContaining({
-      doc: 9, unit: 2, mark: expect.objectContaining({ kind: "ink", width: 5 }),
-    }));
+    expect(core.invoke).toHaveBeenLastCalledWith(
+      "annot_mark",
+      expect.objectContaining({
+        doc: 9,
+        unit: 2,
+        mark: expect.objectContaining({ kind: "ink", width: 5 }),
+      }),
+    );
   });
 
   it("sends a form field with its kind and its name, and a kind with nothing else", async () => {
@@ -548,7 +549,16 @@ describe("Edits", () => {
 
     core.invoke.mockResolvedValueOnce([2]).mockResolvedValueOnce(state(3));
     await edits.mark(
-      "field", pageId(1), [10, 20, 110, 40], [], "Text 1", null, null, null, INK_WIDTH, undefined,
+      "field",
+      pageId(1),
+      [10, 20, 110, 40],
+      [],
+      "Text 1",
+      null,
+      null,
+      null,
+      INK_WIDTH,
+      undefined,
       { kind: "multiline", border: true },
     );
     expect(core.invoke).toHaveBeenLastCalledWith("annot_mark", {
@@ -578,7 +588,9 @@ describe("Edits", () => {
     core.invoke.mockResolvedValueOnce(state(3, {}, [mark(4, 1)]));
     const after = await edits.resize(4, [10, 20, 60, 50]);
     expect(core.invoke).toHaveBeenLastCalledWith("annot_resize", {
-      doc: 9, mark: 4, rect: [10, 20, 60, 50],
+      doc: 9,
+      mark: 4,
+      rect: [10, 20, 60, 50],
     });
     expect(after.marks).toHaveLength(1);
   });
@@ -613,7 +625,10 @@ describe("Edits", () => {
     for (const kind of ["highlight", "underline", "strikeout"] as const) {
       core.invoke.mockResolvedValueOnce(state(3, {}, []));
       await edits.mark(kind, pageId(3), [10, 20, 30, 40]);
-      const call = core.invoke.mock.lastCall as [string, { mark: { color: [number, number, number] } }];
+      const call = core.invoke.mock.lastCall as [
+        string,
+        { mark: { color: [number, number, number] } },
+      ];
       sent[kind] = call[1].mark.color;
     }
     expect(sent.highlight).toEqual([1, 0.9, 0.2]);
@@ -684,41 +699,59 @@ describe("Edits", () => {
       return state(2);
     });
     await edits.insertMatchingPage(0);
-    expect(core.invoke).toHaveBeenLastCalledWith("page_insert", { doc: 9, after: 1, size: [400, 600] });
+    expect(core.invoke).toHaveBeenLastCalledWith("page_insert", {
+      doc: 9,
+      after: 1,
+      size: [400, 600],
+    });
   });
 
-  it.each([[1, 600, 400], [2, 400, 600], [3, 600, 400]])(
-    "matches the pending turn %i on file and inserted pages", async (turns, width, height) => {
-      for (const source of [{ baseline: 0 }, { blank: { width: 400, height: 600 } }]) {
-        const opened = state(1, { 0: turns });
-        opened.pages[0]!.source = source;
-        core.invoke.mockImplementation(async (command: string) => {
-          if (command === "page_geometry") return { width_pt: 200, height_pt: 300 };
-          if (command === "page_units") return [2];
-          return opened;
-        });
-        const edits = new Edits(9);
-        await edits.refresh();
-        await edits.insertMatchingPage(0);
-        expect(core.invoke).toHaveBeenLastCalledWith("page_insert", { doc: 9, after: 1, size: [width, height] });
-      }
+  it.each([
+    [1, 600, 400],
+    [2, 400, 600],
+    [3, 600, 400],
+  ])("matches the pending turn %i on file and inserted pages", async (turns, width, height) => {
+    for (const source of [{ baseline: 0 }, { blank: { width: 400, height: 600 } }]) {
+      const opened = state(1, { 0: turns });
+      opened.pages[0]!.source = source;
+      core.invoke.mockImplementation(async (command: string) => {
+        if (command === "page_geometry") return { width_pt: 200, height_pt: 300 };
+        if (command === "page_units") return [2];
+        return opened;
+      });
+      const edits = new Edits(9);
+      await edits.refresh();
+      await edits.insertMatchingPage(0);
+      expect(core.invoke).toHaveBeenLastCalledWith("page_insert", {
+        doc: 9,
+        after: 1,
+        size: [width, height],
+      });
+    }
+  });
+
+  it.each([true, false])(
+    "a save waits for every search mark and sees batch success %s",
+    async (success) => {
+      const edits = new Edits(9, 1);
+      let answer!: (result: EditState | null) => void;
+      const queued = new Promise<EditState | null>((resolve) => {
+        answer = resolve;
+      });
+      const marking = edits.trackMarkBatch(queued, "search failed");
+      let saved = false;
+      const saving = edits.markBatchFailure().then((reason) => {
+        saved = !reason;
+        return !reason;
+      });
+      await Promise.resolve();
+      expect(saved).toBe(false);
+      answer(success ? state(1) : null);
+      expect(await saving).toBe(success);
+      await marking;
+      expect(await edits.markBatchFailure()).toBeUndefined();
     },
   );
-
-  it.each([true, false])("a save waits for every search mark and sees batch success %s", async (success) => {
-    const edits = new Edits(9, 1);
-    let answer!: (result: EditState | null) => void;
-    const queued = new Promise<EditState | null>(resolve => { answer = resolve; });
-    const marking = edits.trackMarkBatch(queued, "search failed");
-    let saved = false;
-    const saving = edits.markBatchFailure().then(reason => { saved = !reason; return !reason; });
-    await Promise.resolve();
-    expect(saved).toBe(false);
-    answer(success ? state(1) : null);
-    expect(await saving).toBe(success);
-    await marking;
-    expect(await edits.markBatchFailure()).toBeUndefined();
-  });
 
   it("sends the region and the page's own id when one is redacted", async () => {
     core.invoke.mockResolvedValueOnce(state(3));
@@ -749,16 +782,28 @@ describe("Edits", () => {
     core.invoke.mockResolvedValueOnce(state(1));
     await edits.refresh();
     core.invoke.mockClear().mockResolvedValueOnce([1]);
-    const batch = edits.redactText([{
-      page: pageId(1), quads: [10, 10, 20, 20, 10, 40, 10.1, 40.1],
-      hit: { index: 0, centres: [{ x: 15, y: 15 }, { x: 10.05, y: 40.05 }] },
-    }]);
-    const pending = edits.trackMarkBatch(batch.catch(() => null), "search failed");
+    const batch = edits.redactText([
+      {
+        page: pageId(1),
+        quads: [10, 10, 20, 20, 10, 40, 10.1, 40.1],
+        hit: {
+          index: 0,
+          centres: [
+            { x: 15, y: 15 },
+            { x: 10.05, y: 40.05 },
+          ],
+        },
+      },
+    ]);
+    const pending = edits.trackMarkBatch(
+      batch.catch(() => null),
+      "search failed",
+    );
     const failure = edits.markBatchFailure();
     await expect(batch).rejects.toThrow("not be located in full");
     await pending;
     expect(await failure).toBe("search failed");
-    expect(core.invoke.mock.calls.map(call => call[0])).toEqual(["page_units"]);
+    expect(core.invoke.mock.calls.map((call) => call[0])).toEqual(["page_units"]);
   });
 
   it("uses physical side lengths for text redactions and sends native rectangles in page order", async () => {
@@ -768,14 +813,26 @@ describe("Edits", () => {
     await edits.refresh();
     core.invoke.mockResolvedValueOnce([2, 0.5]).mockResolvedValueOnce(baseline);
     const quads = [1, 2, 1.25, 3, 4, 5, 6, 7];
-    await edits.redactText([{ page: pageId(3), quads }, { page: pageId(1), quads }]);
+    await edits.redactText([
+      { page: pageId(3), quads },
+      { page: pageId(1), quads },
+    ]);
     expect(core.invoke).toHaveBeenCalledWith("page_units", { doc: 9, pages: [2, 0] });
     expect(core.invoke).toHaveBeenLastCalledWith("redact_marks", {
-      doc: 9, regions: [[3, [1, 2, 1.25, 3]], [3, [4, 5, 6, 7]], [1, [4, 5, 6, 7]]],
+      doc: 9,
+      regions: [
+        [3, [1, 2, 1.25, 3]],
+        [3, [4, 5, 6, 7]],
+        [1, [4, 5, 6, 7]],
+      ],
     });
     core.invoke.mockClear().mockResolvedValueOnce([2]);
-    await expect(edits.redactText([{ page: pageId(3), quads }, { page: pageId(1), quads }]))
-      .rejects.toThrow("invalid user unit");
+    await expect(
+      edits.redactText([
+        { page: pageId(3), quads },
+        { page: pageId(1), quads },
+      ]),
+    ).rejects.toThrow("invalid user unit");
     expect(core.invoke).toHaveBeenCalledTimes(1);
   });
 
@@ -839,7 +896,12 @@ describe("Edits", () => {
 
   it("sends the chosen language with the recognition", async () => {
     core.invoke.mockResolvedValue({
-      pages: [], alreadyText: [], nothingRead: [], refused: [], tooLarge: [], engine: "vision",
+      pages: [],
+      alreadyText: [],
+      nothingRead: [],
+      refused: [],
+      tooLarge: [],
+      engine: "vision",
     });
     const edits = new Edits(17, 3);
 
@@ -942,18 +1004,23 @@ describe("Edits", () => {
   });
 });
 
-
 it("sends the new password with a protected copy, and null to remove one", async () => {
   core.invoke.mockReset();
   core.invoke.mockResolvedValue({ changed: false });
   const edits = new Edits(7, 1, async () => {});
   await edits.protectCopy("source", "copy", "tr0ub4dor");
   expect(core.invoke).toHaveBeenLastCalledWith("protect_copy", {
-    doc: 7, source: "source", path: "copy", password: "tr0ub4dor",
+    doc: 7,
+    source: "source",
+    path: "copy",
+    password: "tr0ub4dor",
   });
   await edits.protectCopy("source", "copy", null);
   expect(core.invoke).toHaveBeenLastCalledWith("protect_copy", {
-    doc: 7, source: "source", path: "copy", password: null,
+    doc: 7,
+    source: "source",
+    path: "copy",
+    password: null,
   });
 });
 
@@ -967,20 +1034,30 @@ it("asks what a smaller copy comes to without asking for consent, and writes one
   const pictures = { dpi: 150, quality: 75, jpeg: true };
   await edits.compressEstimate("source", pictures);
   expect(core.invoke).toHaveBeenLastCalledWith("compress_estimate", {
-    doc: 7, source: "source", pictures,
+    doc: 7,
+    source: "source",
+    pictures,
   });
   await edits.compressEstimate("source", null);
   expect(core.invoke).toHaveBeenLastCalledWith("compress_estimate", {
-    doc: 7, source: "source", pictures: null,
+    doc: 7,
+    source: "source",
+    pictures: null,
   });
   expect(asked).toBe(0);
   await edits.compressCopy("source", "copy", pictures);
   expect(core.invoke).toHaveBeenLastCalledWith("compress_copy", {
-    doc: 7, source: "source", path: "copy", pictures,
+    doc: 7,
+    source: "source",
+    path: "copy",
+    pictures,
   });
   await edits.compressCopy("source", "copy", null);
   expect(core.invoke).toHaveBeenLastCalledWith("compress_copy", {
-    doc: 7, source: "source", path: "copy", pictures: null,
+    doc: 7,
+    source: "source",
+    path: "copy",
+    pictures: null,
   });
   expect(asked).toBe(2);
 });
@@ -992,40 +1069,67 @@ it("sends the colour of the boxes with both redactions", async () => {
   core.invoke.mockResolvedValue({});
   await edits.redactCopy("source", "copy", "red");
   expect(core.invoke).toHaveBeenLastCalledWith("redact_copy", {
-    doc: 7, source: "source", path: "copy", fill: "red",
+    doc: 7,
+    source: "source",
+    path: "copy",
+    fill: "red",
   });
   await edits.redactDocument("source", "white");
   expect(core.invoke).toHaveBeenLastCalledWith("redact_document", {
-    doc: 7, source: "source", fill: "white",
+    doc: 7,
+    source: "source",
+    fill: "white",
   });
 });
 
 it("awaits save consent before every writing command and sends nothing when declined", async () => {
   const writes = [
-    (e: Edits)=>e.save("source"), (e: Edits)=>e.saveCopy("source","copy"),
-    (e: Edits)=>e.redactCopy("source","copy","black"), (e: Edits)=>e.redactRasterCopy("source","copy","black"),
-    (e: Edits)=>e.ocrCopy("source","copy",1,null),
-    (e: Edits)=>e.protectCopy("source","copy","tr0ub4dor"), (e: Edits)=>e.protectCopy("source","copy",null),
-    (e: Edits)=>e.compressCopy("source","copy",null),
-    (e: Edits)=>e.redactDocument("source","black"), (e: Edits)=>e.extractPages("source","copy",[0]),
-    (e: Edits)=>e.splitDocument("source","copy",[[0]]), (e: Edits)=>e.mergeDocuments("source","copy",["other"]),
+    (e: Edits) => e.save("source"),
+    (e: Edits) => e.saveCopy("source", "copy"),
+    (e: Edits) => e.redactCopy("source", "copy", "black"),
+    (e: Edits) => e.redactRasterCopy("source", "copy", "black"),
+    (e: Edits) => e.ocrCopy("source", "copy", 1, null),
+    (e: Edits) => e.protectCopy("source", "copy", "tr0ub4dor"),
+    (e: Edits) => e.protectCopy("source", "copy", null),
+    (e: Edits) => e.compressCopy("source", "copy", null),
+    (e: Edits) => e.redactDocument("source", "black"),
+    (e: Edits) => e.extractPages("source", "copy", [0]),
+    (e: Edits) => e.splitDocument("source", "copy", [[0]]),
+    (e: Edits) => e.mergeDocuments("source", "copy", ["other"]),
   ];
   for (const write of writes) {
     core.invoke.mockReset();
     const refusal = new Error("declined");
-    await expect(write(new Edits(7,1,async()=>{throw refusal;}))).rejects.toBe(refusal);
+    await expect(
+      write(
+        new Edits(7, 1, async () => {
+          throw refusal;
+        }),
+      ),
+    ).rejects.toBe(refusal);
     expect(core.invoke).not.toHaveBeenCalled();
     let consent!: () => void;
-    const pending = write(new Edits(7,1,()=>new Promise<void>((resolve)=>{consent=resolve;})));
+    const pending = write(
+      new Edits(
+        7,
+        1,
+        () =>
+          new Promise<void>((resolve) => {
+            consent = resolve;
+          }),
+      ),
+    );
     expect(core.invoke).not.toHaveBeenCalled();
-    consent(); await pending;
+    consent();
+    await pending;
     expect(core.invoke).toHaveBeenCalledOnce();
   }
 });
 
 describe("the mark an edit made", () => {
   /** A model holding `marks`, as much of one as `markMade` reads. */
-  const holding = (marks: MarkView[]) => ({ state: { ...NOTHING_OPEN, marks } }) as unknown as Edits;
+  const holding = (marks: MarkView[]) =>
+    ({ state: { ...NOTHING_OPEN, marks } }) as unknown as Edits;
   const with_ = (marks: MarkView[]): EditState => ({ ...NOTHING_OPEN, marks });
 
   it("is the one in the answer that the model did not hold when the edit ran", async () => {
@@ -1051,18 +1155,32 @@ describe("the mark an edit made", () => {
 
   it("is nothing when the model answered with the marks it had", async () => {
     const model = holding([mark(1, 1)]);
-    expect(await markMade((run) => run(model), async () => with_([mark(1, 1)]))).toBeUndefined();
+    expect(
+      await markMade(
+        (run) => run(model),
+        async () => with_([mark(1, 1)]),
+      ),
+    ).toBeUndefined();
   });
 
   it("is nothing when the view adopted no state, whatever the model answered", async () => {
     const model = holding([mark(1, 1)]);
-    const gone = async (run: (edits: Edits) => Promise<EditState>) => { await run(model); return null; };
+    const gone = async (run: (edits: Edits) => Promise<EditState>) => {
+      await run(model);
+      return null;
+    };
     expect(await markMade(gone, async () => with_([mark(1, 1), mark(2, 1)]))).toBeUndefined();
   });
 
   it("is nothing when the edit was refused before it ran", async () => {
     let ran = false;
-    const made = await markMade(async () => null, async () => { ran = true; return with_([mark(9, 1)]); });
+    const made = await markMade(
+      async () => null,
+      async () => {
+        ran = true;
+        return with_([mark(9, 1)]);
+      },
+    );
     expect(made).toBeUndefined();
     expect(ran).toBe(false);
   });

@@ -71,9 +71,7 @@ export async function thumbnailChecks(
   }
 
   const tabs = panelTabs();
-  const selected = tabs.filter(
-    (t) => t.getAttribute("aria-selected") === "true",
-  ).length;
+  const selected = tabs.filter((t) => t.getAttribute("aria-selected") === "true").length;
   check(
     "the sidebar has a tab for pages",
     tabs.length === SIDEBAR_TABS && selected === 1,
@@ -88,15 +86,11 @@ export async function thumbnailChecks(
   // past the panel is unpressable.
   const bar = document.querySelector(`.${SIDEBAR_CLASS}`)?.getBoundingClientRect();
   const clipped = tabs.filter((t) => t.scrollWidth > t.clientWidth + 1);
-  const outside = bar
-    ? tabs.filter((t) => t.getBoundingClientRect().right > bar.right + 1)
-    : [];
+  const outside = bar ? tabs.filter((t) => t.getBoundingClientRect().right > bar.right + 1) : [];
   check(
     "every sidebar tab fits inside the panel",
     !!bar && clipped.length === 0 && outside.length === 0,
-    tabs
-      .map((t) => `${t.textContent}=${t.scrollWidth}/${t.clientWidth}`)
-      .join(" ") +
+    tabs.map((t) => `${t.textContent}=${t.scrollWidth}/${t.clientWidth}`).join(" ") +
       ` in ${bar ? Math.round(bar.width) : "?"}px` +
       (clipped.length ? `, clipped [${clipped.map((t) => t.textContent).join(", ")}]` : "") +
       (outside.length ? `, past the edge [${outside.map((t) => t.textContent).join(", ")}]` : ""),
@@ -157,9 +151,7 @@ export async function thumbnailChecks(
   // Windowing is invisible to a screen reader unless each row says where it
   // sits in the whole document; without this it is told the document has as
   // many pages as happen to be mounted.
-  const rows = mounted
-    .map((page) => strip.elementFor(page))
-    .filter((element) => element !== null);
+  const rows = mounted.map((page) => strip.elementFor(page)).filter((element) => element !== null);
   check(
     "a row says where it is in the whole document",
     rows.length === mounted.length &&
@@ -357,7 +349,6 @@ async function dragFromStrip(
   );
 }
 
-
 /**
  * Rotating the view.
  *
@@ -481,11 +472,7 @@ export async function rotationChecks(
 
   key(root, "l", true);
   await frame();
-  check(
-    "Cmd-L rotates the other way",
-    viewer.rotation === 3,
-    `turns=${viewer.rotation}`,
-  );
+  check("Cmd-L rotates the other way", viewer.rotation === 3, `turns=${viewer.rotation}`);
   key(root, "r", true);
   await frame();
   await settle(() => viewer.idle);
@@ -515,10 +502,7 @@ interface LineSample {
  * direction at no rotation and at one quarter turn. Getting either wrong makes
  * the samples disagree, which is what the comparison then reports.
  */
-async function sampleLines(
-  root: HTMLElement,
-  viewer: Viewer,
-): Promise<LineSample | null> {
+async function sampleLines(root: HTMLElement, viewer: Viewer): Promise<LineSample | null> {
   const at = viewer.position.page;
   const shown = viewer.textOn(at);
   const bounds = shown && inkBounds(shown);
@@ -531,14 +515,9 @@ async function sampleLines(
   // edge, which is not a sample of anything.
   const total = shown.quarter_turns % 4;
   const sideways = total % 2 === 1;
-  const across = sideways
-    ? [bounds.left, bounds.right]
-    : [bounds.top, bounds.bottom];
-  const along = sideways
-    ? [bounds.top, bounds.bottom]
-    : [bounds.left, bounds.right];
-  const lerp = (range: number[], t: number): number =>
-    range[0]! + (range[1]! - range[0]!) * t;
+  const across = sideways ? [bounds.left, bounds.right] : [bounds.top, bounds.bottom];
+  const along = sideways ? [bounds.top, bounds.bottom] : [bounds.left, bounds.right];
+  const lerp = (range: number[], t: number): number => range[0]! + (range[1]! - range[0]!) * t;
 
   const acrossForwards = total === 0 || total === 3;
   const alongForwards = total === 0 || total === 1;
@@ -599,36 +578,24 @@ async function rotatedDragCheck(
   if (before.early === before.late) {
     // A one-line page, or a drag that clamped to the same line twice. Either
     // way the comparison could not tell a rotation from a mirror.
-    skip(
-      name,
-      "both samples came from the same line, which cannot distinguish a turn",
-    );
+    skip(name, "both samples came from the same line, which cannot distinguish a turn");
     return;
   }
 
   const after = await sampleLines(root, viewer);
   if (!after || after.page !== before.page) {
-    skip(
-      name,
-      `the rotation left page ${(after?.page ?? -1) + 1}, not ${before.page + 1}`,
-    );
+    skip(name, `the rotation left page ${(after?.page ?? -1) + 1}, not ${before.page + 1}`);
     return;
   }
 
-  const held =
-    sameLine(after.early, before.early) && sameLine(after.late, before.late);
-  const swapped =
-    sameLine(after.early, before.late) && sameLine(after.late, before.early);
+  const held = sameLine(after.early, before.early) && sameLine(after.late, before.late);
+  const swapped = sameLine(after.early, before.late) && sameLine(after.late, before.early);
   check(
     name,
     held,
     `"${preview(before.early)}" then "${preview(before.late)}" upright; ` +
       `"${preview(after.early)}" then "${preview(after.late)}" turned` +
-      (held
-        ? ""
-        : swapped
-          ? " -- the two swapped, i.e. the turn went the wrong way"
-          : ""),
+      (held ? "" : swapped ? " -- the two swapped, i.e. the turn went the wrong way" : ""),
   );
 }
 
@@ -645,10 +612,7 @@ async function rotatedDragCheck(
  * This asserts the wiring rather than the geometry: what the page reports as its
  * own rotation, and its dimensions, must have moved.
  */
-async function rotatedTextLayerCheck(
-  viewer: Viewer,
-  doc: DocumentInfo,
-): Promise<void> {
+async function rotatedTextLayerCheck(viewer: Viewer, doc: DocumentInfo): Promise<void> {
   const name = "the text layer turns with the view";
   const at = viewer.position.page;
   const shown = viewer.textOn(at);
@@ -659,13 +623,10 @@ async function rotatedTextLayerCheck(
 
   // From the backend, so the comparison is against the document rather than
   // against the same cache being checked.
-  const raw = await invoke<PageText>(
-    "page_text",
-    {
-      doc: doc.id,
-      page: at,
-    },
-  ).catch(() => null);
+  const raw = await invoke<PageText>("page_text", {
+    doc: doc.id,
+    page: at,
+  }).catch(() => null);
   if (!raw) {
     skip(name, "the page's text could not be fetched a second time");
     return;

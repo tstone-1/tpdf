@@ -10,14 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { frame } from "../checkreport";
 import type { DocumentInfo } from "../ipc";
 import { Viewer, type ViewerStatus } from "../viewer";
-import {
-  textLayerMatchesTurn,
-  check,
-  eventually,
-  key,
-  settle,
-  skip,
-} from "./common";
+import { textLayerMatchesTurn, check, eventually, key, settle, skip } from "./common";
 import { preview } from "./invert";
 
 /**
@@ -217,14 +210,10 @@ export async function pageRotationChecks(
  * --- both phases below rest on this, and both skip rather than pass when two
  * pages come back with the same string.
  */
-function fingerprint(
-  text: { codes: number[]; width_pt: number } | null,
-): string {
+function fingerprint(text: { codes: number[]; width_pt: number } | null): string {
   return !text || text.codes.length === 0
     ? ""
-    : `${text.codes.length}@${text.width_pt.toFixed(1)}:${text.codes
-        .slice(0, 32)
-        .join(",")}`;
+    : `${text.codes.length}@${text.width_pt.toFixed(1)}:${text.codes.slice(0, 32).join(",")}`;
 }
 
 /**
@@ -313,8 +302,7 @@ export async function pageDeletionChecks(
   // than to report as a pass.
   const targetPrint = fingerprint(targetText);
   const belowPrint = fingerprint(belowText);
-  const distinct =
-    targetPrint !== "" && belowPrint !== "" && targetPrint !== belowPrint;
+  const distinct = targetPrint !== "" && belowPrint !== "" && targetPrint !== belowPrint;
 
   const without = before.filter((_unused, slot) => slot !== target);
   viewer.setPages(without);
@@ -347,13 +335,9 @@ export async function pageDeletionChecks(
 
   const aboveNow = viewer.pageBoxCssOf(0);
   const aboveTextNow = viewer.textOn(0);
-  const shapeHeld =
-    Math.abs(aboveNow.width / aboveNow.height - above.width / above.height) <
-    0.02;
+  const shapeHeld = Math.abs(aboveNow.width / aboveNow.height - above.width / above.height) < 0.02;
   const textHeld =
-    !aboveText || !aboveTextNow
-      ? true
-      : aboveTextNow.codes.length === aboveText.codes.length;
+    !aboveText || !aboveTextNow ? true : aboveTextNow.codes.length === aboveText.codes.length;
   check(
     names[2] ?? "",
     shapeHeld && textHeld,
@@ -465,18 +449,13 @@ export async function pageDeletionChecks(
  * because every phase after this one reads a document that this could otherwise
  * have left a page short.
  */
-async function deleteCommandChecks(
-  doc: DocumentInfo,
-  names: string[],
-): Promise<void> {
+async function deleteCommandChecks(doc: DocumentInfo, names: string[]): Promise<void> {
   interface State {
     pages: { id: number; source: number; turns: number }[];
     can_undo: boolean;
   }
 
-  const state = await invoke<State>("edit_state", { doc: doc.id }).catch(
-    () => null,
-  );
+  const state = await invoke<State>("edit_state", { doc: doc.id }).catch(() => null);
   const doomed = state?.pages[1];
   if (!state || !doomed) {
     for (const name of names.slice(10)) {
@@ -518,9 +497,7 @@ async function deleteCommandChecks(
     again ? preview(again) : "it accepted the second deletion",
   );
 
-  const undone = await invoke<State>("edit_undo", { doc: doc.id }).catch(
-    () => null,
-  );
+  const undone = await invoke<State>("edit_undo", { doc: doc.id }).catch(() => null);
   check(
     names[12] ?? "",
     undone?.pages.length === state.pages.length &&
@@ -574,10 +551,7 @@ export async function pageMoveChecks(
 
   if (doc.page_count < 3) {
     for (const name of names.slice(0, 6)) {
-      skip(
-        name,
-        `the document has ${doc.page_count} page(s), and this moves the third one`,
-      );
+      skip(name, `the document has ${doc.page_count} page(s), and this moves the third one`);
     }
     await moveCommandChecks(doc, names);
     return;
@@ -594,8 +568,7 @@ export async function pageMoveChecks(
   const before = viewer.pageOrder;
   const movedText = fingerprint(viewer.textOn(target));
   const frontText = fingerprint(viewer.textOn(0));
-  const distinct =
-    movedText !== "" && frontText !== "" && movedText !== frontText;
+  const distinct = movedText !== "" && frontText !== "" && movedText !== frontText;
 
   // Both pages have been laid out by now --- the sweep started at Home and the
   // reader has just scrolled to `target` --- so these are measured sizes rather
@@ -644,10 +617,7 @@ export async function pageMoveChecks(
   }
 
   if (readingAt !== target) {
-    skip(
-      names[3] ?? "",
-      `the reader is on slot ${readingAt} rather than the page being moved`,
-    );
+    skip(names[3] ?? "", `the reader is on slot ${readingAt} rather than the page being moved`);
   } else {
     // By identity, which is the whole reason `Viewer.setPages` takes an order
     // rather than a count: a reader looking at a page that moved is still
@@ -705,8 +675,7 @@ export async function pageMoveChecks(
   const restored = fingerprint(viewer.textOn(target));
   check(
     names[5] ?? "",
-    (seen.status?.pageCount ?? -1) === before.length &&
-      (!distinct || restored === movedText),
+    (seen.status?.pageCount ?? -1) === before.length && (!distinct || restored === movedText),
     `${seen.status?.pageCount ?? -1} pages, slot ${target} holds ` +
       (distinct ? `[${restored.slice(0, 40)}]` : "text nothing can tell apart"),
   );
@@ -726,18 +695,13 @@ export async function pageMoveChecks(
  *
  * The model is left as it was found, asserted rather than assumed.
  */
-async function moveCommandChecks(
-  doc: DocumentInfo,
-  names: string[],
-): Promise<void> {
+async function moveCommandChecks(doc: DocumentInfo, names: string[]): Promise<void> {
   interface State {
     pages: { id: number; source: number; turns: number }[];
     can_undo: boolean;
   }
 
-  const state = await invoke<State>("edit_state", { doc: doc.id }).catch(
-    () => null,
-  );
+  const state = await invoke<State>("edit_state", { doc: doc.id }).catch(() => null);
   const first = state?.pages[0];
   const last = state?.pages[state.pages.length - 1];
   if (!state || !first || !last || state.pages.length < 2) {
@@ -783,9 +747,7 @@ async function moveCommandChecks(
     itself ? preview(itself) : "it accepted a page as its own anchor",
   );
 
-  const undone = await invoke<State>("edit_undo", { doc: doc.id }).catch(
-    () => null,
-  );
+  const undone = await invoke<State>("edit_undo", { doc: doc.id }).catch(() => null);
   const back = undone?.pages.map((page) => page.id) ?? [];
   const original = state.pages.map((page) => page.id);
   check(
@@ -821,10 +783,7 @@ async function pageTurnTextChecks(
 
   // From the backend, so the comparison is against the document rather than
   // against the same cache being checked.
-  const raw = await invoke<PageText>(
-    "page_text",
-    { doc: doc.id, page: target },
-  ).catch(() => null);
+  const raw = await invoke<PageText>("page_text", { doc: doc.id, page: target }).catch(() => null);
   if (!raw) {
     skip(turned, "the page's text could not be fetched a second time");
     skip(untouched, "the page's text could not be fetched a second time");

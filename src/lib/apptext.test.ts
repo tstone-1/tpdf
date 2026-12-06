@@ -22,7 +22,9 @@ const suites = import.meta.glob("./*.test.ts", { query: "?raw", import: "default
 
 function readersOfTheComponent(files: Record<string, unknown>): string[] {
   return Object.entries(files)
-    .filter(([name, text]) => name !== SELF && typeof text === "string" && /App\.svelte\?raw/.test(text))
+    .filter(
+      ([name, text]) => name !== SELF && typeof text === "string" && /App\.svelte\?raw/.test(text),
+    )
     .map(([name]) => name)
     .sort();
 }
@@ -47,10 +49,12 @@ describe("App.svelte as text", () => {
   });
 
   it("counts a suite that reads the component, and not one that does not", () => {
-    expect(readersOfTheComponent({
-      "./a.test.ts": 'import app from "../App.svelte?raw";',
-      "./b.test.ts": 'import { x } from "./x";',
-      [SELF]: 'import app from "../App.svelte?raw";',
-    })).toEqual(["./a.test.ts"]);
+    expect(
+      readersOfTheComponent({
+        "./a.test.ts": 'import app from "../App.svelte?raw";',
+        "./b.test.ts": 'import { x } from "./x";',
+        [SELF]: 'import app from "../App.svelte?raw";',
+      }),
+    ).toEqual(["./a.test.ts"]);
   });
 });

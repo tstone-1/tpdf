@@ -422,14 +422,26 @@ export function windowMenu(locale: UiLocale = UI_LOCALE): MenuSection[] {
     {
       label: text.documents,
       items: [
-        "file.fromPictures", "file.closeAll", "file.closeOtherTabs", "file.closeTabsLeft",
-        "file.closeTabsRight", "file.reopenClosedTab", "file.nextInFolder", "file.previousInFolder",
-        "file.reopenLastTabs", "file.clearRecents",
+        "file.fromPictures",
+        "file.closeAll",
+        "file.closeOtherTabs",
+        "file.closeTabsLeft",
+        "file.closeTabsRight",
+        "file.reopenClosedTab",
+        "file.nextInFolder",
+        "file.previousInFolder",
+        "file.reopenLastTabs",
+        "file.clearRecents",
       ],
     },
     {
       label: text.favourites,
-      items: ["nav.addFavourite", "nav.removeFavourite", "nav.nextFavourite", "nav.previousFavourite"],
+      items: [
+        "nav.addFavourite",
+        "nav.removeFavourite",
+        "nav.nextFavourite",
+        "nav.previousFavourite",
+      ],
     },
     {
       label: text.outline,
@@ -438,35 +450,63 @@ export function windowMenu(locale: UiLocale = UI_LOCALE): MenuSection[] {
     {
       label: text.pages,
       items: [
-        "view.singlePage", "view.facing", "view.book", "view.rightToLeft",
-        "view.continuous", "view.pageAtATime", "view.wheelPages", "view.fullScreen", "view.presentation",
+        "view.singlePage",
+        "view.facing",
+        "view.book",
+        "view.rightToLeft",
+        "view.continuous",
+        "view.pageAtATime",
+        "view.wheelPages",
+        "view.fullScreen",
+        "view.presentation",
       ],
     },
     {
       label: text.sideBySide,
       items: [
-        "view.sideBySide", "view.moveToOtherSide", "view.bothSides", "view.switchSides",
-        "view.focusOtherSide", "view.syncScrolling", "nav.nextChange", "nav.previousChange",
+        "view.sideBySide",
+        "view.moveToOtherSide",
+        "view.bothSides",
+        "view.switchSides",
+        "view.focusOtherSide",
+        "view.syncScrolling",
+        "nav.nextChange",
+        "nav.previousChange",
       ],
     },
     {
       label: text.settings,
       items: [
-        "file.reopenTabsAtLaunch", "file.reopenLastDocumentAtLaunch",
-        "file.onDiskChange.ask", "file.onDiskChange.reload", "file.onDiskChange.ignore",
+        "file.reopenTabsAtLaunch",
+        "file.reopenLastDocumentAtLaunch",
+        "file.onDiskChange.ask",
+        "file.onDiskChange.reload",
+        "file.onDiskChange.ignore",
         "file.recogniseTextLanguage",
-        "app.language.system", "app.language.en-US", "app.language.en-GB", "app.language.de-DE",
+        "app.language.system",
+        "app.language.en-US",
+        "app.language.en-GB",
+        "app.language.de-DE",
         "app.language.de-DE-formal",
-        "view.tabLabelsLarger", "view.tabLabelsSmaller", "view.tabLabelsDefault",
+        "view.tabLabelsLarger",
+        "view.tabLabelsSmaller",
+        "view.tabLabelsDefault",
       ],
     },
     {
       label: "tpdf",
       items: [
-        "app.about", "app.checkForUpdates", "app.installUpdate", "app.restartForUpdate",
-        "app.disableAutomaticUpdates", "app.enableAutomaticUpdates",
-        "app.installCommandLineTool", "app.uninstallCommandLineTool", "app.makeDefaultPdfApp",
-        "app.enableExplorerIntegration", "app.disableExplorerIntegration",
+        "app.about",
+        "app.checkForUpdates",
+        "app.installUpdate",
+        "app.restartForUpdate",
+        "app.disableAutomaticUpdates",
+        "app.enableAutomaticUpdates",
+        "app.installCommandLineTool",
+        "app.uninstallCommandLineTool",
+        "app.makeDefaultPdfApp",
+        "app.enableExplorerIntegration",
+        "app.disableExplorerIntegration",
       ],
     },
   ];
@@ -481,10 +521,22 @@ export const WINDOW_MENU: MenuSection[] = windowMenu();
  * them as on screen.
  */
 export const HEADER_COMMANDS = [
-  "file.save", "file.saveCopy", "file.print", "edit.undo", "edit.redo",
-  "nav.previousPage", "nav.nextPage", "nav.goToPage", "view.zoomIn",
-  "view.zoomOut", "view.fitWidth", "view.fitPage", "view.fitHeight",
-  "view.fitContent", "view.actualSize", "view.zoomTo",
+  "file.save",
+  "file.saveCopy",
+  "file.print",
+  "edit.undo",
+  "edit.redo",
+  "nav.previousPage",
+  "nav.nextPage",
+  "nav.goToPage",
+  "view.zoomIn",
+  "view.zoomOut",
+  "view.fitWidth",
+  "view.fitPage",
+  "view.fitHeight",
+  "view.fitContent",
+  "view.actualSize",
+  "view.zoomTo",
 ];
 
 /** Refresh from the shell's status/edit notifications; guards are not reactive. */
@@ -497,15 +549,20 @@ export function toolbarState(
     ...TOOL_GROUPS.flatMap((group) => group.items.map((item) => item.id)),
     ...WINDOW_MENU.flatMap((section) => section.items),
   ];
-  return Object.fromEntries(ids.map((id) => {
-    const command = registry.find(id);
-    return [id, {
-      enabled: command !== undefined && (command.enabled?.() ?? true),
-      title: command
-        ? `${command.title}${command.keys ? ` (${command.keys})` : ""}`
-        : TEXT().unavailable,
-    }];
-  }));
+  return Object.fromEntries(
+    ids.map((id) => {
+      const command = registry.find(id);
+      return [
+        id,
+        {
+          enabled: command !== undefined && (command.enabled?.() ?? true),
+          title: command
+            ? `${command.title}${command.keys ? ` (${command.keys})` : ""}`
+            : TEXT().unavailable,
+        },
+      ];
+    }),
+  );
 }
 
 /** What the viewer reports as armed; `ViewerStatus.armed`'s type. */
@@ -513,11 +570,27 @@ export type ArmedTool = MarkKind | "crop" | "redact" | "place" | "region" | "mea
 
 /** The kinds a chosen colour changes. A stamp and a signature keep their own. */
 const COLORED: readonly ArmedTool[] = [
-  "note", "square", "ellipse", "textbox", "ink", "line", "arrow", "polygon", "polyline",
+  "note",
+  "square",
+  "ellipse",
+  "textbox",
+  "ink",
+  "line",
+  "arrow",
+  "polygon",
+  "polyline",
 ];
 
 /** The kinds drawn as a line, which is what a width is the width of. */
-const STROKED: readonly ArmedTool[] = ["square", "ellipse", "ink", "line", "arrow", "polygon", "polyline"];
+const STROKED: readonly ArmedTool[] = [
+  "square",
+  "ellipse",
+  "ink",
+  "line",
+  "arrow",
+  "polygon",
+  "polyline",
+];
 
 /**
  * Which of the colour and width controls the armed tool's status row carries.
@@ -537,11 +610,10 @@ const STROKED: readonly ArmedTool[] = ["square", "ellipse", "ink", "line", "arro
  * `drawing` is asked separately from `armed` because the viewer reports an armed
  * pen through `drawing` alone --- see `ViewerStatus.armed`.
  */
-export function styleOptions(tool: {
-  armed: ArmedTool;
-  drawing: boolean;
-  erasing: boolean;
-}): { color: boolean; width: boolean } {
+export function styleOptions(tool: { armed: ArmedTool; drawing: boolean; erasing: boolean }): {
+  color: boolean;
+  width: boolean;
+} {
   if (tool.erasing) return { color: false, width: false };
   return {
     color: tool.drawing || COLORED.includes(tool.armed),

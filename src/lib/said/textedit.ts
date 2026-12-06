@@ -13,9 +13,11 @@ const CONTEXT = "getaggten Struktur";
 export default {
   // textedit.rs
   "invalid text resources": "Die Textressourcen sind ungültig",
-  "text resource inheritance exceeds its limit": "Die Vererbung der Textressourcen überschreitet ihre Grenze",
+  "text resource inheritance exceeds its limit":
+    "Die Vererbung der Textressourcen überschreitet ihre Grenze",
   "unsupported optional content": "Nicht unterstützter optionaler Inhalt",
-  "unsupported placed-artwork marked content": "Nicht unterstützter markierter Inhalt einer platzierten Grafik",
+  "unsupported placed-artwork marked content":
+    "Nicht unterstützter markierter Inhalt einer platzierten Grafik",
   "text editing requires a standard font or a supported embedded font":
     "Zum Bearbeiten braucht der Text eine Standardschrift oder eine unterstützte eingebettete Schrift",
   "custom font metrics or character mappings are not editable yet":
@@ -30,50 +32,65 @@ export default {
   "too many page content streams": "Die Seite hat zu viele Inhaltsstreams",
   "page content exceeds its limit": "Der Seiteninhalt überschreitet seine Grenze",
   "text position exceeds its limit": "Die Textposition überschreitet ihre Grenze",
-  "composed text transform exceeds its limit": "Die zusammengesetzte Texttransformation überschreitet ihre Grenze",
-  "unsupported kerning array shape or size": "Form oder Größe des Kerning-Arrays wird nicht unterstützt",
+  "composed text transform exceeds its limit":
+    "Die zusammengesetzte Texttransformation überschreitet ihre Grenze",
+  "unsupported kerning array shape or size":
+    "Form oder Größe des Kerning-Arrays wird nicht unterstützt",
   "kerning array text exceeds its limit": "Der Text des Kerning-Arrays überschreitet seine Grenze",
   "kerning position exceeds its limit": "Die Kerning-Position überschreitet ihre Grenze",
   "text page is not in this document": "Die Seite des Textes gehört nicht zu diesem Dokument",
-  "a repeated page object is not editable": "Ein mehrfach verwendetes Seitenobjekt lässt sich nicht bearbeiten",
-  "text operator count exceeds its limit": "Die Anzahl der Textoperatoren überschreitet ihre Grenze",
+  "a repeated page object is not editable":
+    "Ein mehrfach verwendetes Seitenobjekt lässt sich nicht bearbeiten",
+  "text operator count exceeds its limit":
+    "Die Anzahl der Textoperatoren überschreitet ihre Grenze",
   "unterminated ActualText marked content": "Nicht abgeschlossener markierter ActualText-Inhalt",
   "unterminated optional-content layer": "Nicht abgeschlossene optionale Inhaltsebene",
-  "unterminated placed-artwork marked content": "Nicht abgeschlossener markierter Inhalt einer platzierten Grafik",
+  "unterminated placed-artwork marked content":
+    "Nicht abgeschlossener markierter Inhalt einer platzierten Grafik",
   "unterminated Fill & Sign marked content": "Nicht abgeschlossener markierter Fill-&-Sign-Inhalt",
   "unterminated text block": "Nicht abgeschlossener Textblock",
   "unterminated graphics-state save": "Nicht abgeschlossene Sicherung des Grafikzustands",
   "page contains only read-only text": "Die Seite enthält nur schreibgeschützten Text",
   "page annotations are not an array": "Die Anmerkungen der Seite sind kein Array",
-  "page annotation count exceeds its limit": "Die Anzahl der Anmerkungen der Seite überschreitet ihre Grenze",
+  "page annotation count exceeds its limit":
+    "Die Anzahl der Anmerkungen der Seite überschreitet ihre Grenze",
   "page annotation is not a dictionary": "Eine Anmerkung der Seite ist kein Dictionary",
   "page annotation has no rectangle": "Eine Anmerkung der Seite hat kein Rechteck",
-  "page annotation rectangle is not an array": "Das Rechteck einer Anmerkung der Seite ist kein Array",
-  "page annotation rectangle is not four numbers": "Das Rechteck einer Anmerkung der Seite besteht nicht aus vier Zahlen",
-  "page annotation rectangle exceeds its limit": "Das Rechteck einer Anmerkung der Seite überschreitet seine Grenze",
+  "page annotation rectangle is not an array":
+    "Das Rechteck einer Anmerkung der Seite ist kein Array",
+  "page annotation rectangle is not four numbers":
+    "Das Rechteck einer Anmerkung der Seite besteht nicht aus vier Zahlen",
+  "page annotation rectangle exceeds its limit":
+    "Das Rechteck einer Anmerkung der Seite überschreitet seine Grenze",
   "cannot preserve following text at PDF number precision":
     "Der folgende Text lässt sich mit der Zahlengenauigkeit von PDF nicht erhalten",
   "duplicate text replacement": "Doppelte Textersetzung",
   "invalid or oversized replacement text": "Der Ersatztext ist ungültig oder zu groß",
   "text replacement is unchanged": "Die Textersetzung ändert nichts",
   "missing text page": "Die Seite des Textes fehlt",
-  "ActualText editing currently requires a single line": "ActualText lässt sich derzeit nur einzeilig bearbeiten",
+  "ActualText editing currently requires a single line":
+    "ActualText lässt sich derzeit nur einzeilig bearbeiten",
   "missing link annotation": "Die Link-Anmerkung fehlt",
   "text run no longer exists": "Diesen Textabschnitt gibt es nicht mehr",
-  "text changed since this run was inspected": "Der Text hat sich geändert, seit dieser Abschnitt geprüft wurde",
+  "text changed since this run was inspected":
+    "Der Text hat sich geändert, seit dieser Abschnitt geprüft wurde",
   "missing text font": "Die Schrift des Textes fehlt",
   "missing text spacing": "Die Abstände des Textes fehlen",
   "missing text ink bounds": "Die Farbgrenzen des Textes fehlen",
-  "replacement would exceed the original text advance": "Der Ersatz wäre breiter als der ursprüngliche Text",
+  "replacement would exceed the original text advance":
+    "Der Ersatz wäre breiter als der ursprüngliche Text",
   "replacement ink would exceed the original text bounds":
     "Der Ersatz würde über die Grenzen des ursprünglichen Textes hinaus zeichnen",
   "Text edits would exceed the page's 32-font limit":
     "Die Textänderungen würden die Grenze von 32 Schriften pro Seite überschreiten",
 
   // addedtext.rs
-  "the text contains a soft hyphen. Remove it or use an ordinary hyphen": "Der Text enthält einen bedingten Trennstrich. Bitte entfernen oder durch einen normalen Bindestrich ersetzen.",
-  "the resources for added text on page {page} could not be read: {e}": "Die Ressourcen für den hinzugefügten Text auf Seite {page} konnten nicht gelesen werden: {e}",
-  "the {key} resources on page {page} could not be read: {e}": "Die Ressourcen für {key} auf Seite {page} konnten nicht gelesen werden: {e}",
+  "the text contains a soft hyphen. Remove it or use an ordinary hyphen":
+    "Der Text enthält einen bedingten Trennstrich. Bitte entfernen oder durch einen normalen Bindestrich ersetzen.",
+  "the resources for added text on page {page} could not be read: {e}":
+    "Die Ressourcen für den hinzugefügten Text auf Seite {page} konnten nicht gelesen werden: {e}",
+  "the {key} resources on page {page} could not be read: {e}":
+    "Die Ressourcen für {key} auf Seite {page} konnten nicht gelesen werden: {e}",
   "the text to add is empty": "Der hinzuzufügende Text ist leer",
   "the text to add is longer than {MAX_CHARS} characters":
     "Der hinzuzufügende Text ist länger als {MAX_CHARS} Zeichen",
@@ -86,11 +103,14 @@ export default {
     "Der Text {text} nennt das Feld {field}, die Felder heißen aber {page} und {pages}",
   "a font size of {size} points is outside {low} to {high}":
     "Eine Schriftgröße von {size} Punkt liegt außerhalb von {low} bis {high}",
-  "a colour is red, green and blue, each from 0 to 1": "Eine Farbe besteht aus Rot, Grün und Blau, jeweils von 0 bis 1",
+  "a colour is red, green and blue, each from 0 to 1":
+    "Eine Farbe besteht aus Rot, Grün und Blau, jeweils von 0 bis 1",
   "does not read {line:?} on page {page}": "Die Zeile {line} fehlt auf Seite {page}",
-  "the staged copy has a different number of pages": "Die geprüfte Kopie hat eine andere Seitenzahl",
+  "the staged copy has a different number of pages":
+    "Die geprüfte Kopie hat eine andere Seitenzahl",
   "the opacity is more than 0 and at most 1": "Die Deckkraft ist größer als 0 und höchstens 1",
-  "the angle is in degrees, from -360 to 360": "Der Winkel wird in Grad angegeben, von -360 bis 360",
+  "the angle is in degrees, from -360 to 360":
+    "Der Winkel wird in Grad angegeben, von -360 bis 360",
   "the margin is from 0 to {MAX_MARGIN} points": "Der Rand liegt zwischen 0 und {MAX_MARGIN} Punkt",
   "the first number is at most {MAX_FIRST}": "Die erste Zahl ist höchstens {MAX_FIRST}",
   "{count} lines of text to add, and one write takes {MAX_LINES}":
@@ -100,17 +120,24 @@ export default {
   "pages {first} and {second} are one page in this file, listed twice, so a line cannot be written on each":
     "Die Seiten {first} und {second} sind in dieser Datei eine Seite, die zweimal aufgeführt ist, daher kann nicht auf jede eine Zeile geschrieben werden",
   "added text on page {page}: {why}": "Zusätzlicher Text auf Seite {page}: {why}",
-  "the line lies entirely outside the visible page": "Die Zeile liegt vollständig außerhalb der sichtbaren Seite",
-  "the page did not finish rendering for the crop": "Die Seite konnte für den Zuschnitt nicht vollständig gerendert werden",
+  "the line lies entirely outside the visible page":
+    "Die Zeile liegt vollständig außerhalb der sichtbaren Seite",
+  "the page did not finish rendering for the crop":
+    "Die Seite konnte für den Zuschnitt nicht vollständig gerendert werden",
   "the page has an invalid user unit": "Die Seite hat eine ungültige Maßeinheit",
   "no font was made for a line of text": "Für eine Textzeile wurde keine Schrift angelegt",
 
   // textlayer.rs
-  "the OCR page geometry could not be read": "Die Geometrie der zu erkennenden Seite konnte nicht gelesen werden",
-  "the OCR page resources could not be read: {e}": "Die Ressourcen der zu erkennenden Seite konnten nicht gelesen werden: {e}",
-  "the OCR page font resources could not be read: {e}": "Die Schriftressourcen der zu erkennenden Seite konnten nicht gelesen werden: {e}",
-  "the OCR page shares its page object with another page": "Die zu erkennende Seite verwendet dasselbe Seitenobjekt wie eine andere Seite",
-  "too many distinct characters for the OCR font": "Die erkannte Textebene enthält zu viele verschiedene Zeichen für die Schrift",
+  "the OCR page geometry could not be read":
+    "Die Geometrie der zu erkennenden Seite konnte nicht gelesen werden",
+  "the OCR page resources could not be read: {e}":
+    "Die Ressourcen der zu erkennenden Seite konnten nicht gelesen werden: {e}",
+  "the OCR page font resources could not be read: {e}":
+    "Die Schriftressourcen der zu erkennenden Seite konnten nicht gelesen werden: {e}",
+  "the OCR page shares its page object with another page":
+    "Die zu erkennende Seite verwendet dasselbe Seitenobjekt wie eine andere Seite",
+  "too many distinct characters for the OCR font":
+    "Die erkannte Textebene enthält zu viele verschiedene Zeichen für die Schrift",
   "the text layer names page {page}, and the document has {count}":
     "Die Textebene nennt Seite {page}, das Dokument hat aber {count}",
   "the text layer names page {page} twice": "Die Textebene nennt Seite {page} zweimal",
@@ -123,8 +150,10 @@ export default {
   "could not load the page's text": "Der Text der Seite konnte nicht geladen werden",
 
   // textedit/actual.rs
-  "Deleting this text would lose its position when the document is reopened.": "Beim Löschen dieses Textes würde seine Position beim erneuten Öffnen des Dokuments verloren gehen.",
-  "unsupported ActualText marked-content sequence": "Nicht unterstützte Folge von markiertem ActualText-Inhalt",
+  "Deleting this text would lose its position when the document is reopened.":
+    "Beim Löschen dieses Textes würde seine Position beim erneuten Öffnen des Dokuments verloren gehen.",
+  "unsupported ActualText marked-content sequence":
+    "Nicht unterstützte Folge von markiertem ActualText-Inhalt",
   "read-only ActualText requires validated glyph outlines":
     "Schreibgeschützter ActualText braucht geprüfte Glyphenumrisse",
 
@@ -133,18 +162,21 @@ export default {
     "Eine zentrierte Zeile braucht ein Textlayout, um zentriert zu bleiben; nenne in einem Bearbeitungsplan eine „font“",
 
   // textedit/clipping.rs
-  "partly clipped text is not editable yet": "Teilweise beschnittener Text lässt sich noch nicht bearbeiten",
+  "partly clipped text is not editable yet":
+    "Teilweise beschnittener Text lässt sich noch nicht bearbeiten",
   "compound clip coordinates exceed their limit":
     "Die Koordinaten des zusammengesetzten Beschneidungspfads überschreiten ihre Grenze",
   "too many compound clip rectangles": "Zu viele Rechtecke im zusammengesetzten Beschneidungspfad",
-  "clip coordinates exceed their limit": "Die Koordinaten des Beschneidungspfads überschreiten ihre Grenze",
+  "clip coordinates exceed their limit":
+    "Die Koordinaten des Beschneidungspfads überschreiten ihre Grenze",
   "only complete unpainted rectangular clips are editable":
     "Bearbeiten lässt sich nur mit vollständigen, nicht gemalten rechteckigen Beschneidungspfaden",
   "empty text clipping intersection": "Die Schnittmenge der Beschneidungspfade des Textes ist leer",
   "invalid rectangle paint operands": "Ungültige Operanden zum Malen eines Rechtecks",
   "invalid rectangle operands": "Ungültige Operanden eines Rechtecks",
   "empty rectangle is not editable": "Ein leeres Rechteck lässt sich nicht bearbeiten",
-  "rectangle coordinates exceed their limit": "Die Koordinaten des Rechtecks überschreiten ihre Grenze",
+  "rectangle coordinates exceed their limit":
+    "Die Koordinaten des Rechtecks überschreiten ihre Grenze",
   "only complete bounded painted paths are editable":
     "Bearbeiten lässt sich nur mit vollständigen, begrenzten gemalten Pfaden",
   "path coordinates exceed their limit": "Die Koordinaten des Pfads überschreiten ihre Grenze",
@@ -158,7 +190,8 @@ export default {
   "unsupported text colour space or ICC profile header":
     "Nicht unterstützter Farbraum des Textes oder ICC-Profilkopf",
   "wrong text colour component count": "Falsche Anzahl von Farbkomponenten des Textes",
-  "text colour component is out of range": "Eine Farbkomponente des Textes liegt außerhalb des gültigen Bereichs",
+  "text colour component is out of range":
+    "Eine Farbkomponente des Textes liegt außerhalb des gültigen Bereichs",
 
   // textedit/filters.rs
   "external or parameterised content streams are not editable yet":
@@ -168,7 +201,8 @@ export default {
   "invalid Flate content: {e}": "Ungültiger Flate-Inhalt: {e}",
   "incomplete or oversized Flate content": "Der Flate-Inhalt ist unvollständig oder zu groß",
   "ASCII85 output exceeds its limit": "Die ASCII85-Ausgabe überschreitet ihre Grenze",
-  "invalid ASCII85 end marker or partial group": "Ungültige ASCII85-Endmarke oder unvollständige Gruppe",
+  "invalid ASCII85 end marker or partial group":
+    "Ungültige ASCII85-Endmarke oder unvollständige Gruppe",
   "ASCII85 group out of range": "Eine ASCII85-Gruppe liegt außerhalb des gültigen Bereichs",
   "invalid ASCII85 character or zero group": "Ungültiges ASCII85-Zeichen oder ungültige Nullgruppe",
   "ASCII85 content is missing its end marker": "Dem ASCII85-Inhalt fehlt die Endmarke",
@@ -177,8 +211,10 @@ export default {
   "invalid Type1 font descriptor": "Ungültiger Schriftdeskriptor einer Type1-Schrift",
   "Type1 font has conflicting embedded font programs":
     "Die Type1-Schrift hat widersprüchliche eingebettete Schriftprogramme",
-  "invalid embedded program in Type1 font": "Ungültiges eingebettetes Programm in einer Type1-Schrift",
-  "FontFile2 is not supported in Type1 fonts": "FontFile2 wird in Type1-Schriften nicht unterstützt",
+  "invalid embedded program in Type1 font":
+    "Ungültiges eingebettetes Programm in einer Type1-Schrift",
+  "FontFile2 is not supported in Type1 fonts":
+    "FontFile2 wird in Type1-Schriften nicht unterstützt",
   "OpenType programs in Type1 fonts are not editable yet":
     "OpenType-Programme in Type1-Schriften lassen sich noch nicht bearbeiten",
   "unsupported embedded program subtype in Type1 font":
@@ -189,16 +225,20 @@ export default {
     "Die eingebettete Schrift erlaubt diese Verwendung zum Bearbeiten nicht",
   "invalid or oversized two-byte text": "Der Zwei-Byte-Text ist ungültig oder zu groß",
   "text contains an unmapped font code": "Der Text enthält einen Schriftcode ohne Zuordnung",
-  "expanded two-byte text exceeds its limit": "Der erweiterte Zwei-Byte-Text überschreitet seine Grenze",
+  "expanded two-byte text exceeds its limit":
+    "Der erweiterte Zwei-Byte-Text überschreitet seine Grenze",
   "mapped text exceeds its limit": "Der zugeordnete Text überschreitet seine Grenze",
   "expanded text exceeds its limit": "Der erweiterte Text überschreitet seine Grenze",
-  "the font has no validated glyph for this character": "Die Schrift hat für dieses Zeichen keine geprüfte Glyphe",
+  "the font has no validated glyph for this character":
+    "Die Schrift hat für dieses Zeichen keine geprüfte Glyphe",
   "character spacing exceeds a quarter of the font size":
     "Der Zeichenabstand ist größer als ein Viertel der Schriftgröße",
-  "word spacing exceeds editable limits": "Der Wortabstand überschreitet die Grenzen für das Bearbeiten",
+  "word spacing exceeds editable limits":
+    "Der Wortabstand überschreitet die Grenzen für das Bearbeiten",
   "backtracking character spacing is not editable yet":
     "Ein rückwärts laufender Zeichenabstand lässt sich noch nicht bearbeiten",
-  "spaced text advance exceeds its limit": "Die Breite des gesperrten Textes überschreitet ihre Grenze",
+  "spaced text advance exceeds its limit":
+    "Die Breite des gesperrten Textes überschreitet ihre Grenze",
   "unsupported unembedded font": "Nicht unterstützte, nicht eingebettete Schrift",
   "unsupported embedded TrueType font or character mapping":
     "Nicht unterstützte eingebettete TrueType-Schrift oder Zeichenzuordnung",
@@ -213,7 +253,8 @@ export default {
   // textedit/graphics.rs
   "unsupported line stroke state": "Nicht unterstützter Linienzustand",
   "unsupported rendering tolerance": "Nicht unterstützte Rendering-Toleranz",
-  "unsupported external text graphics state": "Nicht unterstützter externer Grafikzustand des Textes",
+  "unsupported external text graphics state":
+    "Nicht unterstützter externer Grafikzustand des Textes",
 
   // textedit/images.rs
   "unsupported image on an editable page": "Nicht unterstütztes Bild auf einer bearbeitbaren Seite",
@@ -223,10 +264,14 @@ export default {
     "Die Bilddaten passen nicht zu Abmessungen und Farbkomponenten",
 
   // textedit/inspect.rs
-  "text graphics-state stack exceeds its limit": "Der Stapel der Grafikzustände des Textes überschreitet seine Grenze",
-  "unmatched graphics-state restore": "Wiederherstellung eines Grafikzustands ohne passende Sicherung",
-  "non-diagonal clips are not editable yet": "Nicht achsenparallele Beschneidungspfade lassen sich noch nicht bearbeiten",
-  "too many compound clipping intersections": "Zu viele zusammengesetzte Schnittmengen von Beschneidungspfaden",
+  "text graphics-state stack exceeds its limit":
+    "Der Stapel der Grafikzustände des Textes überschreitet seine Grenze",
+  "unmatched graphics-state restore":
+    "Wiederherstellung eines Grafikzustands ohne passende Sicherung",
+  "non-diagonal clips are not editable yet":
+    "Nicht achsenparallele Beschneidungspfade lassen sich noch nicht bearbeiten",
+  "too many compound clipping intersections":
+    "Zu viele zusammengesetzte Schnittmengen von Beschneidungspfaden",
   "unsupported text size": "Nicht unterstützte Textgröße",
   "nested ActualText marked content is not editable yet":
     "Verschachtelter markierter ActualText-Inhalt lässt sich noch nicht bearbeiten",
@@ -243,9 +288,11 @@ export default {
   "too many images on an editable page": "Zu viele Bilder auf einer bearbeitbaren Seite",
   "text has no explicit font": "Der Text hat keine ausdrücklich gesetzte Schrift",
   "text has no preceding position": "Der Text hat keine vorangehende Position",
-  "continued text advance exceeds its limit": "Die Breite des fortgesetzten Textes überschreitet ihre Grenze",
+  "continued text advance exceeds its limit":
+    "Die Breite des fortgesetzten Textes überschreitet ihre Grenze",
   "text bounds exceed the display range": "Die Grenzen des Textes überschreiten den Anzeigebereich",
-  "read-only text requires validated glyph outlines": "Schreibgeschützter Text braucht geprüfte Glyphenumrisse",
+  "read-only text requires validated glyph outlines":
+    "Schreibgeschützter Text braucht geprüfte Glyphenumrisse",
   "clipped text requires validated embedded glyph outlines":
     "Beschnittener Text braucht geprüfte eingebettete Glyphenumrisse",
 
@@ -286,7 +333,8 @@ export default {
   "Text transformation exceeds its limit": "Die Texttransformation überschreitet ihre Grenze",
   "Original font": "Originalschrift",
   "too many replacement font resources": "Zu viele Schriftressourcen für den Ersatz",
-  "{font} (the document's font does not permit editing)": "{font} (die Schrift des Dokuments erlaubt kein Bearbeiten)",
+  "{font} (the document's font does not permit editing)":
+    "{font} (die Schrift des Dokuments erlaubt kein Bearbeiten)",
   "Text exceeds the box width. Widen the box, reduce the font size, or enable wrapping.":
     "Der Text ist breiter als der Kasten. Verbreitere den Kasten, verkleinere die Schrift oder schalte den Umbruch ein.",
   "Text ink exceeds the box. Increase its width or choose another font.":
@@ -302,17 +350,22 @@ export default {
     "Die Position des folgenden Textes lässt sich nicht genau erhalten",
 
   // textedit/patterns.rs
-  "unsupported shading pattern on editable page": "Nicht unterstütztes Verlaufsmuster auf einer bearbeitbaren Seite",
+  "unsupported shading pattern on editable page":
+    "Nicht unterstütztes Verlaufsmuster auf einer bearbeitbaren Seite",
   "too many shading patterns": "Zu viele Verlaufsmuster",
-  "painting with an unselected shading pattern": "Gemalt wird mit einem nicht ausgewählten Verlaufsmuster",
+  "painting with an unselected shading pattern":
+    "Gemalt wird mit einem nicht ausgewählten Verlaufsmuster",
 
   // textedit/refusal.rs
-  "inline {name} marked content is not editable yet": "Markierter {name}-Inhalt im Text lässt sich noch nicht bearbeiten",
+  "inline {name} marked content is not editable yet":
+    "Markierter {name}-Inhalt im Text lässt sich noch nicht bearbeiten",
   "nested text blocks are not editable": "Verschachtelte Textblöcke lassen sich nicht bearbeiten",
   "text block ends without a matching beginning": "Ein Textblock endet ohne passenden Anfang",
   "text appears outside a text block": "Text steht außerhalb eines Textblocks",
-  "text has no explicit initial position": "Der Text hat keine ausdrücklich gesetzte Anfangsposition",
-  "text-show operands have an unsupported shape": "Die Operanden der Textausgabe haben eine nicht unterstützte Form",
+  "text has no explicit initial position":
+    "Der Text hat keine ausdrücklich gesetzte Anfangsposition",
+  "text-show operands have an unsupported shape":
+    "Die Operanden der Textausgabe haben eine nicht unterstützte Form",
   "text positioning shorthand {name} is not editable yet":
     "Die Kurzform {name} zur Textpositionierung lässt sich noch nicht bearbeiten",
   "text rise must be zero for editing": "Zum Bearbeiten muss die Grundlinienverschiebung null sein",
@@ -324,37 +377,45 @@ export default {
     "Die Grafikoperation {name} in einem Textblock lässt sich noch nicht bearbeiten",
   "text setup operation {name} outside a text block is not editable yet":
     "Die Texteinstellung {name} außerhalb eines Textblocks lässt sich noch nicht bearbeiten",
-  "unsupported operands for {name} (count: {count})": "Nicht unterstützte Operanden für {name} (Anzahl: {count})",
+  "unsupported operands for {name} (count: {count})":
+    "Nicht unterstützte Operanden für {name} (Anzahl: {count})",
   "path operation {name} is outside a supported complete path":
     "Die Pfadoperation {name} steht außerhalb eines unterstützten vollständigen Pfads",
   "shading patterns are not editable yet": "Verlaufsmuster lassen sich noch nicht bearbeiten",
-  "inline images are not editable yet": "Eingebettete Inline-Bilder lassen sich noch nicht bearbeiten",
-  "content operation {name} is not editable yet": "Die Inhaltsoperation {name} lässt sich noch nicht bearbeiten",
+  "inline images are not editable yet":
+    "Eingebettete Inline-Bilder lassen sich noch nicht bearbeiten",
+  "content operation {name} is not editable yet":
+    "Die Inhaltsoperation {name} lässt sich noch nicht bearbeiten",
   "unrecognized content operator is not editable yet":
     "Ein unbekannter Inhaltsoperator lässt sich noch nicht bearbeiten",
 
   // textedit/spacers.rs
   "unsupported inline spacing sequence": "Nicht unterstützte Abstandsfolge im Text",
-  "inline BDC marked content is not editable yet": "Markierter BDC-Inhalt im Text lässt sich noch nicht bearbeiten",
+  "inline BDC marked content is not editable yet":
+    "Markierter BDC-Inhalt im Text lässt sich noch nicht bearbeiten",
 
   // textedit/streams.rs
   "cannot preserve text stream tokens": "Die Tokens des Textstreams lassen sich nicht erhalten",
-  "edited page exceeds the text operator limit": "Die bearbeitete Seite überschreitet die Grenze für Textoperatoren",
+  "edited page exceeds the text operator limit":
+    "Die bearbeitete Seite überschreitet die Grenze für Textoperatoren",
   "missing operator start": "Der Anfang eines Operators fehlt",
   "text operator boundaries disagree": "Die Grenzen der Textoperatoren widersprechen sich",
   "untouched text operator changed": "Ein unberührter Textoperator hat sich geändert",
   "text page content exceeds its limit": "Der Seiteninhalt des Textes überschreitet seine Grenze",
 
   // textedit/tagging.rs
-  "unsupported or inconsistent tagged text structure": "Nicht unterstützte oder widersprüchliche Tag-Struktur des Textes",
+  "unsupported or inconsistent tagged text structure":
+    "Nicht unterstützte oder widersprüchliche Tag-Struktur des Textes",
   "unsupported {feature} metadata in tagged {context}": (a) =>
     a.feature === "unrecognized"
       ? `Nicht erkannte Metadaten in der ${CONTEXT} (${a.context})`
       : `Nicht unterstützte Metadaten ${a.feature} in der ${CONTEXT} (${a.context})`,
   "parent tree": "Elternbaum",
-  "tagged parent tree must contain one entry per page": "Der getaggte Elternbaum muss einen Eintrag pro Seite enthalten",
+  "tagged parent tree must contain one entry per page":
+    "Der getaggte Elternbaum muss einen Eintrag pro Seite enthalten",
   element: "Element",
-  "unsupported NS metadata in tagged element": "Nicht unterstützte NS-Metadaten in einem getaggten Element",
+  "unsupported NS metadata in tagged element":
+    "Nicht unterstützte NS-Metadaten in einem getaggten Element",
   "field attributes": "Feldattribute",
   "bounded attributes": "Begrenzungsattribute",
   "list attributes": "Listenattribute",
@@ -371,22 +432,28 @@ export default {
     "Die getaggte RoleMap enthält nicht unterstützte oder widersprüchliche Rollen",
   "tagged parent content is empty or exceeds its limit":
     "Der getaggte Elterninhalt ist leer oder überschreitet seine Grenze",
-  "tagged element role is not editable yet": "Die Rolle des getaggten Elements lässt sich noch nicht bearbeiten",
-  "tagged grouping frontier exceeds its limit": "Die getaggte Gruppierungsgrenze überschreitet ihre Grenze",
+  "tagged element role is not editable yet":
+    "Die Rolle des getaggten Elements lässt sich noch nicht bearbeiten",
+  "tagged grouping frontier exceeds its limit":
+    "Die getaggte Gruppierungsgrenze überschreitet ihre Grenze",
   "tagged list frontier exceeds its limit": "Die getaggte Listengrenze überschreitet ihre Grenze",
-  "tagged sublist frontier exceeds its limit": "Die getaggte Unterlistengrenze überschreitet ihre Grenze",
+  "tagged sublist frontier exceeds its limit":
+    "Die getaggte Unterlistengrenze überschreitet ihre Grenze",
   "content reference": "Inhaltsverweis",
   "tagged content and parent tree disagree on ownership":
     "Getaggter Inhalt und Elternbaum widersprechen sich in der Zugehörigkeit",
   "tagged parent tree has annotation entries no element claims":
     "Der getaggte Elternbaum hat Anmerkungseinträge, die zu keinem Element gehören",
   "unsupported artifact properties": "Nicht unterstützte Artefakteigenschaften",
-  "marked content has no supported structure tree": "Der markierte Inhalt hat keinen unterstützten Strukturbaum",
-  "nested marked content is not editable yet": "Verschachtelter markierter Inhalt lässt sich noch nicht bearbeiten",
+  "marked content has no supported structure tree":
+    "Der markierte Inhalt hat keinen unterstützten Strukturbaum",
+  "nested marked content is not editable yet":
+    "Verschachtelter markierter Inhalt lässt sich noch nicht bearbeiten",
   "marked-content properties": "Eigenschaften des markierten Inhalts",
   "marked content repeats or disagrees with its structure tag":
     "Markierter Inhalt wiederholt sich oder widerspricht seinem Struktur-Tag",
-  "marked content without MCID must be an Artifact": "Markierter Inhalt ohne MCID muss ein Artifact sein",
+  "marked content without MCID must be an Artifact":
+    "Markierter Inhalt ohne MCID muss ein Artifact sein",
   "unmatched marked-content end": "Ende eines markierten Inhalts ohne passenden Anfang",
   "text outside a tagged table cell is not editable":
     "Text außerhalb einer getaggten Tabellenzelle lässt sich nicht bearbeiten",
@@ -403,8 +470,10 @@ export default {
   "IDTree node": "IDTree-Knoten",
 
   // textedit/fonts/added.rs
-  "the bundled font cannot write U+{code:04X}": "Die mitgelieferte Schrift kann U+{code} nicht schreiben",
-  "no bundled font has a glyph for U+{code:04X}": "Keine mitgelieferte Schrift hat eine Glyphe für U+{code}",
+  "the bundled font cannot write U+{code:04X}":
+    "Die mitgelieferte Schrift kann U+{code} nicht schreiben",
+  "no bundled font has a glyph for U+{code:04X}":
+    "Keine mitgelieferte Schrift hat eine Glyphe für U+{code}",
   "a character no bundled font has": "Ein Zeichen, das keine mitgelieferte Schrift hat",
   "a line's character is in no subset made for the write":
     "Ein Zeichen einer Zeile ist in keiner für das Schreiben angelegten Teilschrift",
@@ -412,11 +481,13 @@ export default {
   // textedit/fonts/cff.rs
   "unsupported embedded CFF font": "Nicht unterstützte eingebettete CFF-Schrift",
   "unsupported CFF glyph name": "Nicht unterstützter CFF-Glyphenname",
-  "CFF font widths disagree with its glyph metrics": "Die Breiten der CFF-Schrift widersprechen ihren Glyphenmetriken",
+  "CFF font widths disagree with its glyph metrics":
+    "Die Breiten der CFF-Schrift widersprechen ihren Glyphenmetriken",
   "ambiguous duplicate CFF glyph encoding": "Mehrdeutige doppelte CFF-Glyphenkodierung",
 
   // textedit/fonts/composite.rs
-  "unsupported composite font or character mapping": "Nicht unterstützte zusammengesetzte Schrift oder Zeichenzuordnung",
+  "unsupported composite font or character mapping":
+    "Nicht unterstützte zusammengesetzte Schrift oder Zeichenzuordnung",
   "composite font widths disagree with its glyph metrics":
     "Die Breiten der zusammengesetzten Schrift widersprechen ihren Glyphenmetriken",
 
@@ -426,15 +497,18 @@ export default {
   "invalid installed font rights": "Ungültige Rechte der installierten Schrift",
   "missing installed CFF program": "Das installierte CFF-Programm fehlt",
   "unreadable installed CFF glyph": "Eine installierte CFF-Glyphe lässt sich nicht lesen",
-  "installed CFF widths disagree with its metrics": "Die Breiten der installierten CFF-Schrift widersprechen ihren Metriken",
+  "installed CFF widths disagree with its metrics":
+    "Die Breiten der installierten CFF-Schrift widersprechen ihren Metriken",
   "too many replacement characters": "Zu viele Ersatzzeichen",
   "The selected fallback font does not contain a required character":
     "Der gewählten Ersatzschrift fehlt ein benötigtes Zeichen",
   "missing fallback glyph width": "Die Glyphenbreite der Ersatzschrift fehlt",
 
   // textedit/fonts/fallback_subset.rs
-  "Could not subset the bundled editing font": "Die mitgelieferte Bearbeitungsschrift konnte nicht verkleinert werden",
-  "Missing bundled font embedding rights": "Die Einbettungsrechte der mitgelieferten Schrift fehlen",
+  "Could not subset the bundled editing font":
+    "Die mitgelieferte Bearbeitungsschrift konnte nicht verkleinert werden",
+  "Missing bundled font embedding rights":
+    "Die Einbettungsrechte der mitgelieferten Schrift fehlen",
   "The replacement needs too many font outlines; shorten the text":
     "Der Ersatz braucht zu viele Schriftumrisse; kürze den Text",
   "Missing subset glyph": "Eine Glyphe der Teilschrift fehlt",
@@ -444,44 +518,55 @@ export default {
   "the installed {name} could not be read": "Die installierte {name} konnte nicht gelesen werden",
   "the installed {name} has CFF2 outlines, which cannot be embedded":
     "Die installierte {name} hat CFF2-Umrisse, die sich nicht einbetten lassen",
-  "the installed {name} is a variable or colour font": "Die installierte {name} ist eine variable oder eine Farbschrift",
+  "the installed {name} is a variable or colour font":
+    "Die installierte {name} ist eine variable oder eine Farbschrift",
   "the installed {name} does not permit editing": "Die installierte {name} erlaubt kein Bearbeiten",
-  "the installed {name} differs from the document's copy": "Die installierte {name} weicht von der Kopie im Dokument ab",
+  "the installed {name} differs from the document's copy":
+    "Die installierte {name} weicht von der Kopie im Dokument ab",
   "the installed {name} lacks a character": "Der installierten {name} fehlt ein Zeichen",
   "the installed {name} draws two of the characters with one glyph":
     "Die installierte {name} zeichnet zwei der Zeichen mit einer Glyphe",
   "{font} (installed)": "{font} (installiert)",
 
   // textedit/fonts/mapping.rs
-  "unsupported or ambiguous Unicode character map": "Nicht unterstützte oder mehrdeutige Unicode-Zeichenzuordnung",
-  "inherited character maps are not editable yet": "Geerbte Zeichenzuordnungen lassen sich noch nicht bearbeiten",
+  "unsupported or ambiguous Unicode character map":
+    "Nicht unterstützte oder mehrdeutige Unicode-Zeichenzuordnung",
+  "inherited character maps are not editable yet":
+    "Geerbte Zeichenzuordnungen lassen sich noch nicht bearbeiten",
   "unsupported or ambiguous character map": "Nicht unterstützte oder mehrdeutige Zeichenzuordnung",
   "unsupported or ambiguous single-byte character map":
     "Nicht unterstützte oder mehrdeutige Ein-Byte-Zeichenzuordnung",
   "named TrueType ToUnicode disagrees with its ASCII encoding":
     "Das ToUnicode der benannten TrueType-Schrift widerspricht ihrer ASCII-Kodierung",
-  "unsupported or ambiguous two-byte character map": "Nicht unterstützte oder mehrdeutige Zwei-Byte-Zeichenzuordnung",
+  "unsupported or ambiguous two-byte character map":
+    "Nicht unterstützte oder mehrdeutige Zwei-Byte-Zeichenzuordnung",
 
   // textedit/fonts/outlines.rs
   "invalid CFF glyph outline": "Ungültiger CFF-Glyphenumriss",
 
   // textedit/fonts/type1.rs
   "unsupported embedded Type 1 font": "Nicht unterstützte eingebettete Type-1-Schrift",
-  "unsupported or ambiguous Type 1 encoding": "Nicht unterstützte oder mehrdeutige Type-1-Kodierung",
+  "unsupported or ambiguous Type 1 encoding":
+    "Nicht unterstützte oder mehrdeutige Type-1-Kodierung",
   "ambiguous duplicate Type 1 glyph encoding": "Mehrdeutige doppelte Type-1-Glyphenkodierung",
 
   // textedit/fonts/type3.rs
-  "unsupported or inconsistent Type3 outline font": "Nicht unterstützte oder widersprüchliche Type3-Umrissschrift",
+  "unsupported or inconsistent Type3 outline font":
+    "Nicht unterstützte oder widersprüchliche Type3-Umrissschrift",
   "invalid Type3 glyph header": "Ungültiger Kopf einer Type3-Glyphe",
   "Type3 glyph must start with d1": "Eine Type3-Glyphe muss mit d1 beginnen",
   "cannot parse Type3 glyph program": "Das Programm einer Type3-Glyphe lässt sich nicht lesen",
-  "unsupported Type3 glyph stream dictionary": "Nicht unterstütztes Stream-Dictionary einer Type3-Glyphe",
-  "Type3 outline operations exceed their limit": "Die Umrissoperationen der Type3-Schrift überschreiten ihre Grenze",
+  "unsupported Type3 glyph stream dictionary":
+    "Nicht unterstütztes Stream-Dictionary einer Type3-Glyphe",
+  "Type3 outline operations exceed their limit":
+    "Die Umrissoperationen der Type3-Schrift überschreiten ihre Grenze",
   "invalid Type3 d1 metrics": "Ungültige d1-Metriken einer Type3-Glyphe",
-  "Type3 glyph uses unsupported painting operations": "Eine Type3-Glyphe malt mit nicht unterstützten Operationen",
+  "Type3 glyph uses unsupported painting operations":
+    "Eine Type3-Glyphe malt mit nicht unterstützten Operationen",
   "unsupported Type3 font matrix": "Nicht unterstützte Schriftmatrix einer Type3-Schrift",
   "Type3 width disagrees with glyph program": "Die Type3-Breite widerspricht dem Glyphenprogramm",
-  "Type3 glyph bounds exceed editable limits": "Die Grenzen einer Type3-Glyphe überschreiten die Grenzen für das Bearbeiten",
+  "Type3 glyph bounds exceed editable limits":
+    "Die Grenzen einer Type3-Glyphe überschreiten die Grenzen für das Bearbeiten",
 
   // textedit/fonts/unicode.rs
   "missing composite glyph mapping": "Die Glyphenzuordnung der zusammengesetzten Schrift fehlt",
@@ -493,18 +578,22 @@ export default {
   "invalid single-byte glyph code": "Ungültiger Ein-Byte-Glyphencode",
   "invalid or oversized encoded text": "Der kodierte Text ist ungültig oder zu groß",
   "unmapped font code": "Schriftcode ohne Zuordnung",
-  "text spacing exceeds editable limits": "Die Textabstände überschreiten die Grenzen für das Bearbeiten",
+  "text spacing exceeds editable limits":
+    "Die Textabstände überschreiten die Grenzen für das Bearbeiten",
 
   // textedit/fonts/cff/
   "unsupported CID-keyed CFF program": "Nicht unterstütztes CID-basiertes CFF-Programm",
   "unsupported CFF built-in encoding": "Nicht unterstützte eingebaute CFF-Kodierung",
   "unsupported or ambiguous CFF encoding": "Nicht unterstützte oder mehrdeutige CFF-Kodierung",
-  "CFF ToUnicode disagrees with its glyph encoding": "Das CFF-ToUnicode widerspricht seiner Glyphenkodierung",
+  "CFF ToUnicode disagrees with its glyph encoding":
+    "Das CFF-ToUnicode widerspricht seiner Glyphenkodierung",
   "unsupported CFF program metadata": "Nicht unterstützte Metadaten des CFF-Programms",
-  "unsupported CFF program for an installed font": "Nicht unterstütztes CFF-Programm für eine installierte Schrift",
+  "unsupported CFF program for an installed font":
+    "Nicht unterstütztes CFF-Programm für eine installierte Schrift",
 
   // textedit/fonts/type1/program.rs
-  "unsupported embedded Type 1 font program": "Nicht unterstütztes eingebettetes Type-1-Schriftprogramm",
+  "unsupported embedded Type 1 font program":
+    "Nicht unterstütztes eingebettetes Type-1-Schriftprogramm",
   "hexadecimal Type 1 private data is not editable yet":
     "Hexadezimale private Type-1-Daten lassen sich noch nicht bearbeiten",
 
@@ -514,7 +603,8 @@ export default {
   "incomplete or unsupported JPEG image": "Unvollständiges oder nicht unterstütztes JPEG-Bild",
   "JPEG dimensions or components disagree with the image dictionary":
     "Abmessungen oder Komponenten des JPEG widersprechen dem Bild-Dictionary",
-  "unsupported stencil mask on an editable page": "Nicht unterstützte Schablonenmaske auf einer bearbeitbaren Seite",
+  "unsupported stencil mask on an editable page":
+    "Nicht unterstützte Schablonenmaske auf einer bearbeitbaren Seite",
   "incomplete or unsupported CCITT image": "Unvollständiges oder nicht unterstütztes CCITT-Bild",
 
   // textedit/layout/wrap.rs

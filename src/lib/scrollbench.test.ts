@@ -6,25 +6,58 @@ const fixture = vi.hoisted(() => ({ pending: 0, output: "", exitCode: -1 }));
 vi.mock("./ipc", () => ({
   async call(command: string, args: { text?: string; code?: number } = {}) {
     switch (command) {
-      case "scrollbench_config": return { path: "scan.pdf", rounds: 2, frames: 2, warmup_frames: 1,
-        px_per_frame: 10, tile_px: 100, zooms: [1, 1.25], layouts: ["tiles"], cache_tiles: 4,
-        max_in_flight: 1, prefetch_screens: 0, cancels: [0], panes: [1] };
-      case "open_document": return { id: 1, page_count: 1, pages: [{ width_pt: 600, height_pt: 800 }] };
-      case "spike_print": fixture.output = args.text!; return;
-      case "spike_exit": fixture.exitCode = args.code!; return;
-      default: throw new Error(command);
+      case "scrollbench_config":
+        return {
+          path: "scan.pdf",
+          rounds: 2,
+          frames: 2,
+          warmup_frames: 1,
+          px_per_frame: 10,
+          tile_px: 100,
+          zooms: [1, 1.25],
+          layouts: ["tiles"],
+          cache_tiles: 4,
+          max_in_flight: 1,
+          prefetch_screens: 0,
+          cancels: [0],
+          panes: [1],
+        };
+      case "open_document":
+        return { id: 1, page_count: 1, pages: [{ width_pt: 600, height_pt: 800 }] };
+      case "spike_print":
+        fixture.output = args.text!;
+        return;
+      case "spike_exit":
+        fixture.exitCode = args.code!;
+        return;
+      default:
+        throw new Error(command);
     }
   },
 }));
 vi.mock("./scroller", () => ({
   Scroller: class {
     maxScroll = 300;
-    stats = { delivered: 1, discarded: 0, abandoned: 0, requested: 1, bytes: 64, renderMs: 1, decodeMs: 1 };
-    get outstanding() { return fixture.pending; }
+    stats = {
+      delivered: 1,
+      discarded: 0,
+      abandoned: 0,
+      requested: 1,
+      bytes: 64,
+      renderMs: 1,
+      decodeMs: 1,
+    };
+    get outstanding() {
+      return fixture.pending;
+    }
     clearTiles() {}
     resetStats() {}
-    frame() { return this.coverage(); }
-    coverage() { return { sharp: 1, any: 1 }; }
+    frame() {
+      return this.coverage();
+    }
+    coverage() {
+      return { sharp: 1, any: 1 };
+    }
   },
 }));
 
@@ -33,10 +66,12 @@ beforeEach(() => {
   fixture.output = "";
   fixture.exitCode = -1;
   let timestamp = 0;
-  vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frame(timestamp += 16));
+  vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => frame((timestamp += 16)));
   vi.stubGlobal("document", {
     createElement: (tag: string) => new FakeElement(tag),
-    body: new FakeElement("body"), visibilityState: "visible", hasFocus: () => true,
+    body: new FakeElement("body"),
+    visibilityState: "visible",
+    hasFocus: () => true,
   });
   vi.stubGlobal("window", { innerWidth: 600, innerHeight: 400, devicePixelRatio: 1 });
 });

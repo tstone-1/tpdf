@@ -97,12 +97,16 @@ let parsed: Template[] | null = null;
 
 function templates(): Template[] {
   // Longest literal first, so the first match is the most specific one.
-  parsed ??= Object.keys(GERMAN).map(parse).sort((a, b) => b.literal - a.literal);
+  parsed ??= Object.keys(GERMAN)
+    .map(parse)
+    .sort((a, b) => b.literal - a.literal);
   return parsed;
 }
 
 /** The template a sentence was rendered from, and its arguments; `null` for none. */
-export function recognise(sentence: string): { template: Template; args: Record<string, string> } | null {
+export function recognise(
+  sentence: string,
+): { template: Template; args: Record<string, string> } | null {
   for (const template of templates()) {
     const found = split(template, sentence);
     if (!found) continue;
@@ -117,7 +121,10 @@ export function recognise(sentence: string): { template: Template; args: Record<
 
 function render(wording: Wording, args: Record<string, string>): string {
   if (typeof wording === "function") return wording(args);
-  return wording.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name: string) => args[name] ?? `{${name}}`);
+  return wording.replace(
+    /\{([A-Za-z_][A-Za-z0-9_]*)\}/g,
+    (_, name: string) => args[name] ?? `{${name}}`,
+  );
 }
 
 const DIAGNOSTIC_ARGUMENTS = new Set(["e", "why", "error", "reason", "detail", "cause", "err"]);
@@ -137,10 +144,18 @@ export function spoken(sentence: string, locale: UiLocale = UI_LOCALE, depth = 0
   // clauses. Match each clause separately so a later template cannot capture
   // earlier diagnostics as its page-count argument.
   const key = found.template.key;
-  if ((key.startsWith("No hidden text found:") || key.endsWith("on {pages}; {more}")) && sentence.endsWith(".") && sentence.includes("; ")) {
-    return sentence.slice(0, -1).split("; ")
-      .map(clause => spoken(clause + ".", locale, depth + 1).replace(/\.$/, ""))
-      .join("; ") + ".";
+  if (
+    (key.startsWith("No hidden text found:") || key.endsWith("on {pages}; {more}")) &&
+    sentence.endsWith(".") &&
+    sentence.includes("; ")
+  ) {
+    return (
+      sentence
+        .slice(0, -1)
+        .split("; ")
+        .map((clause) => spoken(clause + ".", locale, depth + 1).replace(/\.$/, ""))
+        .join("; ") + "."
+    );
   }
   const args: Record<string, string> = {};
   for (const [name, value] of Object.entries(found.args)) {

@@ -49,10 +49,7 @@ describe("nextUnreadRegion", () => {
     // on a page, so the walk answered them all at once and recorded the *page*;
     // a region drawn on that page afterwards was then never selected, its entry
     // stayed absent, and its row said "reading" for the rest of the session.
-    const regions = [
-      region({ id: 10, page: pageId(7) }),
-      region({ id: 11, page: pageId(7) }),
-    ];
+    const regions = [region({ id: 10, page: pageId(7) }), region({ id: 11, page: pageId(7) })];
     const words = new Map<number, string | null>([[10, "already read"]]);
     expect(nextUnreadRegion(regions, words)?.id).toBe(11);
   });
@@ -85,10 +82,7 @@ describe("redactionRows", () => {
       { id: pageId(1), source: { baseline: 0 }, turns: 0 },
     ]);
     const rows = redactionRows(
-      [
-        region({ id: 10, page: pageId(1) }),
-        region({ id: 11, page: pageId(3) }),
-      ],
+      [region({ id: 10, page: pageId(1) }), region({ id: 11, page: pageId(3) })],
       moved,
     );
     expect(rows.map((row) => row.redaction.id)).toEqual([11, 10]);
@@ -97,10 +91,7 @@ describe("redactionRows", () => {
 
   it("orders two regions on one page by their top edges", () => {
     const rows = redactionRows(
-      [
-        region({ id: 10, area: [10, 500, 90, 540] }),
-        region({ id: 11, area: [10, 100, 90, 140] }),
-      ],
+      [region({ id: 10, area: [10, 500, 90, 540] }), region({ id: 11, area: [10, 100, 90, 140] })],
       unedited(2),
     );
     expect(rows.map((row) => row.redaction.id)).toEqual([11, 10]);
@@ -166,9 +157,7 @@ describe("the four things a row can say about its words", () => {
   it("flattens words that ran over several lines of the page", () => {
     // A region is dragged over a block, so its words routinely arrive with the
     // page's own line breaks in them. A row is one line high.
-    expect(rowLineFor("first\nsecond\n\n third").text).toBe(
-      "first second third",
-    );
+    expect(rowLineFor("first\nsecond\n\n third").text).toBe("first second third");
   });
 
   it("treats whitespace under the region as no words at all", () => {
@@ -205,18 +194,33 @@ describe("what a row says a removal will take", () => {
     expect(takesFor({ ...taking(0), form_images: [[2, 0]] })).toBe(
       "Also removes a picture it covers, whole",
     );
-    expect(takesFor({ ...taking(1), form_images: [[2, 0], [5, 1]] })).toBe(
-      "Also removes 3 pictures it covers, whole",
-    );
+    expect(
+      takesFor({
+        ...taking(1),
+        form_images: [
+          [2, 0],
+          [5, 1],
+        ],
+      }),
+    ).toBe("Also removes 3 pictures it covers, whole");
   });
 
   it("counts a drawing inside a reusable block with the page's own, removed or cut", () => {
     expect(takesFor({ ...taking(0), form_paths: { whole: [[2, 0]] } })).toBe(
       "Also removes a drawing inside it",
     );
-    expect(takesFor({ ...taking(0), paths: [3], form_paths: { whole: [[2, 0], [2, 4]] } })).toBe(
-      "Also removes 3 drawings inside it",
-    );
+    expect(
+      takesFor({
+        ...taking(0),
+        paths: [3],
+        form_paths: {
+          whole: [
+            [2, 0],
+            [2, 4],
+          ],
+        },
+      }),
+    ).toBe("Also removes 3 drawings inside it");
     expect(takesFor({ ...taking(0), form_paths: { cuts: [[2, 1]] } })).toBe(
       "Cuts a line at its edge",
     );
@@ -251,9 +255,7 @@ describe("what a row says a removal will take", () => {
   });
 
   it("counts them when there is more than one", () => {
-    expect(takesFor(taking(3))).toBe(
-      "Also removes 3 pictures it covers, whole",
-    );
+    expect(takesFor(taking(3))).toBe("Also removes 3 pictures it covers, whole");
   });
 
   it("says a drawing inside the region goes, and counts them", () => {
@@ -283,9 +285,7 @@ describe("what a row says a removal will take", () => {
     // The field is optional because a reply from an older build carries none,
     // and reading `.length` off `undefined` would break the panel rather than
     // the sentence.
-    expect(takesFor({ shows: [0], taking: "clause 4", unhandled: [] })).toBe(
-      "",
-    );
+    expect(takesFor({ shows: [0], taking: "clause 4", unhandled: [] })).toBe("");
   });
 
   it("is a different sentence from the warning, not the same one", () => {
@@ -299,9 +299,7 @@ describe("what a row says a removal will take", () => {
       images: [0],
     };
     expect(takesFor(both)).toBe("Also removes a picture it covers, whole");
-    expect(warningFor(both)).toBe(
-      "Also covers a drawing, which a removal cannot take",
-    );
+    expect(warningFor(both)).toBe("Also covers a drawing, which a removal cannot take");
   });
 });
 
@@ -327,9 +325,7 @@ describe("what a row says a removal cannot take", () => {
   });
 
   it("names the one object a removal cannot take", () => {
-    expect(warningFor(plan(["image"]))).toBe(
-      "Also covers a picture, which a removal cannot take",
-    );
+    expect(warningFor(plan(["image"]))).toBe("Also covers a picture, which a removal cannot take");
   });
 
   it("counts objects of a kind rather than repeating the sentence", () => {
@@ -417,8 +413,12 @@ describe("what a row says a removal cannot take", () => {
     );
     expect(one("shading")).toBe("Also covers a color gradient, which a removal cannot take");
     expect(two("shading")).toBe("Also covers 2 color gradients, which a removal cannot take");
-    expect(one("form")).toBe("Also covers a reusable block of content, which a removal cannot take");
-    expect(two("form")).toBe("Also covers 2 reusable blocks of content, which a removal cannot take");
+    expect(one("form")).toBe(
+      "Also covers a reusable block of content, which a removal cannot take",
+    );
+    expect(two("form")).toBe(
+      "Also covers 2 reusable blocks of content, which a removal cannot take",
+    );
     expect(one("unsupported")).toBe(
       "Also covers something of a kind tpdf cannot read, which a removal cannot take",
     );
@@ -455,15 +455,18 @@ describe("what a row says a removal cannot take", () => {
   });
 
   it("says a reusable block stays because the document repeats it", () => {
-    expect(
-      warningFor({ ...plan([]), unhandled: [{ at: 2, kind: "form", drawn: 3 }] }),
-    ).toBe("Also covers a reusable block of content drawn 3 times, which a removal cannot take");
+    expect(warningFor({ ...plan([]), unhandled: [{ at: 2, kind: "form", drawn: 3 }] })).toBe(
+      "Also covers a reusable block of content drawn 3 times, which a removal cannot take",
+    );
     // Beside one that stays for another reason, and after it whichever the
     // page lists first.
     expect(
       warningFor({
         ...plan([]),
-        unhandled: [{ at: 2, kind: "form", drawn: 3 }, { at: 5, kind: "form" }],
+        unhandled: [
+          { at: 2, kind: "form", drawn: 3 },
+          { at: 5, kind: "form" },
+        ],
       }),
     ).toBe(
       "Also covers a reusable block of content and a reusable block of content drawn 3 times, " +
@@ -502,9 +505,7 @@ describe("what a row says a removal cannot take", () => {
           { at: 3, kind: "image", drawn: 22 },
         ],
       }),
-    ).toBe(
-      "Also covers a picture and a picture drawn 22 times, which a removal cannot take",
-    );
+    ).toBe("Also covers a picture and a picture drawn 22 times, which a removal cannot take");
   });
 
   it("pluralises the kind rather than the count in the phrase", () => {
@@ -542,10 +543,7 @@ describe("pairing plans with the regions they were asked about", () => {
   });
 
   it("attaches each plan to the region it was asked about", () => {
-    const paired = pairPlans(
-      [region(4), region(9)],
-      [plan("first"), plan("second")],
-    );
+    const paired = pairPlans([region(4), region(9)], [plan("first"), plan("second")]);
     expect(paired.get(4)?.taking).toBe("first");
     expect(paired.get(9)?.taking).toBe("second");
   });
@@ -557,9 +555,7 @@ describe("pairing plans with the regions they were asked about", () => {
     // words beside the wrong rectangle. Empty is what the rows said before the
     // reply arrived, which is the honest thing for them to go on saying.
     expect(pairPlans([region(4), region(9)], [plan("first")]).size).toBe(0);
-    expect(pairPlans([region(4)], [plan("first"), plan("second")]).size).toBe(
-      0,
-    );
+    expect(pairPlans([region(4)], [plan("first"), plan("second")]).size).toBe(0);
   });
 
   it("attaches nothing for no regions, which is not a mismatch", () => {
@@ -577,9 +573,7 @@ describe("what the panel says above the rows", () => {
     // be inferred from the tab being called Redactions. §6's thesis is that a
     // redaction which looks done and is not is worse than none.
     const rows = redactionRows([region({ id: 1 })], unedited(2));
-    expect(noticeFor(rows)).toBe(
-      "1 region marked. Nothing has been removed yet.",
-    );
+    expect(noticeFor(rows)).toBe("1 region marked. Nothing has been removed yet.");
   });
 
   it("counts more than one", () => {
@@ -587,9 +581,7 @@ describe("what the panel says above the rows", () => {
       [region({ id: 1 }), region({ id: 2, area: [10, 400, 90, 440] })],
       unedited(2),
     );
-    expect(noticeFor(rows)).toBe(
-      "2 regions marked. Nothing has been removed yet.",
-    );
+    expect(noticeFor(rows)).toBe("2 regions marked. Nothing has been removed yet.");
   });
 
   it("names regions that are on no page, without dropping the standing line", () => {
@@ -636,11 +628,7 @@ describe("RedactList", () => {
     });
   }
 
-  function show(
-    list: RedactList,
-    items: RedactionView[],
-    pages = unedited(3),
-  ): void {
+  function show(list: RedactList, items: RedactionView[], pages = unedited(3)): void {
     list.setRedactions(redactionRows(items, pages));
   }
 
@@ -694,13 +682,8 @@ describe("RedactList", () => {
       taking: "clause 4",
       unhandled: [{ at: 2, kind: "image" }],
     });
-    show(list, [
-      region({ id: 7 }),
-      region({ id: 8, area: [10, 400, 90, 440] }),
-    ]);
-    expect(list.rowText(7).warning).toBe(
-      "Also covers a picture, which a removal cannot take",
-    );
+    show(list, [region({ id: 7 }), region({ id: 8, area: [10, 400, 90, 440] })]);
+    expect(list.rowText(7).warning).toBe("Also covers a picture, which a removal cannot take");
     // The control, on a row of the same panel: a region with no plan draws no
     // second line **at all**, so the warning is a fact about the region rather
     // than something every row carries. `null` rather than `""` on purpose --- a
@@ -710,7 +693,9 @@ describe("RedactList", () => {
     // The line is cut where the row ends, so the whole of it is what hovering
     // shows. Read off the element the panel built.
     const [, , text] = [...(list.elementFor(7)?.children ?? [])] as HTMLElement[];
-    const line = ([...(text?.children ?? [])] as HTMLElement[]).find((part) => part.dataset?.part === "warning");
+    const line = ([...(text?.children ?? [])] as HTMLElement[]).find(
+      (part) => part.dataset?.part === "warning",
+    );
     expect(line?.title).toBe("Also covers a picture, which a removal cannot take");
   });
 
@@ -727,12 +712,12 @@ describe("RedactList", () => {
       region({ id: 1, area: [10, 200, 90, 240] }),
       region({ id: 2, area: [10, 300, 90, 340] }),
     ]);
-    const tabbable = [0, 1, 2].filter(
-      (id) => list.elementFor(id)?.tabIndex === 0,
-    );
+    const tabbable = [0, 1, 2].filter((id) => list.elementFor(id)?.tabIndex === 0);
     expect(tabbable).toEqual([0]);
     for (const id of [0, 1, 2]) {
-      const remove = Array.from(list.elementFor(id)!.children).find(child => (child as HTMLElement).dataset.part === "remove");
+      const remove = Array.from(list.elementFor(id)!.children).find(
+        (child) => (child as HTMLElement).dataset.part === "remove",
+      );
       expect(remove).toHaveProperty("tabIndex", -1);
     }
   });
@@ -803,9 +788,7 @@ describe("RedactList", () => {
     const row = list.elementFor(id) as unknown as {
       children: { dataset?: { part?: string } }[];
     };
-    const found = row.children.find(
-      (child) => child.dataset?.part === "remove",
-    );
+    const found = row.children.find((child) => child.dataset?.part === "remove");
     expect(found).toBeDefined();
     return found as never;
   }
@@ -827,9 +810,7 @@ describe("RedactList", () => {
   it("names the control for what it takes off", () => {
     const list = panel();
     show(list, [region({ id: 1 })]);
-    expect(removeControl(list, 1).getAttribute("aria-label")).toBe(
-      "Remove region",
-    );
+    expect(removeControl(list, 1).getAttribute("aria-label")).toBe("Remove region");
   });
 
   it("offers the control on a region that is on no page", () => {
@@ -859,10 +840,7 @@ describe("RedactList", () => {
 
   it("removes with Delete and with Backspace, including a region on no page", () => {
     const list = panel();
-    show(list, [
-      region({ id: 0, area: [10, 100, 90, 140] }),
-      region({ id: 1, page: pageId(99) }),
-    ]);
+    show(list, [region({ id: 0, area: [10, 100, 90, 140] }), region({ id: 1, page: pageId(99) })]);
     dom.root.children[1]?.dispatch("keydown", {
       key: "Delete",
       target: list.elementFor(0),
@@ -903,12 +881,22 @@ describe("the redaction walk, when the page order changes while it waits", () =>
       slotOf: (page) => pages.slotOfId(page),
       sourceOf: (slot) => pages.sourceOf(slot),
       text: async () => ({
-        width_pt: 100, height_pt: 100, extract_ms: 0, quarter_turns: 0,
-        codes: [65, 90], boxes: [10, 10, 18, 20, 10, 70, 18, 80],
-        runs: [{ tag: "P", path: ["P"], start: 0, end: 1 }], artifacts: [[1, 2]],
+        width_pt: 100,
+        height_pt: 100,
+        extract_ms: 0,
+        quarter_turns: 0,
+        codes: [65, 90],
+        boxes: [10, 10, 18, 20, 10, 70, 18, 80],
+        runs: [{ tag: "P", path: ["P"], start: 0, end: 1 }],
+        artifacts: [[1, 2]],
       }),
       plans: async () => [],
-      words, planned: new Map(), answered: () => {}, failed: (error) => { throw error; },
+      words,
+      planned: new Map(),
+      answered: () => {},
+      failed: (error) => {
+        throw error;
+      },
     });
     expect(rowLineFor(words.get(7)).text).toBe("Z");
     expect(rowLineFor(words.get(8)).text).toBe("No text in this region");
@@ -953,7 +941,9 @@ describe("the redaction walk, when the page order changes while it waits", () =>
       words,
       planned,
       answered: () => {},
-      failed: (e) => { throw e; },
+      failed: (e) => {
+        throw e;
+      },
     });
     return { asked, words, planned };
   }
@@ -1001,7 +991,9 @@ describe("the redaction walk, when the page order changes while it waits", () =>
       words: new Map(),
       planned,
       answered: () => {},
-      failed: (e) => { throw e; },
+      failed: (e) => {
+        throw e;
+      },
     });
     expect(asked).toEqual([1, 0]);
     expect(planned.get(7)).toEqual(planFor(0 as FilePage));
@@ -1017,11 +1009,16 @@ describe("what one document's region walk keeps", () => {
       regions,
       slotOf: (page: RedactionView["page"]) => map.slotOfId(page),
       sourceOf: (slot: number) => map.sourceOf(slot),
-      text: async (slot: number) => { read.push(slot); return null; },
+      text: async (slot: number) => {
+        read.push(slot);
+        return null;
+      },
       plans: async (page: FilePage, areas: RedactionView["area"][]) =>
         areas.map(() => ({ taking: `file page ${page}` }) as unknown as RegionPlan),
       answered: () => {},
-      failed: (e: unknown) => { throw e; },
+      failed: (e: unknown) => {
+        throw e;
+      },
     };
   }
 
@@ -1038,7 +1035,9 @@ describe("what one document's region walk keeps", () => {
     const state = new RegionWords();
     const read: number[] = [];
     await state.fill(over(() => [region({ id: 4 })], read));
-    await state.fill(over(() => [region({ id: 4 }), region({ id: 5, area: [100, 200, 300, 240] })], read));
+    await state.fill(
+      over(() => [region({ id: 4 }), region({ id: 5, area: [100, 200, 300, 240] })], read),
+    );
     expect(read).toEqual([0, 0]);
     expect(state.plans.has(5)).toBe(true);
   });
@@ -1049,7 +1048,12 @@ describe("what one document's region walk keeps", () => {
     const read: number[] = [];
     const first = state.fill({
       ...over(() => [region({ id: 4 })], read),
-      text: (slot: number) => { read.push(slot); return new Promise((resolve) => { answer = () => resolve(null); }); },
+      text: (slot: number) => {
+        read.push(slot);
+        return new Promise((resolve) => {
+          answer = () => resolve(null);
+        });
+      },
     });
     expect(state.filling).toBe(true);
     await state.fill(over(() => [region({ id: 5 })], read));
@@ -1061,10 +1065,12 @@ describe("what one document's region walk keeps", () => {
 
   it("lowers the region walk's flag when it fails, so the next call walks", async () => {
     const state = new RegionWords();
-    await expect(state.fill({
-      ...over(() => [region({ id: 4 })], []),
-      text: () => Promise.reject(new Error("no page")),
-    })).rejects.toThrow("no page");
+    await expect(
+      state.fill({
+        ...over(() => [region({ id: 4 })], []),
+        text: () => Promise.reject(new Error("no page")),
+      }),
+    ).rejects.toThrow("no page");
     expect(state.filling).toBe(false);
   });
 });

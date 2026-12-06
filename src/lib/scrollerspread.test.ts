@@ -9,7 +9,14 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { rowsOf, Scroller, SINGLE, type PageSize, type ScrollerOptions, type Spread } from "./scroller";
+import {
+  rowsOf,
+  Scroller,
+  SINGLE,
+  type PageSize,
+  type ScrollerOptions,
+  type Spread,
+} from "./scroller";
 import { installFakeDom, type FakeDom } from "./testdom";
 
 const tiles = vi.hoisted(() => ({
@@ -37,7 +44,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function build(spread: Spread, pages: PageSize[] = [PAGE, PAGE, PAGE, PAGE, PAGE], width = 900): Scroller {
+function build(
+  spread: Spread,
+  pages: PageSize[] = [PAGE, PAGE, PAGE, PAGE, PAGE],
+  width = 900,
+): Scroller {
   const options: ScrollerOptions = {
     doc: 1,
     pageCount: pages.length,

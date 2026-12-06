@@ -297,8 +297,15 @@ describe("Thumbnails lifetime", () => {
 
   it.each([false, true])("repaints blank thumbnails after remount, inverted=%s", (invert) => {
     const paints = new Map<FakeElement, string>();
-    const spy = vi.spyOn(FakeElement.prototype, "getContext").mockImplementation(function(this: FakeElement) {
-      const context = { fillStyle: "", fillRect: () => { paints.set(this, context.fillStyle); } };
+    const spy = vi.spyOn(FakeElement.prototype, "getContext").mockImplementation(function (
+      this: FakeElement,
+    ) {
+      const context = {
+        fillStyle: "",
+        fillRect: () => {
+          paints.set(this, context.fillStyle);
+        },
+      };
       return context as never;
     });
     try {
@@ -333,8 +340,7 @@ describe("Thumbnails lifetime", () => {
     // `sourceOf?.(page) ?? page` --- which for a made page asked for whatever
     // page of the file happens to sit at that slot number.
     const pages = makeStrip(dom, {
-      addressOf: (slot) =>
-        slot === 1 ? undefined : { doc: 1, page: filePage(slot) },
+      addressOf: (slot) => (slot === 1 ? undefined : { doc: 1, page: filePage(slot) }),
     });
     pages.setActive(true);
     expect(tiles.fetchTile).toHaveBeenCalledTimes(1);
@@ -357,9 +363,7 @@ describe("Thumbnails lifetime", () => {
     // no assertion on the page number alone can see.
     const pages = makeStrip(dom, {
       addressOf: (slot) =>
-        slot === 0
-          ? { doc: 40, page: filePage(6) }
-          : { doc: 1, page: filePage(slot - 1) },
+        slot === 0 ? { doc: 40, page: filePage(6) } : { doc: 1, page: filePage(slot - 1) },
     });
     pages.setActive(true);
     expect(tiles.fetchTile.mock.calls[0]?.[0]).toMatchObject({ doc: 40, page: 6 });
@@ -413,29 +417,32 @@ describe("Thumbnails lifetime", () => {
     expect(closed).toEqual([1]);
   });
 
-  it.each([true, false])("keeps the current bitmap across a slot reset (old completes first: %s)", async (oldFirst) => {
-    const pending: ((bitmap: ImageBitmap) => void)[] = [];
-    const original = globalThis.createImageBitmap;
-    globalThis.createImageBitmap = (() => new Promise<ImageBitmap>((done) => pending.push(done)));
-    const old = { close: vi.fn() } as unknown as ImageBitmap;
-    const fresh = { close: vi.fn() } as unknown as ImageBitmap;
-    const pages = makeStrip(dom, { pageCount: 1, tier1: { placeholderFor: () => fresh } });
-    try {
-      pages.setActive(true);
-      pages.setPages(1);
-      expect(pending).toHaveLength(2);
-      for (const index of oldFirst ? [0, 1] : [1, 0]) {
-        pending[index]!(index === 0 ? old : fresh);
-        await settle();
+  it.each([true, false])(
+    "keeps the current bitmap across a slot reset (old completes first: %s)",
+    async (oldFirst) => {
+      const pending: ((bitmap: ImageBitmap) => void)[] = [];
+      const original = globalThis.createImageBitmap;
+      globalThis.createImageBitmap = () => new Promise<ImageBitmap>((done) => pending.push(done));
+      const old = { close: vi.fn() } as unknown as ImageBitmap;
+      const fresh = { close: vi.fn() } as unknown as ImageBitmap;
+      const pages = makeStrip(dom, { pageCount: 1, tier1: { placeholderFor: () => fresh } });
+      try {
+        pages.setActive(true);
+        pages.setPages(1);
+        expect(pending).toHaveLength(2);
+        for (const index of oldFirst ? [0, 1] : [1, 0]) {
+          pending[index]!(index === 0 ? old : fresh);
+          await settle();
+        }
+        expect(old.close).toHaveBeenCalledOnce();
+        expect(fresh.close).not.toHaveBeenCalled();
+      } finally {
+        pages.destroy();
+        globalThis.createImageBitmap = original;
       }
-      expect(old.close).toHaveBeenCalledOnce();
-      expect(fresh.close).not.toHaveBeenCalled();
-    } finally {
-      pages.destroy();
-      globalThis.createImageBitmap = original;
-    }
-    expect(fresh.close).toHaveBeenCalledOnce();
-  });
+      expect(fresh.close).toHaveBeenCalledOnce();
+    },
+  );
 
   it("releases a borrowed copy that lands after it was destroyed", async () => {
     // The strip's *other* arrival, and it was the one this fixture could not
@@ -449,10 +456,10 @@ describe("Thumbnails lifetime", () => {
     const close = vi.fn();
     let finish: (bitmap: ImageBitmap) => void = () => {};
     const created = globalThis.createImageBitmap;
-    globalThis.createImageBitmap = (() =>
+    globalThis.createImageBitmap = () =>
       new Promise<ImageBitmap>((resolve) => {
         finish = resolve;
-      }));
+      });
 
     const borrowed = { close: vi.fn() } as unknown as ImageBitmap;
     const pages = makeStrip(dom, { tier1: { placeholderFor: () => borrowed } });
@@ -772,7 +779,7 @@ describe("Thumbnails keyboard activation", () => {
   it("activates the row the key reached, not the one it last tracked", () => {
     const navigated: number[] = [];
     const pages = stripWithRows(navigated);
-    const row = pages.elementFor(3) as unknown as (typeof dom.root | null);
+    const row = pages.elementFor(3) as unknown as typeof dom.root | null;
     expect(row).not.toBeNull();
 
     // Focus reached the row without this class's `focusin` listener ever
@@ -798,7 +805,7 @@ describe("Thumbnails keyboard activation", () => {
     // attached to Enter alone.
     const navigated: number[] = [];
     const pages = stripWithRows(navigated);
-    const row = pages.elementFor(3) as unknown as (typeof dom.root | null);
+    const row = pages.elementFor(3) as unknown as typeof dom.root | null;
     expect(row).not.toBeNull();
 
     const list = row!.parent!.parent!;
@@ -936,14 +943,24 @@ describe("Thumbnails dragging", () => {
     const moves: [number, number][] = [];
     const { pages, panel, rowHeight } = stripForDrag(moves);
     const second = pages.elementFor(2) as unknown as FakeElement;
-    second.dispatch("pointerdown", {button: 1, pointerId: 9, clientY: 2 * rowHeight, preventDefault() {}});
-    panel.dispatch("pointermove", {pointerId: 9, clientY: 2});
-    panel.dispatch("pointerup", {pointerId: 9, clientY: 2});
+    second.dispatch("pointerdown", {
+      button: 1,
+      pointerId: 9,
+      clientY: 2 * rowHeight,
+      preventDefault() {},
+    });
+    panel.dispatch("pointermove", { pointerId: 9, clientY: 2 });
+    panel.dispatch("pointerup", { pointerId: 9, clientY: 2 });
     expect(moves).toEqual([]);
     press(pages, 3, 3 * rowHeight);
-    second.dispatch("pointerdown", {button: 0, pointerId: 9, clientY: 2 * rowHeight, preventDefault() {}});
-    panel.dispatch("pointermove", {pointerId: 1, clientY: 2});
-    panel.dispatch("pointerup", {pointerId: 1, clientY: 2});
+    second.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 9,
+      clientY: 2 * rowHeight,
+      preventDefault() {},
+    });
+    panel.dispatch("pointermove", { pointerId: 1, clientY: 2 });
+    panel.dispatch("pointerup", { pointerId: 1, clientY: 2 });
     expect(moves).toEqual([[3, 0]]);
     pages.destroy();
   });
@@ -970,8 +987,12 @@ describe("Thumbnails dragging", () => {
     const moves: [number, number][] = [];
     const { pages, panel, rowHeight } = stripForDrag(moves);
     const events = new EventTarget();
-    vi.spyOn(globalThis.window, "addEventListener").mockImplementation(events.addEventListener.bind(events));
-    vi.spyOn(globalThis.window, "removeEventListener").mockImplementation(events.removeEventListener.bind(events));
+    vi.spyOn(globalThis.window, "addEventListener").mockImplementation(
+      events.addEventListener.bind(events),
+    );
+    vi.spyOn(globalThis.window, "removeEventListener").mockImplementation(
+      events.removeEventListener.bind(events),
+    );
     press(pages, 3, 3 * rowHeight);
     panel.dispatch("pointermove", { pointerId: 1, clientY: 0 });
     expect(pages.dragging).toBe(true);

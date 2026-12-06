@@ -144,9 +144,7 @@ export async function confirmAndOpen(
     // `[object Object]` for a structured refusal --- the trap of that name ---
     // so a `message` is preferred where there is one.
     const said = spoken(
-      e && typeof e === "object" && "message" in e
-        ? String(e.message)
-        : String(e),
+      e && typeof e === "object" && "message" in e ? String(e.message) : String(e),
     );
     deps.onError(said || TEXT().couldNotOpen);
     return false;
@@ -225,8 +223,7 @@ export class WebLinkDialog {
     note.textContent = TEXT().note;
 
     const buttons = document.createElement("div");
-    buttons.style.cssText =
-      "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
+    buttons.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.85rem;";
     this.cancel = this.button(TEXT().cancel, () => this.settle(false));
     // A link fires on its first press and this appears under the pointer, so
     // the second press of a double-click could land here unread.
@@ -245,7 +242,8 @@ export class WebLinkDialog {
     });
     this.backdrop.addEventListener("keydown", (event) => {
       event.stopPropagation();
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") event.preventDefault();
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f")
+        event.preventDefault();
       if (event.key === "Tab") {
         event.preventDefault();
         (event.target === this.cancel ? open : this.cancel).focus();
@@ -310,8 +308,7 @@ export class WebLinkDialog {
       // `passworddialog.ts` records: that form throws where the constructor
       // does not exist, rather than answering no.
       const active = document.activeElement as { focus?: () => void } | null;
-      this.returnFocus =
-        typeof active?.focus === "function" ? (active as HTMLElement) : null;
+      this.returnFocus = typeof active?.focus === "function" ? (active as HTMLElement) : null;
     }
     this.shown = true;
     this.shownAt = Date.now();

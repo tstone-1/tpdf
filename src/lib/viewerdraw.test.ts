@@ -64,7 +64,7 @@ beforeEach(() => {
   erased = [];
   unmarked = [];
   sweeps = [];
-  core.invoke.mockImplementation(async (name: string) => name === "page_units" ? [1] : null);
+  core.invoke.mockImplementation(async (name: string) => (name === "page_units" ? [1] : null));
 });
 
 afterEach(() => {
@@ -185,13 +185,19 @@ describe("a pending picture placement", () => {
   it("keeps a newer tool and drops errors from superseded requests", async () => {
     const error = vi.fn();
     const viewer = build(undefined, error);
-    const old = viewer.requestPicture(async () => pixels, () => true);
+    const old = viewer.requestPicture(
+      async () => pixels,
+      () => true,
+    );
     viewer.armDraw("square");
     await old;
     expect(viewer.drawArmed).toBe("square");
     const failed = () => Promise.reject(new Error("could not read"));
     const late = viewer.requestPicture(failed, () => true);
-    await viewer.requestPicture(async () => null, () => true);
+    await viewer.requestPicture(
+      async () => null,
+      () => true,
+    );
     await late;
     await viewer.requestPicture(failed, () => false);
     expect(error).not.toHaveBeenCalled();
@@ -201,26 +207,45 @@ describe("a pending picture placement", () => {
   });
 
   it("places decoded pixels at their declared display aspect", async () => {
-    const canvas = vi.spyOn(picture, "pictureCanvas").mockReturnValue(document.createElement("canvas"));
+    const canvas = vi
+      .spyOn(picture, "pictureCanvas")
+      .mockReturnValue(document.createElement("canvas"));
     const viewer = build();
     try {
       await settle();
-      await viewer.requestPicture(async () => ({ ...pixels, aspect: 0.5 }), () => true);
+      await viewer.requestPicture(
+        async () => ({ ...pixels, aspect: 0.5 }),
+        () => true,
+      );
       drag({ x: 100, y: 100 }, { x: 200, y: 200 });
       const [l, t, r, b] = drawn[0]!.shape.quads;
       expect((r! - l!) / (b! - t!)).toBeCloseTo(0.5);
-    } finally { canvas.mockRestore(); viewer.destroy(); }
+    } finally {
+      canvas.mockRestore();
+      viewer.destroy();
+    }
   });
 
   it("arms only the last picture requested and only in its original view", async () => {
-    const canvas = vi.spyOn(picture, "pictureCanvas").mockReturnValue(document.createElement("canvas"));
+    const canvas = vi
+      .spyOn(picture, "pictureCanvas")
+      .mockReturnValue(document.createElement("canvas"));
     const viewer = build();
     try {
       const other = { ...pixels, rgba: new Uint8Array([4, 5, 6, 255]) };
-      const first = viewer.requestPicture(async () => pixels, () => true);
-      const second = viewer.requestPicture(async () => other, () => true);
+      const first = viewer.requestPicture(
+        async () => pixels,
+        () => true,
+      );
+      const second = viewer.requestPicture(
+        async () => other,
+        () => true,
+      );
       await Promise.all([first, second]);
-      await viewer.requestPicture(async () => pixels, () => false);
+      await viewer.requestPicture(
+        async () => pixels,
+        () => false,
+      );
       expect(canvas).toHaveBeenCalledExactlyOnceWith(other);
       expect(viewer.drawArmed).toBe("picture");
     } finally {
@@ -305,20 +330,25 @@ describe("arming the tool", () => {
     viewer.destroy();
   });
 
-  it.each(["ink", "line"] as const)("previews a 5 point %s stroke at the page's physical scale", async kind => {
-    core.invoke.mockImplementation(async (name: string) => name === "page_units" ? [2] : null);
-    const viewer = build();
-    await settle();
-    viewer.setNib(5);
-    viewer.armDraw(kind);
-    drag({ x: 100, y: 100 }, { x: 300, y: 200 }, false);
-    await settle();
-    const ctx = { lineWidth: 0, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} };
-    const paint = viewer as unknown as { paintInkPreview(context: typeof ctx, dpr: number): void };
-    paint.paintInkPreview(ctx, 1);
-    expect(ctx.lineWidth).toBe(2.5 * viewer.currentZoom);
-    viewer.destroy();
-  });
+  it.each(["ink", "line"] as const)(
+    "previews a 5 point %s stroke at the page's physical scale",
+    async (kind) => {
+      core.invoke.mockImplementation(async (name: string) => (name === "page_units" ? [2] : null));
+      const viewer = build();
+      await settle();
+      viewer.setNib(5);
+      viewer.armDraw(kind);
+      drag({ x: 100, y: 100 }, { x: 300, y: 200 }, false);
+      await settle();
+      const ctx = { lineWidth: 0, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} };
+      const paint = viewer as unknown as {
+        paintInkPreview(context: typeof ctx, dpr: number): void;
+      };
+      paint.paintInkPreview(ctx, 1);
+      expect(ctx.lineWidth).toBe(2.5 * viewer.currentZoom);
+      viewer.destroy();
+    },
+  );
 
   it("carries the nib that was set, and the default until one is", async () => {
     // **The seam the whole feature rests on.** The preview is painted from the
@@ -1070,7 +1100,10 @@ describe("drawing freehand", () => {
     const viewer = build();
     await settle();
     viewer.armDraw("ink");
-    const horizontal = [{ x: 100, y: 100 }, { x: 300, y: 100 }];
+    const horizontal = [
+      { x: 100, y: 100 },
+      { x: 300, y: 100 },
+    ];
     scribble(horizontal);
     viewer.rotateBy(1);
     await settle();
@@ -1783,10 +1816,7 @@ describe("the eraser on marks that have no strokes", () => {
     await settle();
     viewer.armErase();
     const box = boxOf(viewer, BOX);
-    drag(
-      { x: box.left - 20, y: box.top - 10 },
-      { x: box.left - 20, y: box.bottom + 10 },
-    );
+    drag({ x: box.left - 20, y: box.top - 10 }, { x: box.left - 20, y: box.bottom + 10 });
     await settle();
     expect(unmarked).toEqual([]);
     expect(erased).toEqual([]);
@@ -1993,23 +2023,26 @@ describe("drawing a line or an arrow", () => {
 });
 
 describe("drawing a polygon or connected lines", () => {
-  it.each(["polygon", "polyline"] as const)("keeps earlier %s corners in place across a turn", async kind => {
-    const viewer = build();
-    await settle();
-    viewer.armDraw(kind);
-    click(viewer.screenPoint(0, 100, 120));
-    click(viewer.screenPoint(0, 230, 120));
-    viewer.rotateBy(1);
-    await settle();
-    click(viewer.screenPoint(0, 300, 250));
-    enter();
-    const points = stroke();
-    expect(points).toHaveLength(6);
-    for (const [index, value] of [100, 120, 230, 120].entries()) {
-      expect(points[index]).toBeCloseTo(value);
-    }
-    viewer.destroy();
-  });
+  it.each(["polygon", "polyline"] as const)(
+    "keeps earlier %s corners in place across a turn",
+    async (kind) => {
+      const viewer = build();
+      await settle();
+      viewer.armDraw(kind);
+      click(viewer.screenPoint(0, 100, 120));
+      click(viewer.screenPoint(0, 230, 120));
+      viewer.rotateBy(1);
+      await settle();
+      click(viewer.screenPoint(0, 300, 250));
+      enter();
+      const points = stroke();
+      expect(points).toHaveLength(6);
+      for (const [index, value] of [100, 120, 230, 120].entries()) {
+        expect(points[index]).toBeCloseTo(value);
+      }
+      viewer.destroy();
+    },
+  );
 
   it("places a corner per click and commits them on Enter", async () => {
     const viewer = build();
@@ -2098,16 +2131,23 @@ describe("where pasted marks land", () => {
     const viewer = build();
     await settle();
     const shapes = [{ quads: [10, 20, 110, 70], strokes: [[12, 22, 108, 68]] }];
-    expect(viewer.placePasted(shapes, false)?.placed).toEqual([{ quads: [10, 20, 110, 70], strokes: [[12, 22, 108, 68]] }]);
+    expect(viewer.placePasted(shapes, false)?.placed).toEqual([
+      { quads: [10, 20, 110, 70], strokes: [[12, 22, 108, 68]] },
+    ]);
     const stepped = viewer.placePasted(shapes, true);
     expect(stepped?.page).toBe(pageId(1));
     expect(stepped?.placed).toEqual([{ quads: [22, 32, 122, 82], strokes: [[24, 34, 120, 80]] }]);
     // At the page's lower right corner the step would leave the page, so the
     // marks stay where they are.
-    expect(viewer.placePasted([
-      { quads: [10, 10, 20, 20], strokes: [] },
-      { quads: [700, 10, 710, 20], strokes: [] },
-    ], false)).toBeNull();
+    expect(
+      viewer.placePasted(
+        [
+          { quads: [10, 10, 20, 20], strokes: [] },
+          { quads: [700, 10, 710, 20], strokes: [] },
+        ],
+        false,
+      ),
+    ).toBeNull();
     const corner = viewer.placePasted([{ quads: [500, 700, 600, 800], strokes: [] }], true);
     expect(corner?.placed[0]?.quads).toEqual([500, 700, 600, 800]);
     viewer.destroy();
@@ -2123,7 +2163,11 @@ describe("the measure tool", () => {
   }
 
   /** A drag from a client point, by a distance given in the page's points. */
-  function along(viewer: Viewer, from: { x: number; y: number }, by: { x: number; y: number }): void {
+  function along(
+    viewer: Viewer,
+    from: { x: number; y: number },
+    by: { x: number; y: number },
+  ): void {
     const zoom = viewer.currentZoom;
     drag(from, { x: from.x + by.x * zoom, y: from.y + by.y * zoom });
   }
@@ -2160,16 +2204,31 @@ describe("the measure tool", () => {
 
   it("waits for the page unit, reports physical points, and keeps calibration in native coordinates", async () => {
     let resolve!: (units: number[]) => void;
-    const unit = new Promise<number[]>(done => { resolve = done; });
-    core.invoke.mockImplementation(async (name: string) => name === "page_units" ? unit : null);
+    const unit = new Promise<number[]>((done) => {
+      resolve = done;
+    });
+    core.invoke.mockImplementation(async (name: string) => (name === "page_units" ? unit : null));
     const viewer = await ready();
-    const pointer = (dx: number) => ({ pointerId: 1, clientX: 200 + dx * viewer.currentZoom, clientY: 100 });
+    const pointer = (dx: number) => ({
+      pointerId: 1,
+      clientX: 200 + dx * viewer.currentZoom,
+      clientY: 100,
+    });
     dom.root.dispatch("pointerdown", { button: 0, target: dom.root, ...pointer(0) });
     dom.root.dispatch("pointermove", pointer(72));
     const fillText = vi.fn();
     const ctx = {
-      save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
-      rect() {}, clip() {}, measureText: () => ({ width: 20 }), fillRect() {}, fillText,
+      save() {},
+      restore() {},
+      beginPath() {},
+      moveTo() {},
+      lineTo() {},
+      stroke() {},
+      rect() {},
+      clip() {},
+      measureText: () => ({ width: 20 }),
+      fillRect() {},
+      fillText,
     } as unknown as CanvasRenderingContext2D;
     viewer["paintMeasures"](ctx, 1, [0]);
     expect(fillText).not.toHaveBeenCalled();
@@ -2372,8 +2431,14 @@ it("restores both released strokes and navigation in a remounted tab", async () 
   await settle();
   first.goToDestination(0, 120);
   first.armDraw("ink");
-  scribble([{ x: 100, y: 100 }, { x: 300, y: 120 }]);
-  scribble([{ x: 100, y: 300 }, { x: 300, y: 320 }]);
+  scribble([
+    { x: 100, y: 100 },
+    { x: 300, y: 120 },
+  ]);
+  scribble([
+    { x: 100, y: 300 },
+    { x: 300, y: 320 },
+  ]);
   const kept = first.interaction;
   first.destroy();
   const other = build(turnedPage(0));

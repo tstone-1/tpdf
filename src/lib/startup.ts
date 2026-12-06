@@ -74,9 +74,7 @@ function firstContentfulPaint(): number | null {
  */
 export function navigationMarks(): [string, number][] {
   const marks: [string, number][] = [];
-  const [navigation] = performance.getEntriesByType(
-    "navigation",
-  ) as PerformanceNavigationTiming[];
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
 
   if (navigation) {
     if (navigation.responseEnd > 0) marks.push(["html received", navigation.responseEnd]);
@@ -87,8 +85,9 @@ export function navigationMarks(): [string, number][] {
   }
 
   const entryUrl = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
-  const script = (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-    .find((entry) => entry.name === entryUrl);
+  const script = (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).find(
+    (entry) => entry.name === entryUrl,
+  );
   if (script) {
     marks.push(["module requested", script.startTime]);
     marks.push(["module received", script.responseEnd]);

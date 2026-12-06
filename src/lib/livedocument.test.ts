@@ -16,9 +16,24 @@ function variables() {
   let name = "";
   let words: string[] = [];
   const slots: Slots<Toy> = {
-    id: { get: () => id, set: (value) => { id = value; } },
-    name: { get: () => name, set: (value) => { name = value; } },
-    words: { get: () => words, set: (value) => { words = value; } },
+    id: {
+      get: () => id,
+      set: (value) => {
+        id = value;
+      },
+    },
+    name: {
+      get: () => name,
+      set: (value) => {
+        name = value;
+      },
+    },
+    words: {
+      get: () => words,
+      set: (value) => {
+        words = value;
+      },
+    },
   };
   const blank = (): Toy => ({ id: -1, name: "", words: [] });
   const stage = new Stage(slots, blank, () => id);
@@ -26,9 +41,17 @@ function variables() {
     slots,
     stage,
     now: (): Toy => ({ id, name, words }),
-    open: (to: number, as: string) => { id = to; name = as; words = [as]; },
-    rename: (as: string) => { name = as; },
-    close: () => { id = -1; },
+    open: (to: number, as: string) => {
+      id = to;
+      name = as;
+      words = [as];
+    },
+    rename: (as: string) => {
+      name = as;
+    },
+    close: () => {
+      id = -1;
+    },
   };
 }
 
@@ -55,7 +78,11 @@ describe("the stage", () => {
     expect(v.stage.parked).toEqual([]);
     // No document is not the one in the variables, though both are -1.
     let ran = false;
-    expect(v.stage.within(-1, () => { ran = true; })).toEqual({ ran: false });
+    expect(
+      v.stage.within(-1, () => {
+        ran = true;
+      }),
+    ).toEqual({ ran: false });
     expect(ran).toBe(false);
     // Parking nothing parks nothing.
     v.stage.park();
@@ -123,7 +150,10 @@ describe("work done within a document", () => {
   it("runs directly for the focused document", () => {
     const v = variables();
     v.open(1, "one");
-    const result = v.stage.within(1, () => { v.rename("renamed"); return v.now().id; });
+    const result = v.stage.within(1, () => {
+      v.rename("renamed");
+      return v.now().id;
+    });
     expect(result).toEqual({ ran: true, value: 1 });
     expect(v.now().name).toBe("renamed");
   });
@@ -135,7 +165,10 @@ describe("work done within a document", () => {
     v.open(2, "two");
 
     let seen = -1;
-    const result = v.stage.within(1, () => { seen = v.now().id; v.rename("one, late reply"); });
+    const result = v.stage.within(1, () => {
+      seen = v.now().id;
+      v.rename("one, late reply");
+    });
     expect(result.ran).toBe(true);
     expect(seen).toBe(1);
     // The focused document is back and was not written to.
@@ -148,8 +181,16 @@ describe("work done within a document", () => {
     const v = variables();
     v.open(2, "two");
     let ran = false;
-    expect(v.stage.within(5, () => { ran = true; })).toEqual({ ran: false });
-    expect(v.stage.within(-1, () => { ran = true; })).toEqual({ ran: false });
+    expect(
+      v.stage.within(5, () => {
+        ran = true;
+      }),
+    ).toEqual({ ran: false });
+    expect(
+      v.stage.within(-1, () => {
+        ran = true;
+      }),
+    ).toEqual({ ran: false });
     expect(ran).toBe(false);
     expect(v.now().id).toBe(2);
   });
@@ -159,7 +200,12 @@ describe("work done within a document", () => {
     v.open(1, "one");
     v.stage.park();
     v.open(2, "two");
-    expect(() => v.stage.within(1, () => { v.rename("half done"); throw new Error("no"); })).toThrow("no");
+    expect(() =>
+      v.stage.within(1, () => {
+        v.rename("half done");
+        throw new Error("no");
+      }),
+    ).toThrow("no");
     expect(v.now()).toEqual({ id: 2, name: "two", words: ["two"] });
     v.stage.focus(1);
     expect(v.now().name).toBe("half done");
@@ -176,7 +222,11 @@ describe("work done within a document", () => {
       seen.push(v.stage.lent);
       v.stage.within(1, () => seen.push(v.stage.lent));
     });
-    expect(() => v.stage.within(1, () => { throw new Error("no"); })).toThrow();
+    expect(() =>
+      v.stage.within(1, () => {
+        throw new Error("no");
+      }),
+    ).toThrow();
     seen.push(v.stage.lent);
     expect(seen).toEqual([false, false, true, true, false]);
   });
@@ -231,7 +281,10 @@ describe("work done within a document", () => {
         v.rename("two, followed");
         // And back out to the document whose frame this is, which is not the
         // record parked before the frame began.
-        v.stage.within(1, () => { seen.push(v.now().id); v.rename(`${v.now().name}, twice`); });
+        v.stage.within(1, () => {
+          seen.push(v.now().id);
+          v.rename(`${v.now().name}, twice`);
+        });
       });
       seen.push(v.now().id);
       lent.push(v.stage.lent);
@@ -253,7 +306,9 @@ describe("work done within a document", () => {
     v.open(1, "one");
     v.stage.park();
     v.open(2, "two");
-    v.stage.within(1, () => { v.stage.within(2, () => v.close()); });
+    v.stage.within(1, () => {
+      v.stage.within(2, () => v.close());
+    });
     expect(v.now().id).toBe(-1);
     expect(v.stage.holds(2)).toBe(false);
     expect(v.stage.parked).toEqual([1]);
@@ -261,31 +316,36 @@ describe("work done within a document", () => {
 });
 
 describe("reloading one model in a split window", () => {
-  it.each([false, true])("settles a parked invalid draft only for a shared model (shared=%s)", async shared => {
-    const v = variables();
-    const left = {}, right = shared ? left : {};
-    v.open(1, "left");
-    v.stage.park();
-    v.open(2, "right");
-    const model = () => v.now().id === 1 ? left : right;
-    const settled: number[] = [];
-    const outcome: string[] = [];
-    await onDiskChange({
-      mode: () => "reload",
-      name: () => "right.pdf",
-      settle: () => v.stage.settleDrafts(right, model, async () => {
-        settled.push(v.now().id);
-        if (v.now().id === 1) throw new Error("invalid left draft");
-      }),
-      dirty: () => false,
-      current: () => true,
-      reload: () => outcome.push("reloaded"),
-      say: prompt => outcome.push(...prompt.offers),
-    });
-    expect(settled).toEqual(shared ? [2, 1] : [2]);
-    expect(outcome).toEqual(shared ? ["saveCopy", "reload"] : ["reloaded"]);
-    expect(v.stage.focused).toBe(2);
-  });
+  it.each([false, true])(
+    "settles a parked invalid draft only for a shared model (shared=%s)",
+    async (shared) => {
+      const v = variables();
+      const left = {},
+        right = shared ? left : {};
+      v.open(1, "left");
+      v.stage.park();
+      v.open(2, "right");
+      const model = () => (v.now().id === 1 ? left : right);
+      const settled: number[] = [];
+      const outcome: string[] = [];
+      await onDiskChange({
+        mode: () => "reload",
+        name: () => "right.pdf",
+        settle: () =>
+          v.stage.settleDrafts(right, model, async () => {
+            settled.push(v.now().id);
+            if (v.now().id === 1) throw new Error("invalid left draft");
+          }),
+        dirty: () => false,
+        current: () => true,
+        reload: () => outcome.push("reloaded"),
+        say: (prompt) => outcome.push(...prompt.offers),
+      });
+      expect(settled).toEqual(shared ? [2, 1] : [2]);
+      expect(outcome).toEqual(shared ? ["saveCopy", "reload"] : ["reloaded"]);
+      expect(v.stage.focused).toBe(2);
+    },
+  );
 });
 
 describe("work done as every mounted document", () => {
@@ -295,7 +355,10 @@ describe("work done as every mounted document", () => {
     v.stage.park();
     v.open(2, "two");
     const seen: number[] = [];
-    v.stage.each(() => { seen.push(v.now().id); v.rename(`${v.now().name}, dark`); });
+    v.stage.each(() => {
+      seen.push(v.now().id);
+      v.rename(`${v.now().name}, dark`);
+    });
     // The reader's own document first: it is the one they are looking at.
     expect(seen).toEqual([2, 1]);
     expect(v.now()).toEqual({ id: 2, name: "two, dark", words: ["two"] });
@@ -306,7 +369,9 @@ describe("work done as every mounted document", () => {
   it("runs for nothing when no document is in the variables", () => {
     const v = variables();
     let ran = 0;
-    v.stage.each(() => { ran++; });
+    v.stage.each(() => {
+      ran++;
+    });
     expect(ran).toBe(0);
   });
 });
@@ -357,39 +422,61 @@ describe("a walk's state in the window", () => {
     for (const gone of ["wordsAsked", "redactionPlans", "fillingWords", "fillingRedactionWords"]) {
       expect(fields).not.toContain(gone);
     }
-    expect(missingFrom(app, [
-      // Each slot up to the brace that closes it, before which a formatter may put a comma.
-      "covered: { get: () => covered, set: (value) => { covered = value; }",
-      "commentWords: { get: () => commentWords, set: (value) => { commentWords = value; }",
-      "redactionWords: { get: () => redactionWords, set: (value) => { redactionWords = value; }",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        // Each slot up to the brace that closes it, before which a formatter may put a comma.
+        "covered: { get: () => covered, set: (value) => { covered = value; }",
+        "commentWords: { get: () => commentWords, set: (value) => { commentWords = value; }",
+        "redactionWords: { get: () => redactionWords, set: (value) => { redactionWords = value; }",
+      ]),
+    ).toEqual([]);
   });
 
   it("is held by each walk for its length, not read from the variables again after a wait", () => {
-    expect(missingFrom(functionIn(app, "async function fillCommentWords("), [
-      "const id = openView, reader = viewer, walk = commentWords;",
-      "await walk.fill({",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "async function fillRedactionWords("), [
-      "const id = openView, reader = viewer, panel = sidebar, walk = redactionWords;",
-      "await walk.fill({",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function fillCommentWords("), [
+        "const id = openView, reader = viewer, walk = commentWords;",
+        "await walk.fill({",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function fillRedactionWords("), [
+        "const id = openView, reader = viewer, panel = sidebar, walk = redactionWords;",
+        "await walk.fill({",
+      ]),
+    ).toEqual([]);
   });
 });
 
 describe("scoped callbacks", () => {
-  const through = (log: string[]) => <R>(work: () => R): R | undefined => {
-    log.push("in");
-    try { return work(); } finally { log.push("out"); }
-  };
+  const through =
+    (log: string[]) =>
+    <R>(work: () => R): R | undefined => {
+      log.push("in");
+      try {
+        return work();
+      } finally {
+        log.push("out");
+      }
+    };
 
   it("run every function through the runner, nested groups included", () => {
     const log: string[] = [];
-    const options = scoped({
-      count: 3,
-      onStatus: (next: string) => { log.push(`status ${next}`); },
-      marks: { onPick: (id: number) => { log.push(`pick ${id}`); return id * 2; } },
-    }, through(log));
+    const options = scoped(
+      {
+        count: 3,
+        onStatus: (next: string) => {
+          log.push(`status ${next}`);
+        },
+        marks: {
+          onPick: (id: number) => {
+            log.push(`pick ${id}`);
+            return id * 2;
+          },
+        },
+      },
+      through(log),
+    );
     options.onStatus("ready");
     expect(options.marks.onPick(4)).toBe(8);
     expect(options.count).toBe(3);
@@ -398,7 +485,15 @@ describe("scoped callbacks", () => {
 
   it("do not run for a document the runner refuses", () => {
     let ran = false;
-    const options = scoped({ onGone: () => { ran = true; return 1; } }, () => undefined);
+    const options = scoped(
+      {
+        onGone: () => {
+          ran = true;
+          return 1;
+        },
+      },
+      () => undefined,
+    );
     expect(options.onGone()).toBeUndefined();
     expect(ran).toBe(false);
   });
@@ -429,11 +524,15 @@ describe("the window's settings in App.svelte", () => {
   // and nothing imports it. That sees that a line is there and not whether it
   // runs (`sourcetext.ts`): whether both viewers change is the window checks'.
   it("sets the page colours and the nib on every mounted viewer", () => {
-    expect(missingFrom(functionIn(app, "function toggleInvert() {"), [
-      "stage.each(() => viewer?.setInverted(invertPages));",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function chooseNib(id: string): void {"), [
-      "stage.each(() => viewer?.setNib(chosen.pt));",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function toggleInvert() {"), [
+        "stage.each(() => viewer?.setInverted(invertPages));",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function chooseNib(id: string): void {"), [
+        "stage.each(() => viewer?.setNib(chosen.pt));",
+      ]),
+    ).toEqual([]);
   });
 });

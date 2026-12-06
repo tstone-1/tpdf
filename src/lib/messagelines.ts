@@ -42,7 +42,10 @@ export function resultTone(success: boolean): MessageTone {
  * The other region is emptied, so a problem replaced by a success is not left
  * behind for a reader who moves through the page.
  */
-export function announcement(message: string | null, tone: MessageTone): { alert: string; status: string } {
+export function announcement(
+  message: string | null,
+  tone: MessageTone,
+): { alert: string; status: string } {
   if (message === null) return { alert: "", status: "" };
   return tone === "problem" ? { alert: message, status: "" } : { alert: "", status: message };
 }

@@ -44,7 +44,9 @@ describe("one side", () => {
     const { panes } = three();
     panes.fronted(2);
     expect(panes.plan()).toEqual({
-      unmount: [{ id: 1, slot: 0 }], mount: [{ id: 2, slot: 0 }], focus: 2,
+      unmount: [{ id: 1, slot: 0 }],
+      mount: [{ id: 2, slot: 0 }],
+      focus: 2,
     });
   });
 
@@ -67,7 +69,10 @@ describe("moving a tab to the right", () => {
     // The moved document was mounted in the left area, so it is rebuilt.
     expect(panes.plan()).toEqual({
       unmount: [{ id: 1, slot: 0 }],
-      mount: [{ id: 2, slot: 0 }, { id: 1, slot: 1 }],
+      mount: [
+        { id: 2, slot: 0 },
+        { id: 1, slot: 1 },
+      ],
       focus: 1,
     });
   });
@@ -105,7 +110,9 @@ describe("moving a tab to the right", () => {
     // The only tab is the left side now, drawn in the other area.
     expect(panes.slotOf("left")).toBe(1);
     expect(panes.plan()).toEqual({
-      unmount: [{ id: 7, slot: 0 }], mount: [{ id: 7, slot: 1 }], focus: 7,
+      unmount: [{ id: 7, slot: 0 }],
+      mount: [{ id: 7, slot: 1 }],
+      focus: 7,
     });
   });
 });
@@ -197,7 +204,10 @@ describe("two sides", () => {
     expect(panes.split).toBe(false);
     expect(panes.front("left")).toBe(1);
     const plan = carryOut(panes);
-    expect(plan.unmount).toEqual([{ id: 2, slot: 0 }, { id: 1, slot: 1 }]);
+    expect(plan.unmount).toEqual([
+      { id: 2, slot: 0 },
+      { id: 1, slot: 1 },
+    ]);
     expect(plan.mount).toEqual([{ id: 1, slot: 0 }]);
     expect(areas(panes)).toEqual([1, -1]);
   });
@@ -222,7 +232,9 @@ describe("two sides", () => {
     expect(panes.split).toBe(true);
     expect(panes.front("left")).toBe(3);
     expect(panes.plan()).toEqual({
-      unmount: [{ id: 2, slot: 0 }], mount: [{ id: 3, slot: 0 }], focus: 1,
+      unmount: [{ id: 2, slot: 0 }],
+      mount: [{ id: 3, slot: 0 }],
+      focus: 1,
     });
   });
 

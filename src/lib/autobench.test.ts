@@ -36,9 +36,16 @@ it("counts server time once and computes the residual for each request before ta
   });
 
   await runAutobenchIfRequested();
-  const row = output.split("\n").find(line => line.startsWith("png  1024"));
+  const row = output.split("\n").find((line) => line.startsWith("png  1024"));
   expect(row?.trim().split(/\s+/).slice(2)).toEqual([
-    "20.00", "20.00", "40.00", "10.00", "50.00", "20.00", "1", "67%",
+    "20.00",
+    "20.00",
+    "40.00",
+    "10.00",
+    "50.00",
+    "20.00",
+    "1",
+    "67%",
   ]);
   expect(invoke).toHaveBeenCalledWith("spike_exit", { code: 0 });
 });

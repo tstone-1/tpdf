@@ -203,7 +203,8 @@ export class Panes<Id extends number = number> {
     for (const id of right) this.#right.add(id);
     for (const side of ["left", "right"] as const) {
       const mine = this.on(side, order);
-      this.#front[side] = [active, beside].find((id) => mine.includes(id)) ?? mine[0] ?? (NONE as Id);
+      this.#front[side] =
+        [active, beside].find((id) => mine.includes(id)) ?? mine[0] ?? (NONE as Id);
     }
     if (order.includes(active)) this.#focused = this.sideOf(active);
     this.#settle(order);
@@ -339,6 +340,7 @@ const TEXT = catalog({
   },
   "de-DE-formal": {
     typeName: "Geben Sie einen Teil des Dokumentnamens ein",
-    manyMatch: (count: number) => `${count} geöffnete Dokumente passen. Geben Sie mehr vom Namen ein`,
+    manyMatch: (count: number) =>
+      `${count} geöffnete Dokumente passen. Geben Sie mehr vom Namen ein`,
   },
 });

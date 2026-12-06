@@ -51,10 +51,7 @@ export function place(host: HTMLElement, element: HTMLElement, at: Anchor): void
       ? rightOf
       : Math.max(MARGIN, at.left - GAP - POPUP_WIDTH);
 
-  const top = Math.max(
-    MARGIN,
-    Math.min(at.top, Math.max(MARGIN, height - own - MARGIN)),
-  );
+  const top = Math.max(MARGIN, Math.min(at.top, Math.max(MARGIN, height - own - MARGIN)));
 
   element.style.left = `${Math.round(left)}px`;
   element.style.top = `${Math.round(top)}px`;
@@ -69,7 +66,9 @@ export class PopupSubmission {
 
   // Scrolling can request a close on every frame. Wait for an explicit retry
   // after a refusal and never replace navigation already waiting on a write.
-  get canCloseOnScroll(): boolean { return !this.pending && !this.rejected; }
+  get canCloseOnScroll(): boolean {
+    return !this.pending && !this.rejected;
+  }
 
   cancelNavigation(): void {
     this.request++;
@@ -87,13 +86,21 @@ export class PopupSubmission {
     }
     if (pending) {
       void pending.then(
-        () => { if (request === this.request) accepted(); },
-        () => { if (request === this.request) refused(); },
+        () => {
+          if (request === this.request) accepted();
+        },
+        () => {
+          if (request === this.request) refused();
+        },
       );
     } else accepted();
   }
 
-  write(field: { readOnly: boolean }, write: () => unknown, refused: () => void): void | Promise<void> {
+  write(
+    field: { readOnly: boolean },
+    write: () => unknown,
+    refused: () => void,
+  ): void | Promise<void> {
     this.rejected = false;
     const readOnly = field.readOnly;
     field.readOnly = true;
@@ -103,14 +110,17 @@ export class PopupSubmission {
     try {
       const answer = write();
       if (answer && typeof (answer as PromiseLike<unknown>).then === "function") {
-        this.pending = Promise.resolve(answer).then(check).catch(error => {
-          this.rejected = true;
-          refused();
-          throw error;
-        }).finally(() => {
-          field.readOnly = readOnly;
-          this.pending = undefined;
-        });
+        this.pending = Promise.resolve(answer)
+          .then(check)
+          .catch((error) => {
+            this.rejected = true;
+            refused();
+            throw error;
+          })
+          .finally(() => {
+            field.readOnly = readOnly;
+            this.pending = undefined;
+          });
         return this.pending;
       }
       check(answer);

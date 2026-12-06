@@ -27,15 +27,17 @@ const TEXT = catalog({
   "en-US": {
     automatic: "Automatic",
     chooseAgain: (command: string) => `Choose another with "${command}".`,
-    installMore: "More can be installed in Windows Settings, under Time & language, then Language & region.",
+    installMore:
+      "More can be installed in Windows Settings, under Time & language, then Language & region.",
     andMore: (shown: string, rest: number) => `${shown} and ${rest} more`,
     offersNone: "This computer offers no language to choose.",
     offers: (languages: string) => `This computer offers ${languages}.`,
-    typeLanguage: (automatic: string, offering: string) => `Type a language, or ${automatic}. ${offering}`,
+    typeLanguage: (automatic: string, offering: string) =>
+      `Type a language, or ${automatic}. ${offering}`,
     several: (typed: string, labels: string) => `Several begin with "${typed}": ${labels}`,
-    noneBegins: (typed: string, offering: string) => `No language here begins with "${typed}". ${offering}`,
-    placeholder: (choices: string, current: string) =>
-      `Language: ${choices} (now: ${current})`,
+    noneBegins: (typed: string, offering: string) =>
+      `No language here begins with "${typed}". ${offering}`,
+    placeholder: (choices: string, current: string) => `Language: ${choices} (now: ${current})`,
     letChoose: "Let the recognizer choose the language",
     chosenAutomatic: "Text will be recognized in the language the recognizer chooses.",
     chosen: (language: string) => `Text will be recognized as ${language}.`,
@@ -57,11 +59,12 @@ const TEXT = catalog({
     andMore: (shown: string, rest: number) => `${shown} und ${rest} weitere`,
     offersNone: "Dieser Computer bietet keine Sprache zur Auswahl.",
     offers: (languages: string) => `Dieser Computer bietet ${languages}.`,
-    typeLanguage: (automatic: string, offering: string) => `Gib eine Sprache ein oder ${automatic}. ${offering}`,
+    typeLanguage: (automatic: string, offering: string) =>
+      `Gib eine Sprache ein oder ${automatic}. ${offering}`,
     several: (typed: string, labels: string) => `Mehrere beginnen mit „${typed}“: ${labels}`,
-    noneBegins: (typed: string, offering: string) => `Keine angebotene Sprache beginnt mit „${typed}“. ${offering}`,
-    placeholder: (choices: string, current: string) =>
-      `Sprache: ${choices} (jetzt: ${current})`,
+    noneBegins: (typed: string, offering: string) =>
+      `Keine angebotene Sprache beginnt mit „${typed}“. ${offering}`,
+    placeholder: (choices: string, current: string) => `Sprache: ${choices} (jetzt: ${current})`,
     letChoose: "Die Texterkennung die Sprache wählen lassen",
     chosenAutomatic: "Text wird in der Sprache erkannt, die die Texterkennung wählt.",
     chosen: (language: string) => `Text wird als ${language} erkannt.`,
@@ -70,8 +73,10 @@ const TEXT = catalog({
   },
   "de-DE-formal": {
     chooseAgain: (command: string) => `Wählen Sie mit „${command}“ eine andere.`,
-    installMore: "Weitere Sprachen können Sie in den Windows-Einstellungen unter „Zeit und Sprache“, dann „Sprache und Region“ installieren.",
-    typeLanguage: (automatic: string, offering: string) => `Geben Sie eine Sprache ein oder ${automatic}. ${offering}`,
+    installMore:
+      "Weitere Sprachen können Sie in den Windows-Einstellungen unter „Zeit und Sprache“, dann „Sprache und Region“ installieren.",
+    typeLanguage: (automatic: string, offering: string) =>
+      `Geben Sie eine Sprache ein oder ${automatic}. ${offering}`,
   },
 });
 
@@ -224,7 +229,11 @@ export class RecognitionLanguage {
    * asked: the palette reads the held list the moment it opens. A list that
    * cannot be fetched is said, and nothing is asked.
    */
-  async choose(fetch: () => Promise<Offered>, ask: () => void, say: (problem: string) => void): Promise<void> {
+  async choose(
+    fetch: () => Promise<Offered>,
+    ask: () => void,
+    say: (problem: string) => void,
+  ): Promise<void> {
     if (this.fetching || this.asking) return;
     this.fetching = true;
     try {

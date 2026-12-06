@@ -24,11 +24,13 @@ import { catalog } from "./i18n";
 const TEXT = catalog({
   "en-US": {
     printedAs: (printed: string) => `printed as ${printed}`,
-    typePositions: (printed: string, positions: string) => `Printed as ${printed}: type ${positions}`,
+    typePositions: (printed: string, positions: string) =>
+      `Printed as ${printed}: type ${positions}`,
   },
   "de-DE": {
     printedAs: (printed: string) => `gedruckt als ${printed}`,
-    typePositions: (printed: string, positions: string) => `Gedruckt als ${printed}: ${positions} eingeben`,
+    typePositions: (printed: string, positions: string) =>
+      `Gedruckt als ${printed}: ${positions} eingeben`,
   },
 });
 
@@ -45,7 +47,12 @@ const MAX_RUNS = 4;
  * position, so after a deletion the page printed `2` sits at position 1 and is
  * shown as printed `2`.
  */
-export function printedLabel(labels: readonly string[], source: number | undefined, position: number, clipped?: ReadonlySet<number>): string | null {
+export function printedLabel(
+  labels: readonly string[],
+  source: number | undefined,
+  position: number,
+  clipped?: ReadonlySet<number>,
+): string | null {
   if (source === undefined || clipped?.has(source)) return null;
   const label = labels[source];
   if (!label || label === String(position)) return null;
@@ -61,7 +68,10 @@ export function printedLabel(labels: readonly string[], source: number | undefin
  * position, with an en dash because a label may hold a hyphen (`App-A`), so a run that crosses from the front matter into the body reads
  * `ii–3`. Past {@link MAX_RUNS} the rest is `…`: the preview is one line.
  */
-export function printedRuns(runs: readonly (readonly number[])[], labelOf: (slot: number) => string | null): string {
+export function printedRuns(
+  runs: readonly (readonly number[])[],
+  labelOf: (slot: number) => string | null,
+): string {
   if (!runs.some((run) => run.some((slot) => labelOf(slot) !== null))) return "";
   const name = (slot: number) => labelOf(slot) ?? String(slot + 1);
   const parts = runs.slice(0, MAX_RUNS).map((run) => {
@@ -92,7 +102,11 @@ export function withPrinted(preview: string, printed: string): string {
 }
 
 /** Go to page accepts one position, so punctuation in a label is always literal. */
-export function positionForLabel(raw: string, count: number, labelOf: (slot: number) => string | null): string | null {
+export function positionForLabel(
+  raw: string,
+  count: number,
+  labelOf: (slot: number) => string | null,
+): string | null {
   let position: number | null = null;
   for (let slot = 0; slot < count; slot++) {
     if (labelOf(slot) !== raw) continue;
@@ -159,12 +173,20 @@ export function positionsFor(
       if (!label.includes(",")) continue;
       for (let at = raw.indexOf(label); at >= 0; at = raw.indexOf(label, at + 1)) {
         const before = raw.slice(0, at).trimEnd().at(-1);
-        const after = raw.slice(at + label.length).trimStart().at(0);
-        if ((!before || before === "," || before === "-") && (!after || after === "," || after === "-")) return null;
+        const after = raw
+          .slice(at + label.length)
+          .trimStart()
+          .at(0);
+        if (
+          (!before || before === "," || before === "-") &&
+          (!after || after === "," || after === "-")
+        )
+          return null;
       }
     }
   }
-  const displaced = (endpoint: string) => /^\d+$/.test(endpoint) && displacedNumbers.has(Number(endpoint));
+  const displaced = (endpoint: string) =>
+    /^\d+$/.test(endpoint) && displacedNumbers.has(Number(endpoint));
 
   const parts = raw.split(",").map((part) => part.trim());
   let candidates = [""];
@@ -177,11 +199,15 @@ export function positionsFor(
     for (let at = part.indexOf("-", 1); at > 0; at = part.indexOf("-", at + 1)) {
       const left = part.slice(0, at).trim();
       const right = part.slice(at + 1).trim();
-      if ((slotsOf.get(left)?.length ?? 0) > 64 || (slotsOf.get(right)?.length ?? 0) > 64) return null;
+      if ((slotsOf.get(left)?.length ?? 0) > 64 || (slotsOf.get(right)?.length ?? 0) > 64)
+        return null;
       // A displaced numeric label cannot be suggested as a position. It still
       // makes a competing printed range ambiguous, even beside a literal label.
-      if ((displaced(left) && (slotsOf.has(right) || positions(right).length > 0)) ||
-          (displaced(right) && (slotsOf.has(left) || positions(left).length > 0))) return null;
+      if (
+        (displaced(left) && (slotsOf.has(right) || positions(right).length > 0)) ||
+        (displaced(right) && (slotsOf.has(left) || positions(left).length > 0))
+      )
+        return null;
       const starts = positions(left);
       const ends = positions(right);
       if (starts.length * ends.length + choices.size > 64) return null;
@@ -192,7 +218,8 @@ export function positionsFor(
     // Decline a hint if proving uniqueness would require an unbounded search.
     if (choices.size === 0 || choices.size * candidates.length > 64) return null;
     candidates = candidates.flatMap((prefix) =>
-      [...choices].map((choice) => prefix ? `${prefix},${choice}` : choice));
+      [...choices].map((choice) => (prefix ? `${prefix},${choice}` : choice)),
+    );
   }
   if (!usedLabel) return null;
   const accepted = candidates.filter(accepts);

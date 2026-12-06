@@ -82,56 +82,80 @@ beforeEach(() => {
 describe("the checks that depend on backend replies", () => {
   const doc = { id: 1, pages: [], page_count: 1, lazy_geometry: true, open_ms: 0, at_ms: 0 };
 
-  it.each(["rejected", "missing", "cleared"])("records a %s crop clear against the original page", async (reply) => {
-    const { cropCommandChecks } = await import("./viewercheck/editing");
-    const first = { id: 7, source: { baseline: 1 } };
-    const box = [1, 2, 30, 40];
-    core.invoke.mockImplementation(async (command, args) => {
-      if (command === "edit_state") return { pages: [{ id: 6, source: { baseline: 0 } }, first] };
-      if (command === "page_content_box" || command === "page_crop_box") return box;
-      if (command === "page_geometry") return { left: 0, top: 0, width_pt: 100, height_pt: 100 };
-      if (command === "page_crop") {
-        if (args.to) return { pages: [{ ...first, crop: args.to }] };
-        if (reply === "rejected") throw new Error("clear failed");
-        const other = { id: 8, crop: box };
-        return { pages: reply === "missing" ? [{ id: 8 }] : [other, first] };
-      }
-    });
-    await cropCommandChecks({ ...doc, page_count: 2 }, 1);
-    await drain();
-    const clear = results().filter(line => line.includes("clearing the crop puts the page back"));
-    expect(clear.map(line => RESULT.exec(line)?.[1])).toEqual([reply === "cleared" ? "OK" : "FAIL"]);
-  });
+  it.each(["rejected", "missing", "cleared"])(
+    "records a %s crop clear against the original page",
+    async (reply) => {
+      const { cropCommandChecks } = await import("./viewercheck/editing");
+      const first = { id: 7, source: { baseline: 1 } };
+      const box = [1, 2, 30, 40];
+      core.invoke.mockImplementation(async (command, args) => {
+        if (command === "edit_state") return { pages: [{ id: 6, source: { baseline: 0 } }, first] };
+        if (command === "page_content_box" || command === "page_crop_box") return box;
+        if (command === "page_geometry") return { left: 0, top: 0, width_pt: 100, height_pt: 100 };
+        if (command === "page_crop") {
+          if (args.to) return { pages: [{ ...first, crop: args.to }] };
+          if (reply === "rejected") throw new Error("clear failed");
+          const other = { id: 8, crop: box };
+          return { pages: reply === "missing" ? [{ id: 8 }] : [other, first] };
+        }
+      });
+      await cropCommandChecks({ ...doc, page_count: 2 }, 1);
+      await drain();
+      const clear = results().filter((line) =>
+        line.includes("clearing the crop puts the page back"),
+      );
+      expect(clear.map((line) => RESULT.exec(line)?.[1])).toEqual([
+        reply === "cleared" ? "OK" : "FAIL",
+      ]);
+    },
+  );
 
   it.each([
     { indices: [], expected: ["FAIL", "SKIP"] },
     { indices: [0, 0], expected: ["FAIL", "SKIP"] },
     { indices: [0, 1], expected: ["OK", "OK"] },
-  ])("checks manifest page coverage before comparing the columns ($indices)", async ({ indices, expected }) => {
-    const { readingChecks } = await import("./viewercheck/reading");
-    const pages = indices.map((page, index) => ({ page, name: index ? "interleaved" : "natural", lines: ["A"] }));
-    core.invoke.mockImplementation(async command => {
-      if (command === "reading_manifest") return JSON.stringify({ pages });
-      if (command === "page_text") return { codes: [65], boxes: [0, 0, 8, 10], width_pt: 100, height_pt: 100, quarter_turns: 0, extract_ms: 0 };
-    });
-    await readingChecks({ ...doc, page_count: 2 });
-    await drain();
-    expect(results().map(line => RESULT.exec(line)?.[1])).toEqual(expected);
-  });
-
-  it.each([["absent", "SKIP"], ["rejected", "FAIL"], ["malformed", "FAIL"]])(
-    "records a %s geometry manifest", async (reply, expected) => {
-      const { geometryChecks } = await import("./viewercheck/geometry");
-      core.invoke.mockImplementation(async command => {
-        if (command !== "geometry_manifest") return;
-        if (reply === "rejected") throw new Error("read failed");
-        return reply === "absent" ? null : "{";
+  ])(
+    "checks manifest page coverage before comparing the columns ($indices)",
+    async ({ indices, expected }) => {
+      const { readingChecks } = await import("./viewercheck/reading");
+      const pages = indices.map((page, index) => ({
+        page,
+        name: index ? "interleaved" : "natural",
+        lines: ["A"],
+      }));
+      core.invoke.mockImplementation(async (command) => {
+        if (command === "reading_manifest") return JSON.stringify({ pages });
+        if (command === "page_text")
+          return {
+            codes: [65],
+            boxes: [0, 0, 8, 10],
+            width_pt: 100,
+            height_pt: 100,
+            quarter_turns: 0,
+            extract_ms: 0,
+          };
       });
-      await geometryChecks(Object.create(null), doc, { status: null });
+      await readingChecks({ ...doc, page_count: 2 });
       await drain();
-      expect(results().map(line => RESULT.exec(line)?.[1])).toEqual([expected, expected, expected]);
+      expect(results().map((line) => RESULT.exec(line)?.[1])).toEqual(expected);
     },
   );
+
+  it.each([
+    ["absent", "SKIP"],
+    ["rejected", "FAIL"],
+    ["malformed", "FAIL"],
+  ])("records a %s geometry manifest", async (reply, expected) => {
+    const { geometryChecks } = await import("./viewercheck/geometry");
+    core.invoke.mockImplementation(async (command) => {
+      if (command !== "geometry_manifest") return;
+      if (reply === "rejected") throw new Error("read failed");
+      return reply === "absent" ? null : "{";
+    });
+    await geometryChecks(Object.create(null), doc, { status: null });
+    await drain();
+    expect(results().map((line) => RESULT.exec(line)?.[1])).toEqual([expected, expected, expected]);
+  });
 });
 
 describe("the exit a run asks for", () => {
@@ -167,11 +191,7 @@ describe("the line a result is printed as", () => {
     await report.finish();
 
     expect(results()).toHaveLength(3);
-    expect(results().map((line) => RESULT.exec(line)?.[1])).toEqual([
-      "OK",
-      "FAIL",
-      "SKIP",
-    ]);
+    expect(results().map((line) => RESULT.exec(line)?.[1])).toEqual(["OK", "FAIL", "SKIP"]);
   });
 
   it("puts the name first after the marker, so a prefix match finds it", async () => {
@@ -209,9 +229,7 @@ describe("the line a result is printed as", () => {
     // The padding is collapsed rather than reproduced: the wording is the
     // contract, the column is a formatting choice nobody should have to know.
     const after = RESULT.exec(results()[0] ?? "")?.[2] ?? "";
-    expect(after.replace(/ {2,}/g, " ")).toBe(
-      "a check not applicable --- there is no second page",
-    );
+    expect(after.replace(/ {2,}/g, " ")).toBe("a check not applicable --- there is no second page");
     // Every line the report writes itself lands on a Windows console that is
     // cp1252, where a character outside it raises rather than prints.
     for (const line of lines()) expect(line).toMatch(/^[\x20-\x7e]*$/);
@@ -422,7 +440,9 @@ describe("the machine-readable roll of check names", () => {
     report.skip("four", "no reason");
     await report.finish();
 
-    const summary = lines().map((line) => SUMMARY.exec(line)).find(Boolean);
+    const summary = lines()
+      .map((line) => SUMMARY.exec(line))
+      .find(Boolean);
     const ran = Number(summary?.[2]);
     const skipped = Number(/(\d+) not applicable/.exec(lines().join("\n"))?.[1]);
     expect(ran + skipped).toBe(roll()?.length);

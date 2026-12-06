@@ -60,7 +60,8 @@ const TEXT = catalog({
   "en-US": {
     notFileAndLine: (typed: string) =>
       `tpdf was asked to --forward-search "${typed}", which is not a file and a line: give it as file.tex:LINE`,
-    fromOne: (typed: string) => `tpdf was asked to --forward-search "${typed}", and lines count from 1`,
+    fromOne: (typed: string) =>
+      `tpdf was asked to --forward-search "${typed}", and lines count from 1`,
     nearest: (asked: number, found: number) =>
       `Line ${asked} made nothing on the page; showing line ${found}, the nearest that did.`,
   },

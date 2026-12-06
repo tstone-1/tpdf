@@ -46,7 +46,10 @@ describe("Serial", () => {
     const second = deferred<void>();
     const seen: string[] = [];
     void queue.run(() => first.promise);
-    void queue.run(async () => { await second.promise; seen.push("second write"); });
+    void queue.run(async () => {
+      await second.promise;
+      seen.push("second write");
+    });
     const quitting = queue.settled().then(() => seen.push("quit"));
     first.resolve();
     await settle();
@@ -116,8 +119,13 @@ describe("Serial", () => {
     const writes = new Serial();
     const first = deferred<void>();
     let persisted = false;
-    void writes.run(async () => { await first.promise; persisted = true; });
-    void writes.run(async () => { persisted = false; });
+    void writes.run(async () => {
+      await first.promise;
+      persisted = true;
+    });
+    void writes.run(async () => {
+      persisted = false;
+    });
     let restarted = false;
     const restart = writes.settled().then(() => {
       expect(persisted).toBe(false);

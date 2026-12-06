@@ -19,7 +19,8 @@ const TEXT = catalog({
     black: "Black",
     white: "White",
     red: "Red",
-    whiteNote: "White boxes cannot be seen on white paper: a reader of the copy will not see that anything was removed.",
+    whiteNote:
+      "White boxes cannot be seen on white paper: a reader of the copy will not see that anything was removed.",
     groupLabel: "Color of the boxes drawn over what is removed",
     caption: "Box color",
   },
@@ -31,7 +32,8 @@ const TEXT = catalog({
     black: "Schwarz",
     white: "Weiß",
     red: "Rot",
-    whiteNote: "Weiße Kästen sind auf weißem Papier unsichtbar: Wer die Kopie liest, sieht nicht, dass etwas entfernt wurde.",
+    whiteNote:
+      "Weiße Kästen sind auf weißem Papier unsichtbar: Wer die Kopie liest, sieht nicht, dass etwas entfernt wurde.",
     groupLabel: "Farbe der Kästen über dem Entfernten",
     caption: "Kastenfarbe",
   },
@@ -91,9 +93,7 @@ export function writeFill(fill: Fill, storage: () => Store = () => window.localS
  * empty string for nothing.
  */
 export function fillNote(fill: Fill): string {
-  return fill === "white"
-    ? TEXT().whiteNote
-    : "";
+  return fill === "white" ? TEXT().whiteNote : "";
 }
 
 export interface FillPreference extends Readable<Fill> {
@@ -101,9 +101,18 @@ export interface FillPreference extends Readable<Fill> {
 }
 
 /** One live choice for all mounted views. Storage can be unavailable during a session. */
-export function fillPreference(initial = readFill(), persist: (fill: Fill) => void = writeFill): FillPreference {
+export function fillPreference(
+  initial = readFill(),
+  persist: (fill: Fill) => void = writeFill,
+): FillPreference {
   const store = writable(initial);
-  return { subscribe: store.subscribe, set(fill) { store.set(fill); persist(fill); } };
+  return {
+    subscribe: store.subscribe,
+    set(fill) {
+      store.set(fill);
+      persist(fill);
+    },
+  };
 }
 
 let nextGroup = 0;

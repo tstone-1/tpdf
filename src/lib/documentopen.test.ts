@@ -9,12 +9,31 @@ import { describe, expect, it } from "vitest";
 
 import app from "../App.svelte?raw";
 import {
-  abandonedBy, documentsBusy, dropAbandoned, dropView, openFailure, pageTable, keepSavedPlaces, placeOnSide, placeToResume, readerIsIn, repoint, retainedPlace, sharedByTwin,
-  tabToKeep, toldAfterFallback,
+  abandonedBy,
+  documentsBusy,
+  dropAbandoned,
+  dropView,
+  openFailure,
+  pageTable,
+  keepSavedPlaces,
+  placeOnSide,
+  placeToResume,
+  readerIsIn,
+  repoint,
+  retainedPlace,
+  sharedByTwin,
+  tabToKeep,
+  toldAfterFallback,
   type OpenFound,
 } from "./documentopen";
 import {
-  DocumentTabs, freshState, keepScope, keepState, restoredState, scopeToRestore, type DocumentTab,
+  DocumentTabs,
+  freshState,
+  keepScope,
+  keepState,
+  restoredState,
+  scopeToRestore,
+  type DocumentTab,
 } from "./documenttabs";
 import type { Edits } from "./edits";
 import type { DocumentInfo } from "./ipc";
@@ -26,12 +45,24 @@ import { functionIn, missingFrom, withoutComments } from "./sourcetext";
 const size = (width_pt: number) => ({ width_pt, height_pt: 800 });
 
 const place = (path: string, page: number, more: Partial<Place> = {}): Place => ({
-  path, page, top_pt: 0, zoom: 1, fit: "none", turns: 0, sidebar: true, page_count: 40, ...more,
+  path,
+  page,
+  top_pt: 0,
+  zoom: 1,
+  fit: "none",
+  turns: 0,
+  sidebar: true,
+  page_count: 40,
+  ...more,
 });
 
 describe("the page sizes a viewer is built with", () => {
   it("are every size the open carried, in order", () => {
-    expect(pageTable({ pages: [size(600), size(300), size(900)] })).toEqual([size(600), size(300), size(900)]);
+    expect(pageTable({ pages: [size(600), size(300), size(900)] })).toEqual([
+      size(600),
+      size(300),
+      size(900),
+    ]);
     // A lazy open carries the first page alone, and that is the whole table.
     expect(pageTable({ pages: [size(600)] })).toEqual([size(600)]);
   });
@@ -65,37 +96,62 @@ describe("where an open puts the reader", () => {
 
 it("uses the settled session on a fresh open and the same open path for closed tabs", () => {
   const open = functionIn(app, "async function openDocument(");
-  expect(open).toMatch(/places\.flush\(\);[\s\S]*await places\.settled\(\);\s*remembered = \(await loadSession\(\)\)\.places;/);
-  expect(open).toMatch(/await loadSession\(\)[\s\S]*settlingOpen = !discard;[\s\S]*await settleDocument\([\s\S]*keepActiveTab\(\);[\s\S]*unmountDocument\(\);/);
-  expect(missingFrom(app, [
-    "inert={settlingOpen || updateExitHeld ||",
-    "tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel",
-  ])).toEqual([]);
+  expect(open).toMatch(
+    /places\.flush\(\);[\s\S]*await places\.settled\(\);\s*remembered = \(await loadSession\(\)\)\.places;/,
+  );
+  expect(open).toMatch(
+    /await loadSession\(\)[\s\S]*settlingOpen = !discard;[\s\S]*await settleDocument\([\s\S]*keepActiveTab\(\);[\s\S]*unmountDocument\(\);/,
+  );
+  expect(
+    missingFrom(app, [
+      "inert={settlingOpen || updateExitHeld ||",
+      "tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel",
+    ]),
+  ).toEqual([]);
   const reload = functionIn(app, "function reloadAnyway(");
-  expect(reload).toMatch(/if \(discard\) discardingModel = edits;[\s\S]*openPath\([\s\S]*\.finally\([\s\S]*discardingModel = null/);
-  expect(functionIn(app, "async function reopenClosedTab(")).toContain("await closedTabs.reopen(isOpenTab, openPath)");
+  expect(reload).toMatch(
+    /if \(discard\) discardingModel = edits;[\s\S]*openPath\([\s\S]*\.finally\([\s\S]*discardingModel = null/,
+  );
+  expect(functionIn(app, "async function reopenClosedTab(")).toContain(
+    "await closedTabs.reopen(isOpenTab, openPath)",
+  );
 });
 
 it("applies an external location to the view found by the shared path lookup", () => {
-  expect(functionIn(app, "function placeOpened(")).toContain("(await matchingTab(given.path, view))?.view !== view");
+  expect(functionIn(app, "function placeOpened(")).toContain(
+    "(await matchingTab(given.path, view))?.view !== view",
+  );
 });
 
 describe("the other views of a document that was saved", () => {
   it("are pointed at the new handle and the new model, every one of them", () => {
     const twin = () => ({ doc: "old", edits: 1, path: "/a.pdf", ...freshState(), place: null });
     const twins = [twin(), twin()] as const;
-    Object.assign(twins[0], { error: "Redaction verified", messageTone: "success", notice: "Saved" });
-    Object.assign(twins[1], { error: "Recover copy", offers: ["saveCopy"], redactedCopyPath: "/old.pdf" });
+    Object.assign(twins[0], {
+      error: "Redaction verified",
+      messageTone: "success",
+      notice: "Saved",
+    });
+    Object.assign(twins[1], {
+      error: "Recover copy",
+      offers: ["saveCopy"],
+      redactedCopyPath: "/old.pdf",
+    });
     repoint(twins, "new", 2);
-    expect(twins).toEqual([{ ...twin(), doc: "new", edits: 2 }, { ...twin(), doc: "new", edits: 2 }]);
+    expect(twins).toEqual([
+      { ...twin(), doc: "new", edits: 2 },
+      { ...twin(), doc: "new", edits: 2 },
+    ]);
   });
 
   it("move a comparison about the document to its new view, out of date", () => {
     // The rule is `ComparisonState.reopened` (`comparison.test.ts`); this is
     // the call in the open, read as text. Mutation: drop it -> red.
-    expect(missingFrom(functionIn(app, "async function openDocument("), [
-      "if (replacing && comparisons.reopened(reopenedViews(replacing.view, view, twins))) refreshComparison();",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function openDocument("), [
+        "if (replacing && comparisons.reopened(reopenedViews(replacing.view, view, twins))) refreshComparison();",
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -103,12 +159,14 @@ describe("the tabs from last time a launch could not open", () => {
   it("are kept and said before the recorder is released", () => {
     // The rules are `unopenedAtLaunch` and `TabRecorder.keepUnopened`
     // (`tabrestore.test.ts`); these are their calls in the launch.
-    expect(missingFrom(app, [
-      "const unopened = unopenedAtLaunch(session, [...refusedFront, ...refused], isOpenTab);",
-      "tabRecorder.keepUnopened(unopened, plan.order);",
-      ".then(async (refused) => { await restoreSides(plan.sides); unopenedTabs(refused); })",
-      ".finally(() => { tabRecorder.release(); refreshTabs(); refreshMenu(); });",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "const unopened = unopenedAtLaunch(session, [...refusedFront, ...refused], isOpenTab);",
+        "tabRecorder.keepUnopened(unopened, plan.order);",
+        ".then(async (refused) => { await restoreSides(plan.sides); unopenedTabs(refused); })",
+        ".finally(() => { tabRecorder.release(); refreshTabs(); refreshMenu(); });",
+      ]),
+    ).toEqual([]);
     // The parentheses round the `await` are optional and a formatter adds them.
     expect(withoutComments(app)).toMatch(
       /if \(\(?await openPath\(path, plan\.resuming\)\)? === null\) refusedFront\.push\(path\);/,
@@ -126,18 +184,33 @@ describe("a search confined to a selection, when the file is opened again", () =
   const info = (id: number) => ({ id, page_count: 3 }) as DocumentInfo;
   /** A tab on the old model, left with a search of "clause" inside a selection. */
   const scoped = (view: number): DocumentTab => ({
-    view: view as DocumentTab["view"], doc: info(1), path: "/a.pdf", edits: before, place: null,
-    ...freshState(), query: "clause", searchScope: keepScope(ranges, pages(1, 2, 3)),
+    view: view as DocumentTab["view"],
+    doc: info(1),
+    path: "/a.pdf",
+    edits: before,
+    place: null,
+    ...freshState(),
+    query: "clause",
+    searchScope: keepScope(ranges, pages(1, 2, 3)),
   });
   const found = (more: Partial<OpenFound>): OpenFound => ({
-    retained: undefined, replacing: undefined, replaceId: undefined, twins: [], resume: null,
-    kept: freshState(), ...more,
+    retained: undefined,
+    replacing: undefined,
+    replaceId: undefined,
+    twins: [],
+    resume: null,
+    kept: freshState(),
+    ...more,
   });
 
   it("remounts a hidden view on the same page after a deletion in its twin", () => {
     const tab = scoped(3);
     const state = { pages: pages(1, 2, 3, 4) };
-    keepState(tab, { ...tab, edits: { state } as unknown as Edits, place: place(tab.path, 2, { top_pt: 75 }) });
+    keepState(tab, {
+      ...tab,
+      edits: { state } as unknown as Edits,
+      place: place(tab.path, 2, { top_pt: 75 }),
+    });
     state.pages.shift();
     expect(retainedPlace(tab)).toMatchObject({ page: 1, top_pt: 75 });
   });
@@ -172,7 +245,9 @@ describe("a search confined to a selection, when the file is opened again", () =
   it("reports draft refusal in the confirming view before writing in place", () => {
     const confirm = functionIn(app, "async function redactAnyway(");
     const beforeWrite = confirm.slice(0, confirm.indexOf("await model.redactDocument("));
-    expect(beforeWrite).toMatch(/try\s*\{\s*await settleDrafts\(edits\);\s*\}\s*catch \(error\)\s*\{\s*say\(spokenError\(error\)\);\s*return;/);
+    expect(beforeWrite).toMatch(
+      /try\s*\{\s*await settleDrafts\(edits\);\s*\}\s*catch \(error\)\s*\{\s*say\(spokenError\(error\)\);\s*return;/,
+    );
   });
 
   it("rebases the saved order only after a successful in-place write", () => {
@@ -180,25 +255,38 @@ describe("a search confined to a selection, when the file is opened again", () =
       const body = functionIn(app, `async function ${method}(`);
       expect(body).toMatch(/return;\s*}\s*await rebaseAfterSave\(path, model\);/);
       const afterRebase = body.slice(body.indexOf("rebaseAfterSave(path, model);"));
-      if (method === "saveDocument") expect(afterRebase).toContain("await reopenAfterWrite(path, place, model)");
+      if (method === "saveDocument")
+        expect(afterRebase).toContain("await reopenAfterWrite(path, place, model)");
       else {
         expect(body).toContain("reopenAfterWrite(path, place, saved)");
         expect(afterRebase).toContain("saved = model;");
-        expect(afterRebase).toContain('call("redaction_output_matches", { doc: checked.doc, digest: result.digest })');
+        expect(afterRebase).toContain(
+          'call("redaction_output_matches", { doc: checked.doc, digest: result.digest })',
+        );
         expect(afterRebase).toContain("asDocument(reopened, show)");
         expect(afterRebase).toContain("say(report.message, [], resultTone(report.success))");
       }
     }
     const reopen = functionIn(app, "async function reopenAfterWrite(");
-    expect(reopen).toMatch(/if \(saved && view !== null\) \{\s*await markClipboard.readyMarks\(\);\s*asDocument\(view,[\s\S]*?markClipboard.rebase\(saved, edits\)/);
-    expect(functionIn(app, "function rebaseAfterSave(")).toContain("keepSavedPlaces(tabs.all, model)");
+    expect(reopen).toMatch(
+      /if \(saved && view !== null\) \{\s*await markClipboard.readyMarks\(\);\s*asDocument\(view,[\s\S]*?markClipboard.rebase\(saved, edits\)/,
+    );
+    expect(functionIn(app, "function rebaseAfterSave(")).toContain(
+      "keepSavedPlaces(tabs.all, model)",
+    );
   });
 
   it("is gone from the tab a save or a reload opens the file again in", () => {
     const old = scoped(1);
     // The control, and the defect: by the page ids alone the scope goes back.
     expect(scopeToRestore(old.searchScope, pages(1, 2, 3))).toBe(ranges);
-    const tab = tabToKeep(2 as DocumentTab["view"], info(2), "/a.pdf", after, found({ replacing: old, replaceId: 1 }));
+    const tab = tabToKeep(
+      2 as DocumentTab["view"],
+      info(2),
+      "/a.pdf",
+      after,
+      found({ replacing: old, replaceId: 1 }),
+    );
     expect(tab).not.toBe(old);
     expect(tab.edits).toBe(after);
     expect(tab.searchScope).toBeNull();
@@ -223,7 +311,13 @@ describe("a search confined to a selection, when the file is opened again", () =
 
   it("stays with a tab the reader switched away from and came back to, on the model it had", () => {
     const tab = scoped(1);
-    const kept = tabToKeep(tab.view, tab.doc, tab.path, tab.edits, found({ retained: tab, kept: restoredState(tab) }));
+    const kept = tabToKeep(
+      tab.view,
+      tab.doc,
+      tab.path,
+      tab.edits,
+      found({ retained: tab, kept: restoredState(tab) }),
+    );
     expect(kept).toBe(tab);
     expect(kept.edits).toBe(before);
     expect(scopeToRestore(restoredState(kept).searchScope, pages(1, 2, 3))).toBe(ranges);
@@ -314,7 +408,8 @@ describe("the views a failed open leaves without a document", () => {
    */
   const shownTwice = () => {
     const tabs = new DocumentTabs<{ view: number; path: string }>();
-    for (const view of [1, 2, 3]) tabs.keep({ view, path: view === 1 ? "/other.pdf" : "/twice.pdf" });
+    for (const view of [1, 2, 3])
+      tabs.keep({ view, path: view === 1 ? "/other.pdf" : "/twice.pdf" });
     const panes = new Panes<number>();
     panes.fronted(2);
     panes.move(3, "right", [1, 2, 3]);
@@ -323,7 +418,12 @@ describe("the views a failed open leaves without a document", () => {
   /** What the row would draw, each time it is drawn. */
   const rowOf = (tabs: DocumentTabs<{ view: number; path: string }>) => {
     const drawn: number[][] = [];
-    return { drawn, refresh: () => { drawn.push(tabs.all.map((tab) => tab.view)); } };
+    return {
+      drawn,
+      refresh: () => {
+        drawn.push(tabs.all.map((tab) => tab.view));
+      },
+    };
   };
 
   it("are gone from the row when it is drawn, which is once and after the last of them", () => {
@@ -333,7 +433,9 @@ describe("the views a failed open leaves without a document", () => {
     panes.replaced(3, 9);
     const row = rowOf(tabs);
     const dropped: number[] = [];
-    dropAbandoned(panes, tabs, { own: 9, replaced: true, twins: [twin] }, row.refresh, (id) => dropped.push(id));
+    dropAbandoned(panes, tabs, { own: 9, replaced: true, twins: [twin] }, row.refresh, (id) =>
+      dropped.push(id),
+    );
     expect(dropped).toEqual([9, twin.view]);
     expect(row.drawn).toEqual([[1]]);
     expect(panes.split).toBe(false);
@@ -387,7 +489,10 @@ describe("a reopen after a write that fails", () => {
     // A failed reload mounts its tab again on the handle it still has; a
     // write's handle is closed, so its tab goes with the other views.
     const { tabs, tab, twin } = written();
-    expect(abandonedBy(tabs.all, tab, true, [twin])).toEqual({ replaced: true, twins: [tab, twin] });
+    expect(abandonedBy(tabs.all, tab, true, [twin])).toEqual({
+      replaced: true,
+      twins: [tab, twin],
+    });
   });
 
   it("does not take out a tab the open already took out of the row", () => {
@@ -399,19 +504,28 @@ describe("a reopen after a write that fails", () => {
   it("is any other open left as it recorded itself", () => {
     const { tabs, twin } = written();
     expect(abandonedBy(tabs.all, undefined, false, [])).toEqual({ replaced: false, twins: [] });
-    expect(abandonedBy(tabs.all, undefined, true, [twin])).toEqual({ replaced: true, twins: [twin] });
+    expect(abandonedBy(tabs.all, undefined, true, [twin])).toEqual({
+      replaced: true,
+      twins: [twin],
+    });
   });
 
   it("is named and taken down by the open, and only a write's reopen skips the wait for tasks", () => {
-    expect(missingFrom(functionIn(app, "async function reopenAfterWrite("), [
-      "await openPath(path, false, place, true);",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function openPath("), [
-      "const ready = afterWrite ? Promise.resolve() : documentTasks.idle();",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function abandonOpen("), [
-      "for (const twin of twins) { asDocument(twin.view, () => unmountDocument()); panes.unmounted(twin.view); }",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function reopenAfterWrite("), [
+        "await openPath(path, false, place, true);",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function openPath("), [
+        "const ready = afterWrite ? Promise.resolve() : documentTasks.idle();",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function abandonOpen("), [
+        "for (const twin of twins) { asDocument(twin.view, () => unmountDocument()); panes.unmounted(twin.view); }",
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -425,7 +539,8 @@ describe("a reopen after a write that fails", () => {
  * left it out, so the answer on screen was missing from the paper or the file.
  */
 const SETTLES_NOTHING: Record<string, string> = {
-  compareWith: "`moveTab` settled both documents just before the task, and a comparison writes nothing",
+  compareWith:
+    "`moveTab` settled both documents just before the task, and a comparison writes nothing",
   fromPictures: "needs no open document and reads none: it builds a new file from pictures",
 };
 
@@ -481,23 +596,40 @@ describe("the document tasks in App.svelte", () => {
   });
 
   it("reads a task that waits before settling as one that does not settle", () => {
-    expect(settlesFirst("async () => { const chosen = await saveDialog({}); await settleDrafts(); }")).toBe(false);
+    expect(
+      settlesFirst("async () => { const chosen = await saveDialog({}); await settleDrafts(); }"),
+    ).toBe(false);
     expect(settlesFirst("async () => { await print(); }")).toBe(false);
     expect(settlesFirst("async () => { await settleDrafts(); await saveDialog({}); }")).toBe(true);
-    expect(settlesFirst("async () => { const said = await flow({ settle: settleDrafts, dirty }); }")).toBe(true);
-    expect(settlesFirst("async () => { await other(); const s = await flow({ settle: settleDrafts }); }")).toBe(false);
+    expect(
+      settlesFirst("async () => { const said = await flow({ settle: settleDrafts, dirty }); }"),
+    ).toBe(true);
+    expect(
+      settlesFirst(
+        "async () => { await other(); const s = await flow({ settle: settleDrafts }); }",
+      ),
+    ).toBe(false);
   });
 });
 
 it("scopes both disk reload settlements to the model being replaced, including its other views", () => {
-  expect(missingFrom(app, ["const model = edits; return onDiskChange({", "settle: () => settleDrafts(model),"])).toEqual([]);
-  expect(missingFrom(functionIn(app, "async function openDocument("), [
-    "const replacing = override ? tabs.forPath(path, tabs.active) : undefined;",
-    "else await settleDocument((replacing ?? written)?.edits ?? (retained ? edits : undefined));",
-  ])).toEqual([]);
-  expect(missingFrom(functionIn(app, "function settleDrafts("), [
-    "return stage.settleDrafts(only, () => edits, settleView);",
-  ])).toEqual([]);
+  expect(
+    missingFrom(app, [
+      "const model = edits; return onDiskChange({",
+      "settle: () => settleDrafts(model),",
+    ]),
+  ).toEqual([]);
+  expect(
+    missingFrom(functionIn(app, "async function openDocument("), [
+      "const replacing = override ? tabs.forPath(path, tabs.active) : undefined;",
+      "else await settleDocument((replacing ?? written)?.edits ?? (retained ? edits : undefined));",
+    ]),
+  ).toEqual([]);
+  expect(
+    missingFrom(functionIn(app, "function settleDrafts("), [
+      "return stage.settleDrafts(only, () => edits, settleView);",
+    ]),
+  ).toEqual([]);
 });
 
 describe("the comment-word walk in App.svelte", () => {
@@ -505,13 +637,15 @@ describe("the comment-word walk in App.svelte", () => {
     // The walk and the set it keeps are `commentwalk.ts`, tested there.
     expect(missingFrom(app, ["onCommentsShown: () => void fillCommentWords(),"])).toEqual([]);
     const walk = functionIn(app, "async function fillCommentWords(");
-    expect(missingFrom(walk, [
-      "const id = openView, reader = viewer, walk = commentWords;",
-      'if (!source || !sidebar?.shown || sidebar.tab !== "comments") return;',
-      "await walk.fill({",
-      "if (rawComments !== source) return false;",
-      "if (words.size > 0) sidebar?.setCommentWords(words);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(walk, [
+        "const id = openView, reader = viewer, walk = commentWords;",
+        'if (!source || !sidebar?.shown || sidebar.tab !== "comments") return;',
+        "await walk.fill({",
+        "if (rawComments !== source) return false;",
+        "if (words.size > 0) sidebar?.setCommentWords(words);",
+      ]),
+    ).toEqual([]);
     // A regular expression for this one line, since a formatter may put a comma
     // before either closing parenthesis.
     expect(walk).toMatch(
@@ -534,15 +668,28 @@ describe("whether anything may be started on a document", () => {
   });
 
   it("greys the menu, the message bar's buttons and refuses a reload by that one answer", () => {
-    expect(missingFrom(app, [
-      // Up to the last argument: a formatter may put a comma after it.
-      "const busyNow = $derived(discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy })",
-      "busyDocument: () => busyNow,",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function reloadAnyway("), ["if (!path || busyNow) return;"])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function focusSide("), ["if (busyNow || !stage.parked.includes(id)) return false;"]))
-      .toEqual([]);
-    for (const offer of ["open-redacted-copy", "offer-saveCopy", "offer-reload", "offer-rasterCopy", "offer-redact"]) {
+    expect(
+      missingFrom(app, [
+        // Up to the last argument: a formatter may put a comma after it.
+        "const busyNow = $derived(discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy })",
+        "busyDocument: () => busyNow,",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function reloadAnyway("), ["if (!path || busyNow) return;"]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function focusSide("), [
+        "if (busyNow || !stage.parked.includes(id)) return false;",
+      ]),
+    ).toEqual([]);
+    for (const offer of [
+      "open-redacted-copy",
+      "offer-saveCopy",
+      "offer-reload",
+      "offer-rasterCopy",
+      "offer-redact",
+    ]) {
       expect(missingFrom(app, [`<button data-testid="${offer}" disabled={busyNow}`])).toEqual([]);
     }
   });
@@ -564,8 +711,12 @@ describe("whether anything may be started on a document", () => {
 
 describe("what a failed open says", () => {
   it("is the refusal's own sentence, and anything else as it is", () => {
-    expect(openFailure({ reason: "The file is not a PDF.", locked: false }, false)).toBe("The file is not a PDF.");
-    expect(openFailure(new Error("no surface to mount into"), false)).toBe("Error: no surface to mount into");
+    expect(openFailure({ reason: "The file is not a PDF.", locked: false }, false)).toBe(
+      "The file is not a PDF.",
+    );
+    expect(openFailure(new Error("no surface to mount into"), false)).toBe(
+      "Error: no surface to mount into",
+    );
   });
 
   it("is nothing for a document the launch tried to put back", () => {
@@ -576,7 +727,9 @@ describe("what a failed open says", () => {
 
 describe("what the reader is told once the window has gone back to another tab", () => {
   it("is why the open failed, which the tab's own message would otherwise replace", () => {
-    expect(toldAfterFallback("Error: no frame for this open", null)).toBe("Error: no frame for this open");
+    expect(toldAfterFallback("Error: no frame for this open", null)).toBe(
+      "Error: no frame for this open",
+    );
   });
 
   it("is why a tab would not mount again, when that is all there is", () => {
@@ -588,25 +741,32 @@ describe("what the reader is told once the window has gone back to another tab",
   });
 
   it("is both when there are both, the open's first and neither twice", () => {
-    expect(toldAfterFallback("The reload failed.", "The file is not a PDF."))
-      .toBe("The reload failed.\nThe file is not a PDF.");
+    expect(toldAfterFallback("The reload failed.", "The file is not a PDF.")).toBe(
+      "The reload failed.\nThe file is not a PDF.",
+    );
     expect(toldAfterFallback("No such file.", "No such file.")).toBe("No such file.");
   });
 
   it("is said by the function that mounts the tabs again, with what the open answered", () => {
-    expect(missingFrom(functionIn(app, "async function openDocument("), [
-      "let failed: string | null = null;",
-      "failed = said;",
-      "return failed;",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function openPath("), [
-      "const failed = await openDocument(path, resuming, resume, undefined, afterWrite, discard);",
-      "try { await showPanes(failed); }",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "async function showPanes("), [
-      "const told = toldAfterFallback(failed, refused);",
-      "if (told !== null) say(told);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function openDocument("), [
+        "let failed: string | null = null;",
+        "failed = said;",
+        "return failed;",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function openPath("), [
+        "const failed = await openDocument(path, resuming, resume, undefined, afterWrite, discard);",
+        "try { await showPanes(failed); }",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function showPanes("), [
+        "const told = toldAfterFallback(failed, refused);",
+        "if (told !== null) say(told);",
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -615,42 +775,70 @@ describe("edits requested in a mounted view", () => {
     for (const method of ["deletePage", "rotatePage", "insertBlankPage", "insertSizedPage"]) {
       expect(functionIn(app, `async function ${method}(`)).toContain("await applyToPage(at,");
     }
-    expect(functionIn(app, "function applyToPage(")).toContain("applyEdit(queuedPage(edits.map, slot, edit))");
-    expect(functionIn(app, "function applyEdit(")).toContain("owner = asDocument(view, () => edits)");
+    expect(functionIn(app, "function applyToPage(")).toContain(
+      "applyEdit(queuedPage(edits.map, slot, edit))",
+    );
+    expect(functionIn(app, "function applyEdit(")).toContain(
+      "owner = asDocument(view, () => edits)",
+    );
     expect(functionIn(app, "function applyEdit(")).toContain("queueEdit(run, view, owner)");
     expect(functionIn(app, "function queueEdit(")).toContain("runEdit(view, owner, run)");
-    expect(functionIn(app, "async function runEdit(")).toMatch(/if \(!model \|\| model !== owner\) return null;[\s\S]*await run\(model\)/);
-    expect(functionIn(app, "function buildSidebar(")).toMatch(/onReorder:[^}]*movePageTo\(from, to\)/);
-    expect(functionIn(app, "async function movePage(")).toContain("await movePageTo(at, at + delta)");
-    expect(functionIn(app, "function movePageTo(")).toMatch(/const order = edits\?\.state\.pages;[\s\S]*applyEdit\(\(model\) => model.move\(from, to, order\)/);
+    expect(functionIn(app, "async function runEdit(")).toMatch(
+      /if \(!model \|\| model !== owner\) return null;[\s\S]*await run\(model\)/,
+    );
+    expect(functionIn(app, "function buildSidebar(")).toMatch(
+      /onReorder:[^}]*movePageTo\(from, to\)/,
+    );
+    expect(functionIn(app, "async function movePage(")).toContain(
+      "await movePageTo(at, at + delta)",
+    );
+    expect(functionIn(app, "function movePageTo(")).toMatch(
+      /const order = edits\?\.state\.pages;[\s\S]*applyEdit\(\(model\) => model.move\(from, to, order\)/,
+    );
   });
 
   it("wires queued Duplicate and Arrange to the document that owns the selection", () => {
     const duplicate = functionIn(app, "function duplicatePicked(");
-    expect(missingFrom(duplicate, [
-      "const source = viewer, model = edits, form = scannedForm, view = openView;",
-      "copies: () => source.copiesOfPicked()",
-      "state: () => model.state",
-      "form: () => form",
-      "(run) => applyEdit(run, view, model)",
-      "edits === model && viewer === source) source.pick(ids)",
-    ])).toEqual([]);
+    expect(
+      missingFrom(duplicate, [
+        "const source = viewer, model = edits, form = scannedForm, view = openView;",
+        "copies: () => source.copiesOfPicked()",
+        "state: () => model.state",
+        "form: () => form",
+        "(run) => applyEdit(run, view, model)",
+        "edits === model && viewer === source) source.pick(ids)",
+      ]),
+    ).toEqual([]);
     const viewer = functionIn(app, "function buildViewer(");
-    expect(viewer).toMatch(/onMarksArranged: [^{]+\{\s*const form = scannedForm;\s*void applyEdit\(\(e\) => arrangeBoth\(form, e.state, e, moves, sweep\)\)/);
+    expect(viewer).toMatch(
+      /onMarksArranged: [^{]+\{\s*const form = scannedForm;\s*void applyEdit\(\(e\) => arrangeBoth\(form, e.state, e, moves, sweep\)\)/,
+    );
     expect(viewer).toContain("nextGesture: () => model.nextGesture()");
   });
 
   it("shows the attachment chooser for the document that requested it after dismissing the previous question", () => {
     const saving = functionIn(app, "async function saveAttachment(");
-    expect(saving).toMatch(/await call\("document_properties", \{ doc \}\);\s*if \(!stillIn\(view, model\)\) return;/);
-    expect(missingFrom(saving, ['palette?.askFor("file.saveAttachment.choice", () => { attachmentQuestion = asked; });'])).toEqual([]);
+    expect(saving).toMatch(
+      /await call\("document_properties", \{ doc \}\);\s*if \(!stillIn\(view, model\)\) return;/,
+    );
+    expect(
+      missingFrom(saving, [
+        'palette?.askFor("file.saveAttachment.choice", () => { attachmentQuestion = asked; });',
+      ]),
+    ).toEqual([]);
     const completion = functionIn(app, "async function saveAttachmentAt(");
-    expect(completion).toMatch(/asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) tell\(attachmentSaved/);
-    expect(completion).toMatch(/catch \(e\) \{\s*asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) say\(String\(e\)\)/);
+    expect(completion).toMatch(
+      /asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) tell\(attachmentSaved/,
+    );
+    expect(completion).toMatch(
+      /catch \(e\) \{\s*asDocument\(asked.view, \(\) => \{\s*if \(edits === asked.model\) say\(String\(e\)\)/,
+    );
   });
 
   it("sends both window routes through the gesture's commit, with the palette requesting a rearm", () => {
-    expect(functionIn(app, "function buildViewer(")).toContain("onRedactSelection: () => void redactSelection()");
+    expect(functionIn(app, "function buildViewer(")).toContain(
+      "onRedactSelection: () => void redactSelection()",
+    );
     expect(withoutComments(app)).toContain("redactSelection: () => void redactSelection(true)");
     const body = functionIn(app, "async function redactSelection(");
     expect(body).toContain("viewer?.redactSelected(");
@@ -666,59 +854,78 @@ describe("the open's wiring in App.svelte", () => {
   // runs (`sourcetext.ts`), so these hold the hand-over and no decision.
   it("checks the settled original journal before replacing a reload and closes only the unused handle", () => {
     const open = functionIn(app, "async function openDocument(");
-    expect(open).toMatch(/await openOrAsk\(path, !resuming\)[\s\S]*await settleDocument\([\s\S]*if \(replacing && !afterWrite && !discard\)[\s\S]*beforeReload\(replacing.edits.state.dirty \|\| hasDraft \|\| drawing\)[\s\S]*if \(prompt\)[\s\S]*await call\("close_document", \{ doc: doc.id \}\)[\s\S]*return prompt.message;[\s\S]*unmountDocument\(\)/);
+    expect(open).toMatch(
+      /await openOrAsk\(path, !resuming\)[\s\S]*await settleDocument\([\s\S]*if \(replacing && !afterWrite && !discard\)[\s\S]*beforeReload\(replacing.edits.state.dirty \|\| hasDraft \|\| drawing\)[\s\S]*if \(prompt\)[\s\S]*await call\("close_document", \{ doc: doc.id \}\)[\s\S]*return prompt.message;[\s\S]*unmountDocument\(\)/,
+    );
   });
 
   it("resolves background restore by identity before opening a new handle", () => {
-    expect(functionIn(app, "function tabHost(")).toMatch(/opens.run\([\s\S]*if \(await matchingTab\(path, tabs.active\)\) return;[\s\S]*await openOrAsk\(path, asking\)/);
+    expect(functionIn(app, "function tabHost(")).toMatch(
+      /opens.run\([\s\S]*if \(await matchingTab\(path, tabs.active\)\) return;[\s\S]*await openOrAsk\(path, asking\)/,
+    );
   });
 
   it("invalidates a comparison when temporary recognised text changes or leaves its viewer", () => {
     expect(functionIn(app, "async function recogniseCurrentPage(")).toMatch(
-      /await shown\.recognisePage\([\s\S]*?comparisons\.invalidate\(view\)\) refreshComparison\(\)/);
+      /await shown\.recognisePage\([\s\S]*?comparisons\.invalidate\(view\)\) refreshComparison\(\)/,
+    );
     expect(functionIn(app, "function unmountDocument(")).toMatch(
-      /viewer\?\.hasRecognisedText && comparisons\.invalidate\(openView\)\) refreshComparison\(\);[\s\S]*?viewer\?\.destroy\(\)/);
+      /viewer\?\.hasRecognisedText && comparisons\.invalidate\(openView\)\) refreshComparison\(\);[\s\S]*?viewer\?\.destroy\(\)/,
+    );
   });
 
   it("asks this module for each decision, in the function that needs it", () => {
-    expect(missingFrom(functionIn(app, "async function openDocument("), [
-      "const pages = pageTable(doc);",
-      // Up to the last argument: a formatter may put a comma after it.
-      "const resume = placeToResume(retainedPlace(retained), override, remembered, path, retained?.edits.state.pages.length ?? doc.page_count",
-      "const written = afterWrite ? tabs.forPath(path, tabs.active) : undefined;",
-      "if (written) endComparison(written.view);",
-      "const left = abandonedBy(tabs.all, written, replaced, twins);",
-      "abandonOpen(acquired, left.replaced, left.twins);",
-      "const said = openFailure(e, resuming);",
-      "if (said !== null) say(said);",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function adoptModel("), [
-      "tabs.keep(tabToKeep(view, doc, path, model, from), replacing?.view);",
-      "repoint(twins, doc, model);",
-      // Up to the last argument: a formatter may put a comma after it.
-      "const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) => asDocument(twin.view, () => covered)",
-      "if (shared) covered = shared;",
-      "placeOnSide(panes, view, replacing?.view, retained !== undefined);",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function abandonOpen("), [
-      // Up to the last argument: a formatter may put a comma after it.
-      "dropAbandoned(panes, tabs, { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins }, refreshTabs, endComparison",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function openDocument("), [
+        "const pages = pageTable(doc);",
+        // Up to the last argument: a formatter may put a comma after it.
+        "const resume = placeToResume(retainedPlace(retained), override, remembered, path, retained?.edits.state.pages.length ?? doc.page_count",
+        "const written = afterWrite ? tabs.forPath(path, tabs.active) : undefined;",
+        "if (written) endComparison(written.view);",
+        "const left = abandonedBy(tabs.all, written, replaced, twins);",
+        "abandonOpen(acquired, left.replaced, left.twins);",
+        "const said = openFailure(e, resuming);",
+        "if (said !== null) say(said);",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function adoptModel("), [
+        "tabs.keep(tabToKeep(view, doc, path, model, from), replacing?.view);",
+        "repoint(twins, doc, model);",
+        // Up to the last argument: a formatter may put a comma after it.
+        "const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) => asDocument(twin.view, () => covered)",
+        "if (shared) covered = shared;",
+        "placeOnSide(panes, view, replacing?.view, retained !== undefined);",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function abandonOpen("), [
+        // Up to the last argument: a formatter may put a comma after it.
+        "dropAbandoned(panes, tabs, { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins }, refreshTabs, endComparison",
+      ]),
+    ).toEqual([]);
   });
 
   it("places a form control, runs what it says and a press on a place for a signature, as the form's own document", () => {
-    expect(missingFrom(functionIn(app, "function buildFormLayer("), [
-      "const rect = asDocument(view, () => controlRect(widget, formEditing, edits?.state ?? null)) ?? null;",
-      "const at = effective(widget);\n      return at && mounted.formAnchor(at);",
-      "const at = effective(widget);\n        if (at) mounted.showForm(at);",
-      "(message) => { asDocument(view, () => say(message)); },",
-      "if (!readerIsIn(view, openView, () => focusSide(panes.sideOf(view)))) {",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function buildFormLayer("), [
+        "const rect = asDocument(view, () => controlRect(widget, formEditing, edits?.state ?? null)) ?? null;",
+        "const at = effective(widget);\n      return at && mounted.formAnchor(at);",
+        "const at = effective(widget);\n        if (at) mounted.showForm(at);",
+        "(message) => { asDocument(view, () => say(message)); },",
+        "if (!readerIsIn(view, openView, () => focusSide(panes.sideOf(view)))) {",
+      ]),
+    ).toEqual([]);
   });
 
   it("starts for the document the reader is in without taking them anywhere", () => {
     let taken = 0;
-    expect(readerIsIn(3, 3, () => { taken++; return false; })).toBe(true);
+    expect(
+      readerIsIn(3, 3, () => {
+        taken++;
+        return false;
+      }),
+    ).toBe(true);
     expect(taken).toBe(0);
   });
 
@@ -730,10 +937,16 @@ describe("the open's wiring in App.svelte", () => {
   it("builds the viewer's and the sidebar's callbacks to run as the document they were built for", () => {
     // The callbacks' object and `runningAs(view)` after it, up to the closing
     // parentheses, before which a formatter may put a comma.
-    expect(missingFrom(functionIn(app, "function buildViewer("), ["}, runningAs(view)"])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function buildSidebar("), ["}, runningAs(view)"])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function runningAs("), [
-      "return (work) => asDocument(view, work);",
-    ])).toEqual([]);
+    expect(missingFrom(functionIn(app, "function buildViewer("), ["}, runningAs(view)"])).toEqual(
+      [],
+    );
+    expect(missingFrom(functionIn(app, "function buildSidebar("), ["}, runningAs(view)"])).toEqual(
+      [],
+    );
+    expect(
+      missingFrom(functionIn(app, "function runningAs("), [
+        "return (work) => asDocument(view, work);",
+      ]),
+    ).toEqual([]);
   });
 });

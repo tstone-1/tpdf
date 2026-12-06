@@ -54,7 +54,8 @@ const TEXT = catalog({
     askRootHelp:
       "Windows fragt dafür bei Microsoft an. Nichts aus dem Dokument wird gesendet, und ein " +
       "Zertifikat, das sich jemand selbst ausgestellt hat, bleibt nicht vertrauenswürdig.",
-    rootsMissing: (count: number) => `Zertifikatsketten, denen noch ein vertrauenswürdiges Stammzertifikat fehlt: ${count}.`,
+    rootsMissing: (count: number) =>
+      `Zertifikatsketten, denen noch ein vertrauenswürdiges Stammzertifikat fehlt: ${count}.`,
   },
 });
 
@@ -125,9 +126,15 @@ export class PropertiesDialog {
     this.backdrop.addEventListener("keydown", (event) => {
       event.stopPropagation();
       if (event.key === "Tab") {
-        const stops = Array.from(this.panel.querySelectorAll<HTMLElement>("button:enabled, summary"));
+        const stops = Array.from(
+          this.panel.querySelectorAll<HTMLElement>("button:enabled, summary"),
+        );
         const current = stops.indexOf(document.activeElement as HTMLElement);
-        const next = event.shiftKey ? (current <= 0 ? stops.at(-1) : stops[current - 1]) : stops[current + 1] ?? stops[0];
+        const next = event.shiftKey
+          ? current <= 0
+            ? stops.at(-1)
+            : stops[current - 1]
+          : (stops[current + 1] ?? stops[0]);
         event.preventDefault();
         (next ?? this.panel).focus();
         return;
@@ -283,8 +290,7 @@ export class PropertiesDialog {
 
     const list = document.createElement("dl");
     list.style.cssText =
-      "display:grid;grid-template-columns:minmax(7rem,auto) 1fr;" +
-      "gap:0.2rem 0.9rem;margin:0;";
+      "display:grid;grid-template-columns:minmax(7rem,auto) 1fr;" + "gap:0.2rem 0.9rem;margin:0;";
     for (const row of section.rows) {
       const name = document.createElement("dt");
       name.textContent = row.name;
@@ -301,8 +307,7 @@ export class PropertiesDialog {
     if (section.note) {
       const note = document.createElement("p");
       note.textContent = section.note;
-      note.style.cssText =
-        "margin:0.45rem 0 0;font-size:11.5px;line-height:1.5;opacity:0.66;";
+      note.style.cssText = "margin:0.45rem 0 0;font-size:11.5px;line-height:1.5;opacity:0.66;";
       inside.append(note);
     }
 

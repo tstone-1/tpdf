@@ -90,16 +90,22 @@ describe("following a pressed tab on the window", () => {
   function counted() {
     const target = new EventTarget();
     let listening = 0;
-    const add = target.addEventListener.bind(target), remove = target.removeEventListener.bind(target);
-    target.addEventListener = (...args: Parameters<EventTarget["addEventListener"]>) => { listening++; add(...args); };
+    const add = target.addEventListener.bind(target),
+      remove = target.removeEventListener.bind(target);
+    target.addEventListener = (...args: Parameters<EventTarget["addEventListener"]>) => {
+      listening++;
+      add(...args);
+    };
     target.removeEventListener = (...args: Parameters<EventTarget["removeEventListener"]>) => {
       listening--;
       remove(...args);
     };
     return { target, listening: () => listening };
   }
-  const pointer = (type: string, x = 0, y = 0, pointerId = 7) => Object.assign(new Event(type), { clientX: x, clientY: y, pointerId });
-  const key = (name: string) => Object.assign(new Event("keydown", { cancelable: true }), { key: name });
+  const pointer = (type: string, x = 0, y = 0, pointerId = 7) =>
+    Object.assign(new Event(type), { clientX: x, clientY: y, pointerId });
+  const key = (name: string) =>
+    Object.assign(new Event("keydown", { cancelable: true }), { key: name });
 
   function follow(carrying = false) {
     const win = counted();

@@ -159,13 +159,15 @@ export interface SessionCheckHost {
 function sidesShown(): string {
   const side = (which: string) => {
     const row = Array.from(
-      document.querySelectorAll<HTMLElement>(`.pane[data-side="${which}"] [role="tab"]`));
+      document.querySelectorAll<HTMLElement>(`.pane[data-side="${which}"] [role="tab"]`),
+    );
     const name = (tab: HTMLElement) => basename(tab.title);
     const front = row.find((tab) => tab.getAttribute("aria-selected") === "true");
     return `${row.map(name).join(" ")} (${front ? name(front) : "none"})`;
   };
-  const mounted = Array.from(document.querySelectorAll<HTMLElement>(".pane:not(.unused) .surface"))
-    .filter((area) => area.childElementCount > 0).length;
+  const mounted = Array.from(
+    document.querySelectorAll<HTMLElement>(".pane:not(.unused) .surface"),
+  ).filter((area) => area.childElementCount > 0).length;
   const reader = document.querySelector<HTMLElement>(".pane.focused")?.dataset.side ?? "none";
   return document.querySelector(".pane-divider")
     ? `left ${side("left")}, right ${side("right")}, reader ${reader}, ${mounted} mounted`
@@ -179,10 +181,15 @@ function tabArgument(argument: string): { tabs: string[]; front: string } {
   return { tabs: parts, front };
 }
 
-const names = (paths: readonly string[]) => paths.map((path) => basename(path)).join(" ") || "(none)";
+const names = (paths: readonly string[]) =>
+  paths.map((path) => basename(path)).join(" ") || "(none)";
 
 /** Opens the documents as tabs and leaves `front` showing. */
-async function leaveTabs(host: SessionCheckHost, argument: string, restore: boolean): Promise<void> {
+async function leaveTabs(
+  host: SessionCheckHost,
+  argument: string,
+  restore: boolean,
+): Promise<void> {
   const { tabs, front } = tabArgument(argument);
   for (const path of tabs) await host.open(path);
   await host.open(front);
@@ -445,7 +452,11 @@ async function run(host: SessionCheckHost, phase: string, argument: string): Pro
       // than on membership: the list is most-recent-first, and a list that
       // merely contains it would pass for one in an arbitrary order.
       const offered = host.recentCommands();
-      const name = host.path().split(/[\\/]+/).pop() ?? "";
+      const name =
+        host
+          .path()
+          .split(/[\\/]+/)
+          .pop() ?? "";
       check(
         "the document just restored is offered as a recent one",
         offered[0]?.endsWith(name) === true && name !== "",
@@ -458,11 +469,7 @@ async function run(host: SessionCheckHost, phase: string, argument: string): Pro
     case "empty": {
       // Give a restore that should not happen every chance to happen.
       await pause(1500);
-      check(
-        "no document opens when nothing is remembered",
-        host.viewer() === null,
-        describe(host),
-      );
+      check("no document opens when nothing is remembered", host.viewer() === null, describe(host));
       // The control for the check above. A recents list that was populated from
       // somewhere other than the session --- or one built once and never
       // replaced --- would offer something here, where the session file has
@@ -494,7 +501,8 @@ async function run(host: SessionCheckHost, phase: string, argument: string): Pro
       // takes the front of the side it left.
       const rest = tabs.filter((path) => path !== front);
       const neighbour = tabs[tabs.indexOf(front) + 1] ?? rest[rest.length - 1] ?? "";
-      const wanted = `left ${names(rest)} (${basename(neighbour)}), ` +
+      const wanted =
+        `left ${names(rest)} (${basename(neighbour)}), ` +
         `right ${basename(front)} (${basename(front)}), reader right, 2 mounted`;
       const shown = await settle(() => sidesShown() === wanted);
       check("the tab in front moved to the right side", shown, `${sidesShown()}; wanted ${wanted}`);
@@ -507,7 +515,8 @@ async function run(host: SessionCheckHost, phase: string, argument: string): Pro
       const { tabs, front } = tabArgument(argument);
       const rest = tabs.filter((path) => path !== front);
       const neighbour = tabs[tabs.indexOf(front) + 1] ?? rest[rest.length - 1] ?? "";
-      const wanted = `left ${names(rest)} (${basename(neighbour)}), ` +
+      const wanted =
+        `left ${names(rest)} (${basename(neighbour)}), ` +
         `right ${basename(front)} (${basename(front)}), reader right, 2 mounted`;
       const back = await settle(() => sidesShown() === wanted);
       check("the two sides came back as they were left", back, `${sidesShown()}; wanted ${wanted}`);

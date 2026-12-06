@@ -57,7 +57,9 @@ function harness() {
       return asked;
     },
     log,
-    answerWith: (next: typeof apply) => { apply = next; },
+    answerWith: (next: typeof apply) => {
+      apply = next;
+    },
     offered: () => [tool.offered(true), tool.offered(false)],
   };
 }
@@ -147,8 +149,12 @@ describe("what the command-line tool's commands are greyed by", () => {
   it("shows what the backend said and then looks again, after a change and after a refusal", async () => {
     for (const [answer, said] of [
       [async () => "Installed.", "say:Installed."],
-      [async () => { throw "The administrator prompt was cancelled."; },
-        "say:The administrator prompt was cancelled."],
+      [
+        async () => {
+          throw "The administrator prompt was cancelled.";
+        },
+        "say:The administrator prompt was cancelled.",
+      ],
     ] as const) {
       const { tool, read, log, answerWith, offered } = harness();
       answerWith(answer);
@@ -181,18 +187,22 @@ describe("the tool state's wiring in App.svelte", () => {
   const made = () => functionIn(app, "const commandLineTool = new CommandLineTool({");
 
   it("asks the backend's read-only command, and runs a command through the module", () => {
-    expect(missingFrom(made(), [
-      'read: () => call("command_line_tool_state"),',
-      'apply: (install) => call("command_line_tool", { install }),',
-      "say: (text) => (notice = text),",
-    ])).toEqual([]);
-    expect(missingFrom(app, ["commandLineTool: (install) => void commandLineTool.run(install),"])).toEqual([]);
+    expect(
+      missingFrom(made(), [
+        'read: () => call("command_line_tool_state"),',
+        'apply: (install) => call("command_line_tool", { install }),',
+        "say: (text) => (notice = text),",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(app, ["commandLineTool: (install) => void commandLineTool.run(install),"]),
+    ).toEqual([]);
   });
 
   it("greys the two commands by the module's answer", () => {
-    expect(missingFrom(app, [
-      "commandLineToolOffered: (install) => commandLineTool.offered(install),",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, ["commandLineToolOffered: (install) => commandLineTool.offered(install),"]),
+    ).toEqual([]);
   });
 
   it("re-reads the menu when the answer moves", () => {
@@ -200,9 +210,9 @@ describe("the tool state's wiring in App.svelte", () => {
   });
 
   it("asks when the window comes to the front", () => {
-    expect(missingFrom(app, [
-      'window.addEventListener("focus", () => void commandLineTool.refresh());',
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, ['window.addEventListener("focus", () => void commandLineTool.refresh());']),
+    ).toEqual([]);
   });
 
   it("asks once at launch, after the first document was asked for and without waiting", () => {

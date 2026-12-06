@@ -30,7 +30,8 @@ export async function spreadChecks(
 
   const surface = viewer.compositedSurface;
   if (!surface) {
-    for (const name of [sharp, gap, back]) skip(name, "this layout composites per tile, so there is no single surface");
+    for (const name of [sharp, gap, back])
+      skip(name, "this layout composites per tile, so there is no single surface");
     return;
   }
   if (doc.page_count < 2) {
@@ -52,10 +53,15 @@ export async function spreadChecks(
     const lastPage = facing ? 1 : 0;
     const last = viewer.screenPoint(lastPage, 0, 0).y;
     const top = Math.max(0, Math.ceil(Math.max(first, last) * scale));
-    const bottom = Math.min(surface.height, Math.floor(Math.min(
-      first + viewer.pageBoxCssOf(0).height,
-      last + viewer.pageBoxCssOf(lastPage).height,
-    ) * scale));
+    const bottom = Math.min(
+      surface.height,
+      Math.floor(
+        Math.min(
+          first + viewer.pageBoxCssOf(0).height,
+          last + viewer.pageBoxCssOf(lastPage).height,
+        ) * scale,
+      ),
+    );
     const h = Math.floor((bottom - top) / 3);
     if (h < 1) throw new Error("The first spread has no visible row to sample");
     return meanLightness(ctx.getImageData(Math.floor(x) - 2, top + h, 4, h).data);
@@ -83,12 +89,21 @@ export async function spreadChecks(
   const gapNow = strip(middle, true);
   const left = strip(surface.width / 4, true);
   const right = strip((surface.width * 3) / 4, true);
-  if (surround === null || paperBefore === null || gapNow === null || left === null || right === null) {
+  if (
+    surround === null ||
+    paperBefore === null ||
+    gapNow === null ||
+    left === null ||
+    right === null
+  ) {
     skip(gap, "the surface could not be read back");
   } else if (Math.abs(paperBefore - surround) < 0.15) {
     // A page the colour of the surround cannot show a gap in it, and saying so
     // is the point: a check that passed here would be measuring nothing.
-    skip(gap, `the page at ${(paperBefore * 100).toFixed(0)}% is too close to the surround at ${(surround * 100).toFixed(0)}%`);
+    skip(
+      gap,
+      `the page at ${(paperBefore * 100).toFixed(0)}% is too close to the surround at ${(surround * 100).toFixed(0)}%`,
+    );
   } else {
     const detail =
       `middle ${(gapNow * 100).toFixed(0)}%, surround ${(surround * 100).toFixed(0)}%, ` +

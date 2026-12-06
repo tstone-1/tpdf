@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  FormLayer, radioExport, answerError, fieldValue, sameAnswer, shownAlign, shownChoices, shownValue, standingChoice, tabStop,
+  FormLayer,
+  radioExport,
+  answerError,
+  fieldValue,
+  sameAnswer,
+  shownAlign,
+  shownChoices,
+  shownValue,
+  standingChoice,
+  tabStop,
   ringFrom,
   type FormWidget,
 } from "./forms";
@@ -9,10 +18,17 @@ import { controlRect } from "./savedfields";
 import { FakeElement, installFakeDom, type FakeDom } from "./testdom";
 
 const text: FormWidget = {
-  object: [12, 0], widget: [13, 0], page: 0,
-  rect: [0, 0, 100, 20], display_rect: [0, 0, 100, 20],
-  name: "ACME.answer", value: "original", control: { kind: "text" }, multiline: false,
-  max_length: 20, reason: null,
+  object: [12, 0],
+  widget: [13, 0],
+  page: 0,
+  rect: [0, 0, 100, 20],
+  display_rect: [0, 0, 100, 20],
+  name: "ACME.answer",
+  value: "original",
+  control: { kind: "text" },
+  multiline: false,
+  max_length: 20,
+  reason: null,
 };
 
 describe("what a field's control shows", () => {
@@ -21,25 +37,40 @@ describe("what a field's control shows", () => {
   const twin: FormWidget = { ...empty, widget: [14, 0] };
   const other: FormWidget = { ...empty, object: [20, 0], widget: [21, 0] };
   const all = [empty, twin, other];
-  const given = (object: [number, number], value: string, removed = false) =>
-    ({ object, page: 5, removed, props: { default_value: value } });
+  const given = (object: [number, number], value: string, removed = false) => ({
+    object,
+    page: 5,
+    removed,
+    props: { default_value: value },
+  });
 
   it("is the answer, pending or the file's, when the field holds one", () => {
     expect(shownValue(text, [], [given([13, 0], "n/a")], [text])).toBe("original");
-    expect(shownValue(empty, [{ object: [12, 0], value: "typed" }], [given([13, 0], "n/a")], all)).toBe("typed");
+    expect(
+      shownValue(empty, [{ object: [12, 0], value: "typed" }], [given([13, 0], "n/a")], all),
+    ).toBe("typed");
     expect(shownValue(empty, [], [], all)).toBe("");
   });
 
   it("is the default a reader has given a field that holds nothing, as the save will answer it", () => {
     expect(shownValue(empty, [], [given([13, 0], "n/a")], all)).toBe("n/a");
     // Cleared by the reader: the save answers it with the default all the same.
-    expect(shownValue(empty, [{ object: [12, 0], value: "" }], [given([13, 0], "n/a")], all)).toBe("n/a");
+    expect(shownValue(empty, [{ object: [12, 0], value: "" }], [given([13, 0], "n/a")], all)).toBe(
+      "n/a",
+    );
     // Held under the field's other widget, also when that one was removed.
     expect(shownValue(empty, [], [given([14, 0], "n/a")], all)).toBe("n/a");
     expect(shownValue(empty, [], [given([14, 0], "n/a", true)], all)).toBe("n/a");
     // Another field's default is not this one's, and a change with no default gives none.
     expect(shownValue(empty, [], [given([21, 0], "n/a")], all)).toBe("");
-    expect(shownValue(empty, [], [{ object: [13, 0], page: 5, removed: false, props: { tooltip: "x" } }], all)).toBe("");
+    expect(
+      shownValue(
+        empty,
+        [],
+        [{ object: [13, 0], page: 5, removed: false, props: { tooltip: "x" } }],
+        all,
+      ),
+    ).toBe("");
     // A default taken off again.
     expect(shownValue(empty, [], [given([13, 0], "")], all)).toBe("");
   });
@@ -47,7 +78,11 @@ describe("what a field's control shows", () => {
   it("is never a default for a field that is not a text field", () => {
     const box: FormWidget = { ...empty, value: false, control: { kind: "checkbox" } };
     expect(shownValue(box, [], [given([13, 0], "n/a")], [box])).toBe(false);
-    const list: FormWidget = { ...empty, value: "", control: { kind: "choice", combo: true, editable: true, multiple: false, options: [] } };
+    const list: FormWidget = {
+      ...empty,
+      value: "",
+      control: { kind: "choice", combo: true, editable: true, multiple: false, options: [] },
+    };
     expect(shownValue(list, [], [given([13, 0], "n/a")], [list])).toBe("");
     // A kind that is neither text nor a list, holding an empty string.
     const odd: FormWidget = { ...empty, control: { kind: "unsupported" } };
@@ -57,12 +92,29 @@ describe("what a field's control shows", () => {
 
 describe("the choices and the alignment a control shows before the save", () => {
   const list: FormWidget = {
-    ...text, value: [1], align: "right",
-    control: { kind: "choice", combo: true, editable: false, multiple: false,
-      options: [{ export: "y", label: "Yes" }, { export: "n", label: "No" }, { export: "n2", label: "No" }, { export: "l", label: "Later" }] },
+    ...text,
+    value: [1],
+    align: "right",
+    control: {
+      kind: "choice",
+      combo: true,
+      editable: false,
+      multiple: false,
+      options: [
+        { export: "y", label: "Yes" },
+        { export: "n", label: "No" },
+        { export: "n2", label: "No" },
+        { export: "l", label: "Later" },
+      ],
+    },
   };
   const twin: FormWidget = { ...list, widget: [14, 0] };
-  const changed = (object: [number, number], props: object, removed = false) => ({ object, page: 5, removed, props });
+  const changed = (object: [number, number], props: object, removed = false) => ({
+    object,
+    page: 5,
+    removed,
+    props,
+  });
 
   it("are the file's while a reader has changed neither", () => {
     expect(shownChoices(list, [], [list])).toBeNull();
@@ -77,11 +129,15 @@ describe("the choices and the alignment a control shows before the save", () => 
   it("are the ones a reader has just given, each at the first place the file has its label", () => {
     const to = [changed([13, 0], { options: ["Later", "No", "Maybe"], align: "center" })];
     expect(shownChoices(list, to, [list])).toEqual([
-      { label: "Later", index: 3 }, { label: "No", index: 1 }, { label: "Maybe", index: null },
+      { label: "Later", index: 3 },
+      { label: "No", index: 1 },
+      { label: "Maybe", index: null },
     ]);
     expect(shownAlign(list, to, [list])).toBe("center");
     // Held under the field's other widget, also when that one was removed.
-    expect(shownChoices(list, [changed([14, 0], { options: ["Maybe"] }, true)], [list, twin])).toEqual([{ label: "Maybe", index: null }]);
+    expect(
+      shownChoices(list, [changed([14, 0], { options: ["Maybe"] }, true)], [list, twin]),
+    ).toEqual([{ label: "Maybe", index: null }]);
     expect(shownAlign(list, [changed([14, 0], { align: "left" })], [list, twin])).toBe("left");
     // Another field's are not this one's.
     expect(shownChoices(list, [changed([99, 0], { options: ["Maybe"] })], [list, twin])).toBeNull();
@@ -96,7 +152,16 @@ describe("the choices and the alignment a control shows before the save", () => 
     // "Yes" is gone, so nothing is chosen; a pending answer is treated as the file's is.
     expect(shownValue({ ...list, value: [0] }, [], to, [list])).toEqual([]);
     expect(shownValue(list, [{ object: [12, 0], value: [0, 3] }], to, [list])).toEqual([3]);
-    expect(standingChoice([{ label: "a" }, { label: "b" }, { label: "a" }], [{ label: "b", index: 1 }, { label: "a", index: 0 }], [2, 1, 0])).toEqual([0, 1]);
+    expect(
+      standingChoice(
+        [{ label: "a" }, { label: "b" }, { label: "a" }],
+        [
+          { label: "b", index: 1 },
+          { label: "a", index: 0 },
+        ],
+        [2, 1, 0],
+      ),
+    ).toEqual([0, 1]);
     expect(standingChoice([{ label: "a" }], [{ label: "a", index: null }], [0, 7])).toEqual([]);
     // Text typed into a list that takes it is not a choice and stays.
     expect(shownValue({ ...list, value: "own words" }, [], to, [list])).toBe("own words");
@@ -104,9 +169,26 @@ describe("the choices and the alignment a control shows before the save", () => 
 });
 
 describe("form answers", () => {
-  const choice: FormWidget = { ...text, value: [0], control: { kind: "choice", combo: true, editable: false, multiple: false,
-    options: [{ export: "SAME", label: "First" }, { export: "SAME", label: "Second" }, { export: "OTHER", label: "Third" }] } };
-  const radio: FormWidget = { ...text, value: [0], control: { kind: "radio", index: 0, states: [[65], [66]], unison: false, no_toggle_off: true } };
+  const choice: FormWidget = {
+    ...text,
+    value: [0],
+    control: {
+      kind: "choice",
+      combo: true,
+      editable: false,
+      multiple: false,
+      options: [
+        { export: "SAME", label: "First" },
+        { export: "SAME", label: "Second" },
+        { export: "OTHER", label: "Third" },
+      ],
+    },
+  };
+  const radio: FormWidget = {
+    ...text,
+    value: [0],
+    control: { kind: "radio", index: 0, states: [[65], [66]], unison: false, no_toggle_off: true },
+  };
   it("keeps duplicate exports distinct and compares selections across IPC replies", () => {
     expect(fieldValue(choice, [{ object: choice.object, value: [1] }])).toEqual([1]);
     expect(sameAnswer([0, 2], [0, 2])).toBe(true);
@@ -117,8 +199,16 @@ describe("form answers", () => {
   it("validates option indices and selection cardinality", () => {
     expect(answerError(choice, [1])).toBeNull();
     expect(answerError(choice, [])).toBeNull();
-    for (const answer of [[3], [-1], [0.5], [NaN], [0, 1], [1, 1], "SAME", true]) expect(answerError(choice, answer)).not.toBeNull();
-    const list: FormWidget = { ...choice, control: { ...choice.control as Extract<FormWidget["control"], { kind: "choice" }>, combo: false, multiple: true } };
+    for (const answer of [[3], [-1], [0.5], [NaN], [0, 1], [1, 1], "SAME", true])
+      expect(answerError(choice, answer)).not.toBeNull();
+    const list: FormWidget = {
+      ...choice,
+      control: {
+        ...(choice.control as Extract<FormWidget["control"], { kind: "choice" }>),
+        combo: false,
+        multiple: true,
+      },
+    };
     expect(answerError(list, [0, 2])).toBeNull();
     expect(answerError(list, [2, 0])).not.toBeNull();
     expect(answerError(list, [1, 1])).not.toBeNull();
@@ -128,7 +218,13 @@ describe("form answers", () => {
     expect(answerError(radio, true)).not.toBeNull();
   });
   it("accepts custom text only in editable dropdowns", () => {
-    const editable: FormWidget = { ...choice, control: { ...choice.control as Extract<FormWidget["control"], { kind: "choice" }>, editable: true } };
+    const editable: FormWidget = {
+      ...choice,
+      control: {
+        ...(choice.control as Extract<FormWidget["control"], { kind: "choice" }>),
+        editable: true,
+      },
+    };
     expect(answerError(editable, "SAME")).toContain("option code");
     expect(answerError(editable, "OTHER")).toContain("option code");
     expect(answerError(editable, "Custom answer")).toBeNull();
@@ -164,10 +260,16 @@ describe("where Tab takes the keyboard in a form", () => {
   /** Asks about `controls` with these put away and these out of reach, and notes what was reached for. */
   const from = (at: number, step: 1 | -1, away: string[] = [], unreachable: string[] = []) => {
     const reached: string[] = [];
-    const stop = tabStop(controls, at, step, (one) => !away.includes(one), (one) => {
-      reached.push(one);
-      return !unreachable.includes(one);
-    });
+    const stop = tabStop(
+      controls,
+      at,
+      step,
+      (one) => !away.includes(one),
+      (one) => {
+        reached.push(one);
+        return !unreachable.includes(one);
+      },
+    );
     return { ...stop, reached };
   };
 
@@ -179,17 +281,32 @@ describe("where Tab takes the keyboard in a form", () => {
   it("passes over a control that is put away, without scrolling to it", () => {
     // Its field is being changed and it has no place on the page: reaching
     // for it would move the page for a control that cannot be shown.
-    expect(from(0, 1, ["b", "c"])).toEqual({ to: "d", further: true, moved: false, reached: ["d"] });
+    expect(from(0, 1, ["b", "c"])).toEqual({
+      to: "d",
+      further: true,
+      moved: false,
+      reached: ["d"],
+    });
     expect(from(3, -1, ["c"])).toEqual({ to: "b", further: true, moved: false, reached: ["b"] });
   });
 
   it("passes over a control that could not be brought to the keyboard, and says the page moved", () => {
-    expect(from(0, 1, [], ["b"])).toEqual({ to: "c", further: true, moved: true, reached: ["b", "c"] });
+    expect(from(0, 1, [], ["b"])).toEqual({
+      to: "c",
+      further: true,
+      moved: true,
+      reached: ["b", "c"],
+    });
   });
 
   it("is nowhere when no control further on can take it, and says there were some", () => {
     expect(from(1, 1, ["c", "d"])).toEqual({ to: null, further: true, moved: false, reached: [] });
-    expect(from(1, 1, ["c"], ["d"])).toEqual({ to: null, further: true, moved: true, reached: ["d"] });
+    expect(from(1, 1, ["c"], ["d"])).toEqual({
+      to: null,
+      further: true,
+      moved: true,
+      reached: ["d"],
+    });
   });
 
   it("is the web view's from the last control and from the first with Shift", () => {
@@ -229,34 +346,74 @@ describe("Tab in the form's controls", () => {
 
   /** Three text fields one under another, the ones named in `away` with no place on the page. */
   function form(away: Set<number>, below = new Set<number>()) {
-    const widgets = [0, 1, 2].map((at): FormWidget => ({ ...text, object: [30 + at, 0], widget: [40 + at, 0], name: `Field ${at}` }));
+    const widgets = [0, 1, 2].map((at): FormWidget => ({
+      ...text,
+      object: [30 + at, 0],
+      widget: [40 + at, 0],
+      name: `Field ${at}`,
+    }));
     const revealed: string[] = [];
     // One in `below` has a place the page never scrolls to: the layer's
     // `reveal` here moves nothing.
     const top = (at: number) => (below.has(at) ? 5000 : 20) + 30 * at;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets },
-      (widget) => away.has(widgets.indexOf(widget)) ? null
-        : { left: 10, right: 110, top: top(widgets.indexOf(widget)), bottom: top(widgets.indexOf(widget)) + 20 },
-      async () => {}, (widget) => void revealed.push(widget.name), () => {});
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets },
+      (widget) =>
+        away.has(widgets.indexOf(widget))
+          ? null
+          : {
+              left: 10,
+              right: 110,
+              top: top(widgets.indexOf(widget)),
+              bottom: top(widgets.indexOf(widget)) + 20,
+            },
+      async () => {},
+      (widget) => void revealed.push(widget.name),
+      () => {},
+    );
     const node = dom.root.children[0]!;
     node.clientHeight = 700;
     layer.layout();
     const inputs = node.children;
     const tab = (at: number, shiftKey = false) => {
       let prevented = 0;
-      inputs[at]!.dispatch("keydown", { key: "Tab", shiftKey, preventDefault: () => { prevented++; } });
+      inputs[at]!.dispatch("keydown", {
+        key: "Tab",
+        shiftKey,
+        preventDefault: () => {
+          prevented++;
+        },
+      });
       return prevented;
     };
     return { layer, inputs, revealed, tab };
   }
 
   it("enters an editable combo at the text box forwards and the picker backwards", () => {
-    const combo: FormWidget = { ...text, object: [24, 0], value: "", control: {
-      kind: "choice", combo: true, editable: true, multiple: false, options: [{ label: "First", export: "first" }] } };
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text, combo, { ...text, object: [25, 0] }] },
-      () => ({ left: 10, right: 110, top: 20, bottom: 40 }), async () => {}, () => {}, () => {});
+    const combo: FormWidget = {
+      ...text,
+      object: [24, 0],
+      value: "",
+      control: {
+        kind: "choice",
+        combo: true,
+        editable: true,
+        multiple: false,
+        options: [{ label: "First", export: "first" }],
+      },
+    };
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [text, combo, { ...text, object: [25, 0] }] },
+      () => ({ left: 10, right: 110, top: 20, bottom: 40 }),
+      async () => {},
+      () => {},
+      () => {},
+    );
     const node = dom.root.children[0]!;
-    node.clientHeight = 700; layer.layout();
+    node.clientHeight = 700;
+    layer.layout();
     const [first, frame, last] = node.children;
     first!.dispatch("keydown", { key: "Tab", shiftKey: false });
     expect(frame!.children[0]!.focused).toBe(true);
@@ -266,20 +423,49 @@ describe("Tab in the form's controls", () => {
   });
 
   it("tabs through visible signature fields in either direction and signs the selected field", () => {
-    const signature: FormWidget = { ...text, name: "Witness", object: [70, 0], value: "",
-      reason: "This field type is not supported yet", control: { kind: "signature", signed: false } };
-    const hidden: FormWidget = { ...signature, name: "Invisible approval", object: [71, 0], hidden: true };
+    const signature: FormWidget = {
+      ...text,
+      name: "Witness",
+      object: [70, 0],
+      value: "",
+      reason: "This field type is not supported yet",
+      control: { kind: "signature", signed: false },
+    };
+    const hidden: FormWidget = {
+      ...signature,
+      name: "Invisible approval",
+      object: [71, 0],
+      hidden: true,
+    };
     const form = { widgets: [text, hidden, signature, { ...text, name: "Last" }] };
-    expect(emptySignatureFields(form).map(field => field.name)).toEqual(["Invisible approval", "Witness"]);
+    expect(emptySignatureFields(form).map((field) => field.name)).toEqual([
+      "Invisible approval",
+      "Witness",
+    ]);
     const signed: string[] = [];
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, form,
-      () => ({ left: 10, right: 110, top: 20, bottom: 40 }), async () => {}, () => {}, () => {},
-      field => signed.push(field.name));
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      form,
+      () => ({ left: 10, right: 110, top: 20, bottom: 40 }),
+      async () => {},
+      () => {},
+      () => {},
+      (field) => signed.push(field.name),
+    );
     const node = dom.root.children[0]!;
     node.clientHeight = 700;
     layer.layout();
-    expect(node.children.map(child => child.getAttribute("aria-label"))).toEqual([text.name, "Sign Witness", "Last"]);
-    for (const [from, to] of [[0, 1], [1, 2], [2, 1], [1, 0]] as const) {
+    expect(node.children.map((child) => child.getAttribute("aria-label"))).toEqual([
+      text.name,
+      "Sign Witness",
+      "Last",
+    ]);
+    for (const [from, to] of [
+      [0, 1],
+      [1, 2],
+      [2, 1],
+      [1, 0],
+    ] as const) {
       const next = node.children[to]!;
       next.focused = false;
       node.children[from]!.dispatch("keydown", { key: "Tab", shiftKey: from > to });
@@ -290,26 +476,57 @@ describe("Tab in the form's controls", () => {
   });
 
   it("offers only a signature field that can be signed by its unique name", () => {
-    const signature: FormWidget = { ...text, name: "Witness", value: "", reason: "This field type is not supported yet",
-      control: { kind: "signature", signed: false } };
-    const widgets = [signature, { ...signature, widget: [61, 0] as [number, number] },
-      { ...signature, object: [62, 0] as [number, number], name: "Approval" }];
+    const signature: FormWidget = {
+      ...text,
+      name: "Witness",
+      value: "",
+      reason: "This field type is not supported yet",
+      control: { kind: "signature", signed: false },
+    };
+    const widgets = [
+      signature,
+      { ...signature, widget: [61, 0] as [number, number] },
+      { ...signature, object: [62, 0] as [number, number], name: "Approval" },
+    ];
     const signed: string[] = [];
-    new FormLayer(dom.root as unknown as HTMLElement, { widgets }, () => null,
-      async () => {}, () => {}, () => {}, (widget) => signed.push(widget.name));
+    new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets },
+      () => null,
+      async () => {},
+      () => {},
+      () => {},
+      (widget) => signed.push(widget.name),
+    );
     const buttons = dom.root.children[0]!.children;
-    expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(["Sign Approval"]);
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Sign Approval"]);
     buttons[0]!.dispatch("click", {});
     expect(signed).toEqual(["Approval"]);
   });
 
   it("keeps radio groups separate across two mounted views", () => {
-    const radio: FormWidget = { ...text, value: [0], control: {
-      kind: "radio", index: 0, states: [[65]], unison: false, no_toggle_off: true } };
+    const radio: FormWidget = {
+      ...text,
+      value: [0],
+      control: {
+        kind: "radio",
+        index: 0,
+        states: [[65]],
+        unison: false,
+        no_toggle_off: true,
+      },
+    };
     for (let i = 0; i < 2; i++) {
-      new FormLayer(dom.root as unknown as HTMLElement, { widgets: [radio] }, () => null, async () => {}, () => {}, () => {});
+      new FormLayer(
+        dom.root as unknown as HTMLElement,
+        { widgets: [radio] },
+        () => null,
+        async () => {},
+        () => {},
+        () => {},
+      );
     }
-    const inputs = dom.root.children.map(node => node.children[0] as unknown as HTMLInputElement);
+    const inputs = dom.root.children.map((node) => node.children[0] as unknown as HTMLInputElement);
     expect(inputs[0]!.name).not.toBe(inputs[1]!.name);
   });
 
@@ -319,25 +536,49 @@ describe("Tab in the form's controls", () => {
       const element = create(tag);
       if (tag === "textarea") {
         let value = "";
-        Object.defineProperty(element, "value", { get: () => value,
-          set: (raw: string) => { value = raw.replace(/\r\n?/g, "\n"); } });
+        Object.defineProperty(element, "value", {
+          get: () => value,
+          set: (raw: string) => {
+            value = raw.replace(/\r\n?/g, "\n");
+          },
+        });
       }
       return element;
     };
-    const combo: FormWidget = { ...text, object: [24, 0], value: [0], control: {
-      kind: "choice", combo: true, editable: true, multiple: false,
-      options: [{ label: "", export: "empty-label" }, { label: "Same", export: "first" }, { label: "Same", export: "second" }] } };
+    const combo: FormWidget = {
+      ...text,
+      object: [24, 0],
+      value: [0],
+      control: {
+        kind: "choice",
+        combo: true,
+        editable: true,
+        multiple: false,
+        options: [
+          { label: "", export: "empty-label" },
+          { label: "Same", export: "first" },
+          { label: "Same", export: "second" },
+        ],
+      },
+    };
     const writes: unknown[] = [];
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [
-      { ...text, multiline: true, value: "A\r\nB\rC" }, combo] }, () => null,
-      async (_, value) => { writes.push(value); }, () => {}, () => {});
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [{ ...text, multiline: true, value: "A\r\nB\rC" }, combo] },
+      () => null,
+      async (_, value) => {
+        writes.push(value);
+      },
+      () => {},
+      () => {},
+    );
     const [area, frame] = dom.root.children[0]!.children;
     const [entry, picker] = frame!.children;
     expect(area!.value).toBe("A\nB\nC");
     layer.commit();
     await layer.settle();
     expect(writes).toEqual([]);
-    expect(picker!.children.map(option => option.value)).toEqual(["", "0", "1", "2"]);
+    expect(picker!.children.map((option) => option.value)).toEqual(["", "0", "1", "2"]);
     expect(picker!.children[2]!.textContent).not.toBe(picker!.children[3]!.textContent);
     for (const index of [2, 1]) {
       picker!.value = String(index);
@@ -350,45 +591,74 @@ describe("Tab in the form's controls", () => {
     expect(writes.at(-1)).toBe("free text");
   });
 
-  it.each([["B"], ["B", "C"]])("retries the first refused answer after overlapping edits (%s)", async (...answers) => {
-    const replies: Array<() => void> = [];
-    const writes: unknown[] = [];
-    let recovered = false;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text] }, () => null,
-      async (object, value) => {
-        writes.push(value);
-        if (recovered) layer.update({ forms: [{ object, value }], fields: [] });
-        else await new Promise<void>(resolve => replies.push(resolve));
-      }, () => {}, () => {});
-    const input = dom.root.children[0]!.children[0]!;
-    const type = (value: string) => {
-      input.value = value;
-      input.dispatch("input", {});
-      input.dispatch("blur", {});
-    };
-    for (const answer of answers) type(answer);
-    for (const reply of replies) { reply(); await Promise.resolve(); }
-    await expect(layer.settle()).rejects.toThrow();
-    recovered = true;
-    type("B");
-    layer.commit();
-    await layer.settle();
-    expect(writes).toEqual([...answers, "B"]);
-    expect(input.value).toBe("B");
-    expect(layer.hasDraft).toBe(false);
-  });
+  it.each([["B"], ["B", "C"]])(
+    "retries the first refused answer after overlapping edits (%s)",
+    async (...answers) => {
+      const replies: Array<() => void> = [];
+      const writes: unknown[] = [];
+      let recovered = false;
+      const layer = new FormLayer(
+        dom.root as unknown as HTMLElement,
+        { widgets: [text] },
+        () => null,
+        async (object, value) => {
+          writes.push(value);
+          if (recovered) layer.update({ forms: [{ object, value }], fields: [] });
+          else await new Promise<void>((resolve) => replies.push(resolve));
+        },
+        () => {},
+        () => {},
+      );
+      const input = dom.root.children[0]!.children[0]!;
+      const type = (value: string) => {
+        input.value = value;
+        input.dispatch("input", {});
+        input.dispatch("blur", {});
+      };
+      for (const answer of answers) type(answer);
+      for (const reply of replies) {
+        reply();
+        await Promise.resolve();
+      }
+      await expect(layer.settle()).rejects.toThrow();
+      recovered = true;
+      type("B");
+      layer.commit();
+      await layer.settle();
+      expect(writes).toEqual([...answers, "B"]);
+      expect(input.value).toBe("B");
+      expect(layer.hasDraft).toBe(false);
+    },
+  );
 
   it("retries a refused option by index when two labels look identical", async () => {
-    const combo: FormWidget = { ...text, value: [0], control: {
-      kind: "choice", combo: true, editable: true, multiple: false,
-      options: [{ label: "Same", export: "first" }, { label: "Same", export: "second" }] } };
+    const combo: FormWidget = {
+      ...text,
+      value: [0],
+      control: {
+        kind: "choice",
+        combo: true,
+        editable: true,
+        multiple: false,
+        options: [
+          { label: "Same", export: "first" },
+          { label: "Same", export: "second" },
+        ],
+      },
+    };
     let allow = false;
     const writes: unknown[] = [];
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [combo] }, () => null,
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [combo] },
+      () => null,
       async (object, value) => {
         writes.push(value);
         if (allow) layer.update({ forms: [{ object, value }], fields: [] });
-      }, () => {}, () => {});
+      },
+      () => {},
+      () => {},
+    );
     const [entry, picker] = dom.root.children[0]!.children[0]!.children;
     picker!.value = "1";
     picker!.dispatch("change", {});
@@ -422,21 +692,50 @@ describe("Tab in the form's controls", () => {
   });
 
   it("withholds the visible sibling of an unfillable widget and permits an unrelated answer", () => {
-    new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text, { ...text, reason: "This field is hidden" },
-      { ...text, object: [66, 0], name: "Other" }] }, () => null, async () => {}, () => {}, () => {});
-    expect(dom.root.children[0]!.children.map(input => input.getAttribute("aria-label"))).toEqual(["Other"]);
+    new FormLayer(
+      dom.root as unknown as HTMLElement,
+      {
+        widgets: [
+          text,
+          { ...text, reason: "This field is hidden" },
+          { ...text, object: [66, 0], name: "Other" },
+        ],
+      },
+      () => null,
+      async () => {},
+      () => {},
+      () => {},
+    );
+    expect(dom.root.children[0]!.children.map((input) => input.getAttribute("aria-label"))).toEqual(
+      ["Other"],
+    );
   });
 
   it("retries an explicitly cleared radio while an unchecked sibling stays idle", async () => {
-    const control = { kind: "radio" as const, states: [[65], [66]], unison: false, no_toggle_off: false };
-    const widgets = [0, 1].map(index => ({ ...text, value: [0], control: { ...control, index } }));
+    const control = {
+      kind: "radio" as const,
+      states: [[65], [66]],
+      unison: false,
+      no_toggle_off: false,
+    };
+    const widgets = [0, 1].map((index) => ({
+      ...text,
+      value: [0],
+      control: { ...control, index },
+    }));
     const writes: unknown[] = [];
     let allow = false;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets }, () => null,
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets },
+      () => null,
       async (object, value) => {
         writes.push(value);
         if (allow) layer.update({ forms: [{ object, value }], fields: [] });
-      }, () => {}, () => {});
+      },
+      () => {},
+      () => {},
+    );
     const first = dom.root.children[0]!.children[0]!;
     first.dispatch("click", {});
     first.dispatch("input", {});
@@ -456,17 +755,36 @@ describe("Tab in the form's controls", () => {
   });
 
   it("clears only a radio that allows toggling off, and decodes its export like the CLI", () => {
-    const control = { kind: "radio" as const, index: 0, states: [[0xe9], [0xc3, 0xa9]], unison: false, no_toggle_off: false };
+    const control = {
+      kind: "radio" as const,
+      index: 0,
+      states: [[0xe9], [0xc3, 0xa9]],
+      unison: false,
+      no_toggle_off: false,
+    };
     expect(radioExport(control, 0)).toBe("é");
     expect(radioExport(control, 1)).toBe("é");
     expect(radioExport({ ...control, exports: ["export"] }, 0)).toBe("export");
     const writes: unknown[] = [];
     for (const no_toggle_off of [true, false]) {
-      new FormLayer(dom.root as unknown as HTMLElement, { widgets: [{ ...text, value: [0], control: { ...control, no_toggle_off } }] },
-        () => null, async (_, value) => { writes.push(value); }, () => {}, () => {});
+      new FormLayer(
+        dom.root as unknown as HTMLElement,
+        { widgets: [{ ...text, value: [0], control: { ...control, no_toggle_off } }] },
+        () => null,
+        async (_, value) => {
+          writes.push(value);
+        },
+        () => {},
+        () => {},
+      );
       const button = dom.root.children.at(-1)!.children[0]!;
       let clicks = 0;
-      Object.assign(button, { click() { clicks++; button.dispatch("click", {}); } });
+      Object.assign(button, {
+        click() {
+          clicks++;
+          button.dispatch("click", {});
+        },
+      });
       button.dispatch("keydown", { key: " ", preventDefault: () => {} });
       expect(clicks).toBe(no_toggle_off ? 0 : 1);
     }
@@ -476,19 +794,45 @@ describe("Tab in the form's controls", () => {
   it("accepts an unchanged multi-selection after its choices are reordered", async () => {
     // Native selectedOptions enumerates in display order, including after option replacement.
     class Select extends FakeElement {
-      get options() { return this.children as unknown as HTMLOptionElement[]; }
-      get selectedOptions() { return this.options.filter((option) => option.selected); }
+      get options() {
+        return this.children as unknown as HTMLOptionElement[];
+      }
+      get selectedOptions() {
+        return this.options.filter((option) => option.selected);
+      }
     }
     const create = document.createElement.bind(document);
     globals.HTMLSelectElement = Select;
-    document.createElement = (tag: string) => tag === "select"
-      ? new Select(tag) as unknown as HTMLSelectElement : create(tag);
-    const list: FormWidget = { ...text, value: [0, 1], control: { kind: "choice", combo: false,
-      editable: false, multiple: true, options: [{ label: "A", export: "a" }, { label: "B", export: "b" }] } };
+    document.createElement = (tag: string) =>
+      tag === "select" ? (new Select(tag) as unknown as HTMLSelectElement) : create(tag);
+    const list: FormWidget = {
+      ...text,
+      value: [0, 1],
+      control: {
+        kind: "choice",
+        combo: false,
+        editable: false,
+        multiple: true,
+        options: [
+          { label: "A", export: "a" },
+          { label: "B", export: "b" },
+        ],
+      },
+    };
     const writes: unknown[] = [];
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [list] },
-      () => null, async (_, value) => { writes.push(value); }, () => {}, () => {});
-    const fields = [{ object: list.widget, page: 0, removed: false, props: { options: ["B", "A"] } }];
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [list] },
+      () => null,
+      async (_, value) => {
+        writes.push(value);
+      },
+      () => {},
+      () => {},
+    );
+    const fields = [
+      { object: list.widget, page: 0, removed: false, props: { options: ["B", "A"] } },
+    ];
     layer.update({ forms: [], fields });
     const control = dom.root.children[0]!.children[0]! as Select;
     expect(control.selectedOptions.map((option) => option.value)).toEqual(["1", "0"]);
@@ -499,11 +843,17 @@ describe("Tab in the form's controls", () => {
 
   it("keeps a soft-hyphen draft until corrected with an ordinary hyphen", async () => {
     const writes: unknown[] = [];
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text] }, () => null,
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [text] },
+      () => null,
       async (object, value) => {
         writes.push(value);
         layer.update({ forms: [{ object, value }], fields: [] });
-      }, () => {}, () => {});
+      },
+      () => {},
+      () => {},
+    );
     const input = dom.root.children[0]!.children[0]!;
     input.value = "co\u00adoperate";
     input.dispatch("input", {});
@@ -523,8 +873,16 @@ describe("Tab in the form's controls", () => {
   it("settles an untouched empty required field and reports a refused draft", async () => {
     const widget = { ...text, value: "", required: true };
     let writes = 0;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [widget] },
-      () => null, async () => { writes++; }, () => {}, () => {});
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [widget] },
+      () => null,
+      async () => {
+        writes++;
+      },
+      () => {},
+      () => {},
+    );
     const input = dom.root.children[0]!.children[0]!;
     expect(input.validationMessage).not.toBe("");
     layer.commit();
@@ -551,19 +909,43 @@ describe("Tab in the form's controls", () => {
     // reader could not see.
     const away = new Set<number>([1]);
     const widgets = [0, 1, 2].map((at): FormWidget => ({
-      ...text, widget: [50 + at, 0], value: [0],
-      control: { kind: "radio", index: at, states: [[65], [66], [67]], unison: false, no_toggle_off: true },
+      ...text,
+      widget: [50 + at, 0],
+      value: [0],
+      control: {
+        kind: "radio",
+        index: at,
+        states: [[65], [66], [67]],
+        unison: false,
+        no_toggle_off: true,
+      },
     }));
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets },
-      (widget) => away.has(widgets.indexOf(widget)) ? null
-        : { left: 10, right: 30, top: 20 + 30 * widgets.indexOf(widget), bottom: 40 + 30 * widgets.indexOf(widget) },
-      async () => {}, () => {}, () => {});
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets },
+      (widget) =>
+        away.has(widgets.indexOf(widget))
+          ? null
+          : {
+              left: 10,
+              right: 30,
+              top: 20 + 30 * widgets.indexOf(widget),
+              bottom: 40 + 30 * widgets.indexOf(widget),
+            },
+      async () => {},
+      () => {},
+      () => {},
+    );
     const node = dom.root.children[0]!;
     node.clientHeight = 700;
     layer.layout();
     const inputs = node.children;
     const clicked: number[] = [];
-    inputs.forEach((input, at) => { (input as unknown as { click: () => void }).click = () => { clicked.push(at); }; });
+    inputs.forEach((input, at) => {
+      (input as unknown as { click: () => void }).click = () => {
+        clicked.push(at);
+      };
+    });
     expect(inputs[1]!.style.display).toBe("none");
 
     inputs[0]!.dispatch("keydown", { key: "ArrowDown", preventDefault: () => {} });
@@ -576,29 +958,55 @@ describe("Tab in the form's controls", () => {
   it("focuses the first surviving field even when it starts off-screen", () => {
     const second: FormWidget = { ...text, object: [30, 0], widget: [30, 0] };
     let scroll = 0;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text, second] },
-      widget => widget === text ? null : { left: 10, right: 110, top: 1520 - scroll, bottom: 1540 - scroll },
-      async () => {}, widget => { if (widget === second) scroll = 1520; }, () => {});
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [text, second] },
+      (widget) =>
+        widget === text
+          ? null
+          : { left: 10, right: 110, top: 1520 - scroll, bottom: 1540 - scroll },
+      async () => {},
+      (widget) => {
+        if (widget === second) scroll = 1520;
+      },
+      () => {},
+    );
     const node = dom.root.children[0]!;
     node.clientHeight = 700;
     layer.layout();
-    expect(node.children.map(input => input.style.display)).toEqual(["none", "none"]);
+    expect(node.children.map((input) => input.style.display)).toEqual(["none", "none"]);
     layer.focus();
-    expect(node.children.map(input => input.style.display)).toEqual(["none", "block"]);
+    expect(node.children.map((input) => input.style.display)).toEqual(["none", "block"]);
     expect(node.children[1]!.focused).toBe(true);
     layer.destroy();
   });
 
   it("tabs to a moved field after scrolling its effective rectangle into view", () => {
     const second: FormWidget = { ...text, object: [30, 0], widget: [30, 0] };
-    const state = { fields: [{ object: second.widget, page: 0, removed: false,
-      rect: [10, 1520, 110, 1540] as [number, number, number, number] }] };
+    const state = {
+      fields: [
+        {
+          object: second.widget,
+          page: 0,
+          removed: false,
+          rect: [10, 1520, 110, 1540] as [number, number, number, number],
+        },
+      ],
+    };
     let scroll = 0;
-    const layer = new FormLayer(dom.root as unknown as HTMLElement, { widgets: [text, second] },
+    const layer = new FormLayer(
+      dom.root as unknown as HTMLElement,
+      { widgets: [text, second] },
       (widget) => {
         const [left, top, right, bottom] = controlRect(widget, false, state)!;
         return { left, right, top: top - scroll, bottom: bottom - scroll };
-      }, async () => {}, (widget) => { scroll = controlRect(widget, false, state)![1]; }, () => {});
+      },
+      async () => {},
+      (widget) => {
+        scroll = controlRect(widget, false, state)![1];
+      },
+      () => {},
+    );
     const node = dom.root.children[0]!;
     node.clientHeight = 700;
     layer.layout();

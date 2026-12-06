@@ -123,22 +123,73 @@ describe("nextPicture", () => {
   it("draws what is in view first, then the sheet after it", () => {
     expect(nextPicture(sheets, [1, 2], at(400), new Map())?.page).toBe(1);
     expect(nextPicture(sheets, [1, 2], at(400), new Map([[1, 400]]))?.page).toBe(2);
-    expect(nextPicture(sheets, [1, 2], at(400), new Map([[1, 400], [2, 400]]))?.page).toBe(3);
-    expect(nextPicture(sheets, [1, 2], at(400), new Map([[1, 400], [2, 400], [3, 400]]))).toBeNull();
+    expect(
+      nextPicture(
+        sheets,
+        [1, 2],
+        at(400),
+        new Map([
+          [1, 400],
+          [2, 400],
+        ]),
+      )?.page,
+    ).toBe(3);
+    expect(
+      nextPicture(
+        sheets,
+        [1, 2],
+        at(400),
+        new Map([
+          [1, 400],
+          [2, 400],
+          [3, 400],
+        ]),
+      ),
+    ).toBeNull();
   });
 
   it("does not ask for a sheet past the last", () => {
-    expect(nextPicture(sheets, [3, 4], at(400), new Map([[3, 400], [4, 400]]))).toBeNull();
+    expect(
+      nextPicture(
+        sheets,
+        [3, 4],
+        at(400),
+        new Map([
+          [3, 400],
+          [4, 400],
+        ]),
+      ),
+    ).toBeNull();
     expect(nextPicture(sheets, null, at(400), new Map())).toBeNull();
   });
 
   it("draws a page again when it is shown much larger, and not for a few pixels", () => {
-    expect(nextPicture(sheets, [0, 0], at(400), new Map([[0, 300], [1, 999]]))).toEqual({
+    expect(
+      nextPicture(
+        sheets,
+        [0, 0],
+        at(400),
+        new Map([
+          [0, 300],
+          [1, 999],
+        ]),
+      ),
+    ).toEqual({
       sheet: 0,
       page: 0,
       width: 400,
     });
-    expect(nextPicture(sheets, [0, 0], at(400), new Map([[0, 380], [1, 999]]))).toBeNull();
+    expect(
+      nextPicture(
+        sheets,
+        [0, 0],
+        at(400),
+        new Map([
+          [0, 380],
+          [1, 999],
+        ]),
+      ),
+    ).toBeNull();
   });
 
   it("asks for each page sharing a sheet", () => {
@@ -223,7 +274,9 @@ describe("choosePages", () => {
 
   it("prints the current page, and refuses when there is none", () => {
     expect(choosePages(choice({ range: "current" }), 5)).toEqual([2]);
-    expect(choosePages(choice({ range: "current", current: -1 }), 5)).toBe("There is no current page in this job.");
+    expect(choosePages(choice({ range: "current", current: -1 }), 5)).toBe(
+      "There is no current page in this job.",
+    );
   });
 
   it("takes the odd or even pages by the number a reader counts", () => {
@@ -241,7 +294,9 @@ describe("choosePages", () => {
   });
 
   it("passes on what parsePages refuses", () => {
-    expect(choosePages(choice({ range: "custom", text: "9" }), 5)).toBe("This job has pages 1 to 5, not 9.");
+    expect(choosePages(choice({ range: "custom", text: "9" }), 5)).toBe(
+      "This job has pages 1 to 5, not 9.",
+    );
   });
 });
 
@@ -260,9 +315,15 @@ describe("the settings kept between prints", () => {
     pages: [0],
   };
 
-  function memory(): { getItem(key: string): string | null; setItem(key: string, value: string): void } {
+  function memory(): {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  } {
     const held = new Map<string, string>();
-    return { getItem: (key) => held.get(key) ?? null, setItem: (key, value) => void held.set(key, value) };
+    return {
+      getItem: (key) => held.get(key) ?? null,
+      setItem: (key, value) => void held.set(key, value),
+    };
   }
 
   it("keeps the printer and how it prints, and not the pages or the copies", () => {
@@ -297,7 +358,10 @@ describe("the settings kept between prints", () => {
     expect(readKept(() => store)).toBeNull();
     store.setItem("tpdf.print-settings", JSON.stringify({ ...settings, perSheet: 3 }));
     expect(readKept(() => store)).toBeNull();
-    store.setItem("tpdf.print-settings", JSON.stringify({ ...settings, scale: { kind: "percent", percent: 0 } }));
+    store.setItem(
+      "tpdf.print-settings",
+      JSON.stringify({ ...settings, scale: { kind: "percent", percent: 0 } }),
+    );
     expect(readKept(() => store)).toBeNull();
     expect(withKept(defaultSettings([A4]), null, A4)).toEqual(defaultSettings([A4]));
   });
@@ -319,7 +383,9 @@ describe("turnedPicture", () => {
       width: 200,
       height: 50,
     });
-    expect(turnedPicture({ page: 0, x: 0, y: 0, width: 100, height: 200, turned: false })).toBeNull();
+    expect(
+      turnedPicture({ page: 0, x: 0, y: 0, width: 100, height: 200, turned: false }),
+    ).toBeNull();
   });
 });
 
@@ -338,7 +404,9 @@ describe("the boxes a sheet is drawn with", () => {
   });
 
   it("places a page in the printable area, past its edge when it overhangs", () => {
-    expect(placementBox({ page: 0, x: 54, y: -72, width: 270, height: 864, turned: false }, paper)).toEqual({
+    expect(
+      placementBox({ page: 0, x: 54, y: -72, width: 270, height: 864, turned: false }, paper),
+    ).toEqual({
       left: 10,
       top: -10,
       width: 50,
@@ -369,7 +437,9 @@ describe("sheetSummary", () => {
 
 describe("the choices are print_layout.rs's", () => {
   it("offers the same pages to a sheet and the same largest percentage", () => {
-    expect(layout).toContain(`pub const PER_SHEET: [u8; ${PER_SHEET.length}] = [${PER_SHEET.join(", ")}];`);
+    expect(layout).toContain(
+      `pub const PER_SHEET: [u8; ${PER_SHEET.length}] = [${PER_SHEET.join(", ")}];`,
+    );
     expect(layout).toContain(`pub const MOST_PERCENT: u16 = ${MOST_PERCENT};`);
   });
 });
@@ -380,8 +450,21 @@ it("keeps a page's render refusal visible when the sheet is laid out again", asy
   const list = new FakeElement("div");
   list.clientWidth = 400;
   list.clientHeight = 500;
-  Object.assign(dialog, { list, startSide: 0, previousSides: {}, nextSides: {}, shown: true, run: 1, drawing: null, drawn: new Map(), marks: true,
-    draw: async () => { throw new Error("sample refusal"); }, update: () => {} });
+  Object.assign(dialog, {
+    list,
+    startSide: 0,
+    previousSides: {},
+    nextSides: {},
+    shown: true,
+    run: 1,
+    drawing: null,
+    drawn: new Map(),
+    marks: true,
+    draw: async () => {
+      throw new Error("sample refusal");
+    },
+    update: () => {},
+  });
   const sheets = pageSheets([{ width_pt: 300, height_pt: 400 }]);
   try {
     dialog.lay(sheets);
@@ -399,12 +482,24 @@ it("shows the printer setup refusal in the reader's language", async () => {
   const locale = vi.spyOn(i18n, "UI_LOCALE", "get").mockReturnValue("de-DE");
   const dialog = Object.create(PrintPreviewDialog.prototype);
   const settings = defaultSettings([A4]);
-  Object.assign(dialog, { shown: true, settings, problem: {}, printer: {}, rememberedPrinter: null,
-    chooser: { setup: async () => { throw "no printer is installed"; }, printers: async () => [] },
-    options: () => {}, update: () => {} });
+  Object.assign(dialog, {
+    shown: true,
+    settings,
+    problem: {},
+    printer: {},
+    rememberedPrinter: null,
+    chooser: {
+      setup: async () => {
+        throw "no printer is installed";
+      },
+      printers: async () => [],
+    },
+    options: () => {},
+    update: () => {},
+  });
   try {
     dialog.request(settings, false);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 0));
     expect(dialog.problem.textContent).toBe("es ist kein Drucker installiert");
     expect(dialog.broken).toBe(true);
   } finally {
@@ -418,7 +513,14 @@ it("bounds repeated ranges and lets every accepted preview side be reached", () 
   const dom = installFakeDom();
   const dialog = Object.create(PrintPreviewDialog.prototype);
   const list = new FakeElement("div");
-  Object.assign(dialog, { list, startSide: 0, previousSides: {}, nextSides: {}, drawn: new Map(), update: () => {} });
+  Object.assign(dialog, {
+    list,
+    startSide: 0,
+    previousSides: {},
+    nextSides: {},
+    drawn: new Map(),
+    update: () => {},
+  });
   try {
     dialog.lay(pageSheets(Array(1000).fill(A4)));
     const first = dialog.boxes.length;
@@ -438,6 +540,8 @@ it("bounds repeated ranges and lets every accepted preview side be reached", () 
 it("counts duplex paper in the preview and submitted sides in print progress", () => {
   for (const sides of [3, 4]) {
     expect(sheetSummary(sides, sides, 1, "long")).toBe(`2 sheets of paper for ${sides} pages`);
-    expect(printingLine({ sent: sides, of: sides, state: "sent" })).toBe(`Sent ${sides} sides to the printer.`);
+    expect(printingLine({ sent: sides, of: sides, state: "sent" })).toBe(
+      `Sent ${sides} sides to the printer.`,
+    );
   }
 });

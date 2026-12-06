@@ -95,11 +95,7 @@ let cropped: { page: number; rect: [number, number, number, number] }[] = [];
 let redacted: { page: number; rect: [number, number, number, number] }[] = [];
 
 /** Presses, drags and releases, in the root's client coordinates. */
-function drag(
-  from: { x: number; y: number },
-  to: { x: number; y: number },
-  release = true,
-): void {
+function drag(from: { x: number; y: number }, to: { x: number; y: number }, release = true): void {
   dom.root.dispatch("pointerdown", {
     button: 0,
     pointerId: 1,
@@ -128,7 +124,9 @@ function escape(): void {
 /** The pages of a two-page document, with page 1 cropped or not. */
 function pages(crop: boolean): PageView[] {
   return [
-    crop ? { id: pageId(1), source: { baseline: 0 }, turns: 0, crop: CROP } : { id: pageId(1), source: { baseline: 0 }, turns: 0 },
+    crop
+      ? { id: pageId(1), source: { baseline: 0 }, turns: 0, crop: CROP }
+      : { id: pageId(1), source: { baseline: 0 }, turns: 0 },
     { id: pageId(2), source: { baseline: 1 }, turns: 0 },
   ];
 }
@@ -208,7 +206,9 @@ describe("a cropped page", () => {
       await settle();
       expect(viewer.stepLink(1)).toBe(true);
       expect(viewer.linkFocus).toBe(1);
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("can focus a surviving link at the top edge of the first cropped page", async () => {
@@ -221,7 +221,9 @@ describe("a cropped page", () => {
       expect(viewer.stepLink(-1)).toBe(false);
       expect(viewer.stepLink(1)).toBe(true);
       expect(viewer.linkFocus).toBe(1);
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("walks from the viewport in file coordinates after a top crop", async () => {
@@ -230,10 +232,23 @@ describe("a cropped page", () => {
       viewer.setPages(pages(true));
       await settle();
       viewer.setZoom(2);
-      const boxes: [number, number, number, number][] = [[200, 200, 250, 220], [200, 400, 250, 420]];
+      const boxes: [number, number, number, number][] = [
+        [200, 200, 250, 220],
+        [200, 400, 250, 420],
+      ];
       viewer.setMarks(boxes.map((rect, id) => ({ ...mark(rect), id })));
-      viewer.setLinks(boxes.map((rect, id) => ({ rect, id, page: 0, target: { kind: "page", page: 1, top_pt: null } })));
-      const view = viewer as unknown as { scrollTo(px: number): void; scroller: { pageTopOf(slot: number): number } };
+      viewer.setLinks(
+        boxes.map((rect, id) => ({
+          rect,
+          id,
+          page: 0,
+          target: { kind: "page", page: 1, top_pt: null },
+        })),
+      );
+      const view = viewer as unknown as {
+        scrollTo(px: number): void;
+        scroller: { pageTopOf(slot: number): number };
+      };
       const position = () => {
         view.scrollTo(view.scroller.pageTopOf(0) + 2 * 150);
         expect(viewer.position.top).toBeCloseTo(150);
@@ -248,7 +263,9 @@ describe("a cropped page", () => {
         expect(viewer.markOpen).toBe(direction === 1 ? 1 : 0);
         viewer.closeMark();
       }
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("places a comment and a mark at the same point, and not where they were", async () => {
@@ -303,7 +320,11 @@ describe("a cropped page", () => {
     await settle();
     viewer.setPages(pages(true));
     await settle();
-    expect(viewer.thumbnailGeometry(0)).toMatchObject({ turns: 0, crop: CROP, size: { width_pt: 400, height_pt: 500 } });
+    expect(viewer.thumbnailGeometry(0)).toMatchObject({
+      turns: 0,
+      crop: CROP,
+      size: { width_pt: 400, height_pt: 500 },
+    });
     const turned = pages(true);
     turned[0]!.turns = 2;
     viewer.setPages(turned);
@@ -382,7 +403,8 @@ describe("a cropped page", () => {
     await settle();
     viewer.setPages(pages(true));
     await settle();
-    const geometry = () => core.invoke.mock.calls.filter(([command]) => command === "page_geometry").length;
+    const geometry = () =>
+      core.invoke.mock.calls.filter(([command]) => command === "page_geometry").length;
     const inner = viewer as unknown as { scroller: { invalidatePage(slot: number): void } };
     const invalidated = vi.spyOn(inner.scroller, "invalidatePage");
     const asked = geometry();
@@ -415,7 +437,11 @@ describe("a cropped page", () => {
     expect(viewer.position.top).toBeCloseTo(144);
 
     // The rectangle in crop space is [70,150,120,180] on a 400 by 500 page.
-    for (const [turns, top] of [[1, 70], [2, 320], [3, 280]] as const) {
+    for (const [turns, top] of [
+      [1, 70],
+      [2, 320],
+      [3, 280],
+    ] as const) {
       viewer.setPageTurns(0, turns);
       expect(viewer.fileDestinationTop(0, 300, edges)).toBe(top);
       viewer.goToFileDestination(0, 300, edges);
@@ -456,7 +482,9 @@ describe("a cropped page", () => {
       expect(viewer.regionRingBox).toEqual(inside);
       viewer.showRegion(0, [200, 775, 300, 790]);
       expect(viewer.regionRingBox).toBeNull();
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("scrolls a form field to where it is on the cropped page, as a region is", async () => {
@@ -558,7 +586,9 @@ describe("a crop's geometry answered after the viewer closed", () => {
     let answer: (geometry: CropGeometry) => void = () => {};
     core.invoke.mockImplementation((command: string) =>
       command === "page_geometry"
-        ? new Promise<CropGeometry>((resolve) => { answer = resolve; })
+        ? new Promise<CropGeometry>((resolve) => {
+            answer = resolve;
+          })
         : Promise.resolve(null),
     );
     const viewer = build();
@@ -731,10 +761,7 @@ describe("cropping by dragging", () => {
     }
 
     expect(cropped).toHaveLength(4);
-    const shapes = cropped.map((one) => [
-      one.rect[2] - one.rect[0],
-      one.rect[3] - one.rect[1],
-    ]);
+    const shapes = cropped.map((one) => [one.rect[2] - one.rect[0], one.rect[3] - one.rect[1]]);
     expect(shapes[0]?.[0]).toBeGreaterThan(0);
     expect(shapes[0]?.[1]).toBeGreaterThan(0);
     for (const shape of shapes) expect(shape).toEqual(shapes[0]);
@@ -791,11 +818,21 @@ describe("the redaction tool shares the crop's drag and nothing else", () => {
     let pathBottom = Infinity;
     const heights: number[] = [];
     const ctx = {
-      save() { stack.push(bottom); },
-      restore() { bottom = stack.pop()!; },
-      beginPath() { pathBottom = Infinity; },
-      rect(_x: number, y: number, _w: number, height: number) { pathBottom = y + height; },
-      clip() { bottom = Math.min(bottom, pathBottom); },
+      save() {
+        stack.push(bottom);
+      },
+      restore() {
+        bottom = stack.pop()!;
+      },
+      beginPath() {
+        pathBottom = Infinity;
+      },
+      rect(_x: number, y: number, _w: number, height: number) {
+        pathBottom = y + height;
+      },
+      clip() {
+        bottom = Math.min(bottom, pathBottom);
+      },
       fillRect(_x: number, y: number, _w: number, height: number) {
         heights.push(Math.max(0, Math.min(y + height, bottom) - y));
       },
@@ -979,7 +1016,9 @@ describe("right-clicking a region a reader dragged out", () => {
     drag({ x: 120, y: 140 }, { x: 320, y: 340 });
     const area = redacted[0]?.rect;
     expect(area).toBeDefined();
-    viewer.setRedactions([{ id: 77, page: pageId(1), area: area as [number, number, number, number] }]);
+    viewer.setRedactions([
+      { id: 77, page: pageId(1), area: area as [number, number, number, number] },
+    ]);
 
     expect(viewer.redactionAt({ clientX: 220, clientY: 240 })).toBe(77);
     // The control, and the half that fails if the hit test answers the first
@@ -1030,7 +1069,9 @@ describe("right-clicking a region a reader dragged out", () => {
     // which is what says the rectangle is stated in the file's space rather
     // than in the cropped page's.
     expect(area?.[0]).toBe(GEOMETRY.left);
-    viewer.setRedactions([{ id: 5, page: pageId(1), area: area as [number, number, number, number] }]);
+    viewer.setRedactions([
+      { id: 5, page: pageId(1), area: area as [number, number, number, number] },
+    ]);
 
     const inside = on(70, 90);
     const outside = on(250, 330);
@@ -1049,7 +1090,11 @@ describe("right-clicking a region a reader dragged out", () => {
     viewer.setPages(pages(false));
     await settle();
 
-    const region = { id: 9, page: pageId(1), area: [10, 10, 100, 100] as [number, number, number, number] };
+    const region = {
+      id: 9,
+      page: pageId(1),
+      area: [10, 10, 100, 100] as [number, number, number, number],
+    };
     viewer.setRedactions([region]);
     expect(viewer.redactionPicked).toBe(-1);
 
@@ -1231,7 +1276,9 @@ describe("a region to copy or save shares the crop's drag and nothing else", () 
 
     const region = answers[0];
     expect(answers).toHaveLength(1);
-    expect(region && [region.quad.left, region.quad.top, region.quad.right, region.quad.bottom]).toEqual(cropped[0]?.rect);
+    expect(
+      region && [region.quad.left, region.quad.top, region.quad.right, region.quad.bottom],
+    ).toEqual(cropped[0]?.rect);
     expect(region?.source).toEqual({ doc: 1, page: 0, turns: 0, crop: undefined, invert: false });
     expect(region?.pageNumber).toBe(1);
     expect(region?.screenScale).toBeGreaterThan(0);

@@ -44,7 +44,10 @@ export interface TextRedactionGroup {
 
 const markText = catalog({
   "en-US": { incomplete: "Some matched text could not be located in full. Nothing was marked." },
-  "de-DE": { incomplete: "Einige Treffer konnten nicht vollständig lokalisiert werden. Es wurde nichts markiert." },
+  "de-DE": {
+    incomplete:
+      "Einige Treffer konnten nicht vollständig lokalisiert werden. Es wurde nichts markiert.",
+  },
 });
 
 export function incompleteMatch(): Error {
@@ -244,10 +247,7 @@ export const MIN_REDACTION_SIDE = 0.5;
  * exactly why the loop must not read past the end on the day something else
  * calls this.
  */
-export function areasFrom(
-  quads: readonly number[],
-  unit = 1,
-): [number, number, number, number][] {
+export function areasFrom(quads: readonly number[], unit = 1): [number, number, number, number][] {
   const minimum = MIN_REDACTION_SIDE / unit;
   const areas: [number, number, number, number][] = [];
   for (let at = 0; at < quads.length; at += 4) {

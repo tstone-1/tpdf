@@ -22,7 +22,8 @@ const TEXT = catalog({
       "non-Latin characters. Other readers do.",
     advice: "The copy cannot be opened without this password, and tpdf cannot recover it.",
     typePassword: "Type a password.",
-    untypeable: "The password holds a tab, a line break or another character that cannot be typed back.",
+    untypeable:
+      "The password holds a tab, a line break or another character that cannot be typed back.",
     tooLong: (max: number, bytes: number) =>
       `The password is too long: a PDF password is at most ${max} bytes, and this one is ${bytes}.`,
     notSame: "The two passwords are not the same.",
@@ -35,7 +36,8 @@ const TEXT = catalog({
     notAscii:
       "Vorschau unter macOS öffnet kein Dokument, dessen Passwort Akzente oder " +
       "nicht lateinische Zeichen enthält. Andere Programme schon.",
-    advice: "Die Kopie lässt sich ohne dieses Passwort nicht öffnen, und tpdf kann es nicht wiederherstellen.",
+    advice:
+      "Die Kopie lässt sich ohne dieses Passwort nicht öffnen, und tpdf kann es nicht wiederherstellen.",
     typePassword: "Gib ein Passwort ein.",
     untypeable:
       "Das Passwort enthält einen Tabulator, einen Zeilenumbruch oder ein anderes Zeichen, das sich nicht wieder eintippen lässt.",
@@ -44,7 +46,8 @@ const TEXT = catalog({
     notSame: "Die beiden Passwörter stimmen nicht überein.",
     protectedName: (stem: string) => `${stem} geschützt.pdf`,
     unprotectedName: (stem: string) => `${stem} ungeschützt.pdf`,
-    savedProtected: (name: string) => `${name} gespeichert. Zum Öffnen ist das neue Passwort nötig.`,
+    savedProtected: (name: string) =>
+      `${name} gespeichert. Zum Öffnen ist das neue Passwort nötig.`,
     savedUnprotected: (name: string) => `${name} gespeichert. Die Datei öffnet sich ohne Passwort.`,
   },
   "de-DE-formal": {
@@ -100,12 +103,10 @@ export function suggestedName(path: string, set: boolean): string {
  * document as it was, and whether the file on disk now needs a password is
  * the one thing the reader cannot see by looking.
  */
-export function afterProtect(
-  copied: { changed?: boolean },
-  path: string,
-  set: boolean,
-): string {
-  const said = set ? TEXT().savedProtected(basename(path)) : TEXT().savedUnprotected(basename(path));
+export function afterProtect(copied: { changed?: boolean }, path: string, set: boolean): string {
+  const said = set
+    ? TEXT().savedProtected(basename(path))
+    : TEXT().savedUnprotected(basename(path));
   const changed = afterCopy(copied);
   return changed ? `${said} ${changed}` : said;
 }

@@ -21,20 +21,24 @@ const TEXT = catalog({
     screenTitle: "Smallest, for reading on a screen",
     targetDpi: (dpi: number) => `Target picture resolution: ${dpi} pixels an inch.`,
     soft: "Soft when zoomed in.",
-    resolutionRange: (min: number, max: number) => `The resolution is a whole number from ${min} to ${max}.`,
+    resolutionRange: (min: number, max: number) =>
+      `The resolution is a whole number from ${min} to ${max}.`,
     qualityRange: "The JPEG quality is a whole number from 1 to 100.",
     unknown: "unknown",
     bytes: (bytes: number) => `${bytes} bytes`,
     decimal: (value: number) => value.toFixed(1),
     notSmaller: "Not smaller",
     outcome: (size: string, percent: number) => `${size}, ${percent}% smaller`,
-    wouldNotShrink: (now: string) => `The document is ${now}, and a copy made this way would not be smaller.`,
+    wouldNotShrink: (now: string) =>
+      `The document is ${now}, and a copy made this way would not be smaller.`,
     noPictureChanges: "No picture changes.",
-    picturesSmaller: (changed: number, of: number) => `${changed} of ${of} pictures are stored smaller.`,
+    picturesSmaller: (changed: number, of: number) =>
+      `${changed} of ${of} pictures are stored smaller.`,
     fromTo: (now: string, after: string) => `From ${now} to about ${after}.`,
     sampleWhere: (page: number, zoom: number) =>
       `Part of page ${page} at ${zoom}%: now on the left, the copy on the right.`,
-    sampleDpi: (before: number, after: number) => `On this page, an image or opacity mask goes from ${before} to ${after} pixels an inch.`,
+    sampleDpi: (before: number, after: number) =>
+      `On this page, an image or opacity mask goes from ${before} to ${after} pixels an inch.`,
     smallerName: (stem: string) => `${stem} smaller.pdf`,
     savedSmaller: (name: string, after: string, before: string) =>
       `Saved ${name}, about ${after} where the document is ${before}.`,
@@ -42,22 +46,26 @@ const TEXT = catalog({
   },
   "de-DE": {
     keepTitle: "Alle Bilder unverändert lassen",
-    keepNote: "Nichts Sichtbares ändert sich. Spart wenig, außer die Datei wurde ineffizient gespeichert.",
+    keepNote:
+      "Nichts Sichtbares ändert sich. Spart wenig, außer die Datei wurde ineffizient gespeichert.",
     printTitle: "Für den Druck",
     balancedTitle: "Für Bildschirm und Bürodruck",
     screenTitle: "Am kleinsten, zum Lesen am Bildschirm",
     targetDpi: (dpi: number) => `Zielauflösung für Bilder: ${dpi} Pixel pro Zoll.`,
     soft: "Unscharf beim Hineinzoomen.",
-    resolutionRange: (min: number, max: number) => `Die Auflösung ist eine ganze Zahl von ${min} bis ${max}.`,
+    resolutionRange: (min: number, max: number) =>
+      `Die Auflösung ist eine ganze Zahl von ${min} bis ${max}.`,
     qualityRange: "Die JPEG-Qualität ist eine ganze Zahl von 1 bis 100.",
     unknown: "unbekannt",
     bytes: (bytes: number) => `${bytes} Byte`,
     decimal: (value: number) => value.toFixed(1).replace(".", ","),
     notSmaller: "Nicht kleiner",
     outcome: (size: string, percent: number) => `${size}, ${percent} % kleiner`,
-    wouldNotShrink: (now: string) => `Das Dokument hat ${now}, und eine so erstellte Kopie wäre nicht kleiner.`,
+    wouldNotShrink: (now: string) =>
+      `Das Dokument hat ${now}, und eine so erstellte Kopie wäre nicht kleiner.`,
     noPictureChanges: "Kein Bild ändert sich.",
-    picturesSmaller: (changed: number, of: number) => `${changed} von ${of} Bildern werden kleiner gespeichert.`,
+    picturesSmaller: (changed: number, of: number) =>
+      `${changed} von ${of} Bildern werden kleiner gespeichert.`,
     fromTo: (now: string, after: string) => `Von ${now} auf etwa ${after}.`,
     sampleWhere: (page: number, zoom: number) =>
       `Ausschnitt von Seite ${page} bei ${zoom} %: links wie jetzt, rechts die Kopie.`,
@@ -205,7 +213,10 @@ export function isSmaller(shrinkage: Shrinkage): boolean {
 /** What one choice comes to, for the line beside it. */
 export function outcome(shrinkage: Shrinkage): string {
   if (!isSmaller(shrinkage)) return TEXT().notSmaller;
-  return TEXT().outcome(size(shrinkage.bytesAfter), savedPercent(shrinkage.bytesBefore, shrinkage.bytesAfter));
+  return TEXT().outcome(
+    size(shrinkage.bytesAfter),
+    savedPercent(shrinkage.bytesBefore, shrinkage.bytesAfter),
+  );
 }
 
 /** The sentence under the choices, about the one that is selected. */

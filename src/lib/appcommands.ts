@@ -40,18 +40,21 @@ import {
 import { CommandRegistry } from "./commands";
 import { attachKeywords } from "./keywords";
 import { copyInterfaceText, inTextField, isLinux, isMac, label, matches } from "./keys";
-import {
-  describeRange,
-  describeSplit,
-  parsePageRange,
-  parseSplitPoints,
-} from "./pageranges";
+import { describeRange, describeSplit, parsePageRange, parseSplitPoints } from "./pageranges";
 import { positionForLabel, positionsFor, runsOf, withPrinted } from "./pagelabels";
 import { DISK_CHANGE_MODES, type DiskChangeMode } from "./diskwatch";
 import { PALETTE, swatchNames } from "./markcolors";
 import type { CloseWhich } from "./tabclose";
 import { kindOf, spreadTitles, withKind, type SpreadKind } from "./spreads";
-import { catalog, LOCALE_NAMES, message, UI_LOCALES, UI_LOCALE, type LanguageChoice, type UiLocale } from "./i18n";
+import {
+  catalog,
+  LOCALE_NAMES,
+  message,
+  UI_LOCALES,
+  UI_LOCALE,
+  type LanguageChoice,
+  type UiLocale,
+} from "./i18n";
 import { NIBS, nibNames } from "./marknibs";
 import {
   pick as pickLanguage,
@@ -64,12 +67,7 @@ import type { MarkKind, StampName } from "./pages";
 import type { Tab } from "./sidebar";
 import type { Viewer } from "./viewer";
 import { MAX_ZOOM, MIN_ZOOM, parseZoomPercent, percentOf } from "./zoom";
-import {
-  chosenPages,
-  rangePlaceholder,
-  rangePreview,
-  type PreparedImport,
-} from "./pendingimport";
+import { chosenPages, rangePlaceholder, rangePreview, type PreparedImport } from "./pendingimport";
 import { lacks, type Arrangement } from "./arrange";
 import { parseChoices, parseGroup } from "./fieldnames";
 import { partnerPlaceholder, pickPartner } from "./panes";
@@ -175,7 +173,8 @@ const TEXT = catalog({
     setScale: "Set the scale from the last measurement...",
     clearMeasures: "Clear measurements",
     scalePlaceholder: "Real length of that line, such as 195 cm",
-    notALength: (raw: string) => `"${raw}" is not a length: it takes a number and a unit, such as 195 cm`,
+    notALength: (raw: string) =>
+      `"${raw}" is not a length: it takes a number and a unit, such as 195 cm`,
     noLength: "A number and a unit, such as 195 cm",
     scalePreview: (length: string, page: number) => `The last line on page ${page} is ${length}`,
     drawPolygon: "Add a polygon, a corner per click...",
@@ -331,7 +330,8 @@ const TEXT = catalog({
     nextTab: "Nächster Tab",
     previousTab: "Vorheriger Tab",
     sideBySide: "Nebeneinander anzeigen mit...",
-    moveToOtherSide: (toRight: boolean) => `Tab auf die ${toRight ? "rechte" : "linke"} Seite verschieben`,
+    moveToOtherSide: (toRight: boolean) =>
+      `Tab auf die ${toRight ? "rechte" : "linke"} Seite verschieben`,
     bothSides: "Dieses Dokument auf beiden Seiten anzeigen",
     switchSides: "Seiten tauschen",
     focusOtherSide: "Zur anderen Seite wechseln",
@@ -405,9 +405,11 @@ const TEXT = catalog({
     setScale: "Maßstab aus der letzten Messung festlegen...",
     clearMeasures: "Messungen entfernen",
     scalePlaceholder: "Tatsächliche Länge dieser Linie, zum Beispiel 195 cm",
-    notALength: (raw: string) => `„${raw}“ ist keine Länge: erwartet werden eine Zahl und eine Einheit, zum Beispiel 195 cm`,
+    notALength: (raw: string) =>
+      `„${raw}“ ist keine Länge: erwartet werden eine Zahl und eine Einheit, zum Beispiel 195 cm`,
     noLength: "Eine Zahl und eine Einheit, zum Beispiel 195 cm",
-    scalePreview: (length: string, page: number) => `Die letzte Linie auf Seite ${page} ist ${length} lang`,
+    scalePreview: (length: string, page: number) =>
+      `Die letzte Linie auf Seite ${page} ist ${length} lang`,
     drawPolygon: "Polygon hinzufügen, eine Ecke pro Klick...",
     drawPolyline: "Linienzug hinzufügen, eine Ecke pro Klick...",
     addLink: "Link hinzufügen...",
@@ -522,7 +524,8 @@ const TEXT = catalog({
     pageNumberPlaceholder: "Seitenzahl",
     pageNumberRange: (pages: number) => `Seitenzahl, 1 bis ${pages}`,
     notAPageNumber: (raw: string) => `„${raw}“ ist keine Seitenzahl`,
-    documentPages: (pages: number) => `Dieses Dokument hat ${pages} ${pages === 1 ? "Seite" : "Seiten"}`,
+    documentPages: (pages: number) =>
+      `Dieses Dokument hat ${pages} ${pages === 1 ? "Seite" : "Seiten"}`,
     goToPagePreview: (page: number, pages: number) => `Gehe zu Seite ${page} von ${pages}`,
     selectAll: "Alles auf der Seite auswählen",
     copy: "Auswahl kopieren",
@@ -547,7 +550,11 @@ const TEXT = catalog({
 /** One title per choice, each a whole sentence so the palette reads it alone. */
 function diskChangeTitle(mode: DiskChangeMode, locale: UiLocale): string {
   const text = TEXT(locale);
-  return { ask: text.onDiskChangeAsk, reload: text.onDiskChangeReload, ignore: text.onDiskChangeIgnore }[mode];
+  return {
+    ask: text.onDiskChangeAsk,
+    reload: text.onDiskChangeReload,
+    ignore: text.onDiskChangeIgnore,
+  }[mode];
 }
 
 /**
@@ -1268,8 +1275,15 @@ export function registerAppCommands(
    * A refusal of page numbers, or what to type instead where the refused
    * value is this document's printed numbers (`pagelabels.ts`, `positionsFor`).
    */
-  const orPositions = (raw: string, problem: string | null, accepts: (positions: string) => boolean): string | null =>
-    problem === null ? null : positionsFor(raw, actions.pageCount(), (slot) => actions.printedOf(slot), accepts) ?? problem;
+  const orPositions = (
+    raw: string,
+    problem: string | null,
+    accepts: (positions: string) => boolean,
+  ): string | null =>
+    problem === null
+      ? null
+      : (positionsFor(raw, actions.pageCount(), (slot) => actions.printedOf(slot), accepts) ??
+        problem);
   /** Offered while `kind` is not the layout already shown; changes to it. */
   const layoutCommand = (kind: SpreadKind) => ({
     enabled: () => {
@@ -1376,9 +1390,10 @@ export function registerAppCommands(
     // translated, so a reader who cannot read the current language finds theirs.
     ...(["system", ...UI_LOCALES] as const).map((choice: LanguageChoice) => ({
       id: `app.language.${choice}`,
-      title: choice === "system"
-        ? LANGUAGE(locale).system
-        : `${LANGUAGE(locale).language}: ${LOCALE_NAMES[choice]}`,
+      title:
+        choice === "system"
+          ? LANGUAGE(locale).system
+          : `${LANGUAGE(locale).language}: ${LOCALE_NAMES[choice]}`,
       enabled: () => actions.languageChoice() !== choice,
       run: () => actions.setLanguageChoice(choice),
     })),
@@ -1483,7 +1498,9 @@ export function registerAppCommands(
       // the divider it is the keyboard's way to.
       id: "view.syncScrolling",
       get title() {
-        return actions.syncScrolling() ? TEXT(locale).scrollSeparately : TEXT(locale).scrollTogether;
+        return actions.syncScrolling()
+          ? TEXT(locale).scrollSeparately
+          : TEXT(locale).scrollTogether;
       },
       enabled: () => withDocument() && actions.sides().split,
       run: () => actions.toggleSyncScrolling(),
@@ -1757,9 +1774,7 @@ export function registerAppCommands(
       keys: label("find.inSelection"),
       enabled: () => {
         const viewer = actions.viewer();
-        return (
-          available() && viewer !== null && (viewer.searchScoped || viewer.hasSelection)
-        );
+        return available() && viewer !== null && (viewer.searchScoped || viewer.hasSelection);
       },
       run: () => actions.toggleSearchScope(),
     },
@@ -1846,8 +1861,7 @@ export function registerAppCommands(
           }
           return null;
         },
-        preview: (raw: string) =>
-          TEXT(locale).zoomPreview(percentOf(parseZoomPercent(raw) ?? 1)),
+        preview: (raw: string) => TEXT(locale).zoomPreview(percentOf(parseZoomPercent(raw) ?? 1)),
         run: (raw: string) => {
           const zoom = parseZoomPercent(raw);
           if (zoom !== null) actions.viewer()?.chooseZoom(zoom);
@@ -1892,7 +1906,7 @@ export function registerAppCommands(
         placeholder: TEXT(locale).favouritePlaceholder,
         problem: () => null,
         preview: (raw: string) =>
-          (raw.trim() ? TEXT(locale).addFavouriteAs(raw.trim()) : TEXT(locale).addFavouriteNumbered),
+          raw.trim() ? TEXT(locale).addFavouriteAs(raw.trim()) : TEXT(locale).addFavouriteNumbered,
         run: (raw: string) => actions.addFavourite(raw),
       },
     },
@@ -2137,24 +2151,22 @@ export function registerAppCommands(
       enabled: withDocument,
       run: () => actions.signature(),
     },
-    ...(["approved", "confidential", "draft", "final"] as const).map(
-      (name) => ({
-        // **One command per stamp, and the alternative was one that asks.** The
-        // palette can take a value --- `nav.goToPage` does --- and a stamp is not
-        // that shape: the four are a menu of four things a reader picks between,
-        // not a parameter they supply, and typing "draft" into a prompt is
-        // slower than typing it into the palette that is already open. The same
-        // argument `edit.color.*` makes, and this follows its spelling so the
-        // two families read alike.
-        //
-        // The ellipsis is the shape tools': the command arms a tool, and what
-        // happens next is a drag the reader makes.
-        id: `edit.stamp.${name}`,
-        title: TEXT(locale).stamp(STAMP_TITLES[name]),
-        enabled: withDocument,
-        run: () => actions.stamp(name),
-      }),
-    ),
+    ...(["approved", "confidential", "draft", "final"] as const).map((name) => ({
+      // **One command per stamp, and the alternative was one that asks.** The
+      // palette can take a value --- `nav.goToPage` does --- and a stamp is not
+      // that shape: the four are a menu of four things a reader picks between,
+      // not a parameter they supply, and typing "draft" into a prompt is
+      // slower than typing it into the palette that is already open. The same
+      // argument `edit.color.*` makes, and this follows its spelling so the
+      // two families read alike.
+      //
+      // The ellipsis is the shape tools': the command arms a tool, and what
+      // happens next is a drag the reader makes.
+      id: `edit.stamp.${name}`,
+      title: TEXT(locale).stamp(STAMP_TITLES[name]),
+      enabled: withDocument,
+      run: () => actions.stamp(name),
+    })),
     {
       // The third tool that reads a drag, after the two shapes. Everything the
       // box's entry says about arming a mode applies unchanged.
@@ -2211,9 +2223,7 @@ export function registerAppCommands(
         },
         preview: (raw: string) => {
           const parsed = parseChoices(raw);
-          return "options" in parsed
-            ? TEXT(locale).dropdownPreview(parsed.options.length)
-            : "";
+          return "options" in parsed ? TEXT(locale).dropdownPreview(parsed.options.length) : "";
         },
         run: (raw: string) => {
           const parsed = parseChoices(raw);
@@ -2315,13 +2325,29 @@ export function registerAppCommands(
     { id: "edit.alignTop", title: TEXT(locale).alignTop, ...arranges("top") },
     { id: "edit.alignMiddle", title: TEXT(locale).alignMiddle, ...arranges("middle") },
     { id: "edit.alignBottom", title: TEXT(locale).alignBottom, ...arranges("bottom") },
-    { id: "edit.distributeAcross", title: TEXT(locale).distributeAcross, ...arranges("distributeAcross") },
-    { id: "edit.distributeDown", title: TEXT(locale).distributeDown, ...arranges("distributeDown") },
+    {
+      id: "edit.distributeAcross",
+      title: TEXT(locale).distributeAcross,
+      ...arranges("distributeAcross"),
+    },
+    {
+      id: "edit.distributeDown",
+      title: TEXT(locale).distributeDown,
+      ...arranges("distributeDown"),
+    },
     { id: "edit.sameWidth", title: TEXT(locale).sameWidth, ...arranges("sameWidth") },
     { id: "edit.sameHeight", title: TEXT(locale).sameHeight, ...arranges("sameHeight") },
     { id: "edit.sameSize", title: TEXT(locale).sameSize, ...arranges("sameSize") },
-    { id: "edit.centerOnPage", title: message("centerOnPageAcross", locale), ...arranges("pageCenter") },
-    { id: "edit.middleOnPage", title: message("centerOnPageDown", locale), ...arranges("pageMiddle") },
+    {
+      id: "edit.centerOnPage",
+      title: message("centerOnPageAcross", locale),
+      ...arranges("pageCenter"),
+    },
+    {
+      id: "edit.middleOnPage",
+      title: message("centerOnPageDown", locale),
+      ...arranges("pageMiddle"),
+    },
     {
       // Beside the box, and everything the entry above says about arming a mode
       // applies here unchanged. No chord for the same reason: a one-shot mode a
@@ -3101,7 +3127,11 @@ export function registerAppCommands(
       argument: {
         placeholder: TEXT(locale).extractPlaceholder,
         problem: (raw: string) =>
-          orPositions(raw, parsePageRange(raw, actions.pageCount()).problem ?? null, (p) => !parsePageRange(p, actions.pageCount()).problem),
+          orPositions(
+            raw,
+            parsePageRange(raw, actions.pageCount()).problem ?? null,
+            (p) => !parsePageRange(p, actions.pageCount()).problem,
+          ),
         preview: (raw: string) => {
           const range = parsePageRange(raw, actions.pageCount());
           return range.slots
@@ -3141,7 +3171,11 @@ export function registerAppCommands(
       argument: {
         placeholder: TEXT(locale).splitPlaceholder,
         problem: (raw: string) =>
-          orPositions(raw, parseSplitPoints(raw, actions.pageCount()).problem ?? null, (p) => !parseSplitPoints(p, actions.pageCount()).problem),
+          orPositions(
+            raw,
+            parseSplitPoints(raw, actions.pageCount()).problem ?? null,
+            (p) => !parseSplitPoints(p, actions.pageCount()).problem,
+          ),
         preview: (raw: string) => {
           const split = parseSplitPoints(raw, actions.pageCount());
           return split.groups
@@ -3322,7 +3356,10 @@ export function registerAppCommands(
           const trimmed = raw.trim();
           if (trimmed === "") return TEXT(locale).pageNumberRange(pages);
           if (!/^[0-9]+$/.test(trimmed))
-            return positionForLabel(trimmed, pages, (slot) => actions.printedOf(slot)) ?? TEXT(locale).notAPageNumber(trimmed);
+            return (
+              positionForLabel(trimmed, pages, (slot) => actions.printedOf(slot)) ??
+              TEXT(locale).notAPageNumber(trimmed)
+            );
           const page = Number(trimmed);
           if (page < 1 || page > pages) {
             return TEXT(locale).documentPages(pages);
@@ -3334,8 +3371,7 @@ export function registerAppCommands(
             TEXT(locale).goToPagePreview(Number(raw.trim()), actions.pageCount()),
             actions.printedPages([[Number(raw.trim()) - 1]]),
           ),
-        run: (raw: string) =>
-          actions.viewer()?.goToPage(Number(raw.trim()) - 1),
+        run: (raw: string) => actions.viewer()?.goToPage(Number(raw.trim()) - 1),
       },
     },
     {
@@ -3458,7 +3494,10 @@ export function registerAppCommands(
           const known = parseKnownLength(raw);
           const page = actions.viewer()?.measuredPage;
           return known && page != null
-            ? TEXT(locale).scalePreview(formatLength(known.value, known.unit, known.decimals, locale), page)
+            ? TEXT(locale).scalePreview(
+                formatLength(known.value, known.unit, known.decimals, locale),
+                page,
+              )
             : "";
         },
         run: (raw: string) => {
@@ -3539,9 +3578,7 @@ export interface WindowKeyDeps {
  * refresh, which is the disagreement `keys.ts` exists to make impossible for
  * labels and this exists to make impossible for one command.
  */
-export function togglePalette(
-  deps: Pick<WindowKeyDeps, "palette" | "refreshRecents">,
-): void {
+export function togglePalette(deps: Pick<WindowKeyDeps, "palette" | "refreshRecents">): void {
   const palette = deps.palette();
   // Toggling rather than reopening: Cmd-K on an open palette is a request
   // to get rid of it, not to clear the query someone is halfway through.
@@ -3565,11 +3602,9 @@ export function togglePalette(
  * itself so no label could disagree with it; the toolbar button added for
  * Windows renders a label for it, which ended the exception.
  */
-export function handleWindowKey(
-  event: KeyboardEvent,
-  deps: WindowKeyDeps,
-): void {
-  if (copyInterfaceText(event, async (text) => navigator.clipboard.writeText(text), deps.onError)) return;
+export function handleWindowKey(event: KeyboardEvent, deps: WindowKeyDeps): void {
+  if (copyInterfaceText(event, async (text) => navigator.clipboard.writeText(text), deps.onError))
+    return;
   const palette = deps.palette();
   const { actions } = deps;
   const title = deps.hasDocument();
@@ -3702,7 +3737,12 @@ export function handleWindowKey(
     // copy that silently failed.
     event.preventDefault();
     actions.viewer()?.copy();
-  } else if (title && !inTextField(event) && !event.defaultPrevented && matches("edit.highlightSelection", event)) {
+  } else if (
+    title &&
+    !inTextField(event) &&
+    !event.defaultPrevented &&
+    matches("edit.highlightSelection", event)
+  ) {
     // The bare letters for the frequent edits; see `BINDINGS`. Guarded on the
     // field for every one of them, where ⌘Z is the only chord above that needs
     // it: a letter is what a reader types into the find bar. With nothing
@@ -3717,13 +3757,28 @@ export function handleWindowKey(
       event.preventDefault();
       if (!event.repeat) actions.markSelection("highlight");
     }
-  } else if (title && !inTextField(event) && !event.defaultPrevented && matches("edit.addComment", event)) {
+  } else if (
+    title &&
+    !inTextField(event) &&
+    !event.defaultPrevented &&
+    matches("edit.addComment", event)
+  ) {
     event.preventDefault();
     if (!event.repeat) actions.addComment(null);
-  } else if (title && !inTextField(event) && !event.defaultPrevented && matches("edit.addTextBox", event)) {
+  } else if (
+    title &&
+    !inTextField(event) &&
+    !event.defaultPrevented &&
+    matches("edit.addTextBox", event)
+  ) {
     event.preventDefault();
     if (!event.repeat) actions.drawTextBox();
-  } else if (title && !inTextField(event) && !event.defaultPrevented && matches("edit.editText", event)) {
+  } else if (
+    title &&
+    !inTextField(event) &&
+    !event.defaultPrevented &&
+    matches("edit.editText", event)
+  ) {
     event.preventDefault();
     if (!event.repeat) actions.editText();
   } else if (matches("edit.undo", event) && title && !inTextField(event)) {

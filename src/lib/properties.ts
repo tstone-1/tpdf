@@ -66,7 +66,9 @@ type FieldKind = "timestamp" | "either" | "signature";
 
 /** "1, 2 and 3", with the language's last joining word. */
 function listed(items: string[], and: string): string {
-  return items.length > 1 ? `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}` : (items[0] ?? "");
+  return items.length > 1
+    ? `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`
+    : (items[0] ?? "");
 }
 
 /**
@@ -185,7 +187,11 @@ const TEXT = catalog({
         [
           signed === 1 ? "1 signature" : signed > 1 ? `${signed} signatures` : "",
           stamps === 1 ? "1 document timestamp" : stamps > 1 ? `${stamps} document timestamps` : "",
-          empty === 1 ? "1 empty signature field" : empty > 1 ? `${empty} empty signature fields` : "",
+          empty === 1
+            ? "1 empty signature field"
+            : empty > 1
+              ? `${empty} empty signature fields`
+              : "",
         ].filter(Boolean),
         "and",
       ),
@@ -242,7 +248,9 @@ const TEXT = catalog({
     certificatesUnread: (count: number): string => `${count} were present but could not be read`,
     timestampsName: "Timestamps",
     timestampsUnread: (count: number): string =>
-      count === 1 ? "1 was present but could not be read" : `${count} were present but could not be read`,
+      count === 1
+        ? "1 was present but could not be read"
+        : `${count} were present but could not be read`,
     revocationName: "Revocation data",
     revocationUnread: (count: number): string =>
       count === 1
@@ -304,13 +312,16 @@ const TEXT = catalog({
     certificateNames: "Zertifikat nennt",
     noName: "ein Zertifikat ohne Namen",
     issuedBy: "Ausgestellt von",
-    selfIssued: "sich selbst — selbst ausgestellt, also hat keine andere Stelle für diesen Namen gebürgt",
+    selfIssued:
+      "sich selbst — selbst ausgestellt, also hat keine andere Stelle für diesen Namen gebürgt",
     certificateRuns: "Laufzeit des Zertifikats",
     runs: (from: string, until: string): string => `${from} bis ${until}`,
     serial: "Seriennummer",
     keyIsFor: "Schlüssel ist für",
-    keyUnknown: "Die Schlüsselverwendung ließ sich wegen einer unlesbaren Zertifikatserweiterung nicht bestimmen",
-    keyNotStated: "nicht angegeben — das Zertifikat schränkt nicht ein, wofür der Schlüssel verwendet wird",
+    keyUnknown:
+      "Die Schlüsselverwendung ließ sich wegen einer unlesbaren Zertifikatserweiterung nicht bestimmen",
+    keyNotStated:
+      "nicht angegeben — das Zertifikat schränkt nicht ein, wofür der Schlüssel verwendet wird",
     keyNothing: "nichts — das Zertifikat nennt keine Verwendung für seinen eigenen Schlüssel",
     issuedFor: "Ausgestellt für",
     purposeNothing: "nichts — das Zertifikat nennt keinen Zweck",
@@ -364,7 +375,11 @@ const TEXT = catalog({
       listed(
         [
           signed === 1 ? "1 Signatur" : signed > 1 ? `${signed} Signaturen` : "",
-          stamps === 1 ? "1 Dokumentzeitstempel" : stamps > 1 ? `${stamps} Dokumentzeitstempel` : "",
+          stamps === 1
+            ? "1 Dokumentzeitstempel"
+            : stamps > 1
+              ? `${stamps} Dokumentzeitstempel`
+              : "",
           empty === 1 ? "1 leeres Signaturfeld" : empty > 1 ? `${empty} leere Signaturfelder` : "",
         ].filter(Boolean),
         "und",
@@ -434,7 +449,9 @@ const TEXT = catalog({
       count === 1 ? "1 wurde nicht gelesen" : `${count} wurden nicht gelesen`,
     entriesName: "Einträge",
     entriesUnreadable: (count: number): string =>
-      count === 1 ? "1 konnte überhaupt nicht gelesen werden" : `${count} konnten überhaupt nicht gelesen werden`,
+      count === 1
+        ? "1 konnte überhaupt nicht gelesen werden"
+        : `${count} konnten überhaupt nicht gelesen werden`,
     certificatesName: "Zertifikate",
     certificatesUnread: (count: number): string =>
       count === 1
@@ -783,7 +800,8 @@ export function coverageOf(signature: Signature, bytes: number): Row {
       warn: true,
     };
   }
-  if (!signature.range_valid || signature.integrity?.why === "range") return { name: said.covers, value: said.invalidRange, warn: true };
+  if (!signature.range_valid || signature.integrity?.why === "range")
+    return { name: said.covers, value: said.invalidRange, warn: true };
   if (signature.covers_whole_file) {
     // Not "the whole file", which was the old wording and is false of every
     // signature: the container is excluded and always will be. Saying so once,
@@ -913,7 +931,9 @@ export function certificateRows(signature: Signature): Row[] {
     name: said.keyIsFor,
     value:
       usage === null
-        ? (usageUnclear ? said.keyUnknown : said.keyNotStated)
+        ? usageUnclear
+          ? said.keyUnknown
+          : said.keyNotStated
         : usage.length > 0
           ? usage.join(", ")
           : said.keyNothing,
@@ -924,10 +944,7 @@ export function certificateRows(signature: Signature): Row[] {
   if (purposes !== null) {
     rows.push({
       name: said.issuedFor,
-      value:
-        purposes.length > 0
-          ? purposes.join(", ")
-          : said.purposeNothing,
+      value: purposes.length > 0 ? purposes.join(", ") : said.purposeNothing,
       warn: purposes.length === 0,
     });
   }
@@ -970,7 +987,12 @@ export function certificateRows(signature: Signature): Row[] {
   // could not work out from the rows above without comparing them by eye.
   const typed = signature.name.trim();
   const inCert = (certificate.subject_cn || certificate.subject).trim();
-  if (certificate.matched_signer && typed && inCert && typed.toLowerCase() !== inCert.toLowerCase()) {
+  if (
+    certificate.matched_signer &&
+    typed &&
+    inCert &&
+    typed.toLowerCase() !== inCert.toLowerCase()
+  ) {
     rows.push({
       name: said.namesDisagree,
       value: said.disagree(inCert, typed),
@@ -1071,7 +1093,10 @@ function describePages(appendix: Appendix): string {
       ? "either"
       : "signature";
   if (touched === 1) return said.fieldOnPage(field, listing[0]!.page);
-  return said.fieldOnPages(field, listing.map((entry) => entry.page));
+  return said.fieldOnPages(
+    field,
+    listing.map((entry) => entry.page),
+  );
 }
 
 /**
@@ -1165,7 +1190,9 @@ export function signatureRows(signature: Signature, bytes: number): Row[] {
   // sentence, because a time and whether it is attested are one answer.
   const stamp = signature.timestamp;
   if (stamp?.when) {
-    const by = stamp.authority?.matched_signer ? stamp.authority.subject_cn || stamp.authority.subject : "";
+    const by = stamp.authority?.matched_signer
+      ? stamp.authority.subject_cn || stamp.authority.subject
+      : "";
     rows.push(timestampRow(stamp.when, by, stamp.integrity, document));
     // A document timestamp's authority is the field's own signer: its standing
     // and its revocation are the rows above, and are not said twice.
@@ -1262,9 +1289,16 @@ export function briefly(signature: Signature, rows: Row[]): Brief[] {
  */
 export function missingRootCount(properties: Properties): number {
   if (properties.encryption) return 0;
-  return properties.signatures.reduce((count, signature) => count
-    + Number(rootMayBeMissing(signature.trust))
-    + Number(signature.kind !== DOCUMENT_TIMESTAMP && rootMayBeMissing(signature.timestamp?.trust ?? null)), 0);
+  return properties.signatures.reduce(
+    (count, signature) =>
+      count +
+      Number(rootMayBeMissing(signature.trust)) +
+      Number(
+        signature.kind !== DOCUMENT_TIMESTAMP &&
+          rootMayBeMissing(signature.timestamp?.trust ?? null),
+      ),
+    0,
+  );
 }
 
 /**
@@ -1319,8 +1353,7 @@ export function sections(properties: Properties): Section[] {
     name: labelFor(field.name),
     value: field.value,
   }));
-  const described: Section[] =
-    named.length > 0 ? [{ title: said.describedAs, rows: named }] : [];
+  const described: Section[] = named.length > 0 ? [{ title: said.describedAs, rows: named }] : [];
 
   const security: Section[] = [];
   if (properties.encryption) {
@@ -1363,7 +1396,10 @@ export function sections(properties: Properties): Section[] {
   if (properties.attachments === null ? properties.tagged !== null : properties.attachments > 0) {
     rows.push({
       name: said.attachments,
-      value: properties.attachments === null ? said.partialAttachments(properties.embedded?.length ?? 0) : said.attachmentCount(properties.attachments),
+      value:
+        properties.attachments === null
+          ? said.partialAttachments(properties.embedded?.length ?? 0)
+          : said.attachmentCount(properties.attachments),
     });
     rows.push(...attachmentRows(properties.embedded ?? []));
   }

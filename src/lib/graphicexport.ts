@@ -22,7 +22,8 @@ const TEXT = catalog({
   "en-US": {
     graphic: "graphic",
     panelTitle: "Save a graphic",
-    fileName: (stem: string, page: number, ending: string) => `${stem} page ${page} graphic.${ending}`,
+    fileName: (stem: string, page: number, ending: string) =>
+      `${stem} page ${page} graphic.${ending}`,
     svgDrawing: "SVG drawing",
     pngPicture: "PNG picture",
     storedJpeg: "JPEG picture, as stored",
@@ -38,7 +39,8 @@ const TEXT = catalog({
   "de-DE": {
     graphic: "Grafik",
     panelTitle: "Grafik speichern",
-    fileName: (stem: string, page: number, ending: string) => `${stem} Seite ${page} Grafik.${ending}`,
+    fileName: (stem: string, page: number, ending: string) =>
+      `${stem} Seite ${page} Grafik.${ending}`,
     svgDrawing: "SVG-Zeichnung",
     pngPicture: "PNG-Bild",
     storedJpeg: "JPEG-Bild, wie gespeichert",
@@ -100,7 +102,12 @@ export function clickRequest(
   y: number,
   screenScale: number,
 ): { doc: number; request: GraphicRequest } {
-  const quad = { left: x - CLICK_HALF, top: y - CLICK_HALF, right: x + CLICK_HALF, bottom: y + CLICK_HALF };
+  const quad = {
+    left: x - CLICK_HALF,
+    top: y - CLICK_HALF,
+    right: x + CLICK_HALF,
+    bottom: y + CLICK_HALF,
+  };
   return graphicRequest(source, quad, screenScale, "hit");
 }
 
@@ -158,14 +165,19 @@ export interface GraphicChoice {
  */
 export function graphicChoices(found: GraphicFound): GraphicChoice[] {
   const choices: GraphicChoice[] = [];
-  if (found.no_svg === null) choices.push({ format: "svg", name: TEXT().svgDrawing, extensions: ["svg"] });
-  if (found.original === "jpg") choices.push({ format: "original", name: TEXT().storedJpeg, extensions: ["jpg", "jpeg"] });
+  if (found.no_svg === null)
+    choices.push({ format: "svg", name: TEXT().svgDrawing, extensions: ["svg"] });
+  if (found.original === "jpg")
+    choices.push({ format: "original", name: TEXT().storedJpeg, extensions: ["jpg", "jpeg"] });
   choices.push({ format: "png", name: TEXT().pngPicture, extensions: ["png"] });
   return choices;
 }
 
 /** The format a chosen file name asks for, among `choices`; `null` for none of them. */
-export function formatFor(path: string, choices: readonly GraphicChoice[]): GraphicChoice["format"] | null {
+export function formatFor(
+  path: string,
+  choices: readonly GraphicChoice[],
+): GraphicChoice["format"] | null {
   const ending = /\.([^./\\]+)$/.exec(path)?.[1]?.toLowerCase();
   if (!ending) return null;
   return choices.find((choice) => choice.extensions.includes(ending))?.format ?? null;
@@ -178,7 +190,11 @@ export function wrongEnding(name: string, choices: readonly GraphicChoice[]): st
 }
 
 /** The name the save panel offers: the document's, the page, and the first choice's ending. */
-export function graphicName(documentName: string, pageNumber: number, choice: GraphicChoice): string {
+export function graphicName(
+  documentName: string,
+  pageNumber: number,
+  choice: GraphicChoice,
+): string {
   const stem = documentName.replace(/\.pdf$/i, "") || TEXT().graphic;
   return TEXT().fileName(stem, pageNumber, choice.extensions[0]!);
 }

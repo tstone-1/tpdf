@@ -48,7 +48,12 @@ export interface DestinationEdges {
   height: number;
 }
 
-type PageTarget = { kind: "page"; page: number; top_pt: number | null; other_edges?: DestinationEdges };
+type PageTarget = {
+  kind: "page";
+  page: number;
+  top_pt: number | null;
+  other_edges?: DestinationEdges;
+};
 
 /** Where an entry points, mirroring `outline.rs`'s `Target`. */
 export type Target =
@@ -383,11 +388,7 @@ export function reachOrder(
  * compares them --- and a rule stated twice is a rule that drifts, which this
  * repository has an entry about.
  */
-export function currentIdIn(
-  order: readonly Reached[],
-  page: number,
-  top: number,
-): string | null {
+export function currentIdIn(order: readonly Reached[], page: number, top: number): string | null {
   // The tolerance is only ever applied on the reader's own page: an entry on an
   // earlier page is behind them however far down it sits. That is what makes
   // the test below monotone along the order, and so searchable.
@@ -398,8 +399,7 @@ export function currentIdIn(
     const mid = (low + high) >> 1;
     const row = order[mid];
     const behind =
-      row !== undefined &&
-      (row.page < page || (row.page === page && row.top <= limit));
+      row !== undefined && (row.page < page || (row.page === page && row.top <= limit));
     if (behind) low = mid + 1;
     else high = mid;
   }

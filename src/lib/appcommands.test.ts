@@ -48,8 +48,21 @@ import { updateLabel } from "./update";
 function harness(
   hasDocument = true,
   update: {
-    available?: boolean; ready?: boolean; automatic?: boolean; disk?: DiskChangeMode;
-    restoreTabs?: boolean; language?: LanguageChoice; reopenable?: number; recents?: number; fieldBorder?: boolean; picked?: number; fieldPicked?: boolean; formEditing?: boolean; savedFields?: number; canOrderTabs?: boolean; signable?: number;
+    available?: boolean;
+    ready?: boolean;
+    automatic?: boolean;
+    disk?: DiskChangeMode;
+    restoreTabs?: boolean;
+    language?: LanguageChoice;
+    reopenable?: number;
+    recents?: number;
+    fieldBorder?: boolean;
+    picked?: number;
+    fieldPicked?: boolean;
+    formEditing?: boolean;
+    savedFields?: number;
+    canOrderTabs?: boolean;
+    signable?: number;
     // One flag for each of the command-line tool's pair, so that swapping the
     // two guards is seen. Both offered by default: that is "not known", the
     // state the window starts in.
@@ -108,8 +121,40 @@ function harness(
   let formEditing = update.formEditing ?? false;
   let diskMode: DiskChangeMode = update.disk ?? "ask";
   const actions: AppActions = {
-    editText: () => { fired.push("editText"); }, signature: () => { fired.push("signature"); }, picture: () => { fired.push("picture"); }, pastePicture: () => { fired.push("pastePicture"); }, pasteKey: () => { fired.push("pasteKey"); return true; }, copyRegion: () => { fired.push("copyRegion"); }, saveRegion: () => { fired.push("saveRegion"); }, copyGraphic: () => { fired.push("copyGraphic"); }, saveGraphic: () => { fired.push("saveGraphic"); }, copyPageForPowerPoint: () => { fired.push("copyPageForPowerPoint"); },
-    fillForm: () => { fired.push("fillForm"); },
+    editText: () => {
+      fired.push("editText");
+    },
+    signature: () => {
+      fired.push("signature");
+    },
+    picture: () => {
+      fired.push("picture");
+    },
+    pastePicture: () => {
+      fired.push("pastePicture");
+    },
+    pasteKey: () => {
+      fired.push("pasteKey");
+      return true;
+    },
+    copyRegion: () => {
+      fired.push("copyRegion");
+    },
+    saveRegion: () => {
+      fired.push("saveRegion");
+    },
+    copyGraphic: () => {
+      fired.push("copyGraphic");
+    },
+    saveGraphic: () => {
+      fired.push("saveGraphic");
+    },
+    copyPageForPowerPoint: () => {
+      fired.push("copyPageForPowerPoint");
+    },
+    fillForm: () => {
+      fired.push("fillForm");
+    },
     // Not a real viewer: the guards ask whether it is null and, since
     // 2026-08-23, whether the history has anywhere to go. A cast is honest
     // about the rest; a stub with a dozen methods would suggest they are
@@ -158,9 +203,15 @@ function harness(
     syncScrolling: () => update.syncScrolling ?? false,
     toggleSyncScrolling: () => fired.push("toggleSyncScrolling"),
     restoreTabs: () => restoring,
-    setRestoreTabs: (restore) => { restoring = restore; fired.push(`setRestoreTabs:${restore}`); },
+    setRestoreTabs: (restore) => {
+      restoring = restore;
+      fired.push(`setRestoreTabs:${restore}`);
+    },
     languageChoice: () => language,
-    setLanguageChoice: (choice) => { language = choice; fired.push(`setLanguageChoice:${choice}`); },
+    setLanguageChoice: (choice) => {
+      language = choice;
+      fired.push(`setLanguageChoice:${choice}`);
+    },
     tabsToReopen: () => update.reopenable ?? 0,
     reopenLastTabs: () => fired.push("reopenLastTabs"),
     recentDocuments: () => update.recents ?? 0,
@@ -171,7 +222,10 @@ function harness(
     documentCount: () => 2,
     reloadDocument: () => fired.push("reloadDocument"),
     diskChangeMode: () => diskMode,
-    setDiskChangeMode: (mode) => { diskMode = mode; fired.push(`setDiskChangeMode:${mode}`); },
+    setDiskChangeMode: (mode) => {
+      diskMode = mode;
+      fired.push(`setDiskChangeMode:${mode}`);
+    },
     busyOpening: () => false,
     busyDocument: () => busyDocument,
     printDocument: () => fired.push("printDocument"),
@@ -192,7 +246,10 @@ function harness(
     explorerIntegration: (on) => fired.push(`explorerIntegration:${on}`),
     explorerOffered: () => true,
     automaticUpdates: () => automatic,
-    setAutomaticUpdates: (enabled) => { automatic = enabled; fired.push(`setAutomaticUpdates:${enabled}`); },
+    setAutomaticUpdates: (enabled) => {
+      automatic = enabled;
+      fired.push(`setAutomaticUpdates:${enabled}`);
+    },
     applyUpdate: () => fired.push("applyUpdate"),
     restartForUpdate: () => fired.push("restartForUpdate"),
     // Default false, so a test that says nothing about updates exercises the
@@ -234,10 +291,14 @@ function harness(
     drawShape: (kind) => fired.push(`drawShape:${kind}`),
     stamp: (name: StampName) => fired.push(`stamp:${name}`),
     drawTextBox: () => fired.push("drawTextBox"),
-    drawField: (kind, options) => fired.push(`drawField:${kind}${options ? `:${options.join("|")}` : ""}`),
+    drawField: (kind, options) =>
+      fired.push(`drawField:${kind}${options ? `:${options.join("|")}` : ""}`),
     drawRadio: (group) => fired.push(`drawRadio:${group}`),
     fieldBorder: () => framing,
-    setFieldBorder: (border) => { framing = border; fired.push(`setFieldBorder:${border}`); },
+    setFieldBorder: (border) => {
+      framing = border;
+      fired.push(`setFieldBorder:${border}`);
+    },
     pickedMarks: () => update.picked ?? 0,
     duplicatePicked: () => fired.push("duplicatePicked"),
     canOrderTabs: () => update.canOrderTabs ?? false,
@@ -249,7 +310,10 @@ function harness(
     signableFields: () => update.signable ?? 0,
     signField: () => fired.push("signField"),
     formEditing: () => formEditing,
-    setFormEditing: (on) => { formEditing = on; fired.push(`setFormEditing:${on}`); },
+    setFormEditing: (on) => {
+      formEditing = on;
+      fired.push(`setFormEditing:${on}`);
+    },
     draw: () => fired.push("draw"),
     erase: () => fired.push("erase"),
     hasSelection: () => selected,
@@ -340,17 +404,12 @@ describe("the nib commands", () => {
     // `marknibs.ts` asserts it of the words; this asserts it of the titles a
     // reader actually types, which is what the ranking looks at.
     const { registry } = harness();
-    const titles = NIBS.map(
-      (entry) => registry.find(`edit.nib.${entry.id}`)?.title ?? "",
-    );
+    const titles = NIBS.map((entry) => registry.find(`edit.nib.${entry.id}`)?.title ?? "");
     expect(titles.filter((title) => title.length > 0)).toHaveLength(NIBS.length);
     for (const one of titles) {
       for (const other of titles) {
         if (one === other) continue;
-        expect(
-          other.startsWith(one),
-          `"${one}" is a strict prefix of "${other}"`,
-        ).toBe(false);
+        expect(other.startsWith(one), `"${one}" is a strict prefix of "${other}"`).toBe(false);
       }
     }
   });
@@ -564,7 +623,19 @@ describe("the commands that bring tabs back", () => {
 
   it("withholds the reopening while a document is busy, but not the preference", () => {
     const busy = harness(
-      true, { reopenable: 2 }, {}, false, false, false, {}, false, false, false, false, false, true,
+      true,
+      { reopenable: 2 },
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
     );
     expect(busy.registry.run("file.reopenLastTabs")).toBe(false);
     expect(busy.registry.run("file.reopenTabsAtLaunch")).toBe(true);
@@ -586,7 +657,19 @@ describe("clearing the recent documents", () => {
   it("is not withheld while a document is busy", () => {
     // It changes a list and no document, as the launch preference beside it.
     const busy = harness(
-      true, { recents: 2 }, {}, false, false, false, {}, false, false, false, false, false, true,
+      true,
+      { recents: 2 },
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
     );
     expect(busy.registry.run("file.reopenLastTabs")).toBe(false);
     expect(busy.registry.run("file.clearRecents")).toBe(true);
@@ -619,7 +702,9 @@ describe("the update commands", () => {
   it("offers the check on every launch, including one with no document", () => {
     // Deliberately unguarded: asking again is the only way back from a failed
     // check, and a launch with no network is exactly when a reader would.
-    const offered = harness(false).registry.search("").map((r) => r.command.id);
+    const offered = harness(false)
+      .registry.search("")
+      .map((r) => r.command.id);
     expect(offered).toContain("app.checkForUpdates");
   });
 
@@ -699,9 +784,9 @@ describe("the update commands", () => {
     expect(harness().registry.search("check for updates")[0]?.command.id).toBe(
       "app.checkForUpdates",
     );
-    expect(harness(true, { available: true }).registry.search("install update")[0]?.command.id).toBe(
-      "app.installUpdate",
-    );
+    expect(
+      harness(true, { available: true }).registry.search("install update")[0]?.command.id,
+    ).toBe("app.installUpdate");
   });
 });
 
@@ -784,7 +869,12 @@ describe("the commands a document is needed for", () => {
     const before = fired.length;
     registry.run("edit.addRadio", "a.b");
     expect(fired.length).toBe(before);
-    expect(harness(false).registry.all().find((c) => c.id === "edit.addRadio")?.enabled?.()).toBe(false);
+    expect(
+      harness(false)
+        .registry.all()
+        .find((c) => c.id === "edit.addRadio")
+        ?.enabled?.(),
+    ).toBe(false);
   });
 
   it("asks a dropdown for its choices and arms the drag with them", () => {
@@ -805,14 +895,23 @@ describe("the commands a document is needed for", () => {
     const before = fired.length;
     registry.run("edit.addDropdown", "Yes; Yes");
     expect(fired.length).toBe(before);
-    expect(harness(false).registry.all().find((c) => c.id === "edit.addDropdown")?.enabled?.()).toBe(false);
+    expect(
+      harness(false)
+        .registry.all()
+        .find((c) => c.id === "edit.addDropdown")
+        ?.enabled?.(),
+    ).toBe(false);
   });
 
   it("offers changing the document's fields when it has some, and finishing while that is on", () => {
     const offered = (open: boolean, update: { formEditing?: boolean; savedFields?: number }) => {
       const { registry } = harness(open, update);
       return ["edit.formEditOn", "edit.formEditOff"].filter(
-        (id) => registry.all().find((c) => c.id === id)?.enabled?.() !== false,
+        (id) =>
+          registry
+            .all()
+            .find((c) => c.id === id)
+            ?.enabled?.() !== false,
       );
     };
     expect(offered(true, { savedFields: 0 })).toEqual([]);
@@ -829,7 +928,10 @@ describe("the commands a document is needed for", () => {
 
   it("offers the tab order while there is a field to order and it is not asked for", () => {
     const offered = (open: boolean, canOrderTabs: boolean) =>
-      harness(open, { canOrderTabs }).registry.all().find((c) => c.id === "edit.tabOrder")?.enabled?.();
+      harness(open, { canOrderTabs })
+        .registry.all()
+        .find((c) => c.id === "edit.tabOrder")
+        ?.enabled?.();
     expect(offered(true, true)).toBe(true);
     expect(offered(true, false)).toBe(false);
     expect(offered(false, true)).toBe(false);
@@ -840,7 +942,10 @@ describe("the commands a document is needed for", () => {
 
   it("offers duplicating while a rectangle is picked", () => {
     const offered = (open: boolean, picked: number) =>
-      harness(open, { picked }).registry.all().find((c) => c.id === "edit.duplicate")?.enabled?.();
+      harness(open, { picked })
+        .registry.all()
+        .find((c) => c.id === "edit.duplicate")
+        ?.enabled?.();
     expect(offered(true, 1)).toBe(true);
     expect(offered(true, 3)).toBe(true);
     expect(offered(true, 0)).toBe(false);
@@ -852,14 +957,21 @@ describe("the commands a document is needed for", () => {
 
   it("offers a field's properties while one field is picked", () => {
     const offered = (open: boolean, update: { formEditing?: boolean; fieldPicked?: boolean }) =>
-      harness(open, { savedFields: 3, ...update }).registry.all().find((c) => c.id === "edit.fieldProperties")?.enabled?.();
+      harness(open, { savedFields: 3, ...update })
+        .registry.all()
+        .find((c) => c.id === "edit.fieldProperties")
+        ?.enabled?.();
     expect(offered(true, { formEditing: true, fieldPicked: true })).toBe(true);
     expect(offered(true, { formEditing: true })).toBe(false);
     // A field placed in this session is picked with the mode off.
     expect(offered(true, { fieldPicked: true })).toBe(true);
     expect(offered(true, {})).toBe(false);
     expect(offered(false, { formEditing: true, fieldPicked: true })).toBe(false);
-    const { registry, fired } = harness(true, { savedFields: 3, formEditing: true, fieldPicked: true });
+    const { registry, fired } = harness(true, {
+      savedFields: 3,
+      formEditing: true,
+      fieldPicked: true,
+    });
     registry.run("edit.fieldProperties");
     expect(fired.at(-1)).toBe("fieldProperties");
   });
@@ -883,7 +995,13 @@ describe("the commands a document is needed for", () => {
     const ids = ARRANGE_COMMANDS.map(([, id]) => id);
     const offered = (picked: number) => {
       const { registry } = harness(true, { picked });
-      return ids.filter((id) => registry.all().find((c) => c.id === id)?.enabled?.() !== false);
+      return ids.filter(
+        (id) =>
+          registry
+            .all()
+            .find((c) => c.id === id)
+            ?.enabled?.() !== false,
+      );
     };
     expect(offered(0)).toEqual([]);
     // One mark can be centred on the page and nothing else.
@@ -893,7 +1011,15 @@ describe("the commands a document is needed for", () => {
     expect(offered(3)).toEqual(ids);
     // And none without a document, however many a stale count says.
     const closed = harness(false, { picked: 3 });
-    expect(ids.filter((id) => closed.registry.all().find((c) => c.id === id)?.enabled?.() !== false)).toEqual([]);
+    expect(
+      ids.filter(
+        (id) =>
+          closed.registry
+            .all()
+            .find((c) => c.id === id)
+            ?.enabled?.() !== false,
+      ),
+    ).toEqual([]);
     // What is missing is said by the command that is not offered, and only
     // about how many are picked: a closed document has nothing to add.
     const why = (picked: number, id: string, open = true) =>
@@ -940,7 +1066,12 @@ describe("the commands a document is needed for", () => {
 
   it("withholds each of the command-line tool's pair by its own answer, in the palette and the menu bar", () => {
     const [installId, uninstallId] = ["app.installCommandLineTool", "app.uninstallCommandLineTool"];
-    for (const [install, uninstall] of [[true, true], [false, true], [true, false], [false, false]] as const) {
+    for (const [install, uninstall] of [
+      [true, true],
+      [false, true],
+      [true, false],
+      [false, false],
+    ] as const) {
       const { registry, fired } = harness(false, { tool: { install, uninstall } });
       const offered = registry.search("").map((ranked) => ranked.command.id);
       expect(offered.includes(installId)).toBe(install);
@@ -984,25 +1115,61 @@ describe("the window check's lists, held here so vitest sees them", () => {
   };
   it.each([1, 3])("withholds exactly what the window check expects for %i pages", (pageCount) => {
     const { registry } = harness(
-      true, { signable: 1 }, { undo: true, redo: true },
-      false, false, false, {}, false, false, false, false, false, false, null, null, null,
+      true,
+      { signable: 1 },
+      { undo: true, redo: true },
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
       {
         ...theWindows,
         pageCount: () => pageCount,
-        viewer: () => ({
-          canGoBack: false, canGoForward: false, searchScoped: false, hasSelection: false,
-          spread: { columns: 1, coverAlone: false, rightToLeft: false, continuous: true },
-        }) as never,
+        viewer: () =>
+          ({
+            canGoBack: false,
+            canGoForward: false,
+            searchScoped: false,
+            hasSelection: false,
+            spread: { columns: 1, coverAlone: false, rightToLeft: false, continuous: true },
+          }) as never,
       },
     );
     const offered = new Set(registry.search("").map((ranked) => ranked.command.id));
-    const withheld = registry.all().map((command) => command.id).filter((id) => !offered.has(id));
+    const withheld = registry
+      .all()
+      .map((command) => command.id)
+      .filter((id) => !offered.has(id));
     expect(withheld).toEqual(needsMoreThanADocument(false, true, pageCount));
   });
 
   it("offers, with no document, exactly what the window check expects", () => {
     const { registry } = harness(
-      false, {}, {}, false, false, false, {}, false, false, false, false, false, false, null, null, null,
+      false,
+      {},
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
       theWindows,
     );
     expect(registry.search("").map((ranked) => ranked.command.id)).toEqual(needsNoDocument(false));
@@ -1050,41 +1217,57 @@ describe("every registered command", () => {
     // reach an action in *at least one* of the two, and the two guards
     // themselves are asserted above in both directions.
     const built = (update: {
-      available?: boolean; ready?: boolean; disk?: DiskChangeMode;
-      restoreTabs?: boolean; language?: LanguageChoice; reopenable?: number; recents?: number; fieldBorder?: boolean; picked?: number; fieldPicked?: boolean; formEditing?: boolean; savedFields?: number; canOrderTabs?: boolean; signable?: number;
+      available?: boolean;
+      ready?: boolean;
+      disk?: DiskChangeMode;
+      restoreTabs?: boolean;
+      language?: LanguageChoice;
+      reopenable?: number;
+      recents?: number;
+      fieldBorder?: boolean;
+      picked?: number;
+      fieldPicked?: boolean;
+      formEditing?: boolean;
+      savedFields?: number;
+      canOrderTabs?: boolean;
+      signable?: number;
       sides?: { split: boolean; focused: "left" | "right"; others: string[] };
-    }) => harness(
-      true,
-      update,
-      { undo: true, redo: true },
-      true,
-      true,
-      true,
-      { back: true, forward: true },
-      // A search with matches, so `edit.redactMatches` is in a state where it
-      // is allowed to run.
-      true,
-      // An editable comment on show, so `edit.editForeignMark` is too --- the
-      // comment above is why each of them is here rather than the guard being
-      // subtracted.
-      true,
-      // And a replyable one, so `edit.replyToComment` is. Its own argument for
-      // the reason the harness gives: one flag for both would let a swap of the
-      // two commands' guards pass unnoticed.
-      true,
-      // And a deletable one, for `edit.deleteComment`. Third flag, same reason.
-      true,
-      // And a picked region, so `edit.removeRedaction` is allowed to run.
-      // Fourth flag, same reason again.
-      true,
-      false,
-      // And a file waiting to be inserted, so `edit.insertPages.range` is.
-      { pending: 1, pages: 3, name: "other.pdf" },
-      // And a list of languages held, so `file.recogniseTextLanguage.choice` is.
-      { offered: { languages: ["en-US"], installable: false }, current: null },
-      // And a list of attachments held, so `file.saveAttachment.choice` is.
-      [{ name: "a.txt", description: "", size: 3 }, { name: "b.csv", description: "", size: null }],
-    );
+    }) =>
+      harness(
+        true,
+        update,
+        { undo: true, redo: true },
+        true,
+        true,
+        true,
+        { back: true, forward: true },
+        // A search with matches, so `edit.redactMatches` is in a state where it
+        // is allowed to run.
+        true,
+        // An editable comment on show, so `edit.editForeignMark` is too --- the
+        // comment above is why each of them is here rather than the guard being
+        // subtracted.
+        true,
+        // And a replyable one, so `edit.replyToComment` is. Its own argument for
+        // the reason the harness gives: one flag for both would let a swap of the
+        // two commands' guards pass unnoticed.
+        true,
+        // And a deletable one, for `edit.deleteComment`. Third flag, same reason.
+        true,
+        // And a picked region, so `edit.removeRedaction` is allowed to run.
+        // Fourth flag, same reason again.
+        true,
+        false,
+        // And a file waiting to be inserted, so `edit.insertPages.range` is.
+        { pending: 1, pages: 3, name: "other.pdf" },
+        // And a list of languages held, so `file.recogniseTextLanguage.choice` is.
+        { offered: { languages: ["en-US"], installable: false }, current: null },
+        // And a list of attachments held, so `file.saveAttachment.choice` is.
+        [
+          { name: "a.txt", description: "", size: 3 },
+          { name: "b.csv", description: "", size: null },
+        ],
+      );
     // Every other argument takes a number; a language is a word.
     // A partner is named by part of its file name.
     const ANSWERS: Record<string, string> = {
@@ -1098,7 +1281,12 @@ describe("every registered command", () => {
     // And a remembered document, so clearing the list has something to clear.
     // And a second document open, so comparing with it is on offer.
     const found = built({
-      available: true, reopenable: 1, recents: 1, picked: 3, savedFields: 2, signable: 1,
+      available: true,
+      reopenable: 1,
+      recents: 1,
+      picked: 3,
+      savedFields: 2,
+      signable: 1,
       sides: { split: false, focused: "left", others: ["other.pdf"] },
     });
     // The second state also holds the other disk-change mode, for the reason
@@ -1106,8 +1294,16 @@ describe("every registered command", () => {
     // while its mode is the current one, so no single state offers all three.
     // And the launch pair, which is the update pair's shape again.
     const applied = built({
-      available: true, ready: true, disk: "reload", restoreTabs: true, language: "de-DE", fieldBorder: false,
-      formEditing: true, fieldPicked: true, savedFields: 2, canOrderTabs: true,
+      available: true,
+      ready: true,
+      disk: "reload",
+      restoreTabs: true,
+      language: "de-DE",
+      fieldBorder: false,
+      formEditing: true,
+      fieldPicked: true,
+      savedFields: 2,
+      canOrderTabs: true,
     });
     const states = [found, applied];
     // `file.addCertificateFile` is offered on Linux alone; its other half is
@@ -1115,9 +1311,7 @@ describe("every registered command", () => {
     setLinux(true);
     const shell = found.registry
       .all()
-      .filter(
-        (command) => !REACHES_THE_VIEWER.some((p) => command.id.startsWith(p)),
-      );
+      .filter((command) => !REACHES_THE_VIEWER.some((p) => command.id.startsWith(p)));
     for (const command of shell) {
       const reached = states.some(({ registry, fired }) => {
         const before = fired.length;
@@ -1144,8 +1338,7 @@ describe("the pages of another file to insert", () => {
   /** A harness with a document open and `file` waiting, or nothing. */
   const withFile = (file: typeof waiting | null) =>
     harness(true, {}, {}, false, false, false, {}, false, false, false, false, false, false, file);
-  const range = (registry: CommandRegistry) =>
-    registry.find("edit.insertPages.range");
+  const range = (registry: CommandRegistry) => registry.find("edit.insertPages.range");
 
   it("is not offered unless a file is waiting", () => {
     // The one command in the registry that exists only mid-flow: listed at
@@ -1165,7 +1358,20 @@ describe("the pages of another file to insert", () => {
 
   it("is not offered with no document open, even with a file waiting", () => {
     const { registry } = harness(
-      false, {}, {}, false, false, false, {}, false, false, false, false, false, false, waiting,
+      false,
+      {},
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      waiting,
     );
     expect(registry.run("edit.insertPages.range", "1")).toBe(false);
   });
@@ -1237,9 +1443,7 @@ describe("the page operations", () => {
     for (const name of PAGE_SIZE_NAMES) {
       expect(registry.run(`edit.insertPage.${name}`), name).toBe(true);
     }
-    expect(fired).toEqual(
-      PAGE_SIZE_NAMES.map((name) => `insertSizedPage:${name}`),
-    );
+    expect(fired).toEqual(PAGE_SIZE_NAMES.map((name) => `insertSizedPage:${name}`));
   });
 
   it("give the sized inserts titles that are nobody's prefix", () => {
@@ -1258,10 +1462,7 @@ describe("the page operations", () => {
     for (const one of titles) {
       for (const other of titles) {
         if (one === other) continue;
-        expect(
-          other.startsWith(one),
-          `"${one}" is a strict prefix of "${other}"`,
-        ).toBe(false);
+        expect(other.startsWith(one), `"${one}" is a strict prefix of "${other}"`).toBe(false);
       }
     }
   });
@@ -1297,9 +1498,7 @@ describe("the page operations", () => {
     // "rotate" that could not distinguish them would be a list of four rows
     // where two do something permanent.
     const { registry } = harness();
-    const titles = registry
-      .search("rotate")
-      .map((ranked) => ranked.command.title);
+    const titles = registry.search("rotate").map((ranked) => ranked.command.title);
     expect(titles).toContain("Rotate page clockwise");
     expect(titles).toContain("Rotate view clockwise");
   });
@@ -1356,10 +1555,35 @@ describe("the page operations", () => {
     // is which pages each command asks about, and that the answer is shown.
     function labelled() {
       const asked: number[][][] = [];
-      const { registry } = harness(true, {}, {}, false, false, false, {}, false, false, false, false, false, false,
-        null, null, null, { printedPages: (runs) => { asked.push(runs); return "printed as i"; } });
+      const { registry } = harness(
+        true,
+        {},
+        {},
+        false,
+        false,
+        false,
+        {},
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        null,
+        null,
+        null,
+        {
+          printedPages: (runs) => {
+            asked.push(runs);
+            return "printed as i";
+          },
+        },
+      );
       const preview = (id: string, raw: string) =>
-        registry.all().find((c) => c.id === id)?.argument?.preview?.(raw);
+        registry
+          .all()
+          .find((c) => c.id === id)
+          ?.argument?.preview?.(raw);
       return { asked, preview };
     }
 
@@ -1388,9 +1612,29 @@ describe("the page operations", () => {
     // refused, so nothing runs on a printed number.
     const LABELS = ["i", "ii", null];
     function problem(id: string, raw: string, labels = LABELS) {
-      const { registry } = harness(true, {}, {}, false, false, false, {}, false, false, false, false, false, false,
-        null, null, null, { printedOf: (slot) => labels[slot] ?? null });
-      return registry.all().find((c) => c.id === id)?.argument?.problem(raw);
+      const { registry } = harness(
+        true,
+        {},
+        {},
+        false,
+        false,
+        false,
+        {},
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        null,
+        null,
+        null,
+        { printedOf: (slot) => labels[slot] ?? null },
+      );
+      return registry
+        .all()
+        .find((c) => c.id === id)
+        ?.argument?.problem(raw);
     }
 
     it("in Extract pages, Split document and Go to page", () => {
@@ -1439,7 +1683,9 @@ describe("the page operations", () => {
     expect(none.registry.run("file.signField")).toBe(false);
     expect(none.fired).toEqual([]);
     const one = harness(true, { signable: 1 });
-    expect(one.registry.all().find((entry) => entry.id === "file.signField")?.title).toBe("Sign in the signature field\u2026");
+    expect(one.registry.all().find((entry) => entry.id === "file.signField")?.title).toBe(
+      "Sign in the signature field\u2026",
+    );
     expect(one.registry.run("file.signField")).toBe(true);
     expect(one.fired).toEqual(["signField"]);
     expect(harness(false, { signable: 1 }).registry.run("file.signField")).toBe(false);
@@ -1545,8 +1791,21 @@ describe("the page operations", () => {
     };
     const asking = (hasDocument = true) =>
       harness(
-        hasDocument, {}, {}, false, false, false, {}, false, false, false, false, false, false,
-        null, held,
+        hasDocument,
+        {},
+        {},
+        false,
+        false,
+        false,
+        {},
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        null,
+        held,
       );
     const choice = (registry: CommandRegistry) =>
       registry.find("file.recogniseTextLanguage.choice");
@@ -1607,8 +1866,22 @@ describe("the page operations", () => {
     ];
     const asking = () =>
       harness(
-        true, {}, {}, false, false, false, {}, false, false, false, false, false, false,
-        null, null, files,
+        true,
+        {},
+        {},
+        false,
+        false,
+        false,
+        {},
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        null,
+        null,
+        files,
       );
     const choice = (registry: CommandRegistry) => registry.find("file.saveAttachment.choice");
 
@@ -1629,7 +1902,9 @@ describe("the page operations", () => {
       expect(argument?.placeholder).toBe("Which attachment: 1 to 3, or part of its name");
       expect(argument?.preview("xml")).toBe("Saves invoice.xml (an XML file)");
       expect(argument?.problem("orders")).toContain('2 listed attachments have "orders"');
-      expect(argument?.problem("4")).toBe("Choose one of the listed attachments (1 to 3). 4 is outside that list.");
+      expect(argument?.problem("4")).toBe(
+        "Choose one of the listed attachments (1 to 3). 4 is outside that list.",
+      );
       expect(registry.run("file.saveAttachment.choice", "4")).toBe(false);
       expect(registry.run("file.saveAttachment.choice", "2")).toBe(true);
       expect(fired).toEqual(["pickAttachment:2"]);
@@ -1658,8 +1933,19 @@ describe("the page operations", () => {
 
   it("withholds document commands while an image-only copy is being made", () => {
     const { registry, fired } = harness(
-      true, {}, { undo: true, redo: true }, true, false, true, {}, false,
-      false, false, false, false, true,
+      true,
+      {},
+      { undo: true, redo: true },
+      true,
+      false,
+      true,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
     );
     expect(registry.run("file.redactRasterCopy")).toBe(false);
     expect(registry.run("file.recogniseText")).toBe(false);
@@ -1797,16 +2083,7 @@ describe("the page operations", () => {
     // Three commands one word apart in the source, and this is the one whose
     // mis-wiring costs most: it sweeps the whole document. The registry sweep
     // cannot see it, because every one of the three reaches an action.
-    const { registry, fired } = harness(
-      true,
-      {},
-      {},
-      false,
-      false,
-      false,
-      {},
-      true,
-    );
+    const { registry, fired } = harness(true, {}, {}, false, false, false, {}, true);
     expect(registry.run("edit.redactMatches")).toBe(true);
     expect(fired).toEqual(["redactMatches"]);
   });
@@ -1884,7 +2161,12 @@ describe("the page operations", () => {
     // in a file the reader has not changed.
     const clean = harness();
     expect(clean.registry.run("file.save")).toBe(false);
-    expect(clean.registry.all().find((c) => c.id === "file.save")?.enabled?.()).toBe(false);
+    expect(
+      clean.registry
+        .all()
+        .find((c) => c.id === "file.save")
+        ?.enabled?.(),
+    ).toBe(false);
     expect(clean.fired).toEqual([]);
 
     const edited = harness(true, {}, {}, false, false, true);
@@ -1931,16 +2213,12 @@ describe("Undo and Redo", () => {
     // and no undone command has something to undo and nothing to redo, and a
     // single flag would offer both.
     const undoable = harness(true, {}, { undo: true });
-    const undoOffered = undoable.registry
-      .search("")
-      .map((ranked) => ranked.command.id);
+    const undoOffered = undoable.registry.search("").map((ranked) => ranked.command.id);
     expect(undoOffered).toContain("edit.undo");
     expect(undoOffered).not.toContain("edit.redo");
 
     const redoable = harness(true, {}, { redo: true });
-    const redoOffered = redoable.registry
-      .search("")
-      .map((ranked) => ranked.command.id);
+    const redoOffered = redoable.registry.search("").map((ranked) => ranked.command.id);
     expect(redoOffered).toContain("edit.redo");
     expect(redoOffered).not.toContain("edit.undo");
   });
@@ -2070,8 +2348,22 @@ describe("opening the palette", () => {
 describe("the window shortcuts for editing", () => {
   function press(
     key: string,
-    modifiers: { shift?: boolean; alt?: boolean; handled?: boolean; picked?: number; bare?: boolean; selected?: boolean; noDocument?: boolean; repeat?: boolean; pastes?: boolean } = {},
-    target: { tagName?: string; isContentEditable?: boolean; ownerDocument?: { getSelection(): { type: string } | null } } | null = null,
+    modifiers: {
+      shift?: boolean;
+      alt?: boolean;
+      handled?: boolean;
+      picked?: number;
+      bare?: boolean;
+      selected?: boolean;
+      noDocument?: boolean;
+      repeat?: boolean;
+      pastes?: boolean;
+    } = {},
+    target: {
+      tagName?: string;
+      isContentEditable?: boolean;
+      ownerDocument?: { getSelection(): { type: string } | null };
+    } | null = null,
     journal: { undo?: boolean; redo?: boolean } = { undo: true, redo: true },
     dirty = true,
   ) {
@@ -2111,18 +2403,47 @@ describe("the window shortcuts for editing", () => {
     return { fired, prevented };
   }
 
-  function keyHarness(
-    journal: { undo?: boolean; redo?: boolean },
-    dirty = false,
-  ) {
+  function keyHarness(journal: { undo?: boolean; redo?: boolean }, dirty = false) {
     // Its own recorders rather than the palette harness's. The two routes are
     // separate mechanisms --- a command can be registered correctly and bound to
     // nothing, which is the disagreement `keys.ts` exists to make impossible ---
     // and the point of this block is the one the palette does not cover.
     const fired: string[] = [];
     const actions: AppActions = {
-    editText: () => { fired.push("editText"); }, signature: () => { fired.push("signature"); }, picture: () => { fired.push("picture"); }, pastePicture: () => { fired.push("pastePicture"); }, pasteKey: () => { fired.push("pasteKey"); return true; }, copyRegion: () => { fired.push("copyRegion"); }, saveRegion: () => { fired.push("saveRegion"); }, copyGraphic: () => { fired.push("copyGraphic"); }, saveGraphic: () => { fired.push("saveGraphic"); }, copyPageForPowerPoint: () => { fired.push("copyPageForPowerPoint"); },
-    fillForm: () => { fired.push("fillForm"); },
+      editText: () => {
+        fired.push("editText");
+      },
+      signature: () => {
+        fired.push("signature");
+      },
+      picture: () => {
+        fired.push("picture");
+      },
+      pastePicture: () => {
+        fired.push("pastePicture");
+      },
+      pasteKey: () => {
+        fired.push("pasteKey");
+        return true;
+      },
+      copyRegion: () => {
+        fired.push("copyRegion");
+      },
+      saveRegion: () => {
+        fired.push("saveRegion");
+      },
+      copyGraphic: () => {
+        fired.push("copyGraphic");
+      },
+      saveGraphic: () => {
+        fired.push("saveGraphic");
+      },
+      copyPageForPowerPoint: () => {
+        fired.push("copyPageForPowerPoint");
+      },
+      fillForm: () => {
+        fired.push("fillForm");
+      },
       // Two real methods rather than `{}`, because ⌘A and ⌘C are the only
       // window chords that reach *through* `viewer()` instead of an action of
       // their own --- an empty object would make them throw, and a throw here
@@ -2137,41 +2458,41 @@ describe("the window shortcuts for editing", () => {
       printedPages: () => "",
       printedOf: () => null,
       openDocument: () => fired.push("openDocument"),
-    closeDocument: () => fired.push("closeDocument"),
-    closeAllDocuments: () => fired.push("closeAllDocuments"),
-    canCloseTabs: () => false,
-    closeTabs: (which: string) => fired.push(`closeTabs:${which}`),
-    canReopenClosedTab: () => false,
-    reopenClosedTab: () => fired.push("reopenClosedTab"),
-    openInFolder: (step: number) => fired.push(`openInFolder:${step}`),
-    canAddFavourite: () => true,
-    isFavourite: () => true,
-    addFavourite: (name: string) => fired.push(`addFavourite:${name}`),
-    removeFavourite: () => fired.push("removeFavourite"),
-    canStepFavourite: () => true,
-    stepFavourite: (step: number) => fired.push(`stepFavourite:${step}`),
-    hasOutline: () => true,
-    arrangeOutline: (how: string) => fired.push(`arrangeOutline:${how}`),
-    sides: () => ({ split: false, focused: "left" as const, others: [] as string[] }),
-    showBeside: (index: number) => fired.push(`showBeside:${index}`),
-    moveToOtherSide: () => fired.push("moveToOtherSide"),
-    switchSides: () => fired.push("switchSides"),
-    showOnBothSides: () => fired.push("showOnBothSides"),
-    focusOtherSide: () => fired.push("focusOtherSide"),
-    syncScrolling: () => false,
-    toggleSyncScrolling: () => fired.push("toggleSyncScrolling"),
-    restoreTabs: () => false,
-    setRestoreTabs: (restore) => fired.push(`setRestoreTabs:${restore}`),
-    languageChoice: () => "system",
-    setLanguageChoice: (choice) => fired.push(`setLanguageChoice:${choice}`),
-    tabsToReopen: () => 0,
-    reopenLastTabs: () => fired.push("reopenLastTabs"),
-    recentDocuments: () => 0,
-    clearRecentDocuments: () => fired.push("clearRecentDocuments"),
-    tabLabels: () => ({ canGrow: true, canShrink: true, isDefault: false }),
-    resizeTabLabels: (direction: -1 | 0 | 1) => fired.push(`resizeTabLabels:${direction}`),
-    nextDocument: (delta) => fired.push(`nextDocument:${delta}`),
-    documentCount: () => 2,
+      closeDocument: () => fired.push("closeDocument"),
+      closeAllDocuments: () => fired.push("closeAllDocuments"),
+      canCloseTabs: () => false,
+      closeTabs: (which: string) => fired.push(`closeTabs:${which}`),
+      canReopenClosedTab: () => false,
+      reopenClosedTab: () => fired.push("reopenClosedTab"),
+      openInFolder: (step: number) => fired.push(`openInFolder:${step}`),
+      canAddFavourite: () => true,
+      isFavourite: () => true,
+      addFavourite: (name: string) => fired.push(`addFavourite:${name}`),
+      removeFavourite: () => fired.push("removeFavourite"),
+      canStepFavourite: () => true,
+      stepFavourite: (step: number) => fired.push(`stepFavourite:${step}`),
+      hasOutline: () => true,
+      arrangeOutline: (how: string) => fired.push(`arrangeOutline:${how}`),
+      sides: () => ({ split: false, focused: "left" as const, others: [] as string[] }),
+      showBeside: (index: number) => fired.push(`showBeside:${index}`),
+      moveToOtherSide: () => fired.push("moveToOtherSide"),
+      switchSides: () => fired.push("switchSides"),
+      showOnBothSides: () => fired.push("showOnBothSides"),
+      focusOtherSide: () => fired.push("focusOtherSide"),
+      syncScrolling: () => false,
+      toggleSyncScrolling: () => fired.push("toggleSyncScrolling"),
+      restoreTabs: () => false,
+      setRestoreTabs: (restore) => fired.push(`setRestoreTabs:${restore}`),
+      languageChoice: () => "system",
+      setLanguageChoice: (choice) => fired.push(`setLanguageChoice:${choice}`),
+      tabsToReopen: () => 0,
+      reopenLastTabs: () => fired.push("reopenLastTabs"),
+      recentDocuments: () => 0,
+      clearRecentDocuments: () => fired.push("clearRecentDocuments"),
+      tabLabels: () => ({ canGrow: true, canShrink: true, isDefault: false }),
+      resizeTabLabels: (direction: -1 | 0 | 1) => fired.push(`resizeTabLabels:${direction}`),
+      nextDocument: (delta) => fired.push(`nextDocument:${delta}`),
+      documentCount: () => 2,
       reloadDocument: () => fired.push("reloadDocument"),
       diskChangeMode: () => "ask",
       setDiskChangeMode: (mode) => fired.push(`setDiskChangeMode:${mode}`),
@@ -2223,7 +2544,7 @@ describe("the window shortcuts for editing", () => {
       addComment: (at) => fired.push(`addComment:${at === null ? "here" : "at"}`),
       drawBox: () => fired.push("drawBox"),
       drawEllipse: () => fired.push("drawEllipse"),
-    drawShape: (kind) => fired.push(`drawShape:${kind}`),
+      drawShape: (kind) => fired.push(`drawShape:${kind}`),
       stamp: (name: StampName) => fired.push(`stamp:${name}`),
       drawTextBox: () => fired.push("drawTextBox"),
       drawField: (kind) => fired.push(`drawField:${kind}`),
@@ -2242,8 +2563,8 @@ describe("the window shortcuts for editing", () => {
       savedFields: () => 0,
       formEditing: () => false,
       setFormEditing: (on) => fired.push(`setFormEditing:${on}`),
-    draw: () => fired.push("draw"),
-    erase: () => fired.push("erase"),
+      draw: () => fired.push("draw"),
+      erase: () => fired.push("erase"),
       hasSelection: () => false,
       removeMark: () => fired.push("removeMark"),
       removeRedaction: () => fired.push("removeRedaction"),
@@ -2267,11 +2588,11 @@ describe("the window shortcuts for editing", () => {
       redactCopy: () => fired.push("redactCopy"),
       redactRasterCopy: () => fired.push("redactRasterCopy"),
       recogniseText: () => fired.push("recogniseText"),
-    recognisePage: () => fired.push("recognisePage"),
-    findHiddenText: () => fired.push("findHiddenText"),
-    compareWith: (index) => fired.push(`compareWith:${index}`),
-    changeCount: () => 0,
-    stepChange: (direction) => fired.push(`stepChange:${direction}`),
+      recognisePage: () => fired.push("recognisePage"),
+      findHiddenText: () => fired.push("findHiddenText"),
+      compareWith: (index) => fired.push(`compareWith:${index}`),
+      changeCount: () => 0,
+      stepChange: (direction) => fired.push(`stepChange:${direction}`),
       chooseRecognitionLanguage: () => fired.push("chooseRecognitionLanguage"),
       recognitionLanguages: () => null,
       setRecognitionLanguage: (raw) => fired.push(`setRecognitionLanguage:${raw}`),
@@ -2282,18 +2603,18 @@ describe("the window shortcuts for editing", () => {
       dropAttachments: () => fired.push("dropAttachments"),
       protectCopy: () => fired.push("protectCopy"),
       unprotectCopy: () => fired.push("unprotectCopy"),
-    addText: (kind) => fired.push(`addText:${kind}`),
+      addText: (kind) => fired.push(`addText:${kind}`),
       compressCopy: () => fired.push("compressCopy"),
-    redactDocument: () => fired.push("redactDocument"),
-    extractPages: (slots: number[]) => fired.push(`extractPages:${slots.join("+")}`),
-    splitDocument: (groups: number[][]) =>
-      fired.push(`splitDocument:${groups.map((g) => g.join("+")).join("|")}`),
-    mergeDocuments: () => fired.push("mergeDocuments"),
-    fromPictures: () => fired.push("fromPictures"),
-    signDocument: () => fired.push("signDocument"),
-    addCertificateFile: () => fired.push("addCertificateFile"),
-    addValidationData: () => fired.push("addValidationData"),
-    showProperties: () => fired.push("showProperties"),
+      redactDocument: () => fired.push("redactDocument"),
+      extractPages: (slots: number[]) => fired.push(`extractPages:${slots.join("+")}`),
+      splitDocument: (groups: number[][]) =>
+        fired.push(`splitDocument:${groups.map((g) => g.join("+")).join("|")}`),
+      mergeDocuments: () => fired.push("mergeDocuments"),
+      fromPictures: () => fired.push("fromPictures"),
+      signDocument: () => fired.push("signDocument"),
+      addCertificateFile: () => fired.push("addCertificateFile"),
+      addValidationData: () => fired.push("addValidationData"),
+      showProperties: () => fired.push("showProperties"),
     };
     return { fired, actions };
   }
@@ -2442,7 +2763,11 @@ describe("the window shortcuts for editing", () => {
     expect(prevented).toBe(1);
   });
 
-  const TOOL_KEYS = [["c", "addComment:here"], ["t", "drawTextBox"], ["e", "editText"]] as const;
+  const TOOL_KEYS = [
+    ["c", "addComment:here"],
+    ["t", "drawTextBox"],
+    ["e", "editText"],
+  ] as const;
 
   it("arms a tool on its bare letter outside a text field", () => {
     for (const [key, action] of TOOL_KEYS) {
@@ -2457,7 +2782,11 @@ describe("the window shortcuts for editing", () => {
 
   it("leaves a tool's letter to a text field, which is where a reader types it", () => {
     for (const [key] of [...TOOL_KEYS, ["h"]] as const) {
-      for (const target of [{ tagName: "INPUT" }, { tagName: "TEXTAREA" }, { tagName: "DIV", isContentEditable: true }]) {
+      for (const target of [
+        { tagName: "INPUT" },
+        { tagName: "TEXTAREA" },
+        { tagName: "DIV", isContentEditable: true },
+      ]) {
         const { fired, prevented } = press(key, { bare: true, selected: true }, target);
         expect(fired, `${key} in ${JSON.stringify(target)}`).toEqual([]);
         expect(prevented, `${key} in ${JSON.stringify(target)}`).toBe(0);
@@ -2470,7 +2799,11 @@ describe("the window shortcuts for editing", () => {
     // a highlight, so each repeat of a held `h` laid another highlight over
     // the same words, each its own undo step; a held tool letter armed again.
     for (const [key] of [...TOOL_KEYS, ["h"]] as const) {
-      const { fired, prevented } = press(key, { bare: true, selected: true, repeat: true }, { tagName: "DIV" });
+      const { fired, prevented } = press(
+        key,
+        { bare: true, selected: true, repeat: true },
+        { tagName: "DIV" },
+      );
       expect(fired, key).toEqual([]);
       // Taken all the same: a repeat let through would type into the page.
       expect(prevented, key).toBe(1);
@@ -2486,25 +2819,38 @@ describe("the window shortcuts for editing", () => {
   it("does not arm a tool when the letter comes with Cmd, Shift or Option, or without a document", () => {
     // Cmd-C is copy and Cmd-E, Cmd-T are the system's; a capital is Shift.
     for (const [key] of [...TOOL_KEYS, ["h"]] as const) {
-      expect(press(key, { selected: true }, { tagName: "DIV" }).fired, `Cmd-${key}`).not.toContainEqual(expect.stringMatching(/addComment|drawTextBox|editText|markSelection/));
-      expect(press(key, { bare: true, shift: true, selected: true }, { tagName: "DIV" }).fired, `Shift-${key}`).toEqual([]);
-      expect(press(key, { bare: true, alt: true, selected: true }, { tagName: "DIV" }).fired, `Option-${key}`).toEqual([]);
-      expect(press(key, { bare: true, selected: true, noDocument: true }, { tagName: "DIV" }).fired, `${key} with no document`).toEqual([]);
+      expect(
+        press(key, { selected: true }, { tagName: "DIV" }).fired,
+        `Cmd-${key}`,
+      ).not.toContainEqual(expect.stringMatching(/addComment|drawTextBox|editText|markSelection/));
+      expect(
+        press(key, { bare: true, shift: true, selected: true }, { tagName: "DIV" }).fired,
+        `Shift-${key}`,
+      ).toEqual([]);
+      expect(
+        press(key, { bare: true, alt: true, selected: true }, { tagName: "DIV" }).fired,
+        `Option-${key}`,
+      ).toEqual([]);
+      expect(
+        press(key, { bare: true, selected: true, noDocument: true }, { tagName: "DIV" }).fired,
+        `${key} with no document`,
+      ).toEqual([]);
     }
   });
 
   it("leaves a tool's letter the surface has already taken", () => {
     for (const [key] of [...TOOL_KEYS, ["h"]] as const) {
-      expect(press(key, { bare: true, selected: true, handled: true }, { tagName: "DIV" }).fired, key).toEqual([]);
+      expect(
+        press(key, { bare: true, selected: true, handled: true }, { tagName: "DIV" }).fired,
+        key,
+      ).toEqual([]);
     }
   });
 
   it("still takes Shift-Cmd-R from inside a text field", () => {
     // The asymmetry, asserted rather than left to the comment: only the two
     // journal chords yield to a text field, because only they collide with one.
-    expect(press("R", { shift: true }, { tagName: "INPUT" }).fired).toEqual([
-      "rotatePage:1",
-    ]);
+    expect(press("R", { shift: true }, { tagName: "INPUT" }).fired).toEqual(["rotatePage:1"]);
   });
 });
 
@@ -2622,11 +2968,18 @@ describe("moving back and forward through jumps", () => {
 
 describe("two documents side by side", () => {
   const SIDE_COMMANDS = [
-    "view.sideBySide", "view.moveToOtherSide", "view.switchSides", "view.focusOtherSide",
+    "view.sideBySide",
+    "view.moveToOtherSide",
+    "view.switchSides",
+    "view.focusOtherSide",
     "view.syncScrolling",
   ];
   const one = { split: false, focused: "left" as const, others: [] };
-  const two = { split: false, focused: "left" as const, others: ["report.pdf", "report-draft.pdf"] };
+  const two = {
+    split: false,
+    focused: "left" as const,
+    others: ["report.pdf", "report-draft.pdf"],
+  };
   const beside = { split: true, focused: "right" as const, others: ["report.pdf"] };
   const offers = (registry: CommandRegistry, id: string): boolean => {
     const guard = registry.find(id)?.enabled;
@@ -2646,7 +2999,8 @@ describe("two documents side by side", () => {
   it("offers the two that start a split once there is a second document", () => {
     const { registry } = harness(true, { sides: two });
     expect(SIDE_COMMANDS.filter((id) => offers(registry, id))).toEqual([
-      "view.sideBySide", "view.moveToOtherSide",
+      "view.sideBySide",
+      "view.moveToOtherSide",
     ]);
   });
 
@@ -2656,10 +3010,12 @@ describe("two documents side by side", () => {
   });
 
   it("names the side the tab would move to", () => {
-    expect(harness(true, { sides: two }).registry.find("view.moveToOtherSide")?.title)
-      .toBe("Move tab to right side");
-    expect(harness(true, { sides: beside }).registry.find("view.moveToOtherSide")?.title)
-      .toBe("Move tab to left side");
+    expect(harness(true, { sides: two }).registry.find("view.moveToOtherSide")?.title).toBe(
+      "Move tab to right side",
+    );
+    expect(harness(true, { sides: beside }).registry.find("view.moveToOtherSide")?.title).toBe(
+      "Move tab to left side",
+    );
   });
 
   it("hands over the document the reader named, by its place among the others", () => {
@@ -2685,7 +3041,12 @@ describe("two documents side by side", () => {
     registry.run("view.switchSides");
     registry.run("view.focusOtherSide");
     registry.run("view.syncScrolling");
-    expect(fired).toEqual(["moveToOtherSide", "switchSides", "focusOtherSide", "toggleSyncScrolling"]);
+    expect(fired).toEqual([
+      "moveToOtherSide",
+      "switchSides",
+      "focusOtherSide",
+      "toggleSyncScrolling",
+    ]);
   });
 
   it("compares with the document the reader named, only once there is a second one", () => {
@@ -2720,10 +3081,13 @@ describe("two documents side by side", () => {
   });
 
   it("names the scroll lock for what running it does", () => {
-    expect(harness(true, { sides: beside }).registry.find("view.syncScrolling")?.title)
-      .toBe("Scroll both sides together");
-    expect(harness(true, { sides: beside, syncScrolling: true }).registry.find("view.syncScrolling")?.title)
-      .toBe("Scroll the two sides separately");
+    expect(harness(true, { sides: beside }).registry.find("view.syncScrolling")?.title).toBe(
+      "Scroll both sides together",
+    );
+    expect(
+      harness(true, { sides: beside, syncScrolling: true }).registry.find("view.syncScrolling")
+        ?.title,
+    ).toBe("Scroll the two sides separately");
   });
 });
 
@@ -2746,7 +3110,25 @@ describe("adding a certificate file", () => {
 
 describe("edit.reversePages", () => {
   const onePage = () =>
-    harness(true, {}, {}, false, false, false, {}, false, false, false, false, false, false, null, null, null, { pageCount: () => 1 });
+    harness(
+      true,
+      {},
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      { pageCount: () => 1 },
+    );
 
   it("runs the reversal and nothing else", () => {
     const { registry, fired } = harness();
@@ -2757,14 +3139,18 @@ describe("edit.reversePages", () => {
   it("is offered for a document of several pages and found by the scanner's words", () => {
     const { registry } = harness();
     expect(registry.search("").map((ranked) => ranked.command.id)).toContain("edit.reversePages");
-    expect(registry.search("backwards").map((ranked) => ranked.command.id)).toContain("edit.reversePages");
+    expect(registry.search("backwards").map((ranked) => ranked.command.id)).toContain(
+      "edit.reversePages",
+    );
   });
 
   it("is withheld, and refuses to run, for one page or no document", () => {
     // One page is the model's refusal arriving early: a reversal there changes
     // nothing, and the palette must not offer a command that can only fail.
     for (const { registry, fired } of [onePage(), harness(false)]) {
-      expect(registry.search("").map((ranked) => ranked.command.id)).not.toContain("edit.reversePages");
+      expect(registry.search("").map((ranked) => ranked.command.id)).not.toContain(
+        "edit.reversePages",
+      );
       expect(registry.run("edit.reversePages")).toBe(false);
       expect(fired).toEqual([]);
     }

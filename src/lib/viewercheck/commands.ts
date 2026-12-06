@@ -154,10 +154,7 @@ export async function paletteChecks(viewer: Viewer, pageCount: number): Promise<
   if (viewer.maxOffset <= 1) {
     skip("Enter runs the highlighted command", "the document does not scroll");
   } else if (start >= viewer.maxOffset - 1) {
-    skip(
-      "Enter runs the highlighted command",
-      "already at the end before running it",
-    );
+    skip("Enter runs the highlighted command", "already at the end before running it");
   } else {
     press("Enter");
     check(
@@ -170,19 +167,28 @@ export async function paletteChecks(viewer: Viewer, pageCount: number): Promise<
 
   await argumentChecks(viewer, palette, registry, pageCount, type, press);
 
-  registry.register(...Array.from({ length: 60 }, (_, i) => ({
-    id: `scroll.${i}`, title: `Scroll check ${i}`, run: () => {},
-  })));
+  registry.register(
+    ...Array.from({ length: 60 }, (_, i) => ({
+      id: `scroll.${i}`,
+      title: `Scroll check ${i}`,
+      run: () => {},
+    })),
+  );
   palette.open();
   type("Scroll check");
   press("ArrowUp");
   const selected = document.querySelector('.tpdf-palette [aria-selected="true"]');
   const bounds = selected?.getBoundingClientRect();
   const list = selected?.parentElement?.getBoundingClientRect();
-  check("the selected palette command stays visible when the keyboard wraps",
-    palette.highlighted === "Scroll check 59" && !!list && !!bounds &&
-      list.top <= bounds.top + 1 && bounds.bottom <= list.bottom + 1,
-    `selected ${palette.highlighted} at ${bounds?.top}, list at ${list?.top} to ${list?.bottom}`);
+  check(
+    "the selected palette command stays visible when the keyboard wraps",
+    palette.highlighted === "Scroll check 59" &&
+      !!list &&
+      !!bounds &&
+      list.top <= bounds.top + 1 &&
+      bounds.bottom <= list.bottom + 1,
+    `selected ${palette.highlighted} at ${bounds?.top}, list at ${list?.top} to ${list?.bottom}`,
+  );
 
   palette.destroy();
 }
@@ -213,12 +219,9 @@ async function argumentChecks(
       problem: (raw) => {
         const trimmed = raw.trim();
         if (trimmed === "") return `Page number, 1 to ${pages}`;
-        if (!/^[0-9]+$/.test(trimmed))
-          return `"${trimmed}" is not a page number`;
+        if (!/^[0-9]+$/.test(trimmed)) return `"${trimmed}" is not a page number`;
         const page = Number(trimmed);
-        return page < 1 || page > pages
-          ? `This document has ${pages} pages`
-          : null;
+        return page < 1 || page > pages ? `This document has ${pages} pages` : null;
       },
       preview: (raw) => `Go to page ${Number(raw.trim())} of ${pages}`,
       run: (raw) => {
@@ -285,17 +288,12 @@ async function argumentChecks(
     const pinned = target === pages && viewer.offset >= viewer.maxOffset - 1;
     check(
       "a typed page number goes to that page",
-      !palette.isOpen &&
-        went === target - 1 &&
-        from !== target - 1 &&
-        (atTop || pinned),
+      !palette.isOpen && went === target - 1 && from !== target - 1 && (atTop || pinned),
       from === target - 1
         ? `already on page ${target} before the jump, so this proves nothing`
         : `typed ${target}, ran with page ${went + 1}, viewer shows page ${viewer.position.page + 1}` +
             ` (from ${from + 1})` +
-            (atTop || !pinned
-              ? ""
-              : ", scrolled to the end since it is the last page"),
+            (atTop || !pinned ? "" : ", scrolled to the end since it is the last page"),
     );
   }
 
@@ -376,16 +374,34 @@ export async function appCommandChecks(
   let canRedo = false;
 
   const actions: AppActions = {
-    editText: () => { fired.push("editText"); },
-    signature: () => { fired.push("signature"); },
-    picture: () => { fired.push("picture"); },
-    pastePicture: () => { fired.push("pastePicture"); },
+    editText: () => {
+      fired.push("editText");
+    },
+    signature: () => {
+      fired.push("signature");
+    },
+    picture: () => {
+      fired.push("picture");
+    },
+    pastePicture: () => {
+      fired.push("pastePicture");
+    },
     pasteKey: () => false,
-    copyRegion: () => { fired.push("copyRegion"); },
-    copyPageForPowerPoint: () => { fired.push("copyPageForPowerPoint"); },
-    saveRegion: () => { fired.push("saveRegion"); },
-    copyGraphic: () => { fired.push("copyGraphic"); },
-    saveGraphic: () => { fired.push("saveGraphic"); },
+    copyRegion: () => {
+      fired.push("copyRegion");
+    },
+    copyPageForPowerPoint: () => {
+      fired.push("copyPageForPowerPoint");
+    },
+    saveRegion: () => {
+      fired.push("saveRegion");
+    },
+    copyGraphic: () => {
+      fired.push("copyGraphic");
+    },
+    saveGraphic: () => {
+      fired.push("saveGraphic");
+    },
     fillForm: () => {},
     viewer: () => viewer,
     pageCount: () => doc.page_count,
@@ -654,11 +670,7 @@ export async function appCommandChecks(
   // advertising it to disagree with. Asserted closed first: "the palette is
   // open" is true of a palette that was already open, which is the shape of
   // pass this file keeps having to guard against.
-  check(
-    "the palette is closed before Cmd-K",
-    !palette.isOpen,
-    `open=${palette.isOpen}`,
-  );
+  check("the palette is closed before Cmd-K", !palette.isOpen, `open=${palette.isOpen}`);
   const bareK = chord("k");
   check(
     "a bare k does not open the palette",
@@ -690,8 +702,7 @@ export async function appCommandChecks(
   hasDocument = true;
   check(
     "Cmd-P prints with no document open, and Cmd-F does not reach find",
-    printedEmpty.join() === "printDocument" &&
-      findEmpty.join() === "printDocument",
+    printedEmpty.join() === "printDocument" && findEmpty.join() === "printDocument",
     `after Cmd-P: [${printedEmpty.join(", ")}], after Cmd-F: [${findEmpty.join(", ")}]`,
   );
 
@@ -790,9 +801,7 @@ export async function appCommandChecks(
    * never met a two-page fixture.
    */
   const reachablePage = () =>
-    doc.page_count > 2
-      ? null
-      : `page 2 is the last of ${doc.page_count} and cannot reach the top`;
+    doc.page_count > 2 ? null : `page 2 is the last of ${doc.page_count} and cannot reach the top`;
   const withText = () => (hasText ? null : "page 1 has no extractable text");
   // `1-2` needs a page 2 to name. Two of the fourteen corpora are single-page
   // documents, and the probe's first version asserted in a comment that none
@@ -806,8 +815,7 @@ export async function appCommandChecks(
   // Most of the corpus has no links at all, and one fixture has exactly one ---
   // so "step to the previous link" needs a second one to have anywhere to go,
   // and saying so is what keeps a skip from looking like a pass.
-  const withLinks = () =>
-    viewer.linkCount > 0 ? null : "the document has no links";
+  const withLinks = () => (viewer.linkCount > 0 ? null : "the document has no links");
   const twoLinks = () =>
     viewer.linkCount > 1
       ? null
@@ -1098,16 +1106,14 @@ export async function appCommandChecks(
       from: () => viewer.goToStart(),
       read: () => `${viewer.offset.toFixed(0)}/${viewer.maxOffset.toFixed(0)}`,
       moved: (b, a) => b.startsWith("0/") && !a.startsWith("0/"),
-      unless: () =>
-        viewer.maxOffset > 0 ? null : "the whole document fits on screen",
+      unless: () => (viewer.maxOffset > 0 ? null : "the whole document fits on screen"),
     },
     {
       id: "nav.firstPage",
       from: () => viewer.goToEnd(),
       read: () => viewer.offset.toFixed(0),
       moved: (b, a) => b !== "0" && a === "0",
-      unless: () =>
-        viewer.maxOffset > 0 ? null : "the whole document fits on screen",
+      unless: () => (viewer.maxOffset > 0 ? null : "the whole document fits on screen"),
     },
     {
       // Page 2, and only when it is not the last one. `AGENTS.md` has "the
@@ -1142,8 +1148,7 @@ export async function appCommandChecks(
         wentTo = viewer.position.page;
       },
       read: page,
-      moved: (before, after) =>
-        wentTo > 0 && before === String(wentTo) && after === "0",
+      moved: (before, after) => wentTo > 0 && before === String(wentTo) && after === "0",
       unless: reachablePage,
     },
     {
@@ -1158,8 +1163,7 @@ export async function appCommandChecks(
       // Exactly where Back left, not merely "somewhere later". A history that
       // pushed the wrong end still moves the reader forward, and only an exact
       // comparison can tell that from returning to where they were going.
-      moved: (before, after) =>
-        wentTo > 0 && before === "0" && after === String(wentTo),
+      moved: (before, after) => wentTo > 0 && before === "0" && after === String(wentTo),
       unless: reachablePage,
     },
     {
@@ -1230,8 +1234,7 @@ export async function appCommandChecks(
         viewer.stepMark(1);
       },
       read: () => String(viewer.markOpen),
-      moved: (before, after) =>
-        before !== "-1" && after !== before && after !== "-1",
+      moved: (before, after) => before !== "-1" && after !== before && after !== "-1",
       then: () => {
         viewer.closeMark();
         viewer.setMarks([]);
@@ -1450,7 +1453,8 @@ export async function appCommandChecks(
       id: "edit.copyPageForPowerPoint",
       ...shell("copyPageForPowerPoint"),
       read: () => fired.join(","),
-      unless: () => (isMac() || isLinux() ? "a page is copied for PowerPoint on Windows only" : null),
+      unless: () =>
+        isMac() || isLinux() ? "a page is copied for PowerPoint on Windows only" : null,
     },
     { id: "file.saveRegionAsPicture", ...shell("saveRegion"), read: () => fired.join(",") },
     { id: "file.saveGraphic", ...shell("saveGraphic"), read: () => fired.join(",") },
@@ -1468,8 +1472,18 @@ export async function appCommandChecks(
     { id: "edit.addTextField", ...shell("drawField:text"), read: () => fired.join(",") },
     { id: "edit.addMultilineField", ...shell("drawField:multiline"), read: () => fired.join(",") },
     { id: "edit.addCheckbox", ...shell("drawField:checkbox"), read: () => fired.join(",") },
-    { id: "edit.addDropdown", argument: "Yes; No", ...shell("drawField:dropdown"), read: () => fired.join(",") },
-    { id: "edit.addRadio", argument: "Payment", ...shell("drawRadio:Payment"), read: () => fired.join(",") },
+    {
+      id: "edit.addDropdown",
+      argument: "Yes; No",
+      ...shell("drawField:dropdown"),
+      read: () => fired.join(","),
+    },
+    {
+      id: "edit.addRadio",
+      argument: "Payment",
+      ...shell("drawRadio:Payment"),
+      read: () => fired.join(","),
+    },
     { id: "edit.addSignatureField", ...shell("drawField:signature"), read: () => fired.join(",") },
     {
       // The freehand tool, aimed separately for the reason the three mark kinds
@@ -1588,8 +1602,18 @@ export async function appCommandChecks(
     },
     // Copy and cut are guarded as the removal is, so their `from` makes the
     // same state: a mark with its note open.
-    { id: "edit.copyMark", ...shell("copyMarks"), read: () => fired.join(","), from: () => openAMark(4244) },
-    { id: "edit.cutMark", ...shell("cutMarks"), read: () => fired.join(","), from: () => openAMark(4245) },
+    {
+      id: "edit.copyMark",
+      ...shell("copyMarks"),
+      read: () => fired.join(","),
+      from: () => openAMark(4244),
+    },
+    {
+      id: "edit.cutMark",
+      ...shell("cutMarks"),
+      read: () => fired.join(","),
+      from: () => openAMark(4245),
+    },
     { id: "edit.pasteMark", ...shell("pasteMarks"), read: () => fired.join(",") },
     {
       // The third viewer-guarded command, and its `from` makes its own state
@@ -1633,7 +1657,7 @@ export async function appCommandChecks(
     },
     {
       id: "edit.reversePages",
-      unless: () => doc.page_count > 1 ? null : "reversing the order needs at least two pages",
+      unless: () => (doc.page_count > 1 ? null : "reversing the order needs at least two pages"),
       ...shell("reversePages"),
       read: () => fired.join(","),
     },
@@ -1732,7 +1756,8 @@ export async function appCommandChecks(
       from: aMeasurement,
       // A line with unknown physical units has an empty label until calibrated.
       read: () => viewer.measureLines.at(-1)?.label ?? "(no measurement)",
-      moved: (before, after) => before !== "(no measurement)" && before !== after && after === "195 cm (scale)",
+      moved: (before, after) =>
+        before !== "(no measurement)" && before !== after && after === "195 cm (scale)",
       then: () => viewer.clearMeasures(),
     },
     {
@@ -1886,11 +1911,13 @@ export async function appCommandChecks(
     // holds the order and the Rust tests the listing.
     "file.nextInFolder": "opens another document, which would end the run",
     "file.previousInFolder": "opens another document, which would end the run",
-    "edit.fieldBorderOn": "a stored preference; fieldnames.test.ts and appcommands.test.ts cover the pair",
+    "edit.fieldBorderOn":
+      "a stored preference; fieldnames.test.ts and appcommands.test.ts cover the pair",
     "edit.fieldBorderOff": "a stored preference; tabs_check.py --phase fields drives it",
     "edit.formEditOn": "needs a document with a form; appcommands.test.ts and savedfields.test.ts",
     "edit.formEditOff": "needs the mode on; appcommands.test.ts",
-    "edit.fieldProperties": "needs a field of the file picked; appcommands.test.ts, fieldprops.test.ts, and the fields phase",
+    "edit.fieldProperties":
+      "needs a field of the file picked; appcommands.test.ts, fieldprops.test.ts, and the fields phase",
     "edit.duplicate": "needs marks picked; duplicate.test.ts, and the fields phase",
     "edit.tabOrder": "needs a form field; appcommands.test.ts, save/tests.rs, and the fields phase",
     "edit.alignLeft": "needs marks picked; viewerarrange.test.ts, and the fields phase",
@@ -1907,23 +1934,32 @@ export async function appCommandChecks(
     "edit.centerOnPage": "needs marks picked; viewerarrange.test.ts, and the fields phase",
     "edit.middleOnPage": "needs marks picked; viewerarrange.test.ts, and the fields phase",
     "file.reopenLastTabs": "needs a previous launch; the session check's tabs phase drives it",
-    "file.reopenTabsAtLaunch": "a stored preference; the session check's tabs phase covers the launch",
+    "file.reopenTabsAtLaunch":
+      "a stored preference; the session check's tabs phase covers the launch",
     "file.reopenLastDocumentAtLaunch": "a stored preference; appcommands.test.ts covers the pair",
-    "file.clearRecents": "empties the session's list, and this check must not; appcommands.test.ts and session.rs",
-    "view.tabLabelsLarger": "a stored display preference; tablabels.test.ts covers stepping and storage",
-    "view.tabLabelsSmaller": "a stored display preference; tablabels.test.ts covers stepping and storage",
-    "view.tabLabelsDefault": "a stored display preference; tablabels.test.ts covers stepping and storage",
+    "file.clearRecents":
+      "empties the session's list, and this check must not; appcommands.test.ts and session.rs",
+    "view.tabLabelsLarger":
+      "a stored display preference; tablabels.test.ts covers stepping and storage",
+    "view.tabLabelsSmaller":
+      "a stored display preference; tablabels.test.ts covers stepping and storage",
+    "view.tabLabelsDefault":
+      "a stored display preference; tablabels.test.ts covers stepping and storage",
     "view.nextTab": "tab ownership is exercised by the open check's tabs phase",
     "view.previousTab": "tab ownership is exercised by the open check's tabs phase",
     "view.sideBySide": "needs a second open document; the open check's sides phase drives it",
-    "file.compareWith": "needs a second open document; its wiring is appcommands.test.ts's and its answer comparison.test.ts's",
+    "file.compareWith":
+      "needs a second open document; its wiring is appcommands.test.ts's and its answer comparison.test.ts's",
     "nav.nextChange": "needs a comparison on screen, which needs a second open document",
     "nav.previousChange": "needs a comparison on screen, which needs a second open document",
     "view.moveToOtherSide": "needs a second open document; the open check's sides phase drives it",
-    "view.bothSides": "mounts a second view of the document; the open check's views phase drives it",
+    "view.bothSides":
+      "mounts a second view of the document; the open check's views phase drives it",
     "view.switchSides": "needs two documents side by side; the open check's sides phase drives it",
-    "view.focusOtherSide": "needs two documents side by side; the open check's sides phase drives it",
-    "view.syncScrolling": "needs two documents side by side; the open check's sides phase drives it",
+    "view.focusOtherSide":
+      "needs two documents side by side; the open check's sides phase drives it",
+    "view.syncScrolling":
+      "needs two documents side by side; the open check's sides phase drives it",
     "find.next": "needs a live search with more than one match",
     "find.previous": "needs a live search with more than one match",
     "edit.copy": "its outcome is the system clipboard",
@@ -1968,12 +2004,14 @@ export async function appCommandChecks(
     // do to whoever is at the machine. The decision is `clitool.rs`'s tests,
     // over a scratch directory; the wiring is `appcommands.test.ts`.
     "app.installCommandLineTool": "it writes /usr/local/bin and can raise an administrator prompt",
-    "app.uninstallCommandLineTool": "it removes /usr/local/bin/tpdf and can raise an administrator prompt",
+    "app.uninstallCommandLineTool":
+      "it removes /usr/local/bin/tpdf and can raise an administrator prompt",
     // It would change which application opens PDFs on the machine running the
     // check. The sentence is `defaultapp.rs`'s test; the wiring is `appcommands.test.ts`.
     "app.makeDefaultPdfApp": "it changes the machine's default application for PDFs",
     // The fake's choice is already "system", so the command is withheld here.
-    "app.language.system": "withheld while the choice is already the system's; appcommands.test.ts drives it",
+    "app.language.system":
+      "withheld while the choice is already the system's; appcommands.test.ts drives it",
     // Both change which program Explorer loads for every PDF the user looks
     // at. The registry logic is `explorer.rs`'s tests over a map; the question
     // and the guards are `explorerstate.test.ts`; Explorer itself is the
@@ -2009,7 +2047,8 @@ export async function appCommandChecks(
     // `tabs_check.py --phase import` drives it past the dialog, through the
     // palette, answered and dismissed; `appcommands.test.ts` covers the guard
     // and the argument in both directions.
-    "edit.insertPages.range": "needs a file waiting to be inserted; the import window phase drives it",
+    "edit.insertPages.range":
+      "needs a file waiting to be inserted; the import window phase drives it",
     // Offered only while `file.recogniseTextLanguage` holds the machine's list
     // of languages, which these recording actions never fetch.
     // `appcommands.test.ts` covers the guard and the argument in both
@@ -2024,10 +2063,7 @@ export async function appCommandChecks(
   };
 
   const registered = registry.all().map((command) => command.id);
-  const classified = new Set([
-    ...probes.map((p) => p.id),
-    ...Object.keys(undriven),
-  ]);
+  const classified = new Set([...probes.map((p) => p.id), ...Object.keys(undriven)]);
   const unclassified = registered.filter((id) => !classified.has(id));
   const stale = [...classified].filter((id) => !registered.includes(id));
   check(
@@ -2071,7 +2107,7 @@ export async function appCommandChecks(
   await settle(() => viewer.idle);
   const needle = firstPage ? pickNeedle(firstPage.codes) : null;
   if (needle) viewer.search(needle);
-  const completed = !needle || await settleFor(() => !viewer.searching, 30_000);
+  const completed = !needle || (await settleFor(() => !viewer.searching, 30_000));
   if (!completed) {
     check("find.next runs from the palette", false, "search did not finish");
     check("find.previous runs from the palette", false, "search did not finish");
@@ -2106,8 +2142,7 @@ export async function appCommandChecks(
   // Copy. The OS clipboard cannot be read back here, so what is asserted is
   // that the command reaches the copy path carrying the selection --- the write
   // itself is intercepted, and this says nothing about the system clipboard.
-  const clipboard: { writeText?: (text: string) => Promise<void> } =
-    navigator.clipboard ?? {};
+  const clipboard: { writeText?: (text: string) => Promise<void> } = navigator.clipboard ?? {};
   const realWrite = clipboard.writeText?.bind(navigator.clipboard);
   let written: string | null = null;
   let installed: boolean;
@@ -2123,9 +2158,7 @@ export async function appCommandChecks(
   if (!installed || !hasText) {
     skip(
       "edit.copy runs from the palette",
-      installed
-        ? "page 1 has no extractable text"
-        : "the clipboard write could not be intercepted",
+      installed ? "page 1 has no extractable text" : "the clipboard write could not be intercepted",
     );
   } else {
     viewer.goToStart();
@@ -2170,7 +2203,11 @@ export async function appCommandChecks(
   // check red on the way, which is the arrangement working: it needs a
   // selection, exactly as `find.inSelection` does, and a check that subtracted
   // a count would have absorbed it in silence.
-  const NEEDS_MORE_THAN_A_DOCUMENT = needsMoreThanADocument(isLinux(), !isMac() && !isLinux(), doc.page_count);
+  const NEEDS_MORE_THAN_A_DOCUMENT = needsMoreThanADocument(
+    isLinux(),
+    !isMac() && !isLinux(),
+    doc.page_count,
+  );
   const NEEDS_NO_DOCUMENT = needsNoDocument(isLinux());
 
   // And the other direction, declared for the same reason. This list was the
@@ -2205,9 +2242,7 @@ export async function appCommandChecks(
 
   const detached = new CommandRegistry();
   registerAppCommands(detached, { ...actions, viewer: () => null });
-  const withoutDocument = detached
-    .search("")
-    .map((ranked) => ranked.command.title);
+  const withoutDocument = detached.search("").map((ranked) => ranked.command.title);
 
   // **From the registry, not from `palette.visible`, and the difference is a
   // rendering cap.** This read the palette's rows until 2026-08-23, when the
@@ -2243,9 +2278,7 @@ export async function appCommandChecks(
   viewer.clearSearch();
   await settle(() => viewer.idle && viewer.searchMatches.length === 0);
   const withDocument = registry.search("").map((ranked) => ranked.command.title);
-  const missing = registered.filter(
-    (id) => !withDocument.includes(titleOf(id)),
-  );
+  const missing = registered.filter((id) => !withDocument.includes(titleOf(id)));
   check(
     "with no document only the commands needing none are offered",
     withoutDocument.join() === NEEDS_NO_DOCUMENT.map(titleOf).join() &&

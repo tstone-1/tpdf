@@ -132,7 +132,9 @@ function mentioned(text: string): { exact: string[]; families: string[] } {
   const raw = [...new Set([...text.matchAll(ID_SHAPED)].map((match) => match[0]))];
   return {
     exact: raw.filter((name) => !name.endsWith(".")),
-    families: [...new Set(raw.filter((name) => name.endsWith(".")).map((name) => name.slice(0, -1)))],
+    families: [
+      ...new Set(raw.filter((name) => name.endsWith(".")).map((name) => name.slice(0, -1))),
+    ],
   };
 }
 

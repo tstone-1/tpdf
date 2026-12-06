@@ -100,11 +100,7 @@ export const PLAIN_SEARCH: SearchOptions = {
 
 /** Whether two option sets ask for the same thing. */
 export function sameOptions(a: SearchOptions, b: SearchOptions): boolean {
-  return (
-    a.matchCase === b.matchCase &&
-    a.wholeWord === b.wholeWord &&
-    a.regex === b.regex
-  );
+  return a.matchCase === b.matchCase && a.wholeWord === b.wholeWord && a.regex === b.regex;
 }
 
 /**
@@ -251,9 +247,7 @@ export function runFrom(
  */
 export function inSlots(matches: readonly Match[], slot: number): Match[] {
   return matches.map((m) =>
-    m.endPage === undefined
-      ? { ...m, page: slot }
-      : { ...m, page: slot - 1, endPage: slot },
+    m.endPage === undefined ? { ...m, page: slot } : { ...m, page: slot - 1, endPage: slot },
   );
 }
 
@@ -404,7 +398,9 @@ export class Search {
       doc,
       page: filePage(slot),
     }),
-    private readonly ask: (args: Commands["search_page"]["args"]) => Promise<PageMatches> = args => call("search_page", args),
+    private readonly ask: (args: Commands["search_page"]["args"]) => Promise<PageMatches> = (
+      args,
+    ) => call("search_page", args),
     private readonly recovered: (doc: number, page: FilePage) => boolean = () => false,
   ) {
     this.doc = doc;
@@ -462,7 +458,7 @@ export class Search {
    * A known unreadable page qualifies both a positive and a zero hit count.
    * Unknown mappings produce no claim about the page. */
   get unsearchablePages(): number {
-    return this.scopedMappings().guessed.filter(at => !this.recovered(at.doc, at.page)).length;
+    return this.scopedMappings().guessed.filter((at) => !this.recovered(at.doc, at.page)).length;
   }
 
   private *searchedAddresses(): Iterable<PageAddress> {
@@ -476,8 +472,10 @@ export class Search {
   /** Checked on the marking command only. Ordinary Find can display its known hits. */
   get markingRefusal(): string | null {
     const refusal = completeForMarking({
-      running: this.running, unread: this.unread,
-      unsearchablePages: this.unsearchablePages, count: this.matches.length,
+      running: this.running,
+      unread: this.unread,
+      unsearchablePages: this.unsearchablePages,
+      count: this.matches.length,
     });
     if (refusal) return refusal;
     if (!this.completed) return TEXT().scanIncomplete;
@@ -497,7 +495,7 @@ export class Search {
       documents.add(at.doc);
       if (this.guessed(at)) guessed.push(at);
     }
-    return this.mappingSummary = { documents, guessed };
+    return (this.mappingSummary = { documents, guessed });
   }
 
   private guessed(at: PageAddress): boolean {
@@ -511,17 +509,19 @@ export class Search {
 
   /** True once all documents represented in the scope have answered. */
   get mappingKnown(): boolean {
-    return [...this.scopedMappings().documents].every(doc => this.mappings.has(doc));
+    return [...this.scopedMappings().documents].every((doc) => this.mappings.has(doc));
   }
 
   ensureMapping(doc = this.doc): Promise<void> {
     let requested = this.mappingRequests.get(doc);
     if (!requested) {
-      requested = call("document_mapping", { doc }).catch(() => null).then(mapping => {
-        this.mappings.set(doc, mapping);
-        this.mappingSummary = null;
-        this.onChange();
-      });
+      requested = call("document_mapping", { doc })
+        .catch(() => null)
+        .then((mapping) => {
+          this.mappings.set(doc, mapping);
+          this.mappingSummary = null;
+          this.onChange();
+        });
       this.mappingRequests.set(doc, requested);
     }
     return requested;
@@ -596,9 +596,13 @@ export class Search {
     const startPage = Math.max(0, Math.min(from, this.pageCount - 1));
     const documentOrder = !options.regex && /\p{White_Space}/u.test(query);
     const scanFrom = documentOrder ? 0 : startPage;
-    const plan: ScopeRange[] = scope ?? Array.from({ length: this.pageCount }, (_, step) => ({
-      page: (scanFrom + step) % this.pageCount, from: 0, to: Infinity,
-    }));
+    const plan: ScopeRange[] =
+      scope ??
+      Array.from({ length: this.pageCount }, (_, step) => ({
+        page: (scanFrom + step) % this.pageCount,
+        from: 0,
+        to: Infinity,
+      }));
     const beforeStart: Match[] = [];
     /**
      * The tail of the page scanned last, and which page that was.
@@ -616,7 +620,8 @@ export class Search {
 
     const optionsOn = (page: number): Commands["search_page"]["args"]["options"] => {
       const range = limitOn.get(page);
-      return !range || (range.from === 0 && range.to === Infinity) ? options
+      return !range || (range.from === 0 && range.to === Infinity)
+        ? options
         : { ...options, bounds: [range.from, Math.min(range.to, 0xffffffff)] };
     };
 
@@ -713,10 +718,7 @@ export class Search {
      * records as *the second copy of a gated list is the one that drifts*.
      * Returns "keep going".
      */
-    const file = (
-      page: number,
-      result: PageMatches | null,
-    ): boolean => {
+    const file = (page: number, result: PageMatches | null): boolean => {
       if (result?.problem) {
         // A property of the query, not of this page, so there is nothing to be
         // learned from asking about the other 774.
@@ -776,7 +778,7 @@ export class Search {
     const elapsedMs = performance.now() - this.startedAt;
     // The match list is complete only once its source documents have also
     // answered which pages lack readable text. A new query can start meanwhile.
-    await Promise.all([...this.scopedMappings().documents].map(doc => this.ensureMapping(doc)));
+    await Promise.all([...this.scopedMappings().documents].map((doc) => this.ensureMapping(doc)));
     if (generation !== this.generation) return;
     this.completed = true;
     this.running = false;
@@ -856,7 +858,8 @@ const TEXT = catalog({
       `once. Every region has to be readable in the review list before anything is ` +
       `removed. Narrow the search and try again.`,
     scanIncomplete: "The search did not finish. Nothing was marked.",
-    mappingIncomplete: "The character mapping could not be checked on every searched page. Nothing was marked.",
+    mappingIncomplete:
+      "The character mapping could not be checked on every searched page. Nothing was marked.",
     unmapped: (count: number) =>
       `${count === 1 ? "1 page has" : `${count} pages have`} no readable character mapping. ` +
       "Nothing was marked. Use text recognition or mark these pages by hand.",
@@ -874,7 +877,8 @@ const TEXT = catalog({
       `Jeder Bereich muss in der Prüfliste lesbar sein, bevor etwas entfernt wird. ` +
       `Grenze die Suche ein und versuche es erneut.`,
     scanIncomplete: "Die Suche wurde nicht abgeschlossen. Nichts wurde markiert.",
-    mappingIncomplete: "Die Zeichenzuordnung konnte nicht auf allen durchsuchten Seiten geprüft werden. Nichts wurde markiert.",
+    mappingIncomplete:
+      "Die Zeichenzuordnung konnte nicht auf allen durchsuchten Seiten geprüft werden. Nichts wurde markiert.",
     unmapped: (count: number) =>
       `${count === 1 ? "1 Seite hat" : `${count} Seiten haben`} keine lesbare Zeichenzuordnung. ` +
       "Nichts wurde markiert. Erkenne den Text oder markiere die Seiten von Hand.",
@@ -894,7 +898,8 @@ const TEXT = catalog({
     unmapped: (count: number) =>
       `${count === 1 ? "1 Seite hat" : `${count} Seiten haben`} keine lesbare Zeichenzuordnung. ` +
       "Nichts wurde markiert. Erkennen Sie den Text oder markieren Sie die Seiten von Hand.",
-    stillRunning: "Die Suche läuft noch, es wurden also noch nicht alle Seiten durchsucht. " +
+    stillRunning:
+      "Die Suche läuft noch, es wurden also noch nicht alle Seiten durchsucht. " +
       "Nichts wurde markiert: Warten Sie, bis sie fertig ist, und versuchen Sie es erneut.",
     unread: (count: number) =>
       `${count === 1 ? "1 Seite konnte" : `${count} Seiten konnten`} nicht durchsucht werden, ` +

@@ -154,7 +154,11 @@ describe("AccessibleText and a change of order", () => {
     try {
       const layer = new AccessibleText(dom.root as never, 1);
       const sync = (unreadable: boolean) =>
-        layer.sync([0], () => page([72, 105]) as never, () => unreadable);
+        layer.sync(
+          [0],
+          () => page([72, 105]) as never,
+          () => unreadable,
+        );
       sync(false);
       const initial = layer.elementFor(0);
       expect(said(dom.root)).toContain("Hi");
@@ -165,7 +169,9 @@ describe("AccessibleText and a change of order", () => {
       expect(said(dom.root)).not.toContain("Hi");
       sync(true);
       expect(layer.elementFor(0)).toBe(withheld);
-    } finally { dom.restore(); }
+    } finally {
+      dom.restore();
+    }
   });
 
   it("replaces a visible page after OCR and after its recovered text is cleared", () => {
@@ -180,7 +186,9 @@ describe("AccessibleText and a change of order", () => {
       layer.invalidatePage(0);
       layer.sync([0], () => page([]) as never);
       expect(said(dom.root)).toEqual(empty);
-    } finally { dom.restore(); }
+    } finally {
+      dom.restore();
+    }
   });
 
   it("rebuilds when the order changes and the page count does not", () => {
@@ -222,11 +230,26 @@ describe("AccessibleText and links", () => {
     return {
       codes: [71, 79, 32, 79, 78],
       boxes: [
-        10, 100, 20, 112, // G, centre (15, 106) -- inside
-        20, 100, 30, 112, // O, centre (25, 106) -- inside
-        30, 100, 36, 112, // space, centre (33, 106) -- outside
-        36, 100, 46, 112, // O
-        46, 100, 56, 112, // N
+        10,
+        100,
+        20,
+        112, // G, centre (15, 106) -- inside
+        20,
+        100,
+        30,
+        112, // O, centre (25, 106) -- inside
+        30,
+        100,
+        36,
+        112, // space, centre (33, 106) -- outside
+        36,
+        100,
+        46,
+        112, // O
+        46,
+        100,
+        56,
+        112, // N
       ],
       width_pt: 612,
       height_pt: 792,
@@ -266,8 +289,10 @@ describe("AccessibleText and links", () => {
   it("activates the requested accessible link by ID", () => {
     for (const kind of ["page", "web", "refused"]) {
       const followed: number[] = [];
-      const { dom, spans } = build([link(), link({ id: 42, rect: [36, 98, 56, 114], target: { kind } })],
-        (id) => followed.push(id));
+      const { dom, spans } = build(
+        [link(), link({ id: 42, rect: [36, 98, 56, 114], target: { kind } })],
+        (id) => followed.push(id),
+      );
       try {
         expect(spans).toHaveLength(2);
         spans[1]!.dispatch("click", {});
@@ -370,10 +395,7 @@ describe("AccessibleText and links", () => {
       layer.sync([0], () => page() as never);
       const before: string[] = [];
       const collect = (into: string[]) => {
-        const walk = (element: {
-          children: unknown[];
-          attributes: Map<string, string>;
-        }): void => {
+        const walk = (element: { children: unknown[]; attributes: Map<string, string> }): void => {
           if (element.attributes.get("role") === "link") into.push("link");
           for (const child of element.children) walk(child as never);
         };
@@ -424,10 +446,22 @@ describe("AccessibleText and a paragraph the producer wrapped", () => {
     return {
       codes: [65, 66, 67, 68],
       boxes: [
-        10, 100, 20, 112, // A
-        20, 100, 30, 112, // B
-        10, 130, 20, 142, // C
-        20, 130, 30, 142, // D
+        10,
+        100,
+        20,
+        112, // A
+        20,
+        100,
+        30,
+        112, // B
+        10,
+        130,
+        20,
+        142, // C
+        20,
+        130,
+        30,
+        142, // D
       ],
       width_pt: 612,
       height_pt: 792,
@@ -450,11 +484,7 @@ describe("AccessibleText and a paragraph the producer wrapped", () => {
 
     let text = "";
     let blocks = 0;
-    const walk = (element: {
-      tagName: string;
-      textContent: string;
-      children: unknown[];
-    }): void => {
+    const walk = (element: { tagName: string; textContent: string; children: unknown[] }): void => {
       if (element.tagName === "p") blocks += 1;
       if (element.children.length === 0) text += element.textContent;
       for (const child of element.children) walk(child as never);
@@ -465,19 +495,23 @@ describe("AccessibleText and a paragraph the producer wrapped", () => {
 
   it("joins the inline spans of one heading and keeps the next heading separate", () => {
     const runs = [1, 1, 2, 2].map((heading, start) => ({
-      tag: "Span", path: ["Document", "H2", "Span"], start, end: start + 1, heading,
+      tag: "Span",
+      path: ["Document", "H2", "Span"],
+      start,
+      end: start + 1,
+      heading,
     }));
     const { dom } = build(runs);
     try {
       const article = dom.root.firstChild!.firstChild!;
-      expect(article.children.map(node => node.tagName)).toEqual(["h2", "h2"]);
-      expect(article.children.map(node => node.firstChild?.textContent)).toEqual(["AB", "CD"]);
-    } finally { dom.restore(); }
+      expect(article.children.map((node) => node.tagName)).toEqual(["h2", "h2"]);
+      expect(article.children.map((node) => node.firstChild?.textContent)).toEqual(["AB", "CD"]);
+    } finally {
+      dom.restore();
+    }
   });
   it("joins the lines of one tagged paragraph with a space", () => {
-    const { dom, text, blocks } = build([
-      { tag: "P", path: ["Document", "P"], start: 0, end: 4 },
-    ]);
+    const { dom, text, blocks } = build([{ tag: "P", path: ["Document", "P"], start: 0, end: 4 }]);
     try {
       // One element, because the producer said these four characters are one
       // paragraph -- and the space is the whole point: without it a reader hears
@@ -518,7 +552,12 @@ describe("AccessibleText names a page by the number printed on it", () => {
   // The visible counter has shown `8 / 8 (App-B)` since 26.11.8; NVDA 2026.2
   // said "Page 8 of 8" for the same page until 2026-11-15.
 
-  type Node = { tagName: string; textContent: string; children: Node[]; getAttribute(name: string): string | null };
+  type Node = {
+    tagName: string;
+    textContent: string;
+    children: Node[];
+    getAttribute(name: string): string | null;
+  };
   const all = (node: Node): Node[] => [node, ...node.children.flatMap(all)];
   /** One line of text, as `AccessibleText and a change of order` builds it. */
   const page = (codes: number[]) => ({
@@ -553,8 +592,11 @@ describe("AccessibleText names a page by the number printed on it", () => {
     // document no longer mounted (`scoped`).
     const dom = installFakeDom();
     try {
-      const layer = new AccessibleText(dom.root as never, 3, (slot) => (slot === 2 ? null : undefined));
-      const status = () => all(dom.root as never).find((node) => node.getAttribute("role") === "status");
+      const layer = new AccessibleText(dom.root as never, 3, (slot) =>
+        slot === 2 ? null : undefined,
+      );
+      const status = () =>
+        all(dom.root as never).find((node) => node.getAttribute("role") === "status");
       layer.announce(2);
       expect(status()?.textContent).toBe("Page 3 of 3");
       layer.announce(0);

@@ -13,7 +13,12 @@ import {
 } from "./arrange";
 import type { Quad } from "./markband";
 
-const q = (left: number, top: number, right: number, bottom: number): Quad => ({ left, top, right, bottom });
+const q = (left: number, top: number, right: number, bottom: number): Quad => ({
+  left,
+  top,
+  right,
+  bottom,
+});
 const PAGE = { width: 600, height: 800 };
 // The first is the one the others follow: 100 wide, 20 high, at (100, 100).
 const first = q(100, 100, 200, 120);
@@ -23,16 +28,40 @@ const three = [first, wide, small];
 
 describe("arrange", () => {
   it("lines an edge of every mark up with the first mark's, and keeps each size", () => {
-    expect(arrange(three, "left", PAGE)).toEqual([first, q(100, 300, 300, 340), q(100, 500, 130, 510)]);
-    expect(arrange(three, "right", PAGE)).toEqual([first, q(0, 300, 200, 340), q(170, 500, 200, 510)]);
-    expect(arrange(three, "top", PAGE)).toEqual([first, q(250, 100, 450, 140), q(40, 100, 70, 110)]);
-    expect(arrange(three, "bottom", PAGE)).toEqual([first, q(250, 80, 450, 120), q(40, 110, 70, 120)]);
+    expect(arrange(three, "left", PAGE)).toEqual([
+      first,
+      q(100, 300, 300, 340),
+      q(100, 500, 130, 510),
+    ]);
+    expect(arrange(three, "right", PAGE)).toEqual([
+      first,
+      q(0, 300, 200, 340),
+      q(170, 500, 200, 510),
+    ]);
+    expect(arrange(three, "top", PAGE)).toEqual([
+      first,
+      q(250, 100, 450, 140),
+      q(40, 100, 70, 110),
+    ]);
+    expect(arrange(three, "bottom", PAGE)).toEqual([
+      first,
+      q(250, 80, 450, 120),
+      q(40, 110, 70, 120),
+    ]);
   });
 
   it("lines the centres up with the first mark's", () => {
     // The first mark's centre is at x 150 and y 110.
-    expect(arrange(three, "center", PAGE)).toEqual([first, q(50, 300, 250, 340), q(135, 500, 165, 510)]);
-    expect(arrange(three, "middle", PAGE)).toEqual([first, q(250, 90, 450, 130), q(40, 105, 70, 115)]);
+    expect(arrange(three, "center", PAGE)).toEqual([
+      first,
+      q(50, 300, 250, 340),
+      q(135, 500, 165, 510),
+    ]);
+    expect(arrange(three, "middle", PAGE)).toEqual([
+      first,
+      q(250, 90, 450, 130),
+      q(40, 105, 70, 115),
+    ]);
   });
 
   it("follows whichever mark was picked first", () => {
@@ -40,9 +69,21 @@ describe("arrange", () => {
   });
 
   it("gives every mark the first mark's width, height or both, from its own corner", () => {
-    expect(arrange(three, "sameWidth", PAGE)).toEqual([first, q(250, 300, 350, 340), q(40, 500, 140, 510)]);
-    expect(arrange(three, "sameHeight", PAGE)).toEqual([first, q(250, 300, 450, 320), q(40, 500, 70, 520)]);
-    expect(arrange(three, "sameSize", PAGE)).toEqual([first, q(250, 300, 350, 320), q(40, 500, 140, 520)]);
+    expect(arrange(three, "sameWidth", PAGE)).toEqual([
+      first,
+      q(250, 300, 350, 340),
+      q(40, 500, 140, 510),
+    ]);
+    expect(arrange(three, "sameHeight", PAGE)).toEqual([
+      first,
+      q(250, 300, 450, 320),
+      q(40, 500, 70, 520),
+    ]);
+    expect(arrange(three, "sameSize", PAGE)).toEqual([
+      first,
+      q(250, 300, 350, 320),
+      q(40, 500, 140, 520),
+    ]);
   });
 
   it("spaces the marks between the outer two evenly, whatever order they were picked in", () => {
@@ -65,8 +106,12 @@ describe("arrange", () => {
 
   it("centres the picked marks on the page as one block", () => {
     // Together they span x 40 to 450 and y 100 to 510.
-    expect(arrange(three, "pageCenter", PAGE)).toEqual(three.map((quad) => q(quad.left + 55, quad.top, quad.right + 55, quad.bottom)));
-    expect(arrange(three, "pageMiddle", PAGE)).toEqual(three.map((quad) => q(quad.left, quad.top + 95, quad.right, quad.bottom + 95)));
+    expect(arrange(three, "pageCenter", PAGE)).toEqual(
+      three.map((quad) => q(quad.left + 55, quad.top, quad.right + 55, quad.bottom)),
+    );
+    expect(arrange(three, "pageMiddle", PAGE)).toEqual(
+      three.map((quad) => q(quad.left, quad.top + 95, quad.right, quad.bottom + 95)),
+    );
     // One mark is enough.
     expect(arrange([first], "pageCenter", PAGE)).toEqual([q(250, 100, 350, 120)]);
   });
@@ -74,10 +119,16 @@ describe("arrange", () => {
   it("keeps every mark on the page", () => {
     // A wide mark whose centre is lined up with one near the left edge.
     const edge = q(10, 10, 30, 30);
-    expect(arrange([edge, q(300, 100, 500, 120)], "center", PAGE)).toEqual([edge, q(0, 100, 200, 120)]);
+    expect(arrange([edge, q(300, 100, 500, 120)], "center", PAGE)).toEqual([
+      edge,
+      q(0, 100, 200, 120),
+    ]);
     // And one grown past the right and the bottom edge.
     const big = q(100, 100, 500, 700);
-    expect(arrange([big, q(400, 300, 420, 320)], "sameSize", PAGE)).toEqual([big, q(200, 200, 600, 800)]);
+    expect(arrange([big, q(400, 300, 420, 320)], "sameSize", PAGE)).toEqual([
+      big,
+      q(200, 200, 600, 800),
+    ]);
   });
 
   it("changes nothing with fewer marks than the arrangement needs, or one that is not finite", () => {
@@ -106,17 +157,31 @@ describe("arrange", () => {
 
   it("says how many marks each arrangement needs", () => {
     expect(ARRANGEMENTS.map((how) => [how, needs(how)])).toEqual([
-      ["left", 2], ["center", 2], ["right", 2], ["top", 2], ["middle", 2], ["bottom", 2],
-      ["distributeAcross", 3], ["distributeDown", 3],
-      ["sameWidth", 2], ["sameHeight", 2], ["sameSize", 2],
-      ["pageCenter", 1], ["pageMiddle", 1],
+      ["left", 2],
+      ["center", 2],
+      ["right", 2],
+      ["top", 2],
+      ["middle", 2],
+      ["bottom", 2],
+      ["distributeAcross", 3],
+      ["distributeDown", 3],
+      ["sameWidth", 2],
+      ["sameHeight", 2],
+      ["sameSize", 2],
+      ["pageCenter", 1],
+      ["pageMiddle", 1],
     ]);
   });
 
   it("tells a moved rectangle from one within rounding of where it was", () => {
     expect(differs(first, first)).toBe(false);
     expect(differs(first, q(100.005, 100, 200, 120))).toBe(false);
-    for (const other of [q(100.1, 100, 200, 120), q(100, 100.1, 200, 120), q(100, 100, 200.1, 120), q(100, 100, 200, 120.1)]) {
+    for (const other of [
+      q(100.1, 100, 200, 120),
+      q(100, 100.1, 200, 120),
+      q(100, 100, 200.1, 120),
+      q(100, 100, 200, 120.1),
+    ]) {
       expect(differs(first, other)).toBe(true);
     }
   });
@@ -183,7 +248,10 @@ describe("Picked", () => {
     expect(picked.count).toBe(0);
     // Nothing picked is on no page, and is not asked about.
     let asked = 0;
-    picked.repage(() => { asked += 1; return 0; });
+    picked.repage(() => {
+      asked += 1;
+      return 0;
+    });
     expect(asked).toBe(0);
   });
 });
@@ -238,6 +306,8 @@ describe("the status line after the picked marks changed", () => {
     expect(noticeAfterPick(0, false, "Saved")).toBe("Saved");
     expect(noticeAfterPick(0, false, null)).toBeNull();
     // A line that only begins like one of these is not one.
-    expect(noticeAfterPick(0, false, "2 picked up from the queue")).toBe("2 picked up from the queue");
+    expect(noticeAfterPick(0, false, "2 picked up from the queue")).toBe(
+      "2 picked up from the queue",
+    );
   });
 });

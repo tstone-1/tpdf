@@ -116,7 +116,9 @@ describe("Scroller retries", () => {
     expect(scroller.unresolvedFailures).toBe(2);
     tiles.fetchTile.mockImplementation(async (req) => ({
       bitmap: { width: req.width, height: req.height, close() {} },
-      bytes: 32, renderUs: 1, decodeMs: 1,
+      bytes: 32,
+      renderUs: 1,
+      decodeMs: 1,
     }));
     scroller.frame(0, start + 10_000);
     await settle();
@@ -310,12 +312,7 @@ describe("Scroller teardown", () => {
     // `ImageBitmap` is GPU-backed and freed only by `close`, so a continuation
     // that returned early here would leak exactly as much as one that queued it.
     const late: Array<(value: unknown) => void> = [];
-    tiles.fetchTile.mockImplementation(
-      () =>
-        new Promise((resolve) =>
-          late.push(resolve),
-        ),
-    );
+    tiles.fetchTile.mockImplementation(() => new Promise((resolve) => late.push(resolve)));
 
     scroller.frame(0, performance.now());
     // Both of them, because the two arrivals are separate call sites --- the
@@ -327,26 +324,19 @@ describe("Scroller teardown", () => {
     scroller.destroy();
     // The control for the assertions below: nothing has released these *yet*,
     // so a `close` afterwards is the delivery's doing, not the teardown's.
-    for (const arrival of arrivals)
-      expect(arrival.close).not.toHaveBeenCalled();
+    for (const arrival of arrivals) expect(arrival.close).not.toHaveBeenCalled();
 
     late[0]?.(arrivals[0]!.result);
     late[1]?.(arrivals[1]!.result);
     await settle();
-    for (const arrival of arrivals)
-      expect(arrival.close).toHaveBeenCalledTimes(1);
+    for (const arrival of arrivals) expect(arrival.close).toHaveBeenCalledTimes(1);
   });
 
   it("still keeps a tile that lands while it is alive", async () => {
     // The control for the test above, and not a formality: a scroller that
     // closed every arrival would pass that one perfectly while drawing nothing.
     const late: Array<(value: unknown) => void> = [];
-    tiles.fetchTile.mockImplementation(
-      () =>
-        new Promise((resolve) =>
-          late.push(resolve),
-        ),
-    );
+    tiles.fetchTile.mockImplementation(() => new Promise((resolve) => late.push(resolve)));
 
     scroller.frame(0, performance.now());
     const tile = delivery();
@@ -405,10 +395,7 @@ describe("Scroller geometry on a mixed-size document", () => {
   let dom: FakeDom;
 
   /** Options laying out `pages` with every page of a `count`-page document. */
-  function mixed(
-    pages: [PageSize, ...PageSize[]],
-    count = pages.length,
-  ): ScrollerOptions {
+  function mixed(pages: [PageSize, ...PageSize[]], count = pages.length): ScrollerOptions {
     return {
       ...options(),
       pageCount: count,
@@ -456,9 +443,7 @@ describe("Scroller geometry on a mixed-size document", () => {
 
     expect(scroller.pageTopOf(0)).toBe(0);
     expect(scroller.pageTopOf(2)).toBe(2 * (A4.height_pt + gap));
-    expect(scroller.pageTopOf(3)).toBe(
-      2 * (A4.height_pt + gap) + A5.height_pt + gap,
-    );
+    expect(scroller.pageTopOf(3)).toBe(2 * (A4.height_pt + gap) + A5.height_pt + gap);
     expect(scroller.documentHeight).toBe(scroller.pageTopOf(3) + A4.height_pt);
   });
 
@@ -466,10 +451,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // The half the offsets cannot see, and the one that loses content: the tile
     // grid comes from the page's width, so a page laid out at page 1's width is
     // never *asked for* past it and is drawn cropped, with no error anywhere.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4, A3_LANDSCAPE]),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4, A3_LANDSCAPE]));
     scroller.frame(0, performance.now());
 
     // The control first, and it is the half that says the reach is a property of
@@ -484,10 +466,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // starts in. One known size makes the mean page 1's size, which is what
     // section 4 relies on: page sizes within a document are overwhelmingly
     // uniform, so the estimate is usually exact immediately.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 3),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 3));
     expect(scroller.knowsPageSize(1)).toBe(false);
     expect(scroller.pageSize(1)).toEqual(A4);
 
@@ -495,9 +474,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     expect(scroller.knowsPageSize(1)).toBe(true);
     // And the estimate for what is *still* unknown follows what has been seen,
     // rather than staying pinned to page 1 for the life of the document.
-    expect(scroller.pageSize(2).width_pt).toBe(
-      (A4.width_pt + A3_LANDSCAPE.width_pt) / 2,
-    );
+    expect(scroller.pageSize(2).width_pt).toBe((A4.width_pt + A3_LANDSCAPE.width_pt) / 2);
   });
 
   it("reports no change when a learned size is the one already assumed", () => {
@@ -505,10 +482,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // page of every uniform document arrives here, and a scroller that relaid
     // out and threw its tiles away each time would repaint the screen once per
     // page on a document being read straight through.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 3),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 3));
     const height = scroller.documentHeight;
     expect(scroller.notePageSize(1, { ...A4 })).toBe(false);
     expect(scroller.notePageSize(1, { ...A4 })).toBe(false);
@@ -517,16 +491,8 @@ describe("Scroller geometry on a mixed-size document", () => {
 
   it("drops a tile rendered before its page was corrected, and keeps its neighbour's", async () => {
     const late: Array<(value: unknown) => void> = [];
-    tiles.fetchTile.mockImplementation(
-      () =>
-        new Promise((resolve) =>
-          late.push(resolve),
-        ),
-    );
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 2),
-    );
+    tiles.fetchTile.mockImplementation(() => new Promise((resolve) => late.push(resolve)));
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 2));
     scroller.frame(0, performance.now());
 
     // Which resolver belongs to which page, taken from the requests themselves.
@@ -570,10 +536,7 @@ describe("Scroller geometry on a mixed-size document", () => {
   });
 
   it("asks for the corrected page again, at its new width", async () => {
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 2),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 2));
     scroller.frame(0, performance.now());
     expect(reach(1)).toEqual({ right: A4.width_pt, columns: 2 });
 
@@ -595,10 +558,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // correct a screenful of pages at once. One call each ran a whole-document
     // geometry pass and a relayout apiece, and every one of them but the last
     // was undone before anything reached the screen.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 4),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 4));
     const inner = scroller as unknown as { computeGeometry(): void };
     const real = inner.computeGeometry.bind(scroller);
     let passes = 0;
@@ -618,9 +578,7 @@ describe("Scroller geometry on a mixed-size document", () => {
 
     // The control: the sizes actually landed, so the count above is about one
     // pass doing the work of three rather than about a call that did nothing.
-    expect(scroller.pageTopOf(2) - scroller.pageTopOf(1)).toBeGreaterThan(
-      A5.height_pt,
-    );
+    expect(scroller.pageTopOf(2) - scroller.pageTopOf(1)).toBeGreaterThan(A5.height_pt);
     expect(scroller.knowsPageSize(3)).toBe(true);
   });
 
@@ -630,10 +588,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // screenful is asked for at the new zoom, and next frame all of it is
     // withdrawn for a scale the reader has already left. What reaches the
     // renderer is `maxInFlight` tiles a frame, none of which is ever drawn.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 4),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 4));
     const now = performance.now();
     scroller.frame(0, now);
     await settle();
@@ -671,7 +626,9 @@ describe("Scroller geometry on a mixed-size document", () => {
     const size = { width_pt: 50, height_pt: 10000 };
     const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([size]));
     scroller.frame(0, performance.now());
-    const preview = tiles.fetchTile.mock.calls.map(call => call[0]).find(request => request.scale < 1);
+    const preview = tiles.fetchTile.mock.calls
+      .map((call) => call[0])
+      .find((request) => request.scale < 1);
     expect(preview).toBeDefined();
     expect(preview.width).toBe(Math.round(size.width_pt * preview.scale));
     expect(preview.height).toBe(Math.round(size.height_pt * preview.scale));
@@ -685,10 +642,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // scale the gesture passes through --- and it is the picture the reader
     // watches move. Holding it back too would leave the page grey for the
     // length of the gesture.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 4),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 4));
     const now = performance.now();
     scroller.setZoom(1.4, 100);
     scroller.frame(0, now);
@@ -706,10 +660,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // placeholder until the reader touched something else --- the same
     // permanently unsharpened square the backoff wake exists to prevent, by a
     // second route.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 4),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 4));
     expect(scroller.nextRetryMs(performance.now())).toBeNull();
     scroller.setZoom(1.4, 100);
     // Read after the settle was armed, not before it: the deadline is set from
@@ -725,10 +676,7 @@ describe("Scroller geometry on a mixed-size document", () => {
     // The early return `notePageSize` has, kept across the batch: `learnGeometry`
     // skips a page whose size is known, but the model re-supplies page 1's on
     // every open and a batch of nothing must not relay the document out.
-    const scroller = new Scroller(
-      dom.root as unknown as HTMLElement,
-      mixed([A4], 4),
-    );
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, mixed([A4], 4));
     const inner = scroller as unknown as { computeGeometry(): void };
     const real = inner.computeGeometry.bind(scroller);
     let passes = 0;
@@ -920,10 +868,7 @@ describe("Scroller page turns", () => {
     scroller.setPageTurns(0, 1);
 
     const turned = scroller.pageBoxCssOf(0);
-    expect(turned.width / turned.height).toBeCloseTo(
-      turnedBefore.height / turnedBefore.width,
-      3,
-    );
+    expect(turned.width / turned.height).toBeCloseTo(turnedBefore.height / turnedBefore.width, 3);
     expect(scroller.pageBoxCssOf(1)).toEqual(otherBefore);
   });
 
@@ -1132,9 +1077,7 @@ describe("Scroller when the page order changes", () => {
   it("asks for nothing for an imported page nobody joined to its handle", () => {
     // `withSources` not having run is a defect upstream, and the answer to it
     // is no picture rather than page 0 of the opened file in its place.
-    scroller.setPages([
-      { id: pageId(4), source: { imported: { source: 1, page: 0 } }, turns: 0 },
-    ]);
+    scroller.setPages([{ id: pageId(4), source: { imported: { source: 1, page: 0 } }, turns: 0 }]);
     tiles.fetchTile.mockClear();
     scroller.frame(0, performance.now());
     expect(tiles.fetchTile).not.toHaveBeenCalled();
@@ -1157,7 +1100,9 @@ describe("Scroller when the page order changes", () => {
   });
 
   it("counts an inserted blank sheet as fully painted without a tile request", () => {
-    scroller.setPages([{ id: pageId(12), source: { blank: { width: 300, height: 500 } }, turns: 0 }]);
+    scroller.setPages([
+      { id: pageId(12), source: { blank: { width: 300, height: 500 } }, turns: 0 },
+    ]);
     expect(scroller.frame(0)).toMatchObject({ any: 1, sharp: 1 });
     expect(tiles.fetchTile).not.toHaveBeenCalled();
   });
@@ -1240,19 +1185,14 @@ describe("Scroller when the page order changes", () => {
     // changed still arrives; a withdrawal cannot reach it, and the slot it was
     // requested for may now hold another page.
     const late: Array<(value: unknown) => void> = [];
-    tiles.fetchTile.mockImplementation(
-      () =>
-        new Promise((resolve) => late.push(resolve)),
-    );
+    tiles.fetchTile.mockImplementation(() => new Promise((resolve) => late.push(resolve)));
     const held = new Scroller(dom.root as unknown as HTMLElement, threePages());
     held.frame(0, performance.now());
 
     const issued = tiles.fetchTile.mock.calls.map(
       ([request]) => request as { page: number; scale: number },
     );
-    const unmoved = issued.findIndex(
-      (request) => request.page === 0 && request.scale === 1,
-    );
+    const unmoved = issued.findIndex((request) => request.page === 0 && request.scale === 1);
     expect(unmoved).toBeGreaterThanOrEqual(0);
 
     held.setPages([
@@ -1278,19 +1218,14 @@ describe("Scroller when the page order changes", () => {
     // that closed every arrival would pass that one perfectly while drawing
     // nothing at all.
     const late: Array<(value: unknown) => void> = [];
-    tiles.fetchTile.mockImplementation(
-      () =>
-        new Promise((resolve) => late.push(resolve)),
-    );
+    tiles.fetchTile.mockImplementation(() => new Promise((resolve) => late.push(resolve)));
     const held = new Scroller(dom.root as unknown as HTMLElement, threePages());
     held.frame(0, performance.now());
 
     const issued = tiles.fetchTile.mock.calls.map(
       ([request]) => request as { page: number; scale: number },
     );
-    const first = issued.findIndex(
-      (request) => request.page === 0 && request.scale === 1,
-    );
+    const first = issued.findIndex((request) => request.page === 0 && request.scale === 1);
     expect(first).toBeGreaterThanOrEqual(0);
 
     const bitmap = { close: vi.fn(), width: 64, height: 64 };

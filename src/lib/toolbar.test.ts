@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { registerAppCommands, type AppActions } from "./appcommands";
 import { CommandRegistry } from "./commands";
-import { HEADER_COMMANDS, POPUP_MARGIN, TOOL_ACTIONS, TOOL_GROUPS, WINDOW_MENU, popupShift, styleOptions, toolActions, toolbarState, toolGroups, windowMenu, type ArmedTool } from "./toolbar";
+import {
+  HEADER_COMMANDS,
+  POPUP_MARGIN,
+  TOOL_ACTIONS,
+  TOOL_GROUPS,
+  WINDOW_MENU,
+  popupShift,
+  styleOptions,
+  toolActions,
+  toolbarState,
+  toolGroups,
+  windowMenu,
+  type ArmedTool,
+} from "./toolbar";
 import type { UiLocale } from "./i18n";
 import { BINDINGS } from "./keys";
 import app from "../App.svelte?raw";
@@ -24,12 +37,25 @@ function live(snapshot: ReturnType<typeof toolbarState>): string[] {
 }
 
 function harness(locale?: UiLocale) {
-  const state = { open: false, selected: false, dirty: false, undo: false, redo: false, matches: 0, border: false };
+  const state = {
+    open: false,
+    selected: false,
+    dirty: false,
+    undo: false,
+    redo: false,
+    matches: 0,
+    border: false,
+  };
   // Only guards are called here. Missing action methods must fail if the
   // snapshot starts executing commands instead of describing them.
   const actions = {
     // Not a viewer: the guards ask only whether there is one.
-    viewer: () => state.open ? ({ spread: { columns: 1, coverAlone: false, rightToLeft: false, continuous: true } } as never) : null,
+    viewer: () =>
+      state.open
+        ? ({
+            spread: { columns: 1, coverAlone: false, rightToLeft: false, continuous: true },
+          } as never)
+        : null,
     hasSelection: () => state.selected,
     isDirty: () => state.dirty,
     canUndo: () => state.undo,
@@ -116,8 +142,10 @@ describe("toolbar command surface", () => {
     // Marking, reviewing and writing a file are three kinds, and the last of
     // them holds the one item here that overwrites the document.
     const group = TOOL_GROUPS.find((group) => group.id === "redact")!;
-    expect(group.items.filter((item) => item.rule).map((item) => item.id))
-      .toEqual(["view.showRedactions", "file.redactRasterCopy"]);
+    expect(group.items.filter((item) => item.rule).map((item) => item.id)).toEqual([
+      "view.showRedactions",
+      "file.redactRasterCopy",
+    ]);
     const writes = group.items.findIndex((item) => item.id.startsWith("file."));
     expect(group.items.slice(writes).every((item) => item.id.startsWith("file."))).toBe(true);
   });
@@ -127,38 +155,53 @@ describe("toolbar command surface", () => {
     // may not say something else: "Move page earlier" stood over the command
     // the palette calls "Move page up", and five more like it.
     const { registry } = harness();
-    const words = (text: string) => text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+    const words = (text: string) =>
+      text
+        .toLowerCase()
+        .split(/[^a-z]+/)
+        .filter(Boolean);
     const groups = TOOL_GROUPS.filter((group) => group.id !== "width");
     const items = [...TOOL_ACTIONS, ...groups.flatMap((group) => group.items)];
     expect(items.length).toBeGreaterThan(50);
     const foreign = items.flatMap((item) => {
       const title = words(registry.find(item.id)?.title ?? "");
-      return words(item.label).filter((word) => !title.includes(word)).map((word) => `${item.label}: ${word}`);
+      return words(item.label)
+        .filter((word) => !title.includes(word))
+        .map((word) => `${item.label}: ${word}`);
     });
     expect(foreign).toEqual([]);
   });
 
-  it.each(["de-DE", "en-GB"] as const)("words a label with the words of the command's title in %s", (locale) => {
-    // The same rule in the other languages, against titles of the same
-    // language: a German label is a shorter German title, not a translation
-    // of the English label. Words are letters of any script, so that "Größe"
-    // is one word and not three.
-    const { registry } = harness(locale);
-    const words = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
-    const groups = toolGroups(locale).filter((group) => group.id !== "width");
-    const items = [...toolActions(locale), ...groups.flatMap((group) => group.items)];
-    expect(items.length).toBeGreaterThan(50);
-    const foreign = items.flatMap((item) => {
-      const title = words(registry.find(item.id)?.title ?? "");
-      return words(item.label).filter((word) => !title.includes(word)).map((word) => `${item.label}: ${word}`);
-    });
-    expect(foreign).toEqual([]);
-    // The control: the labels are in the language asked for, not English.
-    if (locale === "de-DE") {
-      expect(items.find((item) => item.id === "edit.deletePage")?.label).toBe("Seite löschen");
-      expect(registry.find("edit.deletePage")?.title).toBe("Seite löschen");
-    }
-  });
+  it.each(["de-DE", "en-GB"] as const)(
+    "words a label with the words of the command's title in %s",
+    (locale) => {
+      // The same rule in the other languages, against titles of the same
+      // language: a German label is a shorter German title, not a translation
+      // of the English label. Words are letters of any script, so that "Größe"
+      // is one word and not three.
+      const { registry } = harness(locale);
+      const words = (text: string) =>
+        text
+          .toLowerCase()
+          .split(/[^\p{L}]+/u)
+          .filter(Boolean);
+      const groups = toolGroups(locale).filter((group) => group.id !== "width");
+      const items = [...toolActions(locale), ...groups.flatMap((group) => group.items)];
+      expect(items.length).toBeGreaterThan(50);
+      const foreign = items.flatMap((item) => {
+        const title = words(registry.find(item.id)?.title ?? "");
+        return words(item.label)
+          .filter((word) => !title.includes(word))
+          .map((word) => `${item.label}: ${word}`);
+      });
+      expect(foreign).toEqual([]);
+      // The control: the labels are in the language asked for, not English.
+      if (locale === "de-DE") {
+        expect(items.find((item) => item.id === "edit.deletePage")?.label).toBe("Seite löschen");
+        expect(registry.find("edit.deletePage")?.title).toBe("Seite löschen");
+      }
+    },
+  );
 
   it("lists the same items under every language", () => {
     // Only the words change with the language; a menu with one item fewer in
@@ -170,9 +213,15 @@ describe("toolbar command surface", () => {
     ];
     expect(ids("de-DE")).toEqual(ids("en-US"));
     expect(ids("en-GB")).toEqual(ids("en-US"));
-    expect(windowMenu("de-DE").map((section) => section.label)).not.toEqual(windowMenu("en-US").map((section) => section.label));
-    expect(windowMenu("en-GB").find((section) => section.items.includes("nav.addFavourite"))?.label).toBe("Favourites");
-    expect(windowMenu("en-US").find((section) => section.items.includes("nav.addFavourite"))?.label).toBe("Favorites");
+    expect(windowMenu("de-DE").map((section) => section.label)).not.toEqual(
+      windowMenu("en-US").map((section) => section.label),
+    );
+    expect(
+      windowMenu("en-GB").find((section) => section.items.includes("nav.addFavourite"))?.label,
+    ).toBe("Favourites");
+    expect(
+      windowMenu("en-US").find((section) => section.items.includes("nav.addFavourite"))?.label,
+    ).toBe("Favorites");
   });
 
   it("resolves every visible action against the real application registry", () => {
@@ -196,7 +245,14 @@ describe("toolbar command surface", () => {
     let snapshot = toolbarState(registry);
     expect(snapshot["edit.addComment"]!.enabled).toBe(true);
     expect(snapshot["file.saveCopy"]!.enabled).toBe(true);
-    const guarded = ["edit.highlightSelection", "edit.redactSelection", "file.save", "edit.undo", "edit.redo", "edit.redactMatches"];
+    const guarded = [
+      "edit.highlightSelection",
+      "edit.redactSelection",
+      "file.save",
+      "edit.undo",
+      "edit.redo",
+      "edit.redactMatches",
+    ];
     for (const id of guarded) expect(snapshot[id]!.enabled, id).toBe(false);
     Object.assign(state, { selected: true, dirty: true, undo: true, redo: true, matches: 2 });
     snapshot = toolbarState(registry);
@@ -250,7 +306,10 @@ describe("when the colour and width controls are offered", () => {
   });
 
   it("offers neither while erasing, even if the pen is still reported", () => {
-    expect(styleOptions({ ...idle, erasing: true, drawing: true })).toEqual({ color: false, width: false });
+    expect(styleOptions({ ...idle, erasing: true, drawing: true })).toEqual({
+      color: false,
+      width: false,
+    });
   });
 });
 
@@ -289,19 +348,46 @@ describe("where there is no menu bar", () => {
    */
   const NOT_ON_SCREEN: { prefix: string; reason: string }[] = [
     { prefix: "edit.align", reason: "a button on the arrange bar, shown while marks are picked" },
-    { prefix: "edit.distribute", reason: "a button on the arrange bar, shown while marks are picked" },
+    {
+      prefix: "edit.distribute",
+      reason: "a button on the arrange bar, shown while marks are picked",
+    },
     { prefix: "edit.same", reason: "a button on the arrange bar, shown while marks are picked" },
-    { prefix: "edit.centerOnPage", reason: "a button on the arrange bar, shown while a mark is picked" },
-    { prefix: "edit.middleOnPage", reason: "a button on the arrange bar, shown while a mark is picked" },
+    {
+      prefix: "edit.centerOnPage",
+      reason: "a button on the arrange bar, shown while a mark is picked",
+    },
+    {
+      prefix: "edit.middleOnPage",
+      reason: "a button on the arrange bar, shown while a mark is picked",
+    },
     { prefix: "edit.editForeignMark", reason: "a button in the popup of the comment it edits" },
     { prefix: "edit.deleteComment", reason: "a button in the popup of the comment it deletes" },
     { prefix: "edit.replyToComment", reason: "a button in the popup of the comment it answers" },
-    { prefix: "edit.insertPage.", reason: "Insert blank page is in the Pages menu; these choose a paper size for it" },
-    { prefix: "edit.insertPages.range", reason: "the question Insert pages from file... asks, while a file waits" },
-    { prefix: "file.recogniseTextLanguage.choice", reason: "the question Recognise text: language... asks" },
-    { prefix: "file.saveAttachment.choice", reason: "the question Save an attachment... asks when there are several" },
-    { prefix: "view.showOutline", reason: "a tab at the head of the sidebar, which has a button in the header" },
-    { prefix: "view.showMarks", reason: "a tab at the head of the sidebar, which has a button in the header" },
+    {
+      prefix: "edit.insertPage.",
+      reason: "Insert blank page is in the Pages menu; these choose a paper size for it",
+    },
+    {
+      prefix: "edit.insertPages.range",
+      reason: "the question Insert pages from file... asks, while a file waits",
+    },
+    {
+      prefix: "file.recogniseTextLanguage.choice",
+      reason: "the question Recognise text: language... asks",
+    },
+    {
+      prefix: "file.saveAttachment.choice",
+      reason: "the question Save an attachment... asks when there are several",
+    },
+    {
+      prefix: "view.showOutline",
+      reason: "a tab at the head of the sidebar, which has a button in the header",
+    },
+    {
+      prefix: "view.showMarks",
+      reason: "a tab at the head of the sidebar, which has a button in the header",
+    },
     {
       prefix: "file.addCertificateFile",
       reason:
@@ -334,14 +420,18 @@ describe("where there is no menu bar", () => {
     const idle = NOT_ON_SCREEN.filter((rule) => !all.some((id) => id.startsWith(rule.prefix)));
     expect(idle).toEqual([]);
     const listed = WINDOW_MENU.flatMap((section) => section.items);
-    expect(listed.filter((id) => NOT_ON_SCREEN.some((rule) => id.startsWith(rule.prefix)))).toEqual([]);
+    expect(listed.filter((id) => NOT_ON_SCREEN.some((rule) => id.startsWith(rule.prefix)))).toEqual(
+      [],
+    );
   });
 
   it("lists each command of the window menu once, and none the row's menus have", () => {
     const listed = WINDOW_MENU.flatMap((section) => section.items);
     expect(listed.length).toBeGreaterThan(20);
     expect(new Set(listed).size).toBe(listed.length);
-    const row = new Set([...TOOL_ACTIONS, ...TOOL_GROUPS.flatMap((group) => group.items)].map((item) => item.id));
+    const row = new Set(
+      [...TOOL_ACTIONS, ...TOOL_GROUPS.flatMap((group) => group.items)].map((item) => item.id),
+    );
     expect(listed.filter((id) => row.has(id))).toEqual([]);
   });
 
@@ -349,7 +439,9 @@ describe("where there is no menu bar", () => {
     const { registry } = harness();
     const snapshot = toolbarState(registry);
     const listed = WINDOW_MENU.flatMap((section) => section.items);
-    expect(listed.filter((id) => !snapshot[id] || snapshot[id].title === "Unavailable")).toEqual([]);
+    expect(listed.filter((id) => !snapshot[id] || snapshot[id].title === "Unavailable")).toEqual(
+      [],
+    );
     expect(snapshot["app.about"]).toEqual({ enabled: true, title: "About tpdf" });
   });
 });
@@ -368,7 +460,9 @@ describe("the first snapshot of the window", () => {
 
   it("is not taken while the component is being built", () => {
     expect(code).not.toMatch(/\$state\(\s*toolbarState\(/);
-    expect(missingFrom(app, ["let toolState = $state<ReturnType<typeof toolbarState>>({});"])).toEqual([]);
+    expect(
+      missingFrom(app, ["let toolState = $state<ReturnType<typeof toolbarState>>({});"]),
+    ).toEqual([]);
   });
 
   it("is taken once the component is mounted", () => {

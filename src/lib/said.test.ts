@@ -40,7 +40,15 @@ function literal(text: string, at: number): { value: string; end: number } | nul
       while (i < text.length && /\s/.test(text[i]!)) i += 1;
       continue;
     }
-    const simple: Record<string, string> = { n: "\n", t: "\t", r: "\r", "0": "\0", "\\": "\\", '"': '"', "'": "'" };
+    const simple: Record<string, string> = {
+      n: "\n",
+      t: "\t",
+      r: "\r",
+      "0": "\0",
+      "\\": "\\",
+      '"': '"',
+      "'": "'",
+    };
     if (next in simple) {
       value += simple[next];
       i += 2;
@@ -146,15 +154,18 @@ describe("said!: Rust's sentences in German", () => {
       let i = 0;
       // One pass, doubled braces first, as `format!` and `parse` read them:
       // `{{name}}` is the text `{name}`, not a placeholder.
-      const sentence = key.replace(/\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)(?::[^}]*)?\}/g, (token: string) =>
-        token === "{{" ? "{" : token === "}}" ? "}" : `⟨${(i += 1)}⟩`);
+      const sentence = key.replace(
+        /\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*)(?::[^}]*)?\}/g,
+        (token: string) => (token === "{{" ? "{" : token === "}}" ? "}" : `⟨${(i += 1)}⟩`),
+      );
       const found = recognise(sentence);
       if (found?.template.key !== key) {
         confused.push(`${key} -> ${found?.template.key ?? "nothing"}`);
         continue;
       }
       names.forEach((name, n) => {
-        if (found.args[name] !== `⟨${n + 1}⟩`) confused.push(`${key}: ${name} = ${found.args[name]}`);
+        if (found.args[name] !== `⟨${n + 1}⟩`)
+          confused.push(`${key}: ${name} = ${found.args[name]}`);
       });
     }
     expect(confused).toEqual([]);
@@ -193,15 +204,24 @@ describe("spoken", () => {
     expect(spoken("This file could not be read from disk.", "de-DE")).toBe(
       "Diese Datei konnte nicht vom Datenträger gelesen werden.",
     );
-    expect(spoken("could not load Pdfium from C:\\a b\\pdfium.dll: This file could not be read from disk.", "de-DE"))
-      .toBe("PDFium konnte nicht aus C:\\a b\\pdfium.dll geladen werden: Diese Datei konnte nicht vom Datenträger gelesen werden.");
-    expect(spoken("This file could not be read from disk.", "en-GB")).toBe("This file could not be read from disk.");
+    expect(
+      spoken(
+        "could not load Pdfium from C:\\a b\\pdfium.dll: This file could not be read from disk.",
+        "de-DE",
+      ),
+    ).toBe(
+      "PDFium konnte nicht aus C:\\a b\\pdfium.dll geladen werden: Diese Datei konnte nicht vom Datenträger gelesen werden.",
+    );
+    expect(spoken("This file could not be read from disk.", "en-GB")).toBe(
+      "This file could not be read from disk.",
+    );
   });
 
   it("keeps a field's literal name when it also matches a diagnostic", () => {
     for (const locale of ["de-DE", "de-DE-formal"] as const) {
-      expect(spoken("An earlier signature locked the field your PATH is too long.", locale))
-        .toBe("Eine frühere Signatur hat das Feld your PATH is too long gesperrt.");
+      expect(spoken("An earlier signature locked the field your PATH is too long.", locale)).toBe(
+        "Eine frühere Signatur hat das Feld your PATH is too long gesperrt.",
+      );
     }
   });
 
@@ -226,7 +246,8 @@ describe("spoken", () => {
     // A field name comes from the document. The lazy regex this replaced took
     // 6.6 s here at 4 KB, each placeholder trying every later separator; the
     // budget is far above what a linear match takes and far below that.
-    const key = "`{name}`: its rectangle is not inside page {page}, which is {width} by {height} points";
+    const key =
+      "`{name}`: its rectangle is not inside page {page}, which is {width} by {height} points";
     expect(Object.keys(GERMAN)).toContain(key);
     // Every separator many times over, and a last character that breaks the
     // final literal, so the regex had to try every split before giving up.
@@ -248,13 +269,24 @@ describe("spoken", () => {
   });
 });
 
-it.each(["de-DE", "de-DE-formal"] as const)("translates every hidden-text survey qualification in %s", locale => {
-  const limits = "; 40 characters could not be judged; 2 pages without text not checked (3, 4); 1 page too large to compare (9).";
-  const translated = "; 40 Zeichen konnten nicht beurteilt werden; 2 Seiten ohne Text nicht geprüft (3, 4); 1 Seite zu groß zum Vergleichen (9).";
-  for (const [headline, german] of [
-    ["No hidden text found: 1200 characters on 6 pages compared with the rendered page", "Kein verborgener Text gefunden: 1200 Zeichen auf 6 Seiten mit dem Seitenbild verglichen"],
-    ["1 passage is in the file and not visible on the page, on 1 page", "1 Textstelle steht in der Datei und ist auf der Seite nicht sichtbar, auf 1 Seite"],
-  ] as const) {
-    expect(spoken(headline + limits, locale)).toBe(german + translated);
-  }
-});
+it.each(["de-DE", "de-DE-formal"] as const)(
+  "translates every hidden-text survey qualification in %s",
+  (locale) => {
+    const limits =
+      "; 40 characters could not be judged; 2 pages without text not checked (3, 4); 1 page too large to compare (9).";
+    const translated =
+      "; 40 Zeichen konnten nicht beurteilt werden; 2 Seiten ohne Text nicht geprüft (3, 4); 1 Seite zu groß zum Vergleichen (9).";
+    for (const [headline, german] of [
+      [
+        "No hidden text found: 1200 characters on 6 pages compared with the rendered page",
+        "Kein verborgener Text gefunden: 1200 Zeichen auf 6 Seiten mit dem Seitenbild verglichen",
+      ],
+      [
+        "1 passage is in the file and not visible on the page, on 1 page",
+        "1 Textstelle steht in der Datei und ist auf der Seite nicht sichtbar, auf 1 Seite",
+      ],
+    ] as const) {
+      expect(spoken(headline + limits, locale)).toBe(german + translated);
+    }
+  },
+);

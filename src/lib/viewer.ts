@@ -38,21 +38,30 @@ import { redrawn, type FieldEdited } from "./savedfields";
 
 import { AccessibleText } from "./a11y";
 import type { FocusClock } from "./livetext";
-import { clipboardError, forgetPageSurface, inTextField, isMac, matches, namePageSurface, nativeCopy } from "./keys";
-import { drawSignature, fitSignature, rotateSignature, signatureCanvas, validSignature, type SignatureImage } from "./signature";
+import {
+  clipboardError,
+  forgetPageSurface,
+  inTextField,
+  isMac,
+  matches,
+  namePageSurface,
+  nativeCopy,
+} from "./keys";
+import {
+  drawSignature,
+  fitSignature,
+  rotateSignature,
+  signatureCanvas,
+  validSignature,
+  type SignatureImage,
+} from "./signature";
 import { PictureCache, pictureCanvas, rotatePixels, visible, type PicturePixels } from "./picture";
 import type { TileSource } from "./tiles";
 import type { GraphicRequest } from "./graphicexport";
 import type { SourceRect } from "./forward";
 import type { Painted } from "./comparison";
 import { CommentPopup } from "./commentpopup";
-import {
-  intoCrop,
-  outOfCrop,
-  pageGeometry,
-  uncropped,
-  type CropGeometry,
-} from "./crop";
+import { intoCrop, outOfCrop, pageGeometry, uncropped, type CropGeometry } from "./crop";
 import {
   boxQuad,
   ERASER_RADIUS,
@@ -93,7 +102,15 @@ import {
 } from "./markband";
 import { Picked, arrange, differs, together, type Arrangement } from "./arrange";
 import { PointerDrag, type DragPoint } from "./drag";
-import { distance, endTicks, keepOnPage, Measurements, straighten, type KnownLength, type MeasurePoint } from "./measure";
+import {
+  distance,
+  endTicks,
+  keepOnPage,
+  Measurements,
+  straighten,
+  type KnownLength,
+  type MeasurePoint,
+} from "./measure";
 
 /** View state to restore after a tab switch. The history uses slots in this page order. */
 export interface RetainedInteraction {
@@ -195,13 +212,7 @@ import {
 import { ClickCounter } from "./clicks";
 import { leastSide } from "./fieldnames";
 import { inkBounds, rowContent, type InkBox, type RowContent } from "./inkbounds";
-import {
-  clampZoom,
-  fitZoom,
-  nextStop,
-  type FitMode,
-  type Fitted,
-} from "./zoom";
+import { clampZoom, fitZoom, nextStop, type FitMode, type Fitted } from "./zoom";
 
 /** What the viewer says to the reader through `onError` and thrown errors. */
 const TEXT = catalog({
@@ -219,9 +230,12 @@ const TEXT = catalog({
     searchChanged: "The search results changed. Nothing was marked.",
     notMarked: "The entire selection could not be read. No marks were added.",
     notCopied: "Some of the selected pages' text could not be read, so nothing was copied.",
-    comparisonUnknown: (page: number) => `The character encoding on page ${page} could not be verified. The comparison stopped.`,
-    comparisonGuessed: (page: number) => `Page ${page} has text with a guessed character encoding. The comparison stopped.`,
-    comparisonReadFailed: (page: number) => `Could not read the text on page ${page}. The comparison stopped.`,
+    comparisonUnknown: (page: number) =>
+      `The character encoding on page ${page} could not be verified. The comparison stopped.`,
+    comparisonGuessed: (page: number) =>
+      `Page ${page} has text with a guessed character encoding. The comparison stopped.`,
+    comparisonReadFailed: (page: number) =>
+      `Could not read the text on page ${page}. The comparison stopped.`,
   },
   "en-GB": {
     nothingToRecognise: "This page has no saved content to recognise.",
@@ -239,11 +253,16 @@ const TEXT = catalog({
     pageChanged: "Die Seite hat sich während der Texterkennung geändert. Versuche es erneut.",
     noWordsRecognised: "Auf dieser Seite konnten keine Wörter erkannt werden.",
     searchChanged: "Die Suchergebnisse haben sich geändert. Nichts wurde markiert.",
-    notMarked: "Die Auswahl konnte nicht vollständig gelesen werden. Es wurden keine Markierungen hinzugefügt.",
-    notCopied: "Der Text einiger ausgewählter Seiten konnte nicht gelesen werden, daher wurde nichts kopiert.",
-    comparisonUnknown: (page: number) => `Die Zeichenkodierung auf Seite ${page} konnte nicht geprüft werden. Der Vergleich wurde abgebrochen.`,
-    comparisonGuessed: (page: number) => `Auf Seite ${page} ist die Zeichenkodierung unsicher. Der Vergleich wurde abgebrochen.`,
-    comparisonReadFailed: (page: number) => `Der Text auf Seite ${page} konnte nicht gelesen werden. Der Vergleich wurde abgebrochen.`,
+    notMarked:
+      "Die Auswahl konnte nicht vollständig gelesen werden. Es wurden keine Markierungen hinzugefügt.",
+    notCopied:
+      "Der Text einiger ausgewählter Seiten konnte nicht gelesen werden, daher wurde nichts kopiert.",
+    comparisonUnknown: (page: number) =>
+      `Die Zeichenkodierung auf Seite ${page} konnte nicht geprüft werden. Der Vergleich wurde abgebrochen.`,
+    comparisonGuessed: (page: number) =>
+      `Auf Seite ${page} ist die Zeichenkodierung unsicher. Der Vergleich wurde abgebrochen.`,
+    comparisonReadFailed: (page: number) =>
+      `Der Text auf Seite ${page} konnte nicht gelesen werden. Der Vergleich wurde abgebrochen.`,
   },
   "de-DE-formal": {
     nothingMarked: "Sie haben in diesem Dokument nichts markiert.",
@@ -651,12 +670,7 @@ export interface ViewerOptions {
    * Optional, so a viewer with no model behind it can still be driven. A drag
    * then draws its preview and commits nothing, which is what the harness does.
    */
-  onDrawn?: (
-    kind: MarkKind,
-    page: PageId,
-    drawn: Drawn,
-    stamp: StampName | null,
-  ) => void;
+  onDrawn?: (kind: MarkKind, page: PageId, drawn: Drawn, stamp: StampName | null) => void;
   /**
    * A measurement was drawn: what it reads, and whether its page has a scale yet.
    * The canvas is not read aloud, so the window says the length as well.
@@ -897,7 +911,12 @@ function bareLetter(event: KeyboardEvent, letter: string): boolean {
   return event.key === letter || event.code === `Key${letter.toUpperCase()}`;
 }
 /** Which way each arrow key moves picked rectangles, as `[across, down]`. */
-const NUDGES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as const;
+const NUDGES = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+} as const;
 /** How soon a second press on a rectangle must follow the first to open its box, in milliseconds. */
 const DOUBLE_PRESS_MS = 450;
 /** How far an arrow key with Shift moves them, in points. */
@@ -1286,7 +1305,14 @@ function release(element: HTMLElement, pointerId: number): void {
  */
 export type ArmedTool =
   | { kind: "none" }
-  | { kind: "draw"; mark: MarkKind; stamp: StampName | null; field?: ArmedField; image?: SignatureImage; picture?: PicturePixels }
+  | {
+      kind: "draw";
+      mark: MarkKind;
+      stamp: StampName | null;
+      field?: ArmedField;
+      image?: SignatureImage;
+      picture?: PicturePixels;
+    }
   | { kind: "erase" }
   | { kind: "crop" }
   | { kind: "redact" }
@@ -1411,7 +1437,11 @@ export class Viewer {
    * The changed words on this side of a comparison, in slots, and which change
    * the reader is on. See `comparison.ts`.
    */
-  private differences: { spans: readonly Painted[]; side: "removed" | "added"; current: number } | null = null;
+  private differences: {
+    spans: readonly Painted[];
+    side: "removed" | "added";
+    current: number;
+  } | null = null;
   /** Whether a pointer is currently extending the selection. */
   private selectionPointer: number | null = null;
   /** Counts clicks, so a double- and triple-click can be told apart. */
@@ -1749,7 +1779,12 @@ export class Viewer {
    */
   private measures = new Measurements();
   /** The line being dragged, in its slot's laid-out points. */
-  private measuring: { slot: number; from: MeasurePoint; to: MeasurePoint; ready: Promise<boolean> } | null = null;
+  private measuring: {
+    slot: number;
+    from: MeasurePoint;
+    to: MeasurePoint;
+    ready: Promise<boolean>;
+  } | null = null;
   /**
    * Where the pointer is, in the page's own space, while a tool is armed.
    *
@@ -1869,8 +1904,13 @@ export class Viewer {
   /** A saved absolute point awaiting real geometry. The view snapshot keeps a
    * late reply from overriding navigation, zoom, rotation or a page edit. */
   private restoredPoint: {
-    page: number; top: number; scroll: number; zoom: number;
-    fit: FitMode; turns: number; pages: PageMap;
+    page: number;
+    top: number;
+    scroll: number;
+    zoom: number;
+    fit: FitMode;
+    turns: number;
+    pages: PageMap;
   } | null = null;
 
   private lastStatus = "";
@@ -1903,8 +1943,14 @@ export class Viewer {
     // page behind that round trip, so the viewer needs an order before it.
     this.pages = unedited(opts.pageCount);
     this.text = new TextCache(opts.doc, this.recovery.text);
-    this.a11y = new AccessibleText(root, opts.pageCount, opts.printedOf, opts.focusClock,
-      (page, links) => this.croppedLinks(page, links), (id) => this.followLink(id));
+    this.a11y = new AccessibleText(
+      root,
+      opts.pageCount,
+      opts.printedOf,
+      opts.focusClock,
+      (page, links) => this.croppedLinks(page, links),
+      (id) => this.followLink(id),
+    );
     this.searcher = new Search(
       opts.doc,
       opts.pageCount,
@@ -1926,8 +1972,7 @@ export class Viewer {
     // than a pass inside the scroller, so the class that owns the tile cache
     // does not also have to know what a selection is.
     this.overlay = document.createElement("canvas");
-    this.overlay.style.cssText =
-      "position:absolute;left:0;top:0;pointer-events:none;";
+    this.overlay.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;";
     this.overlay.style.mixBlendMode = overlayBlend(this.invert);
     this.overlay.setAttribute("aria-hidden", "true");
     root.appendChild(this.overlay);
@@ -1949,11 +1994,7 @@ export class Viewer {
     // answer at this instant is page 1 in any case, and the fit that matters
     // arrives through the ResizeObserver: the constructor runs before the layout
     // that gives `root` a width, so this one is against a viewport of one pixel.
-    this.zoom = fitZoom(
-      "width",
-      this.viewportSize(),
-      displayedSize(opts.pages[0], 0),
-    );
+    this.zoom = fitZoom("width", this.viewportSize(), displayedSize(opts.pages[0], 0));
     this.scroller = new Scroller(this.surfaceHost, {
       doc: opts.doc,
       pageCount: opts.pageCount,
@@ -2085,9 +2126,9 @@ export class Viewer {
         const bound = live.grow
           ? this.clampGrow(live.id, live.slot, live.grow, want)
           : live.others.reduce(
-            (so, other) => this.clampMove(other, live.slot, so),
-            this.clampMove(live.id, live.slot, want),
-          );
+              (so, other) => this.clampMove(other, live.slot, so),
+              this.clampMove(live.id, live.slot, want),
+            );
         if (bound.dx === live.dx && bound.dy === live.dy) return;
         live.dx = bound.dx;
         live.dy = bound.dy;
@@ -2107,7 +2148,11 @@ export class Viewer {
           // The whole rectangle, and not a pair of offsets: on a turned view
           // the corner under the hand is not the file's lower right, and
           // mapping the rectangle is what `fileRectOn` already does correctly.
-          const rect = { ...live.grow, right: live.grow.right + live.dx, bottom: live.grow.bottom + live.dy };
+          const rect = {
+            ...live.grow,
+            right: live.grow.right + live.dx,
+            bottom: live.grow.bottom + live.dy,
+          };
           this.opts.onMarkResized?.(live.id, this.fileRectOn(live.slot, rect));
           return;
         }
@@ -2132,7 +2177,12 @@ export class Viewer {
     this.cropDrag = new PointerDrag(root, {
       moveOnRelease: true,
       begin: (at: DragPoint) => {
-        if (this.tool.kind !== "crop" && this.tool.kind !== "redact" && this.tool.kind !== "place" && this.tool.kind !== "region") {
+        if (
+          this.tool.kind !== "crop" &&
+          this.tool.kind !== "redact" &&
+          this.tool.kind !== "place" &&
+          this.tool.kind !== "region"
+        ) {
           return false;
         }
         const { page, x, y } = this.pageAndPoint(at);
@@ -2161,7 +2211,12 @@ export class Viewer {
           // Cancelled. The tool goes with it, because Escape means "stop" and
           // `cancelDraw` has already cleared it --- this is the browser's own
           // `pointercancel` arriving by the same door.
-          if (this.tool.kind === "crop" || this.tool.kind === "redact" || this.tool.kind === "place" || this.tool.kind === "region") {
+          if (
+            this.tool.kind === "crop" ||
+            this.tool.kind === "redact" ||
+            this.tool.kind === "place" ||
+            this.tool.kind === "region"
+          ) {
             this.tool = NO_TOOL;
           }
           this.showCursor();
@@ -2199,7 +2254,11 @@ export class Viewer {
         const source = regioning ? this.scroller.tileSource(live.slot) : undefined;
         // The redaction tool is not in this list: it stays armed for the next
         // region, and `armRedact` says why.
-        if (this.tool.kind === "crop" || this.tool.kind === "place" || this.tool.kind === "region") {
+        if (
+          this.tool.kind === "crop" ||
+          this.tool.kind === "place" ||
+          this.tool.kind === "region"
+        ) {
           this.tool = NO_TOOL;
         }
         this.showCursor();
@@ -2210,12 +2269,16 @@ export class Viewer {
         if (regioning) {
           // In the laid-out space, which is the tile's: no turn or crop to
           // undo, because the worker renders the page as it is laid out.
-          regioning(source ? {
-            source,
-            quad,
-            pageNumber: live.slot + 1,
-            screenScale: this.zoom * (window.devicePixelRatio || 1),
-          } : null);
+          regioning(
+            source
+              ? {
+                  source,
+                  quad,
+                  pageNumber: live.slot + 1,
+                  screenScale: this.zoom * (window.devicePixelRatio || 1),
+                }
+              : null,
+          );
           return;
         }
         const rect = this.fileRectOn(live.slot, quad);
@@ -2264,12 +2327,21 @@ export class Viewer {
         if (distance(live.from, live.to) * this.zoom < CORNER_REACH_PX) return;
         const id = this.pages.idOf(live.slot);
         if (id === undefined) return;
-        const line = this.measures.add(id, this.filePointOn(live.slot, live.from), this.filePointOn(live.slot, live.to));
+        const line = this.measures.add(
+          id,
+          this.filePointOn(live.slot, live.from),
+          this.filePointOn(live.slot, live.to),
+        );
         this.wake();
         const measures = this.measures;
-        void live.ready.then(ok => {
-          if (ok && !this.life.ended && this.measures === measures &&
-              this.pages.slotOfId(id) !== undefined && measures.all.at(-1) === line) {
+        void live.ready.then((ok) => {
+          if (
+            ok &&
+            !this.life.ended &&
+            this.measures === measures &&
+            this.pages.slotOfId(id) !== undefined &&
+            measures.all.at(-1) === line
+          ) {
             this.opts.onMeasured?.(measures.label(line), measures.scaled(id));
           }
         });
@@ -2354,11 +2426,7 @@ export class Viewer {
         // client pixels would put four times as many points in a stroke drawn
         // at 400% as in the identical stroke drawn at 100%.
         const last = live.points[live.points.length - 1];
-        if (
-          !last ||
-          Math.abs(x - last.x) >= INK_SAMPLE ||
-          Math.abs(y - last.y) >= INK_SAMPLE
-        ) {
+        if (!last || Math.abs(x - last.x) >= INK_SAMPLE || Math.abs(y - last.y) >= INK_SAMPLE) {
           live.points.push({ x, y });
         }
         this.wake();
@@ -2453,7 +2521,11 @@ export class Viewer {
           const corners = this.inking.strokes[0]!;
           const last = corners[corners.length - 1];
           const near = CORNER_REACH_PX / this.zoom;
-          if (last && Math.abs(last.x - live.to.x) <= near && Math.abs(last.y - live.to.y) <= near) {
+          if (
+            last &&
+            Math.abs(last.x - live.to.x) <= near &&
+            Math.abs(last.y - live.to.y) <= near
+          ) {
             this.finishDrawing();
             return;
           }
@@ -2465,7 +2537,11 @@ export class Viewer {
           // **One drag, end to end.** A click that never moved keeps the tool
           // armed, as the box's does: a line of no length is not one.
           const id = this.pages.idOf(live.slot);
-          if (Math.hypot(live.to.x - live.from.x, live.to.y - live.from.y) * this.zoom < CORNER_REACH_PX) return;
+          if (
+            Math.hypot(live.to.x - live.from.x, live.to.y - live.from.y) * this.zoom <
+            CORNER_REACH_PX
+          )
+            return;
           if (id === undefined) return;
           if (this.tool.kind === "draw") this.tool = NO_TOOL;
           this.showCursor();
@@ -2508,10 +2584,18 @@ export class Viewer {
         this.opts.onDrawn?.(
           kind,
           id,
-          { quads: this.fileRectOn(live.slot, quad), strokes: [], width: this.nib,
+          {
+            quads: this.fileRectOn(live.slot, quad),
+            strokes: [],
+            width: this.nib,
             ...(field && { field }),
-            ...(image ? { image: rotateSignature(image, -this.scroller.effectiveTurns(live.slot)) } : {}),
-            ...(picture ? { picture: rotatePixels(picture, -this.scroller.effectiveTurns(live.slot)) } : {}) },
+            ...(image
+              ? { image: rotateSignature(image, -this.scroller.effectiveTurns(live.slot)) }
+              : {}),
+            ...(picture
+              ? { picture: rotatePixels(picture, -this.scroller.effectiveTurns(live.slot)) }
+              : {}),
+          },
           stamp,
         );
       },
@@ -2750,17 +2834,20 @@ export class Viewer {
    */
   private learnGeometry(): void {
     const pending = this.restoredPoint;
-    const restored = pending && pending.scroll === this.scrollTop &&
-      pending.zoom === this.zoom && pending.fit === this.fit && pending.pages === this.pages &&
-      pending.turns === this.scroller.effectiveTurns(pending.page) ? pending : null;
+    const restored =
+      pending &&
+      pending.scroll === this.scrollTop &&
+      pending.zoom === this.zoom &&
+      pending.fit === this.fit &&
+      pending.pages === this.pages &&
+      pending.turns === this.scroller.effectiveTurns(pending.page)
+        ? pending
+        : null;
     this.restoredPoint = null;
     const readingPage = this.currentPage();
     const anchor = restored?.page ?? this.scroller.pageAt(this.scrollTop);
     const pitch = this.scroller.pagePitchOf(anchor);
-    const through =
-      pitch > 0
-        ? (this.scrollTop - this.scroller.pageTopOf(anchor)) / pitch
-        : 0;
+    const through = pitch > 0 ? (this.scrollTop - this.scroller.pageTopOf(anchor)) / pitch : 0;
 
     // Collected and applied in one pass. Each correction relays the whole
     // document out, and on the frames after a lazy open there is a screenful of
@@ -2807,13 +2894,16 @@ export class Viewer {
     // A restored point is absolute, unlike an ordinary provisional scroll.
     // Put it against the corrected layout before asking which page fills the
     // viewport: its top edge may still belong to the preceding page's gap.
-    if (restored) this.scrollTop = this.scroller.pageTopOf(anchor) + this.restoredOffset(anchor, restored.top);
+    if (restored)
+      this.scrollTop = this.scroller.pageTopOf(anchor) + this.restoredOffset(anchor, restored.top);
     this.applyFit(false, restored ? this.currentPage() : readingPage);
     this.scrollTop = Math.max(
       0,
       Math.min(
         this.scroller.pageTopOf(anchor) +
-          (restored ? this.restoredOffset(anchor, restored.top) : through * this.scroller.pagePitchOf(anchor)),
+          (restored
+            ? this.restoredOffset(anchor, restored.top)
+            : through * this.scroller.pagePitchOf(anchor)),
         this.scroller.maxScroll,
       ),
     );
@@ -2829,9 +2919,7 @@ export class Viewer {
    * page's last line scrolls out.
    */
   private currentPage(): number {
-    return this.scroller.pageAt(
-      this.scrollTop + this.viewportSize().height / 2,
-    );
+    return this.scroller.pageAt(this.scrollTop + this.viewportSize().height / 2);
   }
 
   get frontPageId(): PageId | undefined {
@@ -2840,7 +2928,9 @@ export class Viewer {
 
   thumbnailGeometry(slot: number) {
     const source = this.scroller.tileSource(slot);
-    return source && { size: this.displayedPage(slot), turns: source.turns ?? 0, crop: source.crop };
+    return (
+      source && { size: this.displayedPage(slot), turns: source.turns ?? 0, crop: source.crop }
+    );
   }
 
   /**
@@ -2848,8 +2938,7 @@ export class Viewer {
    * copy. The command checks the working document before exporting this slot.
    */
   pageInView():
-    | { number: number; turns: number; crop: [number, number, number, number] | null }
-    | undefined {
+    { number: number; turns: number; crop: [number, number, number, number] | null } | undefined {
     const slot = this.currentPage();
     const source = this.scroller.tileSource(slot);
     if (!source) return undefined;
@@ -2893,19 +2982,20 @@ export class Viewer {
       // The crop and the redaction first, because none of the three can be set
       // together --- every arming method clears the other two --- so the order
       // is a statement about which is checked, not about which wins.
-      armed: this.tool.kind === "redact"
-        ? "redact"
-        : this.tool.kind === "crop"
-          ? "crop"
-          : this.tool.kind === "place"
-            ? "place"
-            : this.tool.kind === "region"
-            ? "region"
-            : this.tool.kind === "measure"
-            ? "measure"
-            : this.drawnStrokes === null
-            ? this.drawArmed
-            : null,
+      armed:
+        this.tool.kind === "redact"
+          ? "redact"
+          : this.tool.kind === "crop"
+            ? "crop"
+            : this.tool.kind === "place"
+              ? "place"
+              : this.tool.kind === "region"
+                ? "region"
+                : this.tool.kind === "measure"
+                  ? "measure"
+                  : this.drawnStrokes === null
+                    ? this.drawArmed
+                    : null,
       measures: this.measures.count,
       search: this.searchStatus(),
     };
@@ -3051,7 +3141,9 @@ export class Viewer {
     // Two columns fit as one sheet: the row's pages side by side, less the gap
     // between them. A page alone in its row keeps the other column empty at its
     // own width, as the scroller lays it out.
-    const sizes = this.scroller.rowOf(page ?? this.currentPage()).map((one) => this.displayedPage(one));
+    const sizes = this.scroller
+      .rowOf(page ?? this.currentPage())
+      .map((one) => this.displayedPage(one));
     const [first, second] = sizes as [PageSize, PageSize | undefined];
     return fitZoom(
       mode,
@@ -3082,7 +3174,11 @@ export class Viewer {
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (context) {
       context.drawImage(bitmap, 0, 0);
-      ink = inkBounds(context.getImageData(0, 0, bitmap.width, bitmap.height).data, bitmap.width, bitmap.height);
+      ink = inkBounds(
+        context.getImageData(0, 0, bitmap.width, bitmap.height).data,
+        bitmap.width,
+        bitmap.height,
+      );
     }
     this.inkCache.set(bitmap, ink);
     return ink;
@@ -3096,14 +3192,20 @@ export class Viewer {
    * and {@link placeholderArrived} fits again when the bitmap lands.
    */
   private rowContentOf(page: number): { pages: number[]; content: RowContent | null } {
-    const pages = this.scroller.rowOf(page)
+    const pages = this.scroller
+      .rowOf(page)
       .sort((a, b) => this.scroller.pageOrigin(a).left - this.scroller.pageOrigin(b).left);
     const waiting: number[] = [];
-    const content = rowContent(pages.map((one) => {
-      const ink = this.inkOf(one);
-      if (ink === undefined) waiting.push(one);
-      return { ...this.displayedPage(one), ink: ink === undefined ? { left: 0, top: 0, right: 1, bottom: 1 } : ink };
-    }));
+    const content = rowContent(
+      pages.map((one) => {
+        const ink = this.inkOf(one);
+        if (ink === undefined) waiting.push(one);
+        return {
+          ...this.displayedPage(one),
+          ink: ink === undefined ? { left: 0, top: 0, right: 1, bottom: 1 } : ink,
+        };
+      }),
+    );
     this.contentWaiting = waiting;
     return { pages, content };
   }
@@ -3136,7 +3238,9 @@ export class Viewer {
     const viewport = this.viewportSize();
     const origin = this.scroller.pageOrigin(start);
     const wide = content.width_pt * this.zoom + PAGE_GAP * content.gaps;
-    this.scroller.setPan(this.scroller.pan + origin.left + content.left_pt * this.zoom - (viewport.width - wide) / 2);
+    this.scroller.setPan(
+      this.scroller.pan + origin.left + content.left_pt * this.zoom - (viewport.width - wide) / 2,
+    );
     const tall = content.height_pt * this.zoom;
     this.scrollTo(origin.top + content.top_pt * this.zoom - (viewport.height - tall) / 2);
     this.wake();
@@ -3268,9 +3372,12 @@ export class Viewer {
     this.scroller.setZoom(next, settle ? ZOOM_SETTLE_MS : 0);
     const top = this.scroller.pageTopOf(row);
     // The gap below each row stays the same size in CSS pixels at every zoom.
-    const scaled = inGap ? this.scroller.pagePitchOf(row) - PAGE_GAP + (offset - rowHeight) : inRow * next;
+    const scaled = inGap
+      ? this.scroller.pagePitchOf(row) - PAGE_GAP + (offset - rowHeight)
+      : inRow * next;
     const target = top + scaled - half;
-    this.scrollTop = continuous ? Math.max(0, Math.min(target, this.scroller.maxScroll))
+    this.scrollTop = continuous
+      ? Math.max(0, Math.min(target, this.scroller.maxScroll))
       : Math.max(top, Math.min(target, this.scroller.rowSpan(top).bottom));
     this.wake();
   }
@@ -3425,10 +3532,7 @@ export class Viewer {
 
     const page = this.currentPage();
     const before = this.scroller.pagePitchOf(page);
-    const through =
-      before > 0
-        ? (this.scrollTop - this.scroller.pageTopOf(page)) / before
-        : 0;
+    const through = before > 0 ? (this.scrollTop - this.scroller.pageTopOf(page)) / before : 0;
 
     this.applyTurns(next);
     // A rotation changes the page's aspect, so a view that was fitted is no
@@ -3443,8 +3547,7 @@ export class Viewer {
     this.scrollTop = Math.max(
       0,
       Math.min(
-        this.scroller.pageTopOf(page) +
-          through * this.scroller.pagePitchOf(page),
+        this.scroller.pageTopOf(page) + through * this.scroller.pagePitchOf(page),
         this.scroller.maxScroll,
       ),
     );
@@ -3546,10 +3649,7 @@ export class Viewer {
 
     const anchor = this.currentPage();
     const before = this.scroller.pagePitchOf(anchor);
-    const through =
-      before > 0
-        ? (this.scrollTop - this.scroller.pageTopOf(anchor)) / before
-        : 0;
+    const through = before > 0 ? (this.scrollTop - this.scroller.pageTopOf(anchor)) / before : 0;
 
     // The text cache is keyed by the page of the file; the scroller by the slot.
     // Both are told the same number of turns, which is what stops the tiles and
@@ -3565,8 +3665,7 @@ export class Viewer {
     this.scrollTop = Math.max(
       0,
       Math.min(
-        this.scroller.pageTopOf(anchor) +
-          through * this.scroller.pagePitchOf(anchor),
+        this.scroller.pageTopOf(anchor) + through * this.scroller.pagePitchOf(anchor),
         this.scroller.maxScroll,
       ),
     );
@@ -3695,14 +3794,13 @@ export class Viewer {
     }
     const picked = this.arranging.count;
     this.arranging.repage((slot) => after.slotFrom(before, slot));
-    if (this.arranging.count !== picked) this.opts.onPicked?.(this.arranging.count, this.morePickable());
+    if (this.arranging.count !== picked)
+      this.opts.onPicked?.(this.arranging.count, this.morePickable());
 
     // The slot the page the reader was on has moved to, or --- if that is the
     // page they just deleted --- the slot number they were on, which now holds
     // whatever followed it.
-    const landing =
-      after.slotFrom(before, wasAt) ??
-      Math.min(wasAt, Math.max(0, after.length - 1));
+    const landing = after.slotFrom(before, wasAt) ?? Math.min(wasAt, Math.max(0, after.length - 1));
     this.applyFit(false, landing);
     this.scrollTop = Math.max(
       0,
@@ -3744,8 +3842,7 @@ export class Viewer {
     this.scroller.setSpread(place.spread ?? SINGLE);
 
     this.fit = place.fit;
-    const offset =
-      this.scroller.effectiveTurns(page) === 0 ? Math.max(0, place.top_pt) : 0;
+    const offset = this.scroller.effectiveTurns(page) === 0 ? Math.max(0, place.top_pt) : 0;
     // First locate the remembered viewport. The anchor at its top can belong
     // to the previous page; fitting that page would choose the wrong sheet.
     // Then recompute the fit for this window and replay the absolute point.
@@ -3761,7 +3858,7 @@ export class Viewer {
   }
 
   private knowsRow(page: number): boolean {
-    return this.scroller.rowOf(page).every(member => this.scroller.knowsPageSize(member));
+    return this.scroller.rowOf(page).every((member) => this.scroller.knowsPageSize(member));
   }
 
   private restoredOffset(page: number, top: number): number {
@@ -3771,10 +3868,17 @@ export class Viewer {
   }
 
   private rememberRestoredPoint(page: number, top: number): void {
-    this.restoredPoint = this.knowsRow(page) ? null : {
-      page, top, scroll: this.scrollTop, zoom: this.zoom, fit: this.fit,
-      turns: this.scroller.effectiveTurns(page), pages: this.pages,
-    };
+    this.restoredPoint = this.knowsRow(page)
+      ? null
+      : {
+          page,
+          top,
+          scroll: this.scrollTop,
+          zoom: this.zoom,
+          fit: this.fit,
+          turns: this.scroller.effectiveTurns(page),
+          pages: this.pages,
+        };
   }
 
   /**
@@ -3799,7 +3903,10 @@ export class Viewer {
   /** Link and mark walks keep their rectangles in the original file coordinates. */
   private get walkPosition(): { page: number; top: number } {
     const { page, top } = this.position;
-    return { page, top: this.scroller.effectiveTurns(page) === 0 ? top + this.cropAt(page).top : top };
+    return {
+      page,
+      top: this.scroller.effectiveTurns(page) === 0 ? top + this.cropAt(page).top : top,
+    };
   }
 
   /** Project a destination from the file's displayed page into the live crop and turn. */
@@ -3809,14 +3916,22 @@ export class Viewer {
     const turns = this.scroller.effectiveTurns(page);
     if (!pendingCrop && !edges && turns === 0) return top;
     const crop = pendingCrop ?? (edges ? uncropped(edges.width, edges.height) : this.cropAt(page));
-    const left = edges?.left ?? null, right = edges?.right ?? null;
+    const left = edges?.left ?? null,
+      right = edges?.right ?? null;
     const bottom = edges ? edges.bottom : top;
     let offset: number | null;
     switch (turns) {
-      case 1: offset = left === null ? null : left - crop.left; break;
-      case 2: offset = bottom === null ? null : crop.height_pt - (bottom - crop.top); break;
-      case 3: offset = right === null ? null : crop.width_pt - (right - crop.left); break;
-      default: offset = top === null ? null : top - crop.top;
+      case 1:
+        offset = left === null ? null : left - crop.left;
+        break;
+      case 2:
+        offset = bottom === null ? null : crop.height_pt - (bottom - crop.top);
+        break;
+      case 3:
+        offset = right === null ? null : crop.width_pt - (right - crop.left);
+        break;
+      default:
+        offset = top === null ? null : top - crop.top;
     }
     if (offset === null) return null;
     return Math.max(0, Math.min(offset, turns % 2 ? crop.width_pt : crop.height_pt));
@@ -4022,7 +4137,9 @@ export class Viewer {
     // so only the start of a burst (or a reversal) turns the page.
     const now = performance.now();
     const direction = Math.sign(event.deltaY);
-    const turn = event.deltaMode !== 0 || direction !== this.lastWheelDirection ||
+    const turn =
+      event.deltaMode !== 0 ||
+      direction !== this.lastWheelDirection ||
       now - this.lastWheelTime >= WHEEL_GESTURE_GAP_MS;
     this.lastWheelDirection = direction;
     this.lastWheelTime = now;
@@ -4067,7 +4184,11 @@ export class Viewer {
     // when a field has the keyboard.
     if (inTextField(event) || nativeCopy(event)) return;
     // Let the browser turn native button activation into a click.
-    if ((event.key === "Enter" || event.key === " ") && (event.target as Element | null)?.closest?.("button")) return;
+    if (
+      (event.key === "Enter" || event.key === " ") &&
+      (event.target as Element | null)?.closest?.("button")
+    )
+      return;
 
     const screen = this.viewportSize().height * PAGE_OVERLAP;
 
@@ -4171,21 +4292,21 @@ export class Viewer {
         // genuinely reach two things --- and the mark springing back to where it
         // was is what the reader pressed it for.
         this.moveDrag.cancel();
-      // **The first term below is not a list of tools any more.** This was one
-      // arm per field --- the pen, the crop, the redaction, the eraser --- and
-      // every tool added had to be remembered here, with the reader left stuck
-      // in the one that was forgotten. `kind` covers all of them because they
-      // are one field.
-      //
-      // The four gestures are asked about separately because a drag outlives
-      // its arming: a tool armed mid-drag by a command from the palette
-      // replaces the one the hand is using, and the strokes, the sweep or the
-      // half-dragged rectangle are still on screen with a *different* tool
-      // named in `kind`. Escape has to reach those too.
-      //
-      // Written flat, with no comment between the operands: a comment inside a
-      // condition makes any pair of its terms a search string no mutation can
-      // aim at.
+        // **The first term below is not a list of tools any more.** This was one
+        // arm per field --- the pen, the crop, the redaction, the eraser --- and
+        // every tool added had to be remembered here, with the reader left stuck
+        // in the one that was forgotten. `kind` covers all of them because they
+        // are one field.
+        //
+        // The four gestures are asked about separately because a drag outlives
+        // its arming: a tool armed mid-drag by a command from the palette
+        // replaces the one the hand is using, and the strokes, the sweep or the
+        // half-dragged rectangle are still on screen with a *different* tool
+        // named in `kind`. Escape has to reach those too.
+        //
+        // Written flat, with no comment between the operands: a comment inside a
+        // condition makes any pair of its terms a search string no mutation can
+        // aim at.
       } else if (
         this.tool.kind !== "none" ||
         this.drawing ||
@@ -4194,8 +4315,7 @@ export class Viewer {
         this.cropDrawing
       ) {
         this.cancelDraw();
-      }
-      else if (this.popup.openId !== null) this.closeComment();
+      } else if (this.popup.openId !== null) this.closeComment();
       else if (this.markNote.openId !== null) this.closeMark();
       else if (this.focusedLink) this.clearLinkFocus();
       else if (this.selection) this.clearSelection();
@@ -4216,7 +4336,13 @@ export class Viewer {
       // With rectangles picked and no note open to type in, the two keys
       // that delete take them off the page.
       this.removeMarks();
-    } else if (this.arranging.count > 0 && !event.metaKey && !event.ctrlKey && !event.altKey && event.key in NUDGES) {
+    } else if (
+      this.arranging.count > 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      event.key in NUDGES
+    ) {
       // With rectangles picked the arrows move them: a point at a time, or
       // ten with Shift. Taken even at the page's edge, where nothing moves,
       // so the page does not scroll out from under a reader lining things up.
@@ -4332,9 +4458,16 @@ export class Viewer {
     for (const link of this.sourceLinks) {
       const id = this.pages.idOf(link.page);
       const crop = id === undefined ? undefined : this.crops.get(id);
-      const visible = crop ? clippedLink(link, [crop.left, crop.top,
-        crop.left + crop.width_pt, crop.top + crop.height_pt])
-        : link.quads?.length ? clippedLink(link, link.rect) : link;
+      const visible = crop
+        ? clippedLink(link, [
+            crop.left,
+            crop.top,
+            crop.left + crop.width_pt,
+            crop.top + crop.height_pt,
+          ])
+        : link.quads?.length
+          ? clippedLink(link, link.rect)
+          : link;
       if (visible) items.push(visible);
     }
     this.linkItems = items;
@@ -4342,9 +4475,13 @@ export class Viewer {
     this.turnedLinks = null;
     const focused = this.focusedLink;
     if (focused) {
-      const current = items.find(link => link.id === focused.id && link.page === focused.page &&
-        (cropChanged || link.rect.every((v, i) => v === focused.rect[i])) &&
-        JSON.stringify(link.target) === JSON.stringify(focused.target));
+      const current = items.find(
+        (link) =>
+          link.id === focused.id &&
+          link.page === focused.page &&
+          (cropChanged || link.rect.every((v, i) => v === focused.rect[i])) &&
+          JSON.stringify(link.target) === JSON.stringify(focused.target),
+      );
       if (current) {
         this.focusedLink = current;
         this.placeRing();
@@ -4527,13 +4664,23 @@ export class Viewer {
     if (this.regionRing.style.display !== "block") return null;
     const px = (value: string) => Number.parseFloat(value);
     const style = this.regionRing.style;
-    return { left: px(style.left), top: px(style.top), width: px(style.width), height: px(style.height) };
+    return {
+      left: px(style.left),
+      top: px(style.top),
+      width: px(style.width),
+      height: px(style.height),
+    };
   }
 
-  private visibleRegion(slot: number, rect: readonly [number, number, number, number]): [number, number, number, number] | null {
+  private visibleRegion(
+    slot: number,
+    rect: readonly [number, number, number, number],
+  ): [number, number, number, number] | null {
     const crop = this.cropAt(slot);
-    const left = Math.max(rect[0], crop.left), top = Math.max(rect[1], crop.top);
-    const right = Math.min(rect[2], crop.left + crop.width_pt), bottom = Math.min(rect[3], crop.top + crop.height_pt);
+    const left = Math.max(rect[0], crop.left),
+      top = Math.max(rect[1], crop.top);
+    const right = Math.min(rect[2], crop.left + crop.width_pt),
+      bottom = Math.min(rect[3], crop.top + crop.height_pt);
     return right > left && bottom > top ? [left, top, right, bottom] : null;
   }
 
@@ -4677,8 +4824,7 @@ export class Viewer {
       // they land --- which is the shape that reads as "Back is unreliable"
       // rather than as an off-by-one.
       const page = Math.max(0, Math.min(place.page, this.opts.pageCount - 1));
-      const offset =
-        this.scroller.effectiveTurns(page) === 0 ? Math.max(0, place.top) : 0;
+      const offset = this.scroller.effectiveTurns(page) === 0 ? Math.max(0, place.top) : 0;
       this.scrollTo(this.scroller.pageTopOf(page) + offset * this.zoom);
       this.wake();
     } finally {
@@ -4731,7 +4877,9 @@ export class Viewer {
       this.scrollToDestination(comment.page, this.topPtOf(comment));
     }
     // Re-read after the scroll above, which moves it.
-    this.popup.show(comment, this.repliesTo(id), this.anchorFor(comment), focus, () => this.opts.onComment?.(id));
+    this.popup.show(comment, this.repliesTo(id), this.anchorFor(comment), focus, () =>
+      this.opts.onComment?.(id),
+    );
     this.wake();
   }
 
@@ -4874,10 +5022,7 @@ export class Viewer {
    * mark dropped near the bottom of a landscape page somewhere in the middle.
    */
   private laidSize(slot: number): { width: number; height: number } {
-    const size = displayedSize(
-      this.scroller.pageSize(slot),
-      this.scroller.effectiveTurns(slot),
-    );
+    const size = displayedSize(this.scroller.pageSize(slot), this.scroller.effectiveTurns(slot));
     return { width: size.width_pt, height: size.height_pt };
   }
 
@@ -4900,10 +5045,7 @@ export class Viewer {
     const { turns } = this.turnsOn(slot);
     const laid = this.laidSize(slot);
     const back = unturnQuad(quad, turns, laid.width, laid.height);
-    const moved = outOfCrop(
-      [back.left, back.top, back.right, back.bottom],
-      this.cropAt(slot),
-    );
+    const moved = outOfCrop([back.left, back.top, back.right, back.bottom], this.cropAt(slot));
     return [moved[0] ?? 0, moved[1] ?? 0, moved[2] ?? 0, moved[3] ?? 0];
   }
 
@@ -4913,10 +5055,7 @@ export class Viewer {
    * One implementation for a comment's note and a link's focus ring, which had
    * a copy each and differed only in the type of the thing being placed.
    */
-  private anchorOn(
-    page: number,
-    rect: readonly [number, number, number, number],
-  ): Anchor {
+  private anchorOn(page: number, rect: readonly [number, number, number, number]): Anchor {
     const quad = this.viewRectOn(page, rect);
     const origin = this.scroller.pageOrigin(page);
     return {
@@ -5075,7 +5214,9 @@ export class Viewer {
   }
 
   /** The picked marks that are single rectangles on one page, as they are laid out. */
-  private pickedPlaced(ids: readonly number[] = this.arranging.list()): { slot: number; placed: { id: number; quad: Quad }[] } | null {
+  private pickedPlaced(
+    ids: readonly number[] = this.arranging.list(),
+  ): { slot: number; placed: { id: number; quad: Quad }[] } | null {
     const placed: { id: number; slot: number; quad: Quad }[] = [];
     for (const id of ids) {
       const mark = this.markById(id);
@@ -5095,13 +5236,19 @@ export class Viewer {
   private movePicked(ids: readonly number[], slot: number, dx: number, dy: number): boolean {
     const found = this.pickedPlaced(ids);
     if (!found || found.slot !== slot) return false;
-    const by = together(found.placed.map((one) => one.quad), { dx, dy }, this.laidSize(slot));
+    const by = together(
+      found.placed.map((one) => one.quad),
+      { dx, dy },
+      this.laidSize(slot),
+    );
     if (by.dx === 0 && by.dy === 0) return false;
     const moves = found.placed.map((one) => ({
       mark: one.id,
       rect: this.fileRectOn(slot, {
-        left: one.quad.left + by.dx, top: one.quad.top + by.dy,
-        right: one.quad.right + by.dx, bottom: one.quad.bottom + by.dy,
+        left: one.quad.left + by.dx,
+        top: one.quad.top + by.dy,
+        right: one.quad.right + by.dx,
+        bottom: one.quad.bottom + by.dy,
       }),
     }));
     this.opts.onMarksArranged?.(moves, this.gesture());
@@ -5114,7 +5261,14 @@ export class Viewer {
    */
   nudgePicked(dx: number, dy: number): boolean {
     const found = this.pickedPlaced();
-    return found ? this.movePicked(found.placed.map((one) => one.id), found.slot, dx, dy) : false;
+    return found
+      ? this.movePicked(
+          found.placed.map((one) => one.id),
+          found.slot,
+          dx,
+          dy,
+        )
+      : false;
   }
 
   /** A name for one gesture that changes several things, so that one undo takes all of it back. */
@@ -5128,17 +5282,26 @@ export class Viewer {
    * With the name of the gesture the copies are made under, so that one undo
    * takes all of them back. `null` with none picked.
    */
-  copiesOfPicked(): { rects: { mark: number; rect: [number, number, number, number] }[]; sweep: number } | null {
+  copiesOfPicked(): {
+    rects: { mark: number; rect: [number, number, number, number] }[];
+    sweep: number;
+  } | null {
     const found = this.pickedPlaced();
     if (!found) return null;
-    const by = together(found.placed.map((one) => one.quad), { dx: COPY_STEP, dy: COPY_STEP }, this.laidSize(found.slot));
+    const by = together(
+      found.placed.map((one) => one.quad),
+      { dx: COPY_STEP, dy: COPY_STEP },
+      this.laidSize(found.slot),
+    );
     return {
       sweep: this.gesture(),
       rects: found.placed.map((one) => ({
         mark: one.id,
         rect: this.fileRectOn(found.slot, {
-          left: one.quad.left + by.dx, top: one.quad.top + by.dy,
-          right: one.quad.right + by.dx, bottom: one.quad.bottom + by.dy,
+          left: one.quad.left + by.dx,
+          top: one.quad.top + by.dy,
+          right: one.quad.right + by.dx,
+          bottom: one.quad.bottom + by.dy,
         }),
       })),
     };
@@ -5165,18 +5328,35 @@ export class Viewer {
       }
       return out;
     };
-    const laid = shapes.map((shape) => rects(shape.quads).map(([left, top, right, bottom]) => ({ left, top, right, bottom })));
+    const laid = shapes.map((shape) =>
+      rects(shape.quads).map(([left, top, right, bottom]) => ({ left, top, right, bottom })),
+    );
     const pageSize = this.laidSize(slot);
     const quads = laid.flat();
-    const by = together(quads, step ? { dx: COPY_STEP, dy: COPY_STEP } : { dx: 0, dy: 0 }, pageSize);
-    if (quads.some(q => q.left + by.dx < -1e-6 || q.top + by.dy < -1e-6 ||
-        q.right + by.dx > pageSize.width + 1e-6 || q.bottom + by.dy > pageSize.height + 1e-6)) {
+    const by = together(
+      quads,
+      step ? { dx: COPY_STEP, dy: COPY_STEP } : { dx: 0, dy: 0 },
+      pageSize,
+    );
+    if (
+      quads.some(
+        (q) =>
+          q.left + by.dx < -1e-6 ||
+          q.top + by.dy < -1e-6 ||
+          q.right + by.dx > pageSize.width + 1e-6 ||
+          q.bottom + by.dy > pageSize.height + 1e-6,
+      )
+    ) {
       this.opts.onError?.(TEXT().pasteTooLarge);
       return null;
     }
-    const moved = (quad: Quad) => this.fileRectOn(slot, {
-      left: quad.left + by.dx, top: quad.top + by.dy, right: quad.right + by.dx, bottom: quad.bottom + by.dy,
-    });
+    const moved = (quad: Quad) =>
+      this.fileRectOn(slot, {
+        left: quad.left + by.dx,
+        top: quad.top + by.dy,
+        right: quad.right + by.dx,
+        bottom: quad.bottom + by.dy,
+      });
     const placed = shapes.map((shape, at) => ({
       quads: (laid[at] ?? []).flatMap(moved),
       strokes: shape.strokes.map((stroke) => {
@@ -5206,7 +5386,11 @@ export class Viewer {
     const found = this.pickedPlaced();
     if (!found) return false;
     const { slot, placed } = found;
-    const now = arrange(placed.map((one) => one.quad), how, this.laidSize(slot));
+    const now = arrange(
+      placed.map((one) => one.quad),
+      how,
+      this.laidSize(slot),
+    );
     const moves = placed.flatMap((one, at) => {
       const to = now[at];
       return to && differs(one.quad, to) ? [{ mark: one.id, rect: this.fileRectOn(slot, to) }] : [];
@@ -5269,14 +5453,19 @@ export class Viewer {
     want: { dx: number; dy: number },
   ): { dx: number; dy: number } {
     const mark = this.markById(id);
-    const least = mark?.kind === "field" ? leastSide(mark.field?.kind) / (mark.fieldUnit ?? mark.field?.page_unit ?? 1) : 4;
+    const least =
+      mark?.kind === "field"
+        ? leastSide(mark.field?.kind) / (mark.fieldUnit ?? mark.field?.page_unit ?? 1)
+        : 4;
     const next = grown(base, want.dx, want.dy, this.laidSize(slot), least);
     return { dx: next.right - base.right, dy: next.bottom - base.bottom };
   }
 
   private croppedLinks(page: number, links: Link[]): Link[] {
     const crop = this.cropAt(page);
-    return crop.left || crop.top ? links.map(link => offsetLink(link, crop.left, crop.top)) : links;
+    return crop.left || crop.top
+      ? links.map((link) => offsetLink(link, crop.left, crop.top))
+      : links;
   }
 
   /** One page's links in the view's space, memoised across pointer moves. */
@@ -5417,9 +5606,7 @@ export class Viewer {
   }
 
   /** Every mark on any of these slots, each with the slot it sits on. */
-  private marksAcross(
-    slots: readonly number[],
-  ): { slot: number; mark: MarkView }[] {
+  private marksAcross(slots: readonly number[]): { slot: number; mark: MarkView }[] {
     const found: { slot: number; mark: MarkView }[] = [];
     for (const slot of slots) {
       for (const mark of this.marksOn(slot)) found.push({ slot, mark });
@@ -5469,8 +5656,10 @@ export class Viewer {
     const quads: Quad[] = [];
     for (let at = 0; at + 3 < mark.quads.length; at += 4) {
       const quad = {
-        left: mark.quads[at] ?? 0, top: mark.quads[at + 1] ?? 0,
-        right: mark.quads[at + 2] ?? 0, bottom: mark.quads[at + 3] ?? 0,
+        left: mark.quads[at] ?? 0,
+        top: mark.quads[at + 1] ?? 0,
+        right: mark.quads[at + 2] ?? 0,
+        bottom: mark.quads[at + 3] ?? 0,
       };
       const rect = lineBand ? markBand(mark.kind, quad) : quad;
       quads.push(this.viewRectOn(slot, [rect.left, rect.top, rect.right, rect.bottom]));
@@ -5523,8 +5712,7 @@ export class Viewer {
   private markUnder(event: ScreenPoint): MarkView | null {
     if (this.marks.length === 0) return null;
     const { page, x, y } = this.pageAndPoint(event);
-    const here: { page: number; rect: [number, number, number, number]; mark: MarkView }[] =
-      [];
+    const here: { page: number; rect: [number, number, number, number]; mark: MarkView }[] = [];
     // Only the marks on the page under the pointer. `hitTest` compares the page
     // itself and would reject the rest, so this changes what is *offered* to it
     // and not what it answers --- and it takes the whole-document placement off
@@ -5570,7 +5758,8 @@ export class Viewer {
     // A mark dragged along with the one under the hand moves as that one does,
     // which is what keeps the arrange bar clear of all of them.
     const live = this.moving;
-    const shift = live && !live.grow && (live.id === mark.id || live.others.includes(mark.id)) ? live : null;
+    const shift =
+      live && !live.grow && (live.id === mark.id || live.others.includes(mark.id)) ? live : null;
     const ox = shift ? shift.dx * this.zoom : 0;
     const oy = shift ? shift.dy * this.zoom : 0;
     return {
@@ -5721,7 +5910,10 @@ export class Viewer {
   }
 
   /** A newer import, paste or tool selection supersedes this pending placement. */
-  async requestPicture(load: () => Promise<PicturePixels | null>, currentView: () => boolean): Promise<void> {
+  async requestPicture(
+    load: () => Promise<PicturePixels | null>,
+    currentView: () => boolean,
+  ): Promise<void> {
     const revision = ++this.toolRevision;
     const current = () => !this.life.ended && this.toolRevision === revision && currentView();
     try {
@@ -5783,12 +5975,20 @@ export class Viewer {
     const source = this.pages.addressOf(slot, this.opts.doc);
     const view = this.pages.at(slot);
     if (!source && !(view && "blank" in view.source)) return null;
-    return this.measures.prepareUnit(id, () =>
-      source ? physicalPageUnit(source.doc, source.page) : Promise.resolve(1)
-    ).then(() => { if (!this.life.ended) this.wake(); return true; }, error => {
-      if (!this.life.ended) this.opts.onError?.(String(error));
-      return false;
-    });
+    return this.measures
+      .prepareUnit(id, () =>
+        source ? physicalPageUnit(source.doc, source.page) : Promise.resolve(1),
+      )
+      .then(
+        () => {
+          if (!this.life.ended) this.wake();
+          return true;
+        },
+        (error) => {
+          if (!this.life.ended) this.opts.onError?.(String(error));
+          return false;
+        },
+      );
   }
 
   private previewNib(slot: number): number | undefined {
@@ -5904,17 +6104,25 @@ export class Viewer {
    * Every measurement on a page still in the document, in laid-out points, as it
    * is painted. A getter because the painter cannot be reached where no canvas is.
    */
-  get measureLines(): { id: number; slot: number; from: MeasurePoint; to: MeasurePoint; label: string }[] {
+  get measureLines(): {
+    id: number;
+    slot: number;
+    from: MeasurePoint;
+    to: MeasurePoint;
+    label: string;
+  }[] {
     return this.measures.all.flatMap((line) => {
       const slot = this.pages.slotOfId(line.page);
       if (slot === undefined) return [];
-      return [{
-        id: line.id,
-        slot,
-        from: this.laidPointOn(slot, line.from),
-        to: this.laidPointOn(slot, line.to),
-        label: this.measures.label(line),
-      }];
+      return [
+        {
+          id: line.id,
+          slot,
+          from: this.laidPointOn(slot, line.from),
+          to: this.laidPointOn(slot, line.to),
+          label: this.measures.label(line),
+        },
+      ];
     });
   }
 
@@ -5945,8 +6153,8 @@ export class Viewer {
     if (!this.inking && !this.history.canGoBack && !this.history.canGoForward) return null;
     const page = this.inking && this.pages.idOf(this.inking.slot);
     const kind = this.drawArmed;
-    const drawing = this.inking && page != null && kind
-      ? { page, kind, strokes: this.inking.strokes } : null;
+    const drawing =
+      this.inking && page != null && kind ? { page, kind, strokes: this.inking.strokes } : null;
     return { pages: this.pages, history: this.history, drawing };
   }
 
@@ -6349,7 +6557,11 @@ export class Viewer {
   get drawPreview(): { slot: number; from: Point; to: Point } | null {
     const live = this.drawing;
     if (!live?.fileSpace) return live;
-    return { slot: live.slot, from: this.laidPointOn(live.slot, live.from), to: this.laidPointOn(live.slot, live.to) };
+    return {
+      slot: live.slot,
+      from: this.laidPointOn(live.slot, live.from),
+      to: this.laidPointOn(live.slot, live.to),
+    };
   }
 
   /**
@@ -6385,15 +6597,15 @@ export class Viewer {
       : this.tool.kind === "redact" && this.overRedactText
         ? "text"
         : this.tool.kind === "draw" ||
-          this.tool.kind === "crop" ||
-          this.tool.kind === "redact" ||
-          this.tool.kind === "place" ||
-          this.tool.kind === "region" ||
-          this.tool.kind === "measure"
-        ? "crosshair"
-        : this.overLink
-          ? "pointer"
-          : "";
+            this.tool.kind === "crop" ||
+            this.tool.kind === "redact" ||
+            this.tool.kind === "place" ||
+            this.tool.kind === "region" ||
+            this.tool.kind === "measure"
+          ? "crosshair"
+          : this.overLink
+            ? "pointer"
+            : "";
   }
 
   private textEdits: readonly TextChange[] = [];
@@ -6417,7 +6629,10 @@ export class Viewer {
    * moment an undo puts the page back, because the journal reports the
    * replacement again with it.
    */
-  setTextEdits(changes: readonly TextChange[], onChange?: (pages: readonly TextPage[]) => void): boolean {
+  setTextEdits(
+    changes: readonly TextChange[],
+    onChange?: (pages: readonly TextPage[]) => void,
+  ): boolean {
     const changed = changedTextPages(this.textEdits, changes);
     this.textEdits = changes;
     if (!changed.length) return false;
@@ -6429,8 +6644,11 @@ export class Viewer {
     }
     for (const [slot, view] of this.pages.pages.entries()) {
       const source = view.source;
-      const affected = "baseline" in source ? sourcePages.get(undefined)?.has(source.baseline)
-        : "imported" in source && sourcePages.get(source.imported.source)?.has(source.imported.page);
+      const affected =
+        "baseline" in source
+          ? sourcePages.get(undefined)?.has(source.baseline)
+          : "imported" in source &&
+            sourcePages.get(source.imported.source)?.has(source.imported.page);
       if (!affected) continue;
       this.a11y.invalidatePage(slot);
       const text = this.textAt(slot);
@@ -6494,27 +6712,50 @@ export class Viewer {
    * pages, and an id belongs to exactly one page --- so the editor holds the
    * id it opened on and every hit target is placed from it.
    */
-  textAnchor(page: PageId, rect: readonly [number, number, number, number]): (Anchor & { clip: string; scale: number }) | null {
+  textAnchor(
+    page: PageId,
+    rect: readonly [number, number, number, number],
+  ): (Anchor & { clip: string; scale: number }) | null {
     const slot = this.pages.slotOfId(page);
     if (slot === undefined) return null;
     return this.anchorIn(slot, rect);
   }
 
   /** Places a field under current crop and rotation. */
-  formAnchor(widget: Pick<import("./forms").FormWidget, "page" | "display_rect">): (Anchor & { clip: string; scale: number }) | null {
+  formAnchor(
+    widget: Pick<import("./forms").FormWidget, "page" | "display_rect">,
+  ): (Anchor & { clip: string; scale: number }) | null {
     const slot = this.pages.slotOf(widget.page);
     if (slot === undefined) return null;
     return this.anchorIn(slot, widget.display_rect);
   }
 
   /** One rectangle of a slot's page, on screen. Both anchors' whole body. */
-  private anchorIn(slot: number, rect: readonly [number, number, number, number]): (Anchor & { clip: string; scale: number }) | null {
+  private anchorIn(
+    slot: number,
+    rect: readonly [number, number, number, number],
+  ): (Anchor & { clip: string; scale: number }) | null {
     const box = this.viewRectOn(slot, rect);
     const origin = this.scroller.pageOrigin(slot);
     const size = this.laidSize(slot);
-    if (box.right <= 0 || box.bottom <= 0 || box.left >= size.width || box.top >= size.height) return null;
-    const clip = [Math.max(0, -box.top), Math.max(0, box.right - size.width), Math.max(0, box.bottom - size.height), Math.max(0, -box.left)].map((value) => `${value * this.zoom}px`).join(" ");
-    return { scale: this.zoom, clip: `inset(${clip})`, left: origin.left + box.left * this.zoom, top: origin.top + box.top * this.zoom - this.scrollTop, right: origin.left + box.right * this.zoom, bottom: origin.top + box.bottom * this.zoom - this.scrollTop };
+    if (box.right <= 0 || box.bottom <= 0 || box.left >= size.width || box.top >= size.height)
+      return null;
+    const clip = [
+      Math.max(0, -box.top),
+      Math.max(0, box.right - size.width),
+      Math.max(0, box.bottom - size.height),
+      Math.max(0, -box.left),
+    ]
+      .map((value) => `${value * this.zoom}px`)
+      .join(" ");
+    return {
+      scale: this.zoom,
+      clip: `inset(${clip})`,
+      left: origin.left + box.left * this.zoom,
+      top: origin.top + box.top * this.zoom - this.scrollTop,
+      right: origin.left + box.right * this.zoom,
+      bottom: origin.top + box.bottom * this.zoom - this.scrollTop,
+    };
   }
 
   /**
@@ -6588,10 +6829,7 @@ export class Viewer {
     if (!where) return;
     const height = this.viewportSize().height;
     if (where.bottom < 0 || where.top > height) {
-      this.scrollToDestination(
-        this.pages.slotOfId(mark.page) ?? 0,
-        this.markTopPt(mark),
-      );
+      this.scrollToDestination(this.pages.slotOfId(mark.page) ?? 0, this.markTopPt(mark));
     }
     // Re-read after the scroll above, which moves it.
     const at = this.anchorForMark(mark);
@@ -6789,18 +7027,30 @@ export class Viewer {
 
   /** A save or a tab change waits until both popup editors have committed. */
   settleNotes(restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> {
-    return this.settlingNotes ??= Promise.all([this.markNote.settleDraft(restoreFocus, beforeClose), this.popup.settleDraft(restoreFocus)])
-      .then(() => {}).finally(() => { this.settlingNotes = null; });
+    return (this.settlingNotes ??= Promise.all([
+      this.markNote.settleDraft(restoreFocus, beforeClose),
+      this.popup.settleDraft(restoreFocus),
+    ])
+      .then(() => {})
+      .finally(() => {
+        this.settlingNotes = null;
+      }));
   }
 
-  saveOpenMarkDraft(): Promise<void> { return this.markNote.saveDraft(); }
+  saveOpenMarkDraft(): Promise<void> {
+    return this.markNote.saveDraft();
+  }
 
-  get hasNoteDraft(): boolean { return this.markNote.hasDraft || this.popup.hasDraft; }
+  get hasNoteDraft(): boolean {
+    return this.markNote.hasDraft || this.popup.hasDraft;
+  }
 
   /** Closes the note editor, committing what was typed in it. */
   closeMark(restoreFocus = true): void {
     if (this.markNote.openId === null) return;
-    this.markNote.hide(true, () => { if (restoreFocus) this.root.focus(); });
+    this.markNote.hide(true, () => {
+      if (restoreFocus) this.root.focus();
+    });
   }
 
   /**
@@ -6937,7 +7187,8 @@ export class Viewer {
         }
         const verdict = mapping[at.page];
         if (!verdict || verdict.truncated) throw new Error(TEXT().comparisonUnknown(slot + 1));
-        if (text.codes.length && verdict.guessing > 0) throw new Error(TEXT().comparisonGuessed(slot + 1));
+        if (text.codes.length && verdict.guessing > 0)
+          throw new Error(TEXT().comparisonGuessed(slot + 1));
       }
       return text;
     };
@@ -7004,17 +7255,13 @@ export class Viewer {
    * the caret after a word's last glyph names the space that follows, so a word
    * selection built on one selects the gap. See `nearestChar`.
    */
-  private unitFrom(
-    event: PointerEvent,
-  ): { page: number; from: number; to: number } | null {
+  private unitFrom(event: PointerEvent): { page: number; from: number; to: number } | null {
     const point = this.pointFrom(event);
     if (!point) return null;
     const index = nearestChar(point.text, point.x, point.y);
     if (index < 0) return null;
     const range =
-      this.selectUnit === "line"
-        ? lineAt(point.text, index)
-        : wordAt(point.text, index);
+      this.selectUnit === "line" ? lineAt(point.text, index) : wordAt(point.text, index);
     return { page: point.page, from: range.from, to: range.to };
   }
 
@@ -7040,7 +7287,13 @@ export class Viewer {
     // spelling reads, so there is one platform detector rather than two.
     if (event.button !== 0 || (isMac() && event.ctrlKey)) return;
     if (this.selectionPointer !== null && this.selectionPointer !== event.pointerId) return;
-    if (this.moveDrag.active || this.drawDrag.active || this.measureDrag.active || this.cropDrag.active) return;
+    if (
+      this.moveDrag.active ||
+      this.drawDrag.active ||
+      this.measureDrag.active ||
+      this.cropDrag.active
+    )
+      return;
     // The scrollbar is inside the root and has its own drag.
     if (this.track.contains(event.target as Node)) return;
     this.root.focus();
@@ -7172,8 +7425,10 @@ export class Viewer {
           const whole = placed.quads[0];
           // The lower right corner resizes, the rest of the mark moves it.
           const corner =
-            isResizable(own.kind) && placed.quads.length === 1 && whole !== undefined
-              && onResizeCorner(whole, from, RESIZE_REACH_PX / this.zoom);
+            isResizable(own.kind) &&
+            placed.quads.length === 1 &&
+            whole !== undefined &&
+            onResizeCorner(whole, from, RESIZE_REACH_PX / this.zoom);
           // One of several picked marks, pressed away from its corner, takes
           // the others with it.
           const several = !corner && this.arranging.count > 1 && this.arranging.has(own.id);
@@ -7206,7 +7461,7 @@ export class Viewer {
       // The keyboard follows the pointer onto the link, so a reader who clicks
       // one and then presses "next link" continues from there rather than from
       // wherever the keyboard was left.
-      this.focusedLink = this.linkItems.find(link => link.id === target.id) ?? null;
+      this.focusedLink = this.linkItems.find((link) => link.id === target.id) ?? null;
       this.placeRing();
       this.followLink(target.id);
       return;
@@ -7285,8 +7540,7 @@ export class Viewer {
       // drag started in half-selected --- from its start to the pointer, rather
       // than from its end back to where the pointer now is.
       const before =
-        unit.page < anchor.page ||
-        (unit.page === anchor.page && unit.to <= anchor.from);
+        unit.page < anchor.page || (unit.page === anchor.page && unit.to <= anchor.from);
       this.selection.anchor = {
         page: anchor.page,
         index: before ? anchor.to : anchor.from,
@@ -7412,14 +7666,17 @@ export class Viewer {
 
   /** Only the gesture that supplied the committed regions may clear its selection. */
   async redactSelected(
-    write: (selected: readonly { page: PageId; quads: number[]; text: string }[]) => Promise<boolean>,
+    write: (
+      selected: readonly { page: PageId; quads: number[]; text: string }[],
+    ) => Promise<boolean>,
     keepArmed = false,
   ): Promise<void> {
     const intent = this.selectionIntent;
     const revision = this.toolRevision;
     const selected = await this.selectionQuadsByPage();
-    if (!selected?.length || !await write(selected)) return;
-    if (this.life.ended || this.selectionIntent !== intent || this.toolRevision !== revision) return;
+    if (!selected?.length || !(await write(selected))) return;
+    if (this.life.ended || this.selectionIntent !== intent || this.toolRevision !== revision)
+      return;
     this.clearSelection();
     if (keepArmed) this.armRedact();
   }
@@ -7448,8 +7705,14 @@ export class Viewer {
     const intent = ++this.selectionIntent;
     const pages = this.pages;
     const select = (text: PageText | null) => {
-      if (!text || this.life.ended || this.selectionIntent !== intent ||
-          this.pages !== pages || this.currentPage() !== page) return;
+      if (
+        !text ||
+        this.life.ended ||
+        this.selectionIntent !== intent ||
+        this.pages !== pages ||
+        this.currentPage() !== page
+      )
+        return;
       this.selection = new Selection({ page, index: 0 });
       this.selection.focus = { page, index: text.codes.length };
       this.wake();
@@ -7484,8 +7747,11 @@ export class Viewer {
     const selection = this.selection;
     if (!selection) return null;
 
-    const parts = await this.readSelection(selection, (slot) => this.loadOn(slot),
-      (slot, text) => selection.textFrom(slot, text));
+    const parts = await this.readSelection(
+      selection,
+      (slot) => this.loadOn(slot),
+      (slot, text) => selection.textFrom(slot, text),
+    );
     const text = parts?.join("\n") ?? null;
     if (text === null) {
       this.opts.onError?.(TEXT().notCopied);
@@ -7539,11 +7805,16 @@ export class Viewer {
     const slots = selection.pages();
     const parts: T[] = [];
     for (let at = 0; at < slots.length; at += COPY_CHUNK) {
-      const chunk = await Promise.all(slots.slice(at, at + COPY_CHUNK).map(
-        async (slot) => ({ slot, text: await load(slot) }),
-      ));
-      if (this.life.ended || this.pages !== map || this.selection !== selection ||
-          selection.focus !== focus) return null;
+      const chunk = await Promise.all(
+        slots.slice(at, at + COPY_CHUNK).map(async (slot) => ({ slot, text: await load(slot) })),
+      );
+      if (
+        this.life.ended ||
+        this.pages !== map ||
+        this.selection !== selection ||
+        selection.focus !== focus
+      )
+        return null;
       for (const { slot, text } of chunk) {
         if (!text) {
           if (map.addressOf(slot, this.opts.doc) === undefined) continue;
@@ -7577,15 +7848,16 @@ export class Viewer {
    * the reason the match painter gives --- there is no shared coordinate space
    * between two pages, so one rectangle cannot span them.
    */
-  async matchQuadsByPage(matches: readonly Match[] = this.searcher.matches): Promise<TextRedactionGroup[] | null> {
+  async matchQuadsByPage(
+    matches: readonly Match[] = this.searcher.matches,
+  ): Promise<TextRedactionGroup[] | null> {
     // Each query and page-order change replaces the array. The edit queue may
     // hold the command until after that replacement, even on the same document.
     if (this.life.ended || this.searcher.matches !== matches) throw new Error(TEXT().searchChanged);
     const halves = matches.flatMap((match, index) =>
-      matchHalves([match]).map(half => ({ ...half, index })));
-    const slots = [...new Set(halves.map((half) => half.slot))].sort(
-      (a, b) => a - b,
+      matchHalves([match]).map((half) => ({ ...half, index })),
     );
+    const slots = [...new Set(halves.map((half) => half.slot))].sort((a, b) => a - b);
     // The order the matches were filed under. A match names a slot, and the
     // text of that slot is asked for before the wait and its page's id read
     // after it.
@@ -7608,7 +7880,8 @@ export class Viewer {
       // map and leaves every page in its slot, and refusing for one would say
       // a page could not be read when all of them were.
       if (!this.pages.sameOrder(pages)) return null;
-      if (this.life.ended || this.searcher.matches !== matches) throw new Error(TEXT().searchChanged);
+      if (this.life.ended || this.searcher.matches !== matches)
+        throw new Error(TEXT().searchChanged);
       for (const { slot, text } of chunk) {
         if (!text) return null;
         const id = pages.idOf(slot);
@@ -7619,7 +7892,12 @@ export class Viewer {
           const centres = [];
           for (let i = half.from; i < Math.min(half.to, text.codes.length); i++) {
             // Spacing and format controls need no ink. Mirrors CLI regions::uncovered.
-            if (/^[\p{White_Space}\p{Cc}\u00ad\u200b-\u200d\u2060\ufeff]$/u.test(String.fromCodePoint(text.codes[i]!))) continue;
+            if (
+              /^[\p{White_Space}\p{Cc}\u00ad\u200b-\u200d\u2060\ufeff]$/u.test(
+                String.fromCodePoint(text.codes[i]!),
+              )
+            )
+              continue;
             const centre = centreOfCharacter(text.boxes, i);
             if (!centre) throw incompleteMatch();
             centres.push({ x: centre.x + crop.left, y: centre.y + crop.top });
@@ -7628,7 +7906,11 @@ export class Viewer {
           for (const quad of runsFor(text, half.from, half.to)) {
             quads.push(quad.left, quad.top, quad.right, quad.bottom);
           }
-          out.push({ page: id, quads: outOfCrop(quads, crop), hit: { index: half.index, centres } });
+          out.push({
+            page: id,
+            quads: outOfCrop(quads, crop),
+            hit: { index: half.index, centres },
+          });
         }
       }
     }
@@ -7655,9 +7937,7 @@ export class Viewer {
    * odd case in both.
    */
   get hasSelection(): boolean {
-    return this.selection
-      ? this.selection.hasText((page) => this.textOn(page))
-      : false;
+    return this.selection ? this.selection.hasText((page) => this.textOn(page)) : false;
   }
 
   /**
@@ -7767,9 +8047,7 @@ export class Viewer {
       // across a reorder (`Scroller.setPages`), so it needs no re-noting either.
       const asked = this.cropBoxes.get(view.id);
       if (want && held && asked && asked.every((value, index) => value === want[index])) continue;
-      const at = await pageGeometry(source.doc, source.page, want ?? null).catch(
-        () => null,
-      );
+      const at = await pageGeometry(source.doc, source.page, want ?? null).catch(() => null);
       // The reply is for the document as it was when the question went out, and
       // a slot belongs to whatever has moved into it since. `setPages` replaces
       // the map and starts a walk of its own over the new one, so the whole of
@@ -7795,8 +8073,7 @@ export class Viewer {
       // end, and the next drag mapped below the page and made nothing.
       const reading = this.currentPage();
       const pitch = this.scroller.pagePitchOf(reading);
-      const through =
-        pitch > 0 ? (this.scrollTop - this.scroller.pageTopOf(reading)) / pitch : 0;
+      const through = pitch > 0 ? (this.scrollTop - this.scroller.pageTopOf(reading)) / pitch : 0;
       const size = { width_pt: at.width_pt, height_pt: at.height_pt };
       if (this.scroller.notePageSize(slot, size)) {
         this.applyFit(false, reading);
@@ -7836,7 +8113,8 @@ export class Viewer {
     this.marks = marks;
     this.markIndex = null;
     const live = new Set(marks.map((mark) => mark.id));
-    for (const id of this.signatureImages.keys()) if (!live.has(id)) this.signatureImages.delete(id);
+    for (const id of this.signatureImages.keys())
+      if (!live.has(id)) this.signatureImages.delete(id);
     this.pictures.keep(live);
     const open = marks.find((mark) => mark.id === this.markNote.openId);
     if (open) this.markNote.syncMark(open);
@@ -7845,7 +8123,8 @@ export class Viewer {
     // A picked mark that was removed or undone is no longer picked.
     const before = this.arranging.count;
     this.arranging.keep((id) => live.has(id));
-    if (this.arranging.count !== before) this.opts.onPicked?.(this.arranging.count, this.morePickable());
+    if (this.arranging.count !== before)
+      this.opts.onPicked?.(this.arranging.count, this.morePickable());
     // `wake` rather than a repaint: the overlay is drawn from the frame loop,
     // which may be idle when a mark is made from the menu bar with nothing
     // scrolling. Painting here as well would draw the same rectangles twice.
@@ -7905,23 +8184,29 @@ export class Viewer {
   async selectionQuadsByPage(): Promise<{ page: PageId; quads: number[]; text: string }[] | null> {
     const selection = this.selection;
     if (!selection) return [];
-    const result = await this.readSelection(selection, (slot) => this.loadUnturnedOn(slot), (page, text) => {
-      const id = this.pages.idOf(page);
-      const range = selection.rangeOn(page);
-      if (id === undefined || !range) return null;
-      const said = selection.textFrom(page, text) ?? "";
-      const quads = runsFor(text, range.from, range.to).flatMap((quad) => [
-        quad.left,
-        quad.top,
-        quad.right,
-        quad.bottom,
-      ]);
-      // Out of the crop before it leaves, because the model holds one space and
-      // it is the file's. A mark made on a cropped page and stored in the
-      // cropped space would be written where the crop was rather than where the
-      // words are, the moment the reader changed the crop or took it off.
-      return quads.length ? { page: id, quads: outOfCrop(quads, this.cropAt(page)), text: said } : null;
-    });
+    const result = await this.readSelection(
+      selection,
+      (slot) => this.loadUnturnedOn(slot),
+      (page, text) => {
+        const id = this.pages.idOf(page);
+        const range = selection.rangeOn(page);
+        if (id === undefined || !range) return null;
+        const said = selection.textFrom(page, text) ?? "";
+        const quads = runsFor(text, range.from, range.to).flatMap((quad) => [
+          quad.left,
+          quad.top,
+          quad.right,
+          quad.bottom,
+        ]);
+        // Out of the crop before it leaves, because the model holds one space and
+        // it is the file's. A mark made on a cropped page and stored in the
+        // cropped space would be written where the crop was rather than where the
+        // words are, the moment the reader changed the crop or took it off.
+        return quads.length
+          ? { page: id, quads: outOfCrop(quads, this.cropAt(page)), text: said }
+          : null;
+      },
+    );
     if (result === null) this.opts.onError?.(TEXT().notMarked);
     return result;
   }
@@ -7938,8 +8223,12 @@ export class Viewer {
     const origin = this.scroller.pageOrigin(slot);
     const size = this.laidSize(slot);
     ctx.beginPath();
-    ctx.rect(origin.left * dpr, (origin.top - this.scrollTop) * dpr,
-      size.width * this.zoom * dpr, size.height * this.zoom * dpr);
+    ctx.rect(
+      origin.left * dpr,
+      (origin.top - this.scrollTop) * dpr,
+      size.width * this.zoom * dpr,
+      size.height * this.zoom * dpr,
+    );
     ctx.clip();
   }
 
@@ -8069,13 +8358,15 @@ export class Viewer {
     const lines = [
       ...this.measureLines,
       ...(live && liveId !== undefined
-        ? [{
-            id: 0,
-            slot: live.slot,
-            from: live.from,
-            to: live.to,
-            label: this.measures.lengthLabel(liveId, distance(live.from, live.to)),
-          }]
+        ? [
+            {
+              id: 0,
+              slot: live.slot,
+              from: live.from,
+              to: live.to,
+              label: this.measures.lengthLabel(liveId, distance(live.from, live.to)),
+            },
+          ]
         : []),
     ];
     if (lines.length === 0) return;
@@ -8129,11 +8420,7 @@ export class Viewer {
    * `scroller.effectiveTurns` is the one place that adds. The page size handed
    * in is the *document's*, before either turn, which is what `turnQuad` takes.
    */
-  private paintMarks(
-    ctx: CanvasRenderingContext2D,
-    dpr: number,
-    visible: readonly number[],
-  ): void {
+  private paintMarks(ctx: CanvasRenderingContext2D, dpr: number, visible: readonly number[]): void {
     if (this.marks.length === 0) return;
 
     // Over the slots on screen rather than over every mark in the document.
@@ -8173,7 +8460,8 @@ export class Viewer {
       // A corner drag changes the size and leaves the place: the same two
       // numbers, added to the rectangle's far sides and not to all of it.
       // A mark dragged along with the one under the hand is shifted as it is.
-      const shift = live && !live.grow ? live : this.moving?.others.includes(mark.id) ? this.moving : null;
+      const shift =
+        live && !live.grow ? live : this.moving?.others.includes(mark.id) ? this.moving : null;
       const gx = live?.grow ? live.dx * this.zoom * dpr : 0;
       const gy = live?.grow ? live.dy * this.zoom * dpr : 0;
       const ox = shift ? shift.dx * this.zoom * dpr : 0;
@@ -8274,8 +8562,9 @@ export class Viewer {
           ctx.restore();
         }
         if (
-          isResizable(mark.kind)
-          && (this.markNote.openId === mark.id || (this.arranging.count === 1 && this.arranging.has(mark.id)))
+          isResizable(mark.kind) &&
+          (this.markNote.openId === mark.id ||
+            (this.arranging.count === 1 && this.arranging.has(mark.id)))
         ) {
           // The corner a resize is dragged by, shown on the one mark a reader
           // has picked, or whose box is open: the one they have said they mean.
@@ -8290,7 +8579,8 @@ export class Viewer {
           // Drawn once its pixels arrive; until then, its outline, so a reader
           // sees where it is.
           const image = this.pictures.get(mark.id);
-          if (image) drawSignature(ctx, image, left, top, width, height, this.scroller.effectiveTurns(slot));
+          if (image)
+            drawSignature(ctx, image, left, top, width, height, this.scroller.effectiveTurns(slot));
           else {
             ctx.save();
             ctx.strokeStyle = PREVIEW_STROKE;
@@ -8300,7 +8590,10 @@ export class Viewer {
           }
         } else if (style === "image" && mark.image) {
           let image = this.signatureImages.get(mark.id);
-          if (!image) { image = signatureCanvas(mark.image); this.signatureImages.set(mark.id, image); }
+          if (!image) {
+            image = signatureCanvas(mark.image);
+            this.signatureImages.set(mark.id, image);
+          }
           drawSignature(ctx, image, left, top, width, height, this.scroller.effectiveTurns(slot));
         } else if (style === "text") {
           // The reader's words, in the lines the *backend* broke them into.
@@ -8317,10 +8610,10 @@ export class Viewer {
           // sink and cannot become one, which is what lets document-controlled
           // text be drawn here at all -- see `docs/THREAT-MODEL.md` T8.
           ctx.fillStyle = markInk(mark.color, false);
-          const size = TEXT_SIZE / (mark.text_unit ?? 1) * this.zoom * dpr;
+          const size = (TEXT_SIZE / (mark.text_unit ?? 1)) * this.zoom * dpr;
           ctx.font = `${size}px Helvetica, Arial, sans-serif`;
           ctx.textBaseline = "alphabetic";
-          const inset = TEXT_INSET / (mark.text_unit ?? 1) * this.zoom * dpr;
+          const inset = (TEXT_INSET / (mark.text_unit ?? 1)) * this.zoom * dpr;
           const leading = size * TEXT_LEADING;
           // What is being typed in the open box, when there is any: see
           // `markdraft.ts`. Those lines are the backend's as well.
@@ -8374,11 +8667,7 @@ export class Viewer {
             const size = Math.max(1, Math.min(innerW / unit, innerH / STAMP_CAP));
             ctx.font = `${size}px Helvetica, Arial, sans-serif`;
             const drawn = ctx.measureText(word).width;
-            ctx.fillText(
-              word,
-              left + (width - drawn) / 2,
-              top + (height + size * STAMP_CAP) / 2,
-            );
+            ctx.fillText(word, left + (width - drawn) / 2, top + (height + size * STAMP_CAP) / 2);
           }
         } else if (style === "icon") drawBubble(ctx, left, top, width, height);
         else if (style === "outline") {
@@ -8442,7 +8731,12 @@ export class Viewer {
             const line = Math.max(1, this.zoom * dpr);
             ctx.strokeStyle = "rgb(0, 0, 0)";
             ctx.lineWidth = line;
-            ctx.strokeRect(left + line * 1.5, top + line * 1.5, width - line * 3, height - line * 3);
+            ctx.strokeRect(
+              left + line * 1.5,
+              top + line * 1.5,
+              width - line * 3,
+              height - line * 3,
+            );
           }
           const size = Math.min(FIELD_LABEL_PT * this.zoom * dpr, height * 0.8);
           if (size >= 6 * dpr) {
@@ -8521,8 +8815,12 @@ export class Viewer {
     const py = (origin.top + top * this.zoom - this.scrollTop) * dpr;
     const pw = (right - left) * this.zoom * dpr;
     const ph = (bottom - top) * this.zoom * dpr;
-    const placed = this.tool.kind === "draw" ? this.tool.image ?? this.tool.picture : undefined;
-    if ((this.drawArmed === "signature" || this.drawArmed === "picture") && placed && this.signaturePreview) {
+    const placed = this.tool.kind === "draw" ? (this.tool.image ?? this.tool.picture) : undefined;
+    if (
+      (this.drawArmed === "signature" || this.drawArmed === "picture") &&
+      placed &&
+      this.signaturePreview
+    ) {
       const quad = fitSignature({ left, top, right, bottom }, placed);
       const width = (quad.right - quad.left) * this.zoom * dpr;
       const height = (quad.bottom - quad.top) * this.zoom * dpr;
@@ -8612,11 +8910,13 @@ export class Viewer {
     // the whole distinction between the two tools and a branch written inside
     // this call sequence would be reachable by no test --- the fake DOM's
     // `getContext` answers `null`, so nothing here runs under vitest at all.
-    for (const [x, y, w, h] of scrim ? scrimBands(
-      marking,
-      { x0: px0, y0: py0, x1: px1, y1: py1 },
-      { x0: kx0, y0: ky0, x1: kx1, y1: ky1 },
-    ) : []) {
+    for (const [x, y, w, h] of scrim
+      ? scrimBands(
+          marking,
+          { x0: px0, y0: py0, x1: px1, y1: py1 },
+          { x0: kx0, y0: ky0, x1: kx1, y1: ky1 },
+        )
+      : []) {
       ctx.fillRect(x, y, w, h);
     }
 
@@ -8761,7 +9061,9 @@ export class Viewer {
     const slot = this.inking?.slot ?? live?.slot;
     if (slot === undefined) return;
     const points = drawsALine(kind)
-      ? live ? [live.from, live.to] : []
+      ? live
+        ? [live.from, live.to]
+        : []
       : [...(this.inking?.strokes[0] ?? []), ...(live && live.slot === slot ? [live.to] : [])];
     if (points.length === 0) return;
     const origin = this.scroller.pageOrigin(slot);
@@ -8849,12 +9151,7 @@ export class Viewer {
   search(query: string, jumpToFirst = true): void {
     this.jumpToFirstMatch = jumpToFirst;
     this.currentMatch = -1;
-    void this.searcher.run(
-      query,
-      this.currentPage(),
-      this.searchOptions,
-      this.searchScope,
-    );
+    void this.searcher.run(query, this.currentPage(), this.searchOptions, this.searchScope);
     this.wake();
   }
 
@@ -8912,10 +9209,13 @@ export class Viewer {
 
   /** OCR offsets expire with this viewer, even if the page order survives. */
   get restorableSearchScope(): readonly ScopeRange[] | null {
-    if (this.searchScope?.some(range => {
-      const source = this.pages.addressOf(range.page, this.opts.doc);
-      return source && this.recovery.has(source.doc, source.page);
-    })) return null;
+    if (
+      this.searchScope?.some((range) => {
+        const source = this.pages.addressOf(range.page, this.opts.doc);
+        return source && this.recovery.has(source.doc, source.page);
+      })
+    )
+      return null;
     return this.searchScope;
   }
 
@@ -9003,7 +9303,8 @@ export class Viewer {
     this.sourceBoxes = { page: id, rects };
     const first = rects[0];
     const top = first
-      ? this.viewRectOn(slot, [first.x, first.top, first.x + first.width, first.top + first.height]).top
+      ? this.viewRectOn(slot, [first.x, first.top, first.x + first.width, first.top + first.height])
+          .top
       : null;
     this.scrollToDestination(slot, top === null ? null : Math.max(0, top - SOURCE_MARGIN_PT));
     this.wake();
@@ -9033,7 +9334,11 @@ export class Viewer {
   }
 
   /** The comparison's spans and the current change, for the checks. */
-  get differenceMarks(): { spans: readonly Painted[]; side: "removed" | "added"; current: number } | null {
+  get differenceMarks(): {
+    spans: readonly Painted[];
+    side: "removed" | "added";
+    current: number;
+  } | null {
     return this.differences;
   }
 
@@ -9153,8 +9458,7 @@ export class Viewer {
     if (!text || this.life.ended || this.searcher.matches[this.currentMatch] !== match) return;
     const [half] = matchHalves([match]);
     const [first] = runsFor(text, half!.from, half!.to);
-    const top =
-      this.scroller.pageTopOf(match.page) + (first ? first.top * this.zoom : 0);
+    const top = this.scroller.pageTopOf(match.page) + (first ? first.top * this.zoom : 0);
     // A third down rather than at the top edge: a hit flush against the top of
     // the viewport has no context above it and reads as though the line before
     // it is missing.
@@ -9165,7 +9469,8 @@ export class Viewer {
       const left = origin + first.left * this.zoom;
       const right = origin + first.right * this.zoom;
       // Keep a visible hit still. For an overwide hit, reveal its start.
-      const delta = left < 0 || right - left > viewport.width ? left : Math.max(0, right - viewport.width);
+      const delta =
+        left < 0 || right - left > viewport.width ? left : Math.max(0, right - viewport.width);
       if (delta !== 0) this.panBy(delta);
     }
     this.wake();
@@ -9191,8 +9496,7 @@ export class Viewer {
     for (let index = 0; index < matches.length; index++) {
       const match = matches[index];
       if (!match) continue;
-      ctx.fillStyle =
-        index === this.currentMatch ? CURRENT_MATCH_FILL : MATCH_FILL;
+      ctx.fillStyle = index === this.currentMatch ? CURRENT_MATCH_FILL : MATCH_FILL;
 
       // Two halves when the hit runs over a page break, and each is painted by
       // the page it belongs to --- there is no shared coordinate space between
@@ -9229,9 +9533,10 @@ export class Viewer {
     const shown = this.differences;
     if (!shown || shown.spans.length === 0) return;
     const visible = new Set(onScreen);
-    const [fill, current] = shown.side === "removed"
-      ? [REMOVED_FILL, CURRENT_REMOVED_FILL]
-      : [ADDED_FILL, CURRENT_ADDED_FILL];
+    const [fill, current] =
+      shown.side === "removed"
+        ? [REMOVED_FILL, CURRENT_REMOVED_FILL]
+        : [ADDED_FILL, CURRENT_ADDED_FILL];
     for (const span of shown.spans) {
       if (!visible.has(span.page)) continue;
       // Not requested if missing, for `paintMatches`' reason.
@@ -9259,7 +9564,12 @@ export class Viewer {
     if (!marked) return [];
     const origin = this.scroller.pageOrigin(marked.page);
     return marked.rects.map((rect) => {
-      const quad = this.viewRectOn(marked.page, [rect.x, rect.top, rect.x + rect.width, rect.top + rect.height]);
+      const quad = this.viewRectOn(marked.page, [
+        rect.x,
+        rect.top,
+        rect.x + rect.width,
+        rect.top + rect.height,
+      ]);
       return {
         left: origin.left + quad.left * this.zoom,
         top: origin.top + quad.top * this.zoom - this.scrollTop,
@@ -9279,7 +9589,12 @@ export class Viewer {
     if (!marked || !onScreen.includes(marked.page)) return;
     ctx.fillStyle = SOURCE_FILL;
     for (const box of this.sourceBoxesOnScreen()) {
-      ctx.fillRect(box.left * dpr, box.top * dpr, (box.right - box.left) * dpr, (box.bottom - box.top) * dpr);
+      ctx.fillRect(
+        box.left * dpr,
+        box.top * dpr,
+        (box.right - box.left) * dpr,
+        (box.bottom - box.top) * dpr,
+      );
     }
   }
 
@@ -9369,10 +9684,7 @@ export class Viewer {
     const documentHeight = this.scroller.documentHeight;
     const height = Math.max(
       MIN_THUMB,
-      Math.min(
-        trackHeight,
-        (this.viewportSize().height / documentHeight) * trackHeight,
-      ),
+      Math.min(trackHeight, (this.viewportSize().height / documentHeight) * trackHeight),
     );
     const travel = trackHeight - height;
     const top = maxScroll > 0 ? (this.scrollTop / maxScroll) * travel : 0;
@@ -9383,8 +9695,7 @@ export class Viewer {
     const { top, height } = this.thumbRect();
     this.thumb.style.top = `${top}px`;
     this.thumb.style.height = `${height}px`;
-    this.track.style.visibility =
-      this.scroller.maxScroll > 0 ? "visible" : "hidden";
+    this.track.style.visibility = this.scroller.maxScroll > 0 ? "visible" : "hidden";
   }
 
   /**
@@ -9473,7 +9784,10 @@ export class Viewer {
 
     // Grab the thumb where it was clicked; click the bare track and it centres
     // there, which is what every native scrollbar on this platform does.
-    this.trackDrag = { pointer: event.pointerId, offset: y >= top && y <= top + height ? y - top : height / 2 };
+    this.trackDrag = {
+      pointer: event.pointerId,
+      offset: y >= top && y <= top + height ? y - top : height / 2,
+    };
     capture(this.track, event.pointerId);
     this.track.addEventListener("pointermove", this.onTrackPointerMove);
     this.track.addEventListener("pointerup", this.onTrackPointerUp);

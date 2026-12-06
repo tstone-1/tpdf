@@ -172,7 +172,10 @@ describe("remembering the choices", () => {
       JSON.stringify({ ...good, options: { ...good.options, label: "yes" } }),
       JSON.stringify({ ...good, options: { ...good.options, date: undefined } }),
       JSON.stringify({ ...good, options: { ...good.options, reason: 3 } }),
-      JSON.stringify({ ...good, options: { ...good.options, location: "x".repeat(MAX_NOTE_CHARS + 1) } }),
+      JSON.stringify({
+        ...good,
+        options: { ...good.options, location: "x".repeat(MAX_NOTE_CHARS + 1) },
+      }),
     ];
     for (const raw of corrupt) {
       const storage = memory({ [PREFERENCE_KEY]: raw });
@@ -203,7 +206,10 @@ describe("the preview", () => {
     panel.setReason("Approved");
     await panel.refresh();
     expect(asked).toEqual([
-      { image: saved, options: { ...DEFAULT_PREFERENCE.options, label: false, reason: "Approved" } },
+      {
+        image: saved,
+        options: { ...DEFAULT_PREFERENCE.options, label: false, reason: "Approved" },
+      },
     ]);
     expect(shown).toEqual([picture]);
     expect(panel.state).toEqual({ kind: "shown" });
@@ -244,7 +250,10 @@ describe("the preview", () => {
       },
     });
     await panel.refresh();
-    expect(panel.state).toEqual({ kind: "refused", why: "a visible signature has to show something" });
+    expect(panel.state).toEqual({
+      kind: "refused",
+      why: "a visible signature has to show something",
+    });
     expect(panel.canContinue()).toBe(false);
     refuse = false;
     await panel.refresh();
@@ -273,7 +282,7 @@ function open(overrides: Partial<Parameters<typeof askAppearance>[0]> = {}) {
   const body = new FakeElement("body");
   Object.assign(globalThis.document, { body, activeElement: null });
   const create = document.createElement.bind(document);
-  const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+  const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
     const node = create(tag) as unknown as Node;
     if (tag === "dialog") Object.assign(node, { showModal: () => {}, close: () => {} });
     if (tag === "input") Object.assign(node, { checked: false, value: "", focus: () => {} });
@@ -284,7 +293,7 @@ function open(overrides: Partial<Parameters<typeof askAppearance>[0]> = {}) {
         },
       });
     return node as unknown as HTMLElement;
-  }));
+  });
   const storage = memory();
   const previews: { image: SignatureImage | null; options: AppearanceOptions }[] = [];
   const painted: SignaturePreview[] = [];
@@ -306,8 +315,11 @@ function open(overrides: Partial<Parameters<typeof askAppearance>[0]> = {}) {
     return walk(body) as Node[];
   };
   const input = (name: string, value?: string) =>
-    nodes().find((n) => n.tagName === "input" && n.name === name && (value === undefined || n.value === value))!;
-  const button = (text: string) => nodes().find((n) => n.tagName === "button" && n.textContent === text)!;
+    nodes().find(
+      (n) => n.tagName === "input" && n.name === name && (value === undefined || n.value === value),
+    )!;
+  const button = (text: string) =>
+    nodes().find((n) => n.tagName === "button" && n.textContent === text)!;
   const status = () => nodes().find((n) => n.attributes.get("role") === "status")!.textContent;
   const done = () => {
     spy.mockRestore();
@@ -327,7 +339,9 @@ describe("the panel", () => {
       expect(preview).toHaveBeenCalledWith(saved, expect.anything(), [30, 125]);
       expect(ui.button("Use appearance")).toBeDefined();
       expect(ui.button("Place on page…")).toBeUndefined();
-    } finally { ui.done(); }
+    } finally {
+      ui.done();
+    }
   });
 
   it("previews on opening, and answers what the controls say on Place on page", async () => {
@@ -398,32 +412,49 @@ describe("the panel", () => {
     cancelled.done();
   });
 
-  it.each([fresh, null])("refreshes the saved choice after a device store change", async (image) => {
-    const ui = open({ draw: async (changed) => { changed(image); return image; } });
-    try {
-      ui.button("Draw or import…").dispatch("click", {});
-      await settle();
-      const choice = ui.input("sign-appearance-image", "saved");
-      expect(choice.disabled).toBe(!image);
-      if (image) {
-        choice.checked = true;
-        choice.dispatch("change", {});
-      } else {
-        expect(ui.input("sign-appearance-image", "none").checked).toBe(true);
+  it.each([fresh, null])(
+    "refreshes the saved choice after a device store change",
+    async (image) => {
+      const ui = open({
+        draw: async (changed) => {
+          changed(image);
+          return image;
+        },
+      });
+      try {
+        ui.button("Draw or import…").dispatch("click", {});
+        await settle();
+        const choice = ui.input("sign-appearance-image", "saved");
+        expect(choice.disabled).toBe(!image);
+        if (image) {
+          choice.checked = true;
+          choice.dispatch("change", {});
+        } else {
+          expect(ui.input("sign-appearance-image", "none").checked).toBe(true);
+        }
+        expect(ui.previews.at(-1)?.image).toEqual(image);
+        ui.button("Place on page…").dispatch("click", {});
+        expect(await ui.answer).toMatchObject({ image });
+      } finally {
+        ui.done();
       }
-      expect(ui.previews.at(-1)?.image).toEqual(image);
-      ui.button("Place on page…").dispatch("click", {});
-      expect(await ui.answer).toMatchObject({ image });
-    } finally { ui.done(); }
-  });
+    },
+  );
 
   it("discards and closes an older bitmap decoded after its replacement", async () => {
     const old = deferred<{ close: () => void }>();
-    const first = { close: vi.fn() }, second = { close: vi.fn() };
-    vi.stubGlobal("createImageBitmap", vi.fn().mockReturnValueOnce(old.promise).mockResolvedValueOnce(second));
+    const first = { close: vi.fn() },
+      second = { close: vi.fn() };
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn().mockReturnValueOnce(old.promise).mockResolvedValueOnce(second),
+    );
     const drawImage = vi.fn();
     const canvas = { width: 0, getContext: () => ({ clearRect() {}, drawImage }) };
-    const { panel } = panelWith({ show: (preview, current) => paintPreview(canvas as unknown as HTMLCanvasElement, preview, current) });
+    const { panel } = panelWith({
+      show: (preview, current) =>
+        paintPreview(canvas as unknown as HTMLCanvasElement, preview, current),
+    });
     try {
       const pending = panel.refresh();
       await settle();
@@ -433,7 +464,9 @@ describe("the panel", () => {
       expect(drawImage.mock.calls).toEqual([[second, 0, 0]]);
       expect(first.close).toHaveBeenCalledOnce();
       expect(second.close).toHaveBeenCalledOnce();
-    } finally { vi.unstubAllGlobals(); }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("answers nothing for Cancel or Escape, and paints nothing still on its way", async () => {
@@ -456,7 +489,9 @@ describe("the panel", () => {
 
   it("waits for the edited preview before remembering an appearance", async () => {
     const pending = deferred<SignaturePreview>();
-    const ui = open({ preview: async (_image, options) => options.location ? pending.promise : picture });
+    const ui = open({
+      preview: async (_image, options) => (options.location ? pending.promise : picture),
+    });
     try {
       await settle();
       const remember = ui.input("sign-appearance-remember");

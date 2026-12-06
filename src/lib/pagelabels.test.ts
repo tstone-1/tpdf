@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { positionForLabel, positionsFor, printedLabel, printedRuns, runsOf, withPrinted } from "./pagelabels";
+import {
+  positionForLabel,
+  positionsFor,
+  printedLabel,
+  printedRuns,
+  runsOf,
+  withPrinted,
+} from "./pagelabels";
 
 /** The labels `outline-labels.pdf` states: roman front matter, a body, an appendix. */
 const LABELS = ["i", "ii", "1", "2", "3", "4", "App-A", "App-B"];
 
 /** Slot to label on an unedited document. */
-const unedited = (labels: readonly string[]) => (slot: number) => printedLabel(labels, slot, slot + 1);
+const unedited = (labels: readonly string[]) => (slot: number) =>
+  printedLabel(labels, slot, slot + 1);
 
 it("shows a shortened label without treating its prefix as an exact match", () => {
   const prefix = "a".repeat(32);
@@ -64,15 +72,21 @@ describe("printedRuns", () => {
   });
 
   it("spells out four runs and shortens the rest", () => {
-    expect(printedRuns(runsOf([0, 2, 4, 6, 7]), unedited(LABELS))).toBe("printed as i, 1, 3, App-A–App-B");
-    expect(printedRuns(runsOf([0, 2, 4, 6]).concat([[7]]), unedited(LABELS))).toBe("printed as i, 1, 3, App-A, …");
+    expect(printedRuns(runsOf([0, 2, 4, 6, 7]), unedited(LABELS))).toBe(
+      "printed as i, 1, 3, App-A–App-B",
+    );
+    expect(printedRuns(runsOf([0, 2, 4, 6]).concat([[7]]), unedited(LABELS))).toBe(
+      "printed as i, 1, 3, App-A, …",
+    );
   });
 });
 
 describe("withPrinted", () => {
   it("adds the printed numbers to a preview only when there are any", () => {
     expect(withPrinted("Extract 3 pages", "")).toBe("Extract 3 pages");
-    expect(withPrinted("Extract 3 pages", "printed as i–1")).toBe("Extract 3 pages · printed as i–1");
+    expect(withPrinted("Extract 3 pages", "printed as i–1")).toBe(
+      "Extract 3 pages · printed as i–1",
+    );
     expect(withPrinted("", "printed as i")).toBe("printed as i");
   });
 });
@@ -87,8 +101,14 @@ describe("positionsFor", () => {
     expect(of("i-ii, App-A")).toBe("Printed as i-ii, App-A: type 1-2,7");
     const labels = ["A", "A-B", "B-C", "C"];
     expect(of("A-B-C", labels)).toBeNull();
-    expect(positionsFor("A-B-C", 4, (slot) => labels[slot]!, (range) => range === "2-4"))
-      .toBe("Printed as A-B-C: type 2-4");
+    expect(
+      positionsFor(
+        "A-B-C",
+        4,
+        (slot) => labels[slot]!,
+        (range) => range === "2-4",
+      ),
+    ).toBe("Printed as A-B-C: type 2-4");
     expect(of("App-A-1", ["App-A", "1", "App-A-1"])).toBeNull();
     expect(of("App-A", ["App-A", "1", "App-A-1"])).toBe("Printed as App-A: type 1");
     expect(of("App-A-App-B")).toBe("Printed as App-A-App-B: type 7-8");
@@ -131,5 +151,5 @@ describe("positionsFor", () => {
 
 it("withholds an extraction hint when a repeated endpoint makes another split possible", () => {
   const labels = ["A", "B-C", "A-B", "A-B", "C"];
-  expect(positionsFor("A-B-C", labels.length, slot => labels[slot]!)).toBeNull();
+  expect(positionsFor("A-B-C", labels.length, (slot) => labels[slot]!)).toBeNull();
 });

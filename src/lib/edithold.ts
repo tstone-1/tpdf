@@ -24,17 +24,20 @@ const TEXT = catalog({
   "en-US": {
     notAdded: (words: string) =>
       `Not added, because the document cannot be changed while a task is running: “${words}”. Type it again once the task has finished.`,
-    notCleared: "Not removed, because the document cannot be changed while a task is running. Remove it again once the task has finished.",
+    notCleared:
+      "Not removed, because the document cannot be changed while a task is running. Remove it again once the task has finished.",
   },
   "de-DE": {
     notAdded: (words: string) =>
       `Nicht hinzugefügt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft: „${words}“. Gib es noch einmal ein, wenn die Aufgabe beendet ist.`,
-    notCleared: "Nicht entfernt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft. Entferne es noch einmal, wenn die Aufgabe beendet ist.",
+    notCleared:
+      "Nicht entfernt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft. Entferne es noch einmal, wenn die Aufgabe beendet ist.",
   },
   "de-DE-formal": {
     notAdded: (words: string) =>
       `Nicht hinzugefügt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft: „${words}“. Geben Sie es noch einmal ein, wenn die Aufgabe beendet ist.`,
-    notCleared: "Nicht entfernt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft. Entfernen Sie es noch einmal, wenn die Aufgabe beendet ist.",
+    notCleared:
+      "Nicht entfernt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft. Entfernen Sie es noch einmal, wenn die Aufgabe beendet ist.",
   },
 });
 

@@ -192,8 +192,7 @@ export class CompressDialog {
     this.problem.style.cssText = "margin:0.6rem 0 0;min-height:1.55em;";
 
     const buttons = document.createElement("div");
-    buttons.style.cssText =
-      "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.6rem;";
+    buttons.style.cssText = "display:flex;gap:0.5rem;justify-content:flex-end;margin-top:0.6rem;";
     const cancel = this.button(TEXT().cancel, () => this.settle(null));
     this.save = this.button(CHOOSE_WHERE, () => this.submit());
     this.save.style.fontWeight = "600";
@@ -264,8 +263,7 @@ export class CompressDialog {
     this.jpeg.checked = CUSTOM_START.jpeg;
     if (!this.shown) {
       const active = document.activeElement as { focus?: () => void } | null;
-      this.returnFocus =
-        typeof active?.focus === "function" ? (active as HTMLElement) : null;
+      this.returnFocus = typeof active?.focus === "function" ? (active as HTMLElement) : null;
     }
     this.shown = true;
     this.backdrop.style.display = "flex";
@@ -364,8 +362,7 @@ export class CompressDialog {
     }
     const known = this.known.get(this.selected) ?? null;
     const shrinkage = known && known !== "working" && "shrinkage" in known ? known.shrinkage : null;
-    this.said.textContent =
-      known === "working" ? WORKING : shrinkage ? summary(shrinkage) : "";
+    this.said.textContent = known === "working" ? WORKING : shrinkage ? summary(shrinkage) : "";
     this.problem.textContent =
       known && known !== "working" && "problem" in known ? known.problem : "";
     const sample = shrinkage?.sample ?? null;

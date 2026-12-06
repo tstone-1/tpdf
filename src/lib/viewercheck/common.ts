@@ -143,20 +143,11 @@ export function pointer(
 }
 
 /** Drags from one point to another, in a few steps as a real drag would. */
-export function drag(
-  root: HTMLElement,
-  from: [number, number],
-  to: [number, number],
-): void {
+export function drag(root: HTMLElement, from: [number, number], to: [number, number]): void {
   pointer(root, "pointerdown", from[0], from[1]);
   for (let step = 1; step <= 4; step++) {
     const t = step / 4;
-    pointer(
-      root,
-      "pointermove",
-      from[0] + (to[0] - from[0]) * t,
-      from[1] + (to[1] - from[1]) * t,
-    );
+    pointer(root, "pointermove", from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
   }
   pointer(root, "pointerup", to[0], to[1]);
 }
@@ -237,16 +228,24 @@ export function describeThrown(e: unknown): string {
 /** Compare glyph positions as well as dimensions: a square keeps its size after a turn. */
 export function textLayerMatchesTurn(raw: PageText, shown: PageText, turns: number): boolean {
   const swapped = turns % 2 === 1;
-  if (shown.quarter_turns !== (raw.quarter_turns + turns) % 4 ||
-      shown.width_pt !== (swapped ? raw.height_pt : raw.width_pt) ||
-      shown.height_pt !== (swapped ? raw.width_pt : raw.height_pt) ||
-      shown.boxes.length !== raw.boxes.length) return false;
+  if (
+    shown.quarter_turns !== (raw.quarter_turns + turns) % 4 ||
+    shown.width_pt !== (swapped ? raw.height_pt : raw.width_pt) ||
+    shown.height_pt !== (swapped ? raw.width_pt : raw.height_pt) ||
+    shown.boxes.length !== raw.boxes.length
+  )
+    return false;
   return raw.codes.every((_, index) => {
     const from = placedBox(raw.boxes, index);
     if (!from) return true;
     const expected = turnQuad(from, turns, raw.width_pt, raw.height_pt);
     const actual = placedBox(shown.boxes, index);
-    return actual !== null && actual.left === expected.left && actual.top === expected.top &&
-      actual.right === expected.right && actual.bottom === expected.bottom;
+    return (
+      actual !== null &&
+      actual.left === expected.left &&
+      actual.top === expected.top &&
+      actual.right === expected.right &&
+      actual.bottom === expected.bottom
+    );
   });
 }

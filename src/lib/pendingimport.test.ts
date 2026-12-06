@@ -21,10 +21,20 @@ describe("the import waiting for its pages", () => {
     const { pending, released } = slot();
     let current = true;
     const questions: number[] = [];
-    const prepare = (reply: Promise<PreparedImport>) => pending.prepare(9, () => reply, () => current,
-      () => pending.drop(), () => questions.push(pending.current(9)!.pending));
+    const prepare = (reply: Promise<PreparedImport>) =>
+      pending.prepare(
+        9,
+        () => reply,
+        () => current,
+        () => pending.drop(),
+        () => questions.push(pending.current(9)!.pending),
+      );
     let finish!: (prepared: PreparedImport) => void;
-    const first = prepare(new Promise((resolve) => { finish = resolve; }));
+    const first = prepare(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     const second = prepare(Promise.resolve({ ...report, pending: 5 }));
     await Promise.resolve();
     expect(questions).toEqual([]);
@@ -33,7 +43,11 @@ describe("the import waiting for its pages", () => {
     expect(questions).toEqual([4, 5]);
     expect(released).toEqual(["9:4"]);
     expect(pending.take(9)?.pending).toBe(5);
-    const left = prepare(new Promise((resolve) => { finish = resolve; }));
+    const left = prepare(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
     await Promise.resolve();
     current = false;
     finish({ ...report, pending: 6 });

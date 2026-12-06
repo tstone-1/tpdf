@@ -31,7 +31,10 @@ describe("markRows", () => {
       { id: pageId(3), source: { baseline: 2 }, turns: 0 },
       { id: pageId(1), source: { baseline: 0 }, turns: 0 },
     ]);
-    const rows = markRows([mark({ id: 10, page: pageId(1) }), mark({ id: 11, page: pageId(3) })], moved);
+    const rows = markRows(
+      [mark({ id: 10, page: pageId(1) }), mark({ id: 11, page: pageId(3) })],
+      moved,
+    );
     expect(rows.map((row) => row.mark.id)).toEqual([11, 10]);
     expect(rows.map((row) => row.page)).toEqual([0, 1]);
   });
@@ -42,10 +45,7 @@ describe("markRows", () => {
     // the malformed fixture a guard with no reachable input needs. What it
     // guards against is a panel that silently drops a row, which tells a reader
     // their mark is gone.
-    const rows = markRows(
-      [mark({ id: 10 }), mark({ id: 11, quads: [] })],
-      unedited(2),
-    );
+    const rows = markRows([mark({ id: 10 }), mark({ id: 11, quads: [] })], unedited(2));
     expect(rows.map((row) => row.mark.id)).toEqual([10, 11]);
     expect(rows.map((row) => row.page)).toEqual([0, null]);
   });
@@ -115,11 +115,7 @@ describe("MarkList", () => {
       list,
       kinds.map((kind, at) => mark({ id: at, kind })),
     );
-    expect(kinds.map((_, at) => list.rowText(at).kind)).toEqual([
-      "Comment",
-      "Box",
-      "Drawing",
-    ]);
+    expect(kinds.map((_, at) => list.rowText(at).kind)).toEqual(["Comment", "Box", "Drawing"]);
   });
 
   it("says a mark has no note rather than drawing an empty row", () => {
@@ -170,14 +166,19 @@ describe("MarkList", () => {
     const list = panel();
     const marks = [1, 2, 3].map((id) => mark({ id }));
     show(list, marks);
-    Object.defineProperty(document, "activeElement", { get: () =>
-      marks.map(({ id }) => list.elementFor(id)).find((row) =>
-        (row as unknown as import("./testdom").FakeElement | null)?.focused) ?? null,
+    Object.defineProperty(document, "activeElement", {
+      get: () =>
+        marks
+          .map(({ id }) => list.elementFor(id))
+          .find((row) => (row as unknown as import("./testdom").FakeElement | null)?.focused) ??
+        null,
     });
     list.elementFor(2)!.focus();
-    const pressDelete = () => dom.root.children[1]?.dispatch("keydown", {
-      key: "Delete", target: document.activeElement,
-    });
+    const pressDelete = () =>
+      dom.root.children[1]?.dispatch("keydown", {
+        key: "Delete",
+        target: document.activeElement,
+      });
     pressDelete();
     expect(removed).toEqual([2]);
     show(list, [marks[0]!, marks[2]!]);
@@ -191,9 +192,10 @@ describe("MarkList", () => {
   it("reports a press on a row", () => {
     const list = panel();
     show(list, [mark({ id: 3 })]);
-    (
-      list.elementFor(3) as unknown as { dispatch: (t: string, e: object) => void }
-    )?.dispatch("pointerdown", {});
+    (list.elementFor(3) as unknown as { dispatch: (t: string, e: object) => void })?.dispatch(
+      "pointerdown",
+      {},
+    );
     expect(picked).toEqual([3]);
   });
 
@@ -241,9 +243,7 @@ describe("MarkList", () => {
   it("names the control for the kind of mark it is on", () => {
     const list = panel();
     show(list, [mark({ id: 1, kind: "strikeout" })]);
-    expect(removeControl(list, 1).getAttribute("aria-label")).toBe(
-      "Remove strikeout",
-    );
+    expect(removeControl(list, 1).getAttribute("aria-label")).toBe("Remove strikeout");
   });
 
   it("removes with Delete and with Backspace, including a mark on no page", () => {
@@ -321,9 +321,10 @@ describe("MarkList", () => {
     const list = panel();
     show(list, [mark({ id: 0, quads: [] })]);
     expect(list.elementFor(0)?.getAttribute("aria-disabled")).toBe("true");
-    (
-      list.elementFor(0) as unknown as { dispatch: (t: string, e: object) => void }
-    )?.dispatch("pointerdown", {});
+    (list.elementFor(0) as unknown as { dispatch: (t: string, e: object) => void })?.dispatch(
+      "pointerdown",
+      {},
+    );
     dom.root.children[1]?.dispatch("keydown", {
       key: "Enter",
       target: list.elementFor(0),

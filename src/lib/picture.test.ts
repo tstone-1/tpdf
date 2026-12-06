@@ -4,7 +4,18 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { PICTURE_PIXELS, PICTURE_SIDE, PictureCache, pastedBytes, pastedPicture, pictureBody, readPicture, rotatePixels, visible, type PicturePixels } from "./picture";
+import {
+  PICTURE_PIXELS,
+  PICTURE_SIDE,
+  PictureCache,
+  pastedBytes,
+  pastedPicture,
+  pictureBody,
+  readPicture,
+  rotatePixels,
+  visible,
+  type PicturePixels,
+} from "./picture";
 
 /** A reply as `picture_reply` in `commands/edit.rs` lays it out. */
 function reply(width: number, height: number, rgba: number[]): ArrayBuffer {
@@ -40,7 +51,8 @@ describe("readPicture", () => {
     expect(() => readPicture(new ArrayBuffer(7))).toThrow();
     // Sizes past the limits, each with the pixels it states, so the length
     // check above cannot be what refuses them. The control is one row less.
-    const full = (width: number, height: number) => reply(width, height, new Array<number>(width * height * 4).fill(255));
+    const full = (width: number, height: number) =>
+      reply(width, height, new Array<number>(width * height * 4).fill(255));
     expect(() => readPicture(full(PICTURE_SIDE + 1, 1))).toThrow();
     expect(() => readPicture(full(2048, PICTURE_PIXELS / 2048 + 1))).toThrow();
     expect(readPicture(full(2048, PICTURE_PIXELS / 2048)).height).toBe(PICTURE_PIXELS / 2048);
@@ -93,8 +105,14 @@ describe("pastedPicture", () => {
   it("takes the first PNG or JPEG and nothing else", () => {
     expect(pastedPicture(null)).toBeNull();
     expect(pastedPicture({ files: [] })).toBeNull();
-    expect(pastedPicture({ files: [file("text/plain"), file("image/tiff"), file("image/gif")] })).toBeNull();
-    expect(pastedPicture({ files: [file("text/plain"), file("image/jpeg", "a"), file("image/png", "b")] })?.name).toBe("a");
+    expect(
+      pastedPicture({ files: [file("text/plain"), file("image/tiff"), file("image/gif")] }),
+    ).toBeNull();
+    expect(
+      pastedPicture({
+        files: [file("text/plain"), file("image/jpeg", "a"), file("image/png", "b")],
+      })?.name,
+    ).toBe("a");
     expect(pastedPicture({ files: [file("image/png", "b")] })?.name).toBe("b");
   });
 });
@@ -111,7 +129,9 @@ it("refuses an oversized clipboard file before reading it", async () => {
 describe("visible", () => {
   it("is false only when every pixel is transparent", () => {
     expect(visible({ width: 1, height: 1, rgba: new Uint8Array([9, 9, 9, 0]) })).toBe(false);
-    expect(visible({ width: 2, height: 1, rgba: new Uint8Array([9, 9, 9, 0, 0, 0, 0, 1]) })).toBe(true);
+    expect(visible({ width: 2, height: 1, rgba: new Uint8Array([9, 9, 9, 0, 0, 0, 0, 1]) })).toBe(
+      true,
+    );
   });
 });
 
@@ -120,33 +140,45 @@ describe("PictureCache", () => {
     const asked: number[] = [];
     let readied = 0;
     let fail = true;
-    const cache = new PictureCache<string>(async (mark) => {
-      asked.push(mark);
-      if (mark === 2 && fail) throw new Error("gone");
-      return `pixels of ${mark}`;
-    }, () => { readied++; });
+    const cache = new PictureCache<string>(
+      async (mark) => {
+        asked.push(mark);
+        if (mark === 2 && fail) throw new Error("gone");
+        return `pixels of ${mark}`;
+      },
+      () => {
+        readied++;
+      },
+    );
     expect(cache.get(1)).toBeNull();
     expect(cache.get(1)).toBeNull();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(cache.get(1)).toBe("pixels of 1");
     expect(asked).toEqual([1]);
     expect(readied).toBe(1);
     // A failed fetch is forgotten, so the next paint asks again.
     expect(cache.get(2)).toBeNull();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     fail = false;
     expect(cache.get(2)).toBeNull();
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(cache.get(2)).toBe("pixels of 2");
     expect(asked).toEqual([1, 2, 2]);
   });
 
   it("drops what is not kept, and a fetch that lands after its mark was dropped", async () => {
-    const cache = new PictureCache<string>(async (mark) => `pixels of ${mark}`, () => {});
+    const cache = new PictureCache<string>(
+      async (mark) => `pixels of ${mark}`,
+      () => {},
+    );
     cache.get(1);
     cache.get(2);
     cache.keep(new Set([1]));
-    await Promise.resolve(); await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
     expect(cache.get(1)).toBe("pixels of 1");
     // Mark 2 was dropped while it was fetched, so it is fetched afresh.
     expect(cache.get(2)).toBeNull();

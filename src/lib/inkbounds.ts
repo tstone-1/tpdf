@@ -49,7 +49,8 @@ export function inkBounds(rgba: ArrayLike<number>, width: number, height: number
         Math.abs(rgba[at]! - paper[0]!) <= PAPER_TOLERANCE &&
         Math.abs(rgba[at + 1]! - paper[1]!) <= PAPER_TOLERANCE &&
         Math.abs(rgba[at + 2]! - paper[2]!) <= PAPER_TOLERANCE
-      ) continue;
+      )
+        continue;
       if (x < left) left = x;
       if (x > right) right = x;
       if (y < top) top = y;
@@ -104,9 +105,10 @@ export function rowContent(pages: readonly RowPage[]): RowContent | null {
   const top = Math.min(...inked.map(({ page, ink }) => ink.top * page.height_pt));
   const bottom = Math.max(...inked.map(({ page, ink }) => ink.bottom * page.height_pt));
   const left = first.ink.left * first.page.width_pt;
-  const width = first === last
-    ? (first.ink.right - first.ink.left) * first.page.width_pt
-    : first.page.width_pt - left + last.ink.right * last.page.width_pt;
+  const width =
+    first === last
+      ? (first.ink.right - first.ink.left) * first.page.width_pt
+      : first.page.width_pt - left + last.ink.right * last.page.width_pt;
   return {
     width_pt: width,
     height_pt: bottom - top,

@@ -27,7 +27,11 @@ function apart(rgba: Uint8ClampedArray, at: number, colour: readonly number[]): 
   );
 }
 
-export async function fitCheck(host: OpenCheckHost, expected: string, report: Report): Promise<void> {
+export async function fitCheck(
+  host: OpenCheckHost,
+  expected: string,
+  report: Report,
+): Promise<void> {
   const [source] = expected.split("|");
   if (!source) throw new Error("a document is required");
   await host.open(source);
@@ -49,9 +53,11 @@ export async function fitCheck(host: OpenCheckHost, expected: string, report: Re
   // bar arrives after the open, and the fit follows it.
   const windowHeight = surface.height / scale;
   const tall = viewer.pageBoxCss.height;
-  report.check("Fit height makes the page as tall as the window",
+  report.check(
+    "Fit height makes the page as tall as the window",
     viewer.fitMode === "height" && Math.abs(tall - windowHeight) <= 1,
-    `${viewer.fitMode}: page ${tall.toFixed(1)}px tall in ${windowHeight}px, zoom ${viewer.currentZoom.toFixed(3)}`);
+    `${viewer.fitMode}: page ${tall.toFixed(1)}px tall in ${windowHeight}px, zoom ${viewer.currentZoom.toFixed(3)}`,
+  );
 
   // The two colours that are not ink, read at fit width on the first page's
   // top-left corner: the surround inside the fit margin, and the paper just
@@ -59,11 +65,13 @@ export async function fitCheck(host: OpenCheckHost, expected: string, report: Re
   host.run("view.fitWidth");
   viewer.goToPage(0);
   await settled();
-  const pixel = (x: number, y: number): number[] =>
-    [...ctx.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data];
+  const pixel = (x: number, y: number): number[] => [
+    ...ctx.getImageData(Math.floor(x * scale), Math.floor(y * scale), 1, 1).data,
+  ];
   const surround = pixel(4, 4);
   const paper = pixel(30, 4);
-  if (apart(new Uint8ClampedArray(paper), 0, surround) <= SAME) throw new Error("the paper is the colour of the surround");
+  if (apart(new Uint8ClampedArray(paper), 0, surround) <= SAME)
+    throw new Error("the paper is the colour of the surround");
 
   /** The box round what is neither paper nor surround, in surface pixels, above the second page. */
   const inkBox = (): { left: number; top: number; right: number; bottom: number } | null => {
@@ -72,13 +80,18 @@ export async function fitCheck(host: OpenCheckHost, expected: string, report: Re
     const high = Math.max(0, Math.min(surface.height, Math.floor(below)));
     if (high === 0) return null;
     const data = ctx.getImageData(0, 0, width, high).data;
-    let left = width, right = -1, top = high, bottom = -1;
+    let left = width,
+      right = -1,
+      top = high,
+      bottom = -1;
     for (let y = 0; y < high; y++) {
       for (let x = 0; x < width; x++) {
         const at = (y * width + x) * 4;
         if (apart(data, at, paper) <= SAME || apart(data, at, surround) <= SAME) continue;
-        left = Math.min(left, x); right = Math.max(right, x);
-        top = Math.min(top, y); bottom = Math.max(bottom, y);
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
       }
     }
     return right < 0 ? null : { left, top, right, bottom };
@@ -90,8 +103,10 @@ export async function fitCheck(host: OpenCheckHost, expected: string, report: Re
   });
   const describe = (box: { left: number; top: number; right: number; bottom: number }): string => {
     const { across, down } = filled(box);
-    return `ink ${box.left},${box.top} to ${box.right},${box.bottom} on ${surface.width}x${surface.height}: ` +
-      `${(across * 100).toFixed(0)}% across, ${(down * 100).toFixed(0)}% down`;
+    return (
+      `ink ${box.left},${box.top} to ${box.right},${box.bottom} on ${surface.width}x${surface.height}: ` +
+      `${(across * 100).toFixed(0)}% across, ${(down * 100).toFixed(0)}% down`
+    );
   };
 
   host.run("view.fitPage");
@@ -101,30 +116,47 @@ export async function fitCheck(host: OpenCheckHost, expected: string, report: Re
   // The control: at fit page the printed part must leave room, or fit content
   // has nothing to do and the checks below could not fail.
   const room = atPage === null ? 0 : 1 - Math.max(filled(atPage).across, filled(atPage).down);
-  report.check("the fixture's printed part leaves room at fit page", room >= 0.1,
-    atPage === null ? "nothing printed on screen" : describe(atPage));
+  report.check(
+    "the fixture's printed part leaves room at fit page",
+    room >= 0.1,
+    atPage === null ? "nothing printed on screen" : describe(atPage),
+  );
 
   host.run("view.fitContent");
   await settled();
   // The placeholder can arrive after the first fit, which then fits again.
   await settled();
   const contentZoom = viewer.currentZoom;
-  report.check("Fit content shows the printed part larger than fit page",
+  report.check(
+    "Fit content shows the printed part larger than fit page",
     viewer.fitMode === "content" && contentZoom > pageZoom * 1.05,
-    `zoom ${(pageZoom * 100).toFixed(1)}% at fit page, ${(contentZoom * 100).toFixed(1)}% at fit content`);
+    `zoom ${(pageZoom * 100).toFixed(1)}% at fit page, ${(contentZoom * 100).toFixed(1)}% at fit content`,
+  );
 
   const box = inkBox();
   if (box === null) {
-    report.check("Fit content fills the window with the printed part", false, "nothing printed on screen");
+    report.check(
+      "Fit content fills the window with the printed part",
+      false,
+      "nothing printed on screen",
+    );
     return;
   }
   const { across, down } = filled(box);
   // The placeholder is 150 px wide, so the box it gives is a few pixels larger
   // than the ink; nine tenths leaves room for that.
-  report.check("Fit content fills the window with the printed part", Math.max(across, down) >= 0.9, describe(box));
+  report.check(
+    "Fit content fills the window with the printed part",
+    Math.max(across, down) >= 0.9,
+    describe(box),
+  );
   const margin = (CONTENT_MARGIN / 2) * scale;
-  report.check("Fit content cuts the printed part off at no edge",
-    box.left >= margin && box.top >= margin &&
-      box.right <= surface.width - margin && box.bottom <= surface.height - margin,
-    describe(box));
+  report.check(
+    "Fit content cuts the printed part off at no edge",
+    box.left >= margin &&
+      box.top >= margin &&
+      box.right <= surface.width - margin &&
+      box.bottom <= surface.height - margin,
+    describe(box),
+  );
 }

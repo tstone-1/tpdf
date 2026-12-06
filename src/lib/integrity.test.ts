@@ -206,9 +206,7 @@ describe("the integrity row among the others", () => {
     expect(rows[0]?.name).toBe("Integrity");
     expect(rows[0]?.value.startsWith("altered")).toBe(true);
     // And the appended fact is still stated beside it, in its own row.
-    expect(rows.some((row) => row.name === "Covers" && row.value.includes("appended"))).toBe(
-      true,
-    );
+    expect(rows.some((row) => row.name === "Covers" && row.value.includes("appended"))).toBe(true);
   });
 });
 
@@ -420,11 +418,7 @@ describe("the trust row among the others", () => {
   it("puts the revocation row under the trust row, the authority's for a document timestamp", () => {
     const none = revocation("none");
     const rows = signatureRows(signature(verdict("intact"), standing("trusted"), none), 1000);
-    expect(rows.map((row) => row.name).slice(0, 3)).toEqual([
-      "Integrity",
-      "Trust",
-      "Revocation",
-    ]);
+    expect(rows.map((row) => row.name).slice(0, 3)).toEqual(["Integrity", "Trust", "Revocation"]);
     const stamped = signatureRows(
       signature(verdict("intact"), standing("trusted"), none, "ETSI.RFC3161"),
       1000,
@@ -444,10 +438,7 @@ const EVERY_GAP = Object.keys(GAP) as Gap[];
 const EVERY_REASON = Object.keys(REASON) as Reason[];
 const EVERY_BASIS: Basis[] = ["attested", "stated", "claimed", "now"];
 
-function revocation(
-  standing: Revocation["standing"],
-  more: Partial<Revocation> = {},
-): Revocation {
+function revocation(standing: Revocation["standing"], more: Partial<Revocation> = {}): Revocation {
   return {
     standing,
     why: null,
@@ -612,9 +603,7 @@ describe("chainRow", () => {
   });
 
   it("says a whole good chain is good, calmly, and names its top", () => {
-    const row = chainRow(
-      chain([revocation("good"), revocation("good"), revocation("good")], null),
-    );
+    const row = chainRow(chain([revocation("good"), revocation("good"), revocation("good")], null));
     expect(row?.value).toContain(
       "none of the 3 certificates from the signer's certificate up to the issuing certificate Issuing CA 2",
     );
@@ -633,7 +622,9 @@ describe("chainRow", () => {
   it("reports a budget stop beside a decisive leaf for signer and authority", () => {
     for (const authority of [false, true]) {
       const row = chainRow(chain([revocation("revoked")], 0, { end: "budget" }), authority);
-      expect(row?.value).toContain("the certificate chain could not be completed within the hashing budget");
+      expect(row?.value).toContain(
+        "the certificate chain could not be completed within the hashing budget",
+      );
     }
   });
 

@@ -17,19 +17,27 @@ import { spoken, spokenError } from "./said";
 
 const TEXT = catalog({
   "en-US": {
-    thumbnails: (name: string) => `In Explorer, PDF thumbnails come from ${name}. Replace it with tpdf?`,
-    preview: (name: string) => `In Explorer, the preview pane comes from ${name}. Replace it with tpdf?`,
-    both: (thumb: string, pane: string) => `In Explorer, PDF thumbnails come from ${thumb}, and the preview pane comes from ${pane}. Replace them with tpdf?`,
+    thumbnails: (name: string) =>
+      `In Explorer, PDF thumbnails come from ${name}. Replace it with tpdf?`,
+    preview: (name: string) =>
+      `In Explorer, the preview pane comes from ${name}. Replace it with tpdf?`,
+    both: (thumb: string, pane: string) =>
+      `In Explorer, PDF thumbnails come from ${thumb}, and the preview pane comes from ${pane}. Replace them with tpdf?`,
     restore: "Turning tpdf's off later puts back what it replaced.",
   },
   "de-DE": {
-    thumbnails: (name: string) => `Im Explorer kommen die PDF-Miniaturansichten von ${name}. Soll tpdf sie übernehmen?`,
-    preview: (name: string) => `Im Explorer kommt die PDF-Vorschau von ${name}. Soll tpdf sie übernehmen?`,
-    both: (thumb: string, pane: string) => `Im Explorer kommen die PDF-Miniaturansichten von ${thumb} und die PDF-Vorschau von ${pane}. Soll tpdf beides übernehmen?`,
-    restore: "Wenn du die Funktion später ausschaltest, stellt tpdf die bisherige Zuordnung wieder her.",
+    thumbnails: (name: string) =>
+      `Im Explorer kommen die PDF-Miniaturansichten von ${name}. Soll tpdf sie übernehmen?`,
+    preview: (name: string) =>
+      `Im Explorer kommt die PDF-Vorschau von ${name}. Soll tpdf sie übernehmen?`,
+    both: (thumb: string, pane: string) =>
+      `Im Explorer kommen die PDF-Miniaturansichten von ${thumb} und die PDF-Vorschau von ${pane}. Soll tpdf beides übernehmen?`,
+    restore:
+      "Wenn du die Funktion später ausschaltest, stellt tpdf die bisherige Zuordnung wieder her.",
   },
   "de-DE-formal": {
-    restore: "Wenn Sie die Funktion später ausschalten, stellt tpdf die bisherige Zuordnung wieder her.",
+    restore:
+      "Wenn Sie die Funktion später ausschalten, stellt tpdf die bisherige Zuordnung wieder her.",
   },
 });
 
@@ -60,10 +68,14 @@ export interface ExplorerDeps {
  * The question to ask before turning tpdf's handlers on, or `null` when
  * nothing of another program's would be replaced.
  */
-export function replaceQuestion({ thumbnail, preview }: ExplorerState, locale?: UiLocale): string | null {
+export function replaceQuestion(
+  { thumbnail, preview }: ExplorerState,
+  locale?: UiLocale,
+): string | null {
   const words = TEXT(locale);
   let question: string;
-  if (thumbnail.kind === "other" && preview.kind === "other") question = words.both(thumbnail.name, preview.name);
+  if (thumbnail.kind === "other" && preview.kind === "other")
+    question = words.both(thumbnail.name, preview.name);
   else if (thumbnail.kind === "other") question = words.thumbnails(thumbnail.name);
   else if (preview.kind === "other") question = words.preview(preview.name);
   else return null;
@@ -76,7 +88,10 @@ export class ExplorerIntegration {
   /** Counts the questions, so an answer can tell whether it is the newest. */
   private asked = 0;
 
-  constructor(private readonly deps: ExplorerDeps, private readonly locale?: UiLocale) {}
+  constructor(
+    private readonly deps: ExplorerDeps,
+    private readonly locale?: UiLocale,
+  ) {}
 
   /** Whether turning on (`on`) or off is offered. */
   offered(on: boolean): boolean {

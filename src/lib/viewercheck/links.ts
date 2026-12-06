@@ -9,24 +9,10 @@ import { invoke } from "@tauri-apps/api/core";
 import { frame } from "../checkreport";
 import type { DocumentInfo } from "../ipc";
 import type { Links, Link } from "../links";
-import {
-  type WebTarget,
-  type Outline,
-  allRows,
-  isNavigable,
-  type Row,
-} from "../outline";
+import { type WebTarget, type Outline, allRows, isNavigable, type Row } from "../outline";
 import { Sidebar } from "../sidebar";
 import { Viewer } from "../viewer";
-import {
-  check,
-  HEIGHT,
-  key,
-  pointer,
-  settle,
-  skip,
-  WIDTH,
-} from "./common";
+import { check, HEIGHT, key, pointer, settle, skip, WIDTH } from "./common";
 import { preview } from "./invert";
 import { corpusEntry } from "./search";
 
@@ -60,7 +46,8 @@ async function linkAnnouncementChecks(viewer: Viewer, first: number): Promise<vo
 
   const page = viewer.accessibleText.elementFor(first);
   if (!page) {
-    for (const name of names) check(name, false, `page ${first + 1} is missing from the reading tree`);
+    for (const name of names)
+      check(name, false, `page ${first + 1} is missing from the reading tree`);
     return;
   }
 
@@ -146,8 +133,13 @@ export async function linkChecks(
   const expected = (await corpusEntry())?.expected;
   // The links fixture states the page independently of the scan. Its checks
   // must run even if the scanner accidentally returns an empty list.
-  const fixturePage: unknown = Array.isArray(expected) ? (expected[0] as { page?: unknown } | undefined)?.page : undefined;
-  await linkAnnouncementChecks(viewer, typeof fixturePage === "number" ? fixturePage : links.items[0]?.page ?? -1);
+  const fixturePage: unknown = Array.isArray(expected)
+    ? (expected[0] as { page?: unknown } | undefined)?.page
+    : undefined;
+  await linkAnnouncementChecks(
+    viewer,
+    typeof fixturePage === "number" ? fixturePage : (links.items[0]?.page ?? -1),
+  );
   check(
     "the viewer takes the links",
     viewer.linkCount === links.items.length,
@@ -488,19 +480,14 @@ export async function outlineChecks(
     `${shown} rows drawn of ${rows.length} entries`,
   );
 
-  const treeitems = document.querySelectorAll(
-    '.tpdf-sidebar [role="treeitem"]',
-  );
+  const treeitems = document.querySelectorAll('.tpdf-sidebar [role="treeitem"]');
   check(
     "the rows are a tree, not a list",
-    treeitems.length === shown &&
-      [...treeitems].every((row) => row.hasAttribute("aria-level")),
+    treeitems.length === shown && [...treeitems].every((row) => row.hasAttribute("aria-level")),
     `${treeitems.length} treeitems, all levelled=${[...treeitems].every((r) => r.hasAttribute("aria-level"))}`,
   );
 
-  const tabbable = [...treeitems].filter(
-    (row) => row instanceof HTMLElement && row.tabIndex === 0,
-  );
+  const tabbable = [...treeitems].filter((row) => row instanceof HTMLElement && row.tabIndex === 0);
   check(
     "the whole tree is one tab stop",
     tabbable.length === 1,
@@ -537,9 +524,7 @@ export async function outlineChecks(
   viewer.goToStart();
   await settle(() => viewer.idle);
   const here = viewer.position.page;
-  const elsewhere = rows.find(
-    (row) => isNavigable(row.target) && row.target.page !== here,
-  );
+  const elsewhere = rows.find((row) => isNavigable(row.target) && row.target.page !== here);
   if (!elsewhere || !isNavigable(elsewhere.target)) {
     skip(
       "activating a row goes to its page",
@@ -549,11 +534,7 @@ export async function outlineChecks(
     sidebar.reveal(elsewhere.id);
     const element = sidebar.elementFor(elsewhere.id);
     if (!element) {
-      check(
-        "activating a row goes to its page",
-        false,
-        `no row for ${elsewhere.id}`,
-      );
+      check("activating a row goes to its page", false, `no row for ${elsewhere.id}`);
     } else {
       element.focus();
       key(element, "Enter");
@@ -651,19 +632,13 @@ async function destinationOffsetCheck(
 }
 
 /** Scrolling to an entry's page must move the highlight onto that entry. */
-async function highlightCheck(
-  viewer: Viewer,
-  sidebar: Sidebar,
-  rows: Row[],
-): Promise<void> {
+async function highlightCheck(viewer: Viewer, sidebar: Sidebar, rows: Row[]): Promise<void> {
   const name = "scrolling moves the highlight to the right entry";
   const targets = rows.filter((row) => isNavigable(row.target));
   const first = targets[0];
   const later = targets.find(
     (row) =>
-      isNavigable(row.target) &&
-      isNavigable(first!.target) &&
-      row.target.page > first!.target.page,
+      isNavigable(row.target) && isNavigable(first!.target) && row.target.page > first!.target.page,
   );
   if (!first || !later || !isNavigable(later.target)) {
     skip(name, "this outline has no two entries on different pages");
@@ -685,8 +660,7 @@ async function highlightCheck(
   check(
     name,
     sidebar.currentRow === later.id,
-    `"${before}" -> "${sidebar.currentRow}", wanted "${later.id}" ` +
-      `(${preview(later.title)})`,
+    `"${before}" -> "${sidebar.currentRow}", wanted "${later.id}" ` + `(${preview(later.title)})`,
   );
 }
 
@@ -730,12 +704,7 @@ function refusalCheck(viewer: Viewer, sidebar: Sidebar, rows: Row[]): void {
  * measuring. What is *not* covered here is the dialog and the OS opener ---
  * `weblinkdialog.test.ts` has the first and nothing automated has the second.
  */
-function webLinkCheck(
-  viewer: Viewer,
-  sidebar: Sidebar,
-  rows: Row[],
-  activated: WebTarget[],
-): void {
+function webLinkCheck(viewer: Viewer, sidebar: Sidebar, rows: Row[], activated: WebTarget[]): void {
   const name = "a web link is reported rather than followed";
   const web = rows.find((row) => row.target.kind === "web");
   if (!web) {

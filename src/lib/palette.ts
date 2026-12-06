@@ -248,7 +248,9 @@ export class Palette {
     this.results = this.registry.search(this.input.value).slice(0, 64);
     if (previous) {
       const key = previous.selectionKey ?? previous.id;
-      this.selected = this.results.findIndex(({ command }) => (command.selectionKey ?? command.id) === key);
+      this.selected = this.results.findIndex(
+        ({ command }) => (command.selectionKey ?? command.id) === key,
+      );
     }
     this.paint();
     this.revealSelection();
@@ -414,7 +416,8 @@ export class Palette {
     // Unless the registry would not run it after all --- a command whose
     // document went away while it was being asked --- in which case it was
     // abandoned, and whatever it holds is released.
-    if ((current && !current()) || !this.registry.run(command.id, raw)) command.argument.dismissed?.();
+    if ((current && !current()) || !this.registry.run(command.id, raw))
+      command.argument.dismissed?.();
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
@@ -498,7 +501,8 @@ export class Palette {
       this.list.append(asked, row);
       // Only when it says something new: an unchanged text is not announced
       // again, and an empty field has nothing to say yet.
-      const heard = raw !== "" ? row.textContent : this.namesAreSpoken ? "" : askedName(this.asking);
+      const heard =
+        raw !== "" ? row.textContent : this.namesAreSpoken ? "" : askedName(this.asking);
       if (this.heard.textContent !== heard) this.heard.textContent = heard;
       return;
     }

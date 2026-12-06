@@ -17,11 +17,14 @@ export default {
     "Das Original wurde beim Öffnen geändert. Öffne es erneut, um fortzufahren.",
   "This PDF is too large to insert pages from. The limit is {limit} MiB.":
     "Diese PDF-Datei ist zu groß, um Seiten daraus einzufügen. Die Grenze liegt bei {limit} MiB.",
-  "The formatting of this saved text box cannot be preserved when editing its text": "Die Formatierung dieses gespeicherten Textkastens kann bei einer Textänderung nicht beibehalten werden.",
+  "The formatting of this saved text box cannot be preserved when editing its text":
+    "Die Formatierung dieses gespeicherten Textkastens kann bei einer Textänderung nicht beibehalten werden.",
   "Invalid text size in save plan": "Ungültige Schriftgröße im Speicherplan",
-  "Cannot read the page attribute /{key}: {e}": "Das Seitenattribut /{key} kann nicht gelesen werden: {e}",
+  "Cannot read the page attribute /{key}: {e}":
+    "Das Seitenattribut /{key} kann nicht gelesen werden: {e}",
   "The page has no usable media box": "Die Seite hat keinen verwendbaren Medienrahmen",
-  "The page would inherit a different value after moving": "Die Seite würde nach dem Verschieben einen anderen Wert erben",
+  "The page would inherit a different value after moving":
+    "Die Seite würde nach dem Verschieben einen anderen Wert erben",
   "The imported form field cannot be flattened with a verified current appearance":
     "Die aktuelle Darstellung des importierten Formularfelds kann beim Umwandeln in statischen Inhalt nicht bestätigt werden",
   "An imported form field has no usable appearance to preserve":
@@ -29,7 +32,8 @@ export default {
   "Page {number}: the removed area could not be checked on the written page: {why}":
     "Seite {number}: Der entfernte Bereich konnte auf der gespeicherten Seite nicht geprüft werden: {why}",
   "the source could not be verified": "Die Quelldatei konnte nicht überprüft werden",
-  "the copy would not be smaller than the source": "Die Kopie wäre nicht kleiner als die Quelldatei",
+  "the copy would not be smaller than the source":
+    "Die Kopie wäre nicht kleiner als die Quelldatei",
   "the staged file was not measured": "Die Größe der vorbereiteten Datei wurde nicht ermittelt",
   "the document's page labels could not be remapped":
     "Die Seitenbezeichnungen des Dokuments konnten nicht neu zugeordnet werden",
@@ -52,8 +56,7 @@ export default {
   "a drawing": "eine Zeichnung",
   "a colour gradient": "ein Farbverlauf",
   "a reusable block of content": "ein wiederverwendbarer Inhaltsblock",
-  "something of a kind tpdf cannot read":
-    "etwas, dessen Art tpdf nicht lesen kann",
+  "something of a kind tpdf cannot read": "etwas, dessen Art tpdf nicht lesen kann",
 
   // redact.rs: reading and rewriting content streams.
   "the form's content stream could not be read: {why}":
@@ -104,8 +107,7 @@ export default {
     "Dieses Form-XObject zeichnet {count} Bild(er), und PDFium meldet {pictures}. Entfernen nach Position setzt voraus, dass beides übereinstimmt, daher wurde nichts entfernt.",
   "there is no picture {ordinal} in this form, which draws {count}":
     "In diesem Form-XObject gibt es kein Bild {ordinal}, es zeichnet {count}",
-  "the form could not be read: {why}":
-    "Das Form-XObject konnte nicht gelesen werden: {why}",
+  "the form could not be read: {why}": "Das Form-XObject konnte nicht gelesen werden: {why}",
   "the form's XObject list could not be read: {why}":
     "Die XObject-Liste des Form-XObjects konnte nicht gelesen werden: {why}",
   "the form's resources could not be read: {why}":
@@ -128,10 +130,8 @@ export default {
     "Dieses Form-XObject zeichnet {count} Pfad(e), und PDFium meldet {expected}. Entfernen nach Position setzt voraus, dass beides übereinstimmt, daher wurde nichts entfernt.",
   "the page's resources name no XObject list to remove from":
     "Die Ressourcen der Seite nennen keine XObject-Liste, aus der entfernt werden könnte",
-  "the page has no resource dictionary":
-    "Die Seite hat kein Ressourcen-Dictionary",
-  "the page's resources list no XObjects":
-    "Die Ressourcen der Seite führen keine XObjects",
+  "the page has no resource dictionary": "Die Seite hat kein Ressourcen-Dictionary",
+  "the page's resources list no XObjects": "Die Ressourcen der Seite führen keine XObjects",
   "the form named {name} is written into the page rather than being its own object, which this cannot rewrite":
     "Das Form-XObject {name} ist direkt in die Seite geschrieben statt ein eigenes Objekt zu sein, und das lässt sich hier nicht umschreiben",
   "the page's resources do not name an XObject {name}":
@@ -149,12 +149,15 @@ export default {
   "every word reported above is on a page no region was marked on --- {pages} carried the regions, and none of them carries any of those words":
     "Jedes oben genannte Wort steht auf einer Seite, auf der kein Bereich markiert war - die Bereiche lagen auf {pages}, und dort steht keines dieser Wörter",
 
-  "removing this text inside a form would move the following text": "Das Entfernen dieses Textes in einem Formularobjekt würde den nachfolgenden Text verschieben",
+  "removing this text inside a form would move the following text":
+    "Das Entfernen dieses Textes in einem Formularobjekt würde den nachfolgenden Text verschieben",
   "the form's content stream is too large": "Der Inhaltsstrom des Formularobjekts ist zu groß",
 
-  "the picture is referenced by a form whose placement could not be verified": "Ein Formularobjekt verweist auf das Bild, seine Platzierung konnte jedoch nicht geprüft werden",
+  "the picture is referenced by a form whose placement could not be verified":
+    "Ein Formularobjekt verweist auf das Bild, seine Platzierung konnte jedoch nicht geprüft werden",
 
-  "the document carries validation data that could not be decoded": "Die Validierungsdaten im Dokument konnten nicht vollständig dekodiert werden",
+  "the document carries validation data that could not be decoded":
+    "Die Validierungsdaten im Dokument konnten nicht vollständig dekodiert werden",
 
   // redact/glyph_cut.rs
   "a line of text is not shaped the way it was when it was measured, so nothing was removed":
@@ -169,8 +172,7 @@ export default {
     "Eine Textzeile steht in einer Schrift, deren Zeichencodes sich hier nicht zählen lassen, daher wurde nichts entfernt",
 
   // raster_redact.rs: the image-only copy.
-  "raster document could not be read: {e:?}":
-    "Das Rasterdokument konnte nicht gelesen werden: {e}",
+  "raster document could not be read: {e:?}": "Das Rasterdokument konnte nicht gelesen werden: {e}",
   "raster redaction requires finite positive page dimensions":
     "Die Schwärzung als Bild braucht endliche, positive Seitenmaße",
   "The page is too large for an image-only PDF in ordinary points.":
@@ -182,30 +184,22 @@ export default {
     "Ein markierter Bereich liegt außerhalb seiner Ausgabeseite",
   "a marked region has invalid or zero dimensions":
     "Ein markierter Bereich hat ungültige Maße oder die Größe null",
-  "PDFium could not locate a marked region":
-    "PDFium konnte einen markierten Bereich nicht finden",
+  "PDFium could not locate a marked region": "PDFium konnte einen markierten Bereich nicht finden",
   "a raster redaction render did not complete":
     "Das Rendern für die Schwärzung als Bild wurde nicht fertig",
-  "a raster redaction pixel was not opaque":
-    "Ein Pixel der Schwärzung als Bild war nicht deckend",
-  "could not read raster PDF: {e}":
-    "Das Raster-PDF konnte nicht gelesen werden: {e}",
+  "a raster redaction pixel was not opaque": "Ein Pixel der Schwärzung als Bild war nicht deckend",
+  "could not read raster PDF: {e}": "Das Raster-PDF konnte nicht gelesen werden: {e}",
   "raster output could not be unlocked for verification":
     "Die Rasterausgabe konnte für die Prüfung nicht entsperrt werden",
-  "unexpected raster output trailer":
-    "Unerwarteter Trailer in der Rasterausgabe",
+  "unexpected raster output trailer": "Unerwarteter Trailer in der Rasterausgabe",
   "raster output object inventory changed: expected {expected}, read {read}":
     "Der Objektbestand der Rasterausgabe hat sich geändert: erwartet {expected}, gelesen {read}",
-  "unexpected raster image carrier":
-    "Unerwarteter Bildträger in der Rasterausgabe",
+  "unexpected raster image carrier": "Unerwarteter Bildträger in der Rasterausgabe",
   "raster image geometry or encoding changed":
     "Geometrie oder Kodierung eines Rasterbilds hat sich geändert",
-  "raster pixels changed during serialization":
-    "Rasterpixel haben sich beim Schreiben geändert",
-  "raster drawing commands changed":
-    "Die Zeichenbefehle der Rasterausgabe haben sich geändert",
-  "raster page graph changed":
-    "Der Seitengraph der Rasterausgabe hat sich geändert",
+  "raster pixels changed during serialization": "Rasterpixel haben sich beim Schreiben geändert",
+  "raster drawing commands changed": "Die Zeichenbefehle der Rasterausgabe haben sich geändert",
+  "raster page graph changed": "Der Seitengraph der Rasterausgabe hat sich geändert",
   "save text edits before applying redactions":
     "Speichere die Textänderungen, bevor du Schwärzungen anwendest",
   "no complete redaction regions were supplied":
@@ -244,30 +238,29 @@ export default {
     "PDFium hat in einem geschwärzten Bereich Pixel in einer anderen Farbe als der Füllung gefunden",
 
   // redaction_fill.rs
-  "Too many pages for the redaction fill":
-    "Zu viele Seiten für die Füllung der Schwärzung",
+  "Too many pages for the redaction fill": "Zu viele Seiten für die Füllung der Schwärzung",
   "The redaction fill addresses a missing page":
     "Die Füllung der Schwärzung nennt eine Seite, die es nicht gibt",
   "The redaction fill has an invalid rectangle":
     "Die Füllung der Schwärzung hat ein ungültiges Rechteck",
 
-  "could not capture {source:?} for splitting: {e}": "Die Quelldatei {source} konnte zum Aufteilen nicht kopiert werden: {e}",
+  "could not capture {source:?} for splitting: {e}":
+    "Die Quelldatei {source} konnte zum Aufteilen nicht kopiert werden: {e}",
 
-  "the original file changed during saving": "Die ursprüngliche Datei hat sich während des Speicherns geändert",
+  "the original file changed during saving":
+    "Die ursprüngliche Datei hat sich während des Speicherns geändert",
 
   // verify.rs
   "pages {pages}, and {more} more": "Seiten {pages} und {more} weiteren",
   "no page": "keiner Seite",
   "pages {first} and {last}": "Seiten {first} und {last}",
   "{needle} is still in the file": "{needle} ist noch in der Datei",
-  "{needle} is still in the file, on {pages}":
-    "{needle} ist noch in der Datei, auf {pages}",
+  "{needle} is still in the file, on {pages}": "{needle} ist noch in der Datei, auf {pages}",
   "{needle} is still in the file, carried by something more than one page references ({pages}), so which page it is on could not be established":
     "{needle} ist noch in der Datei, in einem Objekt, auf das mehrere Seiten verweisen ({pages}), daher ließ sich nicht feststellen, auf welcher Seite es steht",
   "{needle} is still in the file, in something no page of it reaches, so which page it is on could not be established":
     "{needle} ist noch in der Datei, in etwas, das keine ihrer Seiten erreicht, daher ließ sich nicht feststellen, auf welcher Seite es steht",
-  "the file does not begin with a PDF header":
-    "Die Datei beginnt nicht mit einem PDF-Header",
+  "the file does not begin with a PDF header": "Die Datei beginnt nicht mit einem PDF-Header",
   "the file has no %%EOF marker": "Die Datei hat keine %%EOF-Markierung",
   "the file has a %%EOF marker and none that ends a revision: none follows a startxref and its offset":
     "Die Datei hat eine %%EOF-Markierung, aber keine, die eine Revision abschließt: Keine folgt auf ein startxref mit seinem Offset",
@@ -277,8 +270,7 @@ export default {
     (a) =>
       `Nach dem letzten %%EOF ${n(a.trailing, "folgt", "folgen")} ${a.trailing} ${n(a.trailing, "Byte", "Bytes")}, die zu keinem Objekt gehören und die nichts hier dort abgelegt hat`,
   "the file has no startxref": "Die Datei hat kein startxref",
-  "the file's startxref has no offset after it":
-    "Auf das startxref der Datei folgt kein Offset",
+  "the file's startxref has no offset after it": "Auf das startxref der Datei folgt kein Offset",
   "startxref points at byte {offset} of a {size}-byte file":
     "startxref zeigt auf Byte {offset} einer Datei mit {size} Bytes",
   "the file has {count} %%EOF markers, so earlier revisions exist that no parser will resolve and no scan can decode":
@@ -337,20 +329,17 @@ export default {
     "Die Quelle hat sich seit dem Öffnen geändert. Öffne sie neu und markiere die Bereiche noch einmal",
   "The redaction output changed before its fill was written":
     "Die Ausgabe der Schwärzung hat sich geändert, bevor ihre Füllung geschrieben wurde",
-  "a split writes at least two files":
-    "Ein Aufteilen schreibt mindestens zwei Dateien",
+  "a split writes at least two files": "Ein Aufteilen schreibt mindestens zwei Dateien",
   "{path} already exists, and a split would replace it --- choose another name":
     "{path} gibt es schon, und das Aufteilen würde es ersetzen - wähle einen anderen Namen",
-  "{reason} ({written} of {total} written)":
-    "{reason} ({written} von {total} geschrieben)",
+  "{reason} ({written} of {total} written)": "{reason} ({written} von {total} geschrieben)",
   "pages from a tagged PDF cannot be imported with their accessibility structure":
     "Seiten aus einer getaggten PDF können nicht mit ihrer Barrierefreiheitsstruktur importiert werden",
   "pages from a layered PDF cannot be imported with their visibility settings":
     "Seiten aus einer PDF mit Ebenen können nicht mit ihren Sichtbarkeitseinstellungen importiert werden",
   "the images used by the selected pages could not be determined":
     "Die von den ausgewählten Seiten verwendeten Bilder konnten nicht bestimmt werden",
-  "choose at least one document to merge in":
-    "Wähle mindestens ein Dokument zum Zusammenführen",
+  "choose at least one document to merge in": "Wähle mindestens ein Dokument zum Zusammenführen",
   "tpdf cannot write the merge over {name}, which is one of the documents going into it":
     "tpdf kann das Zusammengeführte nicht über {name} schreiben, das selbst eines der zusammengeführten Dokumente ist",
   "choose at least one picture": "Wähle mindestens ein Bild",
@@ -359,8 +348,7 @@ export default {
   "the pictures come to {total} MB, and tpdf takes at most {limit} MB at once --- make the document in two passes and merge them":
     "Die Bilder sind zusammen {total} MB groß, und tpdf nimmt höchstens {limit} MB auf einmal - erstelle das Dokument in zwei Durchgängen und führe sie zusammen",
   "the document": "das Dokument",
-  "could not measure {source}: {e}":
-    "Die Größe von {source} konnte nicht ermittelt werden: {e}",
+  "could not measure {source}: {e}": "Die Größe von {source} konnte nicht ermittelt werden: {e}",
   "the documents to merge come to at least {total} MB, and tpdf merges at most {limit} MB at once --- merge fewer files, or merge them in two passes":
     "Die zusammenzuführenden Dokumente sind zusammen mindestens {total} MB groß, und tpdf führt höchstens {limit} MB auf einmal zusammen - führe weniger Dateien zusammen oder arbeite in zwei Durchgängen",
   "{label} is larger than this machine can map":
@@ -397,8 +385,7 @@ export default {
     "Ein Speichern, das nur Markierungen hinzufügt, kann keine Seite aus einem anderen Dokument mitnehmen",
   "could not bring this page's /Annots across: {e}":
     "Die /Annots dieser Seite ließen sich nicht übernehmen: {e}",
-  "could not bring this page across: {e}":
-    "Diese Seite ließ sich nicht übernehmen: {e}",
+  "could not bring this page across: {e}": "Diese Seite ließ sich nicht übernehmen: {e}",
   "could not build the update section: {e}":
     "Der Aktualisierungsabschnitt konnte nicht erstellt werden: {e}",
   "A print job is already running.": "Ein Druckauftrag läuft bereits.",
@@ -410,10 +397,8 @@ export default {
     "Der Druckauftrag konnte nicht geschrieben werden: {e}",
   "the merged document could not be written: {e}":
     "Das zusammengeführte Dokument konnte nicht geschrieben werden: {e}",
-  "the document could not be written: {e}":
-    "Das Dokument konnte nicht geschrieben werden: {e}",
-  "the attachment could not be written: {e}":
-    "Der Anhang konnte nicht geschrieben werden: {e}",
+  "the document could not be written: {e}": "Das Dokument konnte nicht geschrieben werden: {e}",
+  "the attachment could not be written: {e}": "Der Anhang konnte nicht geschrieben werden: {e}",
   "this change has to rewrite object {object} of the document, and that object is marked as part of the file's own structure (/{kind}): the update would be written without it and look complete, so tpdf does not write one":
     "Diese Änderung müsste Objekt {object} des Dokuments neu schreiben, und dieses Objekt ist als Teil der Dateistruktur gekennzeichnet (/{kind}): Die Aktualisierung würde ohne es geschrieben und sähe trotzdem vollständig aus, daher schreibt tpdf keine",
   "this document describes one of its own objects, number {object}, as part of the file's layout (/{kind}): a copy would be written without it and look complete, so tpdf does not write one":
@@ -461,13 +446,11 @@ export default {
     "tpdf konnte das gerade erstellte Dokument nicht zurücklesen: {e}",
   "{label} is encrypted, and merging rewrites it --- which would silently remove that. Leave it out, or save an unencrypted copy of it first.":
     "{label} ist verschlüsselt, und das Zusammenführen schreibt es neu - dabei ginge die Verschlüsselung stillschweigend verloren. Lass es weg oder speichere zuerst eine unverschlüsselte Kopie davon.",
-  "could not merge {label}: {why}":
-    "{label} konnte nicht zusammengeführt werden: {why}",
+  "could not merge {label}: {why}": "{label} konnte nicht zusammengeführt werden: {why}",
   "tpdf could not restore this document's encryption: {e}":
     "tpdf konnte die Verschlüsselung dieses Dokuments nicht wiederherstellen: {e}",
   "the merged document": "das zusammengeführte Dokument",
-  "a document must keep at least one page":
-    "Ein Dokument muss mindestens eine Seite behalten",
+  "a document must keep at least one page": "Ein Dokument muss mindestens eine Seite behalten",
   "This document is encrypted and tpdf could not unlock it, so it cannot be rewritten. Open it with its password first.":
     "Dieses Dokument ist verschlüsselt und tpdf konnte es nicht entsperren, daher kann es nicht neu geschrieben werden. Öffne es zuerst mit seinem Passwort.",
   "the edits name page {page}, which this document does not have":
@@ -490,14 +473,12 @@ export default {
     "Seite {page} ist im Schwärzungsplan zweimal genannt",
   "a redaction names page {page} of a document that has {count}":
     "Eine Schwärzung nennt Seite {page} eines Dokuments mit {count} Seiten",
-  "could not serialise {what}: {e}":
-    "{what} konnte nicht geschrieben werden: {e}",
+  "could not serialise {what}: {e}": "{what} konnte nicht geschrieben werden: {e}",
   "tpdf built {what} and then found it malformed, so nothing was written: {problems}":
     "tpdf hat {what} erstellt und danach fehlerhaft vorgefunden, daher wurde nichts geschrieben: {problems}",
   "pages {gone} and {shared} are the same page in this file, so page {again} cannot be removed on its own. Remove both, or keep both.":
     "Die Seiten {gone} und {shared} sind in dieser Datei dieselbe Seite, daher kann Seite {again} nicht allein entfernt werden. Entferne beide oder behalte beide.",
-  "page {page} of the edits was not imported":
-    "Seite {page} der Änderungen wurde nicht importiert",
+  "page {page} of the edits was not imported": "Seite {page} der Änderungen wurde nicht importiert",
   "the edits change text on a page from document {file}, which the save was not given":
     "Die Änderungen ändern Text auf einer Seite aus Dokument {file}, das dem Speichern nicht übergeben wurde",
   "the edits change text on page {page} of another document, which this save does not place":
@@ -512,21 +493,19 @@ export default {
     "{out} nennt keine Datei, in die gespeichert werden kann",
   "could not stage beside {out:?}: {e}":
     "Neben {out} konnte keine temporäre Datei angelegt werden: {e}",
-  "could not flush {partial:?}: {e}":
-    "{partial} konnte nicht vollständig geschrieben werden: {e}",
+  "could not flush {partial:?}: {e}": "{partial} konnte nicht vollständig geschrieben werden: {e}",
   "could not find an unused temporary name beside {out:?} after {STAGING_ATTEMPTS} tries":
     "Neben {out} wurde nach {STAGING_ATTEMPTS} Versuchen kein freier temporärer Name gefunden",
-  "could not put {out:?} in place: {e}":
-    "{out} konnte nicht an seinen Platz gebracht werden: {e}",
+  "could not put {out:?} in place: {e}": "{out} konnte nicht an seinen Platz gebracht werden: {e}",
 
   // save/marks.rs
   "page {page} is the same page object as another page in this file, so a mark on it would appear on both. tpdf will not write it.":
     "Seite {page} ist in dieser Datei dasselbe Seitenobjekt wie eine andere Seite, eine Markierung darauf erschiene also auf beiden. tpdf schreibt sie nicht.",
-  "page {page:?} is not a dictionary: {e}":
-    "Seite {page} ist kein Dictionary: {e}",
+  "page {page:?} is not a dictionary: {e}": "Seite {page} ist kein Dictionary: {e}",
   "the comment being answered is not in this document any more: {e}":
     "Der Kommentar, auf den du antwortest, ist nicht mehr in diesem Dokument: {e}",
-  "This comment is locked and cannot be deleted": "Dieser Kommentar ist gesperrt und kann nicht gelöscht werden",
+  "This comment is locked and cannot be deleted":
+    "Dieser Kommentar ist gesperrt und kann nicht gelöscht werden",
   "The contents of this comment are locked": "Der Inhalt dieses Kommentars ist gesperrt",
   "that comment is not an annotation": "Dieser Kommentar ist keine Annotation",
   "Invalid signature or picture raster in save plan":
@@ -535,8 +514,10 @@ export default {
     "Eine Markierung auf Seite {page} bedeckt im Koordinatenraum dieser Seite keine Fläche",
   "a form field in the save plan names no kind of field":
     "Ein Formularfeld im Speicherplan nennt keine Feldart",
-  "The window reloaded while this document was opening.": "Das Fenster wurde neu geladen, während dieses Dokument geöffnet wurde.",
-  "The link on page {page} points to a page outside this output.": "Der Link auf Seite {page} verweist auf eine Seite, die in der Ausgabe fehlt.",
+  "The window reloaded while this document was opening.":
+    "Das Fenster wurde neu geladen, während dieses Dokument geöffnet wurde.",
+  "The link on page {page} points to a page outside this output.":
+    "Der Link auf Seite {page} verweist auf eine Seite, die in der Ausgabe fehlt.",
   "a link on page {page}: {why}": "Ein Link auf Seite {page}: {why}",
   "the comment being edited is not in this document any more: {e}":
     "Der Kommentar, den du bearbeitest, ist nicht mehr in diesem Dokument: {e}",
@@ -548,8 +529,7 @@ export default {
     "Er führt nirgendwohin: Schreib eine Seitenzahl oder eine Webadresse in sein Feld",
   "a link goes to a page number, or to a web address starting with http://, https:// or mailto:":
     "Ein Link führt zu einer Seitenzahl oder zu einer Webadresse, die mit http://, https:// oder mailto: beginnt",
-  "this page's /Annots is not an array: {e}":
-    "/Annots dieser Seite ist kein Array: {e}",
+  "this page's /Annots is not an array: {e}": "/Annots dieser Seite ist kein Array: {e}",
 
   // save/signed.rs
   "the file on disk is not the one that was opened, so it was not signed --- reopen it to sign what is there now":
@@ -579,8 +559,7 @@ export default {
     "Der Arbeitsprozess hat auf die Prüfung mit {reply} geantwortet",
   "the worker answered a password with {reply}":
     "Der Arbeitsprozess hat auf ein Passwort mit {reply} geantwortet",
-  "the worker abandoned the render":
-    "Der Arbeitsprozess hat das Rendern abgebrochen",
+  "the worker abandoned the render": "Der Arbeitsprozess hat das Rendern abgebrochen",
   "the worker holding this document is gone":
     "Der Arbeitsprozess, der dieses Dokument hielt, ist beendet",
   "the worker reading the document did not answer within {seconds:.0} s":
@@ -644,25 +623,19 @@ export default {
     "Die Formularfelder konnten nicht gelesen werden, daher lässt sich eine Antwort unter einem markierten Bereich nicht prüfen: {why}",
   "the removed areas could not be checked, so the file cannot be shown clean: {e}":
     "Die entfernten Bereiche konnten nicht geprüft werden, daher lässt sich nicht zeigen, dass die Datei sauber ist: {e}",
-  "The image-only copy did not run: {e}":
-    "Die Kopie nur aus Bildern wurde nicht erstellt: {e}",
-  "the redaction did not run: {e}":
-    "Die Schwärzung wurde nicht ausgeführt: {e}",
-  "the verification did not run: {e}":
-    "Die Prüfung wurde nicht ausgeführt: {e}",
+  "The image-only copy did not run: {e}": "Die Kopie nur aus Bildern wurde nicht erstellt: {e}",
+  "the redaction did not run: {e}": "Die Schwärzung wurde nicht ausgeführt: {e}",
+  "the verification did not run: {e}": "Die Prüfung wurde nicht ausgeführt: {e}",
   "the file was written but could not be read back to check it: {why}":
     "Die Datei wurde geschrieben, konnte zur Prüfung aber nicht zurückgelesen werden: {why}",
-  "the redaction did not finish: {e}":
-    "Die Schwärzung wurde nicht abgeschlossen: {e}",
+  "the redaction did not finish: {e}": "Die Schwärzung wurde nicht abgeschlossen: {e}",
 
   // commands/save.rs
   "the save did not run: {e}": "Das Speichern wurde nicht ausgeführt: {e}",
-  "the save did not finish: {e}":
-    "Das Speichern wurde nicht abgeschlossen: {e}",
+  "the save did not finish: {e}": "Das Speichern wurde nicht abgeschlossen: {e}",
   "the extract did not run: {e}": "Das Extrahieren wurde nicht ausgeführt: {e}",
   "the split did not run: {e}": "Das Aufteilen wurde nicht ausgeführt: {e}",
-  "the merge did not run: {e}":
-    "Das Zusammenführen wurde nicht ausgeführt: {e}",
+  "the merge did not run: {e}": "Das Zusammenführen wurde nicht ausgeführt: {e}",
   "the document was not made: {e}": "Das Dokument wurde nicht erstellt: {e}",
 
   // pagetree.rs, merge.rs, sweep.rs
@@ -685,12 +658,10 @@ export default {
   "page {page} was asked for twice": "Seite {page} wurde zweimal angefordert",
   "object {object} cannot be renumbered past {by} without overflowing":
     "Objekt {object} lässt sich nicht um {by} weiter nummerieren, ohne überzulaufen",
-  "the page tree root has no kids: {e}":
-    "Die Wurzel des Seitenbaums hat keine /Kids: {e}",
+  "the page tree root has no kids: {e}": "Die Wurzel des Seitenbaums hat keine /Kids: {e}",
 
   // docgraph.rs
-  "the document's bytes could not be read":
-    "Die Bytes des Dokuments konnten nicht gelesen werden",
+  "the document's bytes could not be read": "Die Bytes des Dokuments konnten nicht gelesen werden",
 
   // codes.rs and its reader in redaction_steps.rs: 2D codes in a redacted file.
   "QR code": "QR-Code",
@@ -698,9 +669,9 @@ export default {
   "Data Matrix code": "Data-Matrix-Code",
   "PDF417 code": "PDF417-Code",
   "two-dimensional code": "zweidimensionaler Code",
-  "page {n} has a {kind} that still carries \"{first}\", which the redaction removed; redact the code too":
+  'page {n} has a {kind} that still carries "{first}", which the redaction removed; redact the code too':
     "Seite {n} hat einen {kind}, der noch „{first}“ enthält, was die Schwärzung entfernt hat; schwärze auch den Code",
-  "page {n} has a {kind} that still carries \"{first}\" and {others} more of what the redaction removed; redact the code too":
+  'page {n} has a {kind} that still carries "{first}" and {others} more of what the redaction removed; redact the code too':
     "Seite {n} hat einen {kind}, der noch „{first}“ und {others} weitere Stellen dessen enthält, was die Schwärzung entfernt hat; schwärze auch den Code",
   "page {n} has a {kind} whose content is not plain text, so whether it still carries what was removed could not be checked":
     "Seite {n} hat einen {kind}, dessen Inhalt kein reiner Text ist, daher ließ sich nicht prüfen, ob er noch Entferntes enthält",
@@ -772,8 +743,7 @@ export const sie = {
     "{path} gibt es schon, und das Aufteilen würde es ersetzen - wählen Sie einen anderen Namen",
   "choose at least one document to merge in":
     "Wählen Sie mindestens ein Dokument zum Zusammenführen",
-  "choose at least one picture":
-    "Wählen Sie mindestens ein Bild",
+  "choose at least one picture": "Wählen Sie mindestens ein Bild",
   "the pictures come to {total} MB, and tpdf takes at most {limit} MB at once --- make the document in two passes and merge them":
     "Die Bilder sind zusammen {total} MB groß, und tpdf nimmt höchstens {limit} MB auf einmal - erstellen Sie das Dokument in zwei Durchgängen und führen Sie sie zusammen",
   "the documents to merge come to at least {total} MB, and tpdf merges at most {limit} MB at once --- merge fewer files, or merge them in two passes":
@@ -830,8 +800,8 @@ export const sie = {
     "Die Quelle hat sich geändert. Öffnen Sie das Dokument erneut und versuchen Sie es noch einmal",
   "pages {first} and {second} are the same page in this file, so they cannot be turned differently. Turn them the same way, or leave both as they are.":
     "Die Seiten {first} und {second} sind in dieser Datei dieselbe Seite und lassen sich daher nicht unterschiedlich drehen. Drehen Sie beide gleich oder lassen Sie beide, wie sie sind.",
-  "page {n} has a {kind} that still carries \"{first}\", which the redaction removed; redact the code too":
+  'page {n} has a {kind} that still carries "{first}", which the redaction removed; redact the code too':
     "Seite {n} hat einen {kind}, der noch „{first}“ enthält, was die Schwärzung entfernt hat; schwärzen Sie auch den Code",
-  "page {n} has a {kind} that still carries \"{first}\" and {others} more of what the redaction removed; redact the code too":
+  'page {n} has a {kind} that still carries "{first}" and {others} more of what the redaction removed; redact the code too':
     "Seite {n} hat einen {kind}, der noch „{first}“ und {others} weitere Stellen dessen enthält, was die Schwärzung entfernt hat; schwärzen Sie auch den Code",
 } satisfies Record<string, Wording>;

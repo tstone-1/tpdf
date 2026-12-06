@@ -60,7 +60,9 @@ export class Backoff {
    */
   private readonly entries = new Map<string, Entry>();
 
-  get size(): number { return this.entries.size; }
+  get size(): number {
+    return this.entries.size;
+  }
 
   /** Whether a request that failed is still inside its wait. */
   blocked(id: string, now: number): boolean {

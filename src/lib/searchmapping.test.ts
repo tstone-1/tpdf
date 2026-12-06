@@ -115,7 +115,12 @@ describe("Search across pages of another file", () => {
       { doc: 40, page: filePage(0) },
       { doc: 1, page: filePage(1) },
     ];
-    const searcher = new Search(1, 3, () => {}, (slot) => addresses[slot]);
+    const searcher = new Search(
+      1,
+      3,
+      () => {},
+      (slot) => addresses[slot],
+    );
     await searcher.run("cat", 0);
     expect(asked).toEqual([
       [1, 0],
@@ -134,11 +139,22 @@ describe("Search.unsearchablePages", () => {
     let placements = [readable, original];
     const recovered = new Set<string>();
     core.invoke.mockImplementation((command: string, args: { doc: number; page: number }) =>
-      Promise.resolve(command === "document_mapping"
-        ? (args.doc === 1 ? [mapping(0), mapping(1)] : [mapping(1)])
-        : noHits(args.page)));
-    const search = new Search(1, 2, () => {}, slot => placements[slot], undefined,
-      (doc, page) => recovered.has(`${doc}/${page}`));
+      Promise.resolve(
+        command === "document_mapping"
+          ? args.doc === 1
+            ? [mapping(0), mapping(1)]
+            : [mapping(1)]
+          : noHits(args.page),
+      ),
+    );
+    const search = new Search(
+      1,
+      2,
+      () => {},
+      (slot) => placements[slot],
+      undefined,
+      (doc, page) => recovered.has(`${doc}/${page}`),
+    );
     await search.run("cat", 0);
     expect(search.unsearchablePages).toBe(1);
     placements = [readable];
@@ -158,44 +174,89 @@ describe("Search.unsearchablePages", () => {
   });
 
   it("resolves joins in document order and presents results starting at the current page", async () => {
-    const search = new Search(1, 3, () => {}, undefined, async args => {
-      expect(args.pages).toEqual([0, 1, 2]);
-      const hit = (page: number) => ({page, start: 0, end: 2, before: "", hit: "go go", after: ""});
-      return {page: 0, chars: 2, matches: [], more: [
-        {page: 1, chars: 5, matches: [{...hit(0), endPage: 1}]},
-        {page: 2, chars: 5, matches: [hit(2)]},
-      ]};
-    });
+    const search = new Search(
+      1,
+      3,
+      () => {},
+      undefined,
+      async (args) => {
+        expect(args.pages).toEqual([0, 1, 2]);
+        const hit = (page: number) => ({
+          page,
+          start: 0,
+          end: 2,
+          before: "",
+          hit: "go go",
+          after: "",
+        });
+        return {
+          page: 0,
+          chars: 2,
+          matches: [],
+          more: [
+            { page: 1, chars: 5, matches: [{ ...hit(0), endPage: 1 }] },
+            { page: 2, chars: 5, matches: [hit(2)] },
+          ],
+        };
+      },
+    );
     core.invoke.mockResolvedValue([]);
     await search.run("go go", 1);
-    expect(search.matches.map(m => [m.page, m.endPage])).toEqual([[2, undefined], [0, 1]]);
+    expect(search.matches.map((m) => [m.page, m.endPage])).toEqual([
+      [2, undefined],
+      [0, 1],
+    ]);
   });
 
   it("sends each selected interval to the matcher across request and file boundaries", async () => {
     const requests: unknown[] = [];
-    const placements = [0, 1, 2, 3].map(page => ({ doc: 1, page: filePage(page) }));
+    const placements = [0, 1, 2, 3].map((page) => ({ doc: 1, page: filePage(page) }));
     placements[3] = { doc: 2, page: filePage(0) };
-    const search = new Search(1, 4, () => {}, slot => placements[slot], async args => {
-      requests.push(args);
-      const answer = (page: number) => ({page, matches: [], chars: 10,
-        tail: { page, from: 0, codes: [65] }});
-      return { ...answer(args.page), more: args.pages?.slice(1).map(answer) ?? [] };
-    });
+    const search = new Search(
+      1,
+      4,
+      () => {},
+      (slot) => placements[slot],
+      async (args) => {
+        requests.push(args);
+        const answer = (page: number) => ({
+          page,
+          matches: [],
+          chars: 10,
+          tail: { page, from: 0, codes: [65] },
+        });
+        return { ...answer(args.page), more: args.pages?.slice(1).map(answer) ?? [] };
+      },
+    );
     core.invoke.mockResolvedValue([]);
     await search.run("a a", 0, undefined, [
-      {page: 0, from: 1, to: Infinity}, {page: 1, from: 0, to: Infinity},
-      {page: 2, from: 0, to: Infinity}, {page: 3, from: 0, to: 2},
+      { page: 0, from: 1, to: Infinity },
+      { page: 1, from: 0, to: Infinity },
+      { page: 2, from: 0, to: Infinity },
+      { page: 3, from: 0, to: 2 },
     ]);
     expect(requests).toHaveLength(3);
-    expect(requests[0]).toMatchObject({doc: 1, page: 0, options: {bounds: [1, 0xffffffff]}});
-    expect(requests[1]).toMatchObject({doc: 1, pages: [1, 2], carry: {page: 0}});
-    expect(requests[2]).toMatchObject({doc: 2, page: 0, options: {bounds: [0, 2]}, carry: {page: 2}});
+    expect(requests[0]).toMatchObject({ doc: 1, page: 0, options: { bounds: [1, 0xffffffff] } });
+    expect(requests[1]).toMatchObject({ doc: 1, pages: [1, 2], carry: { page: 0 } });
+    expect(requests[2]).toMatchObject({
+      doc: 2,
+      page: 0,
+      options: { bounds: [0, 2] },
+      carry: { page: 2 },
+    });
   });
 
   it("counts an unmapped page again only after its OCR text is cleared", async () => {
     let recovered = false;
     core.invoke.mockResolvedValue([mapping(1)]);
-    const search = new Search(1, 1, () => {}, undefined, undefined, () => recovered);
+    const search = new Search(
+      1,
+      1,
+      () => {},
+      undefined,
+      undefined,
+      () => recovered,
+    );
     await search.ensureMapping();
     expect(search.unsearchablePages).toBe(1);
     recovered = true;
@@ -245,9 +306,7 @@ describe("Search.unsearchablePages", () => {
     // Flush the fetch the second scan may have started.
     await Promise.resolve();
 
-    const asks = core.invoke.mock.calls.filter(
-      (call: unknown[]) => call[0] === "document_mapping",
-    );
+    const asks = core.invoke.mock.calls.filter((call: unknown[]) => call[0] === "document_mapping");
     expect(asks).toHaveLength(1);
   });
 

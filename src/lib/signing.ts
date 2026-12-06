@@ -66,7 +66,14 @@
 import { isLinux } from "./keys";
 import { basename } from "./paths";
 import type { Integrity } from "./integrity";
-import { WHY, authorityRow, revocationRow, timestampRow, unknownVerdict, whyClause } from "./integrity";
+import {
+  WHY,
+  authorityRow,
+  revocationRow,
+  timestampRow,
+  unknownVerdict,
+  whyClause,
+} from "./integrity";
 import type { Revocation } from "./integrity";
 import type { Timestamp } from "./properties";
 import type { PageId } from "./pages";
@@ -123,7 +130,8 @@ const TEXT = catalog({
     keyHintLinux:
       "tpdf asks for a smart card's PIN or a certificate file's password in a window of its own, " +
       "passes it to the card or the file, and keeps no copy.",
-    keyHint: "Your operating system may ask for access to the key or for a PIN; tpdf never sees it.",
+    keyHint:
+      "Your operating system may ask for access to the key or for a PIN; tpdf never sees it.",
     verdict: (verdict: ListedVerdict, why: string): string => {
       switch (verdict) {
         case "none":
@@ -206,7 +214,8 @@ const TEXT = catalog({
       " Um ein Bild deiner Unterschrift ohne Zertifikat auf eine Seite zu setzen, verwende " +
       "„Unterschriftsbild ohne Zertifikat platzieren...“ — es identifiziert niemanden und sperrt nichts.",
     notWritten: "Nicht signiert: Es wurde nichts geschrieben.",
-    place: "Ziehe ein Rechteck dort auf, wo die Signatur erscheinen soll. Esc bricht das Signieren ab.",
+    place:
+      "Ziehe ein Rechteck dort auf, wo die Signatur erscheinen soll. Esc bricht das Signieren ab.",
     unsaved:
       "Speichere zuerst deine Änderungen: Eine Signatur erfasst die Datei so, wie sie auf dem " +
       "Datenträger liegt, und dieses Dokument hat Änderungen, die noch nicht darin sind.",
@@ -221,9 +230,11 @@ const TEXT = catalog({
     noneLinux: (lead: string): string =>
       `${lead}, weder auf einer Smartcard oder einem Token noch in einer Zertifikatsdatei, die ` +
       "du hinzugefügt hast. „Zertifikatsdatei zum Signieren hinzufügen…“ fügt eine hinzu.",
-    noneStore: (lead: string): string => `${lead}, weder im Schlüsselbund noch im Zertifikatsspeicher.`,
+    noneStore: (lead: string): string =>
+      `${lead}, weder im Schlüsselbund noch im Zertifikatsspeicher.`,
     notOffered: (reasons: string): string => ` Gefunden, aber nicht angeboten — ${reasons}.`,
-    chooserIntro: "Das signierte Dokument wird als neue Datei gespeichert; das Original bleibt unverändert.",
+    chooserIntro:
+      "Das signierte Dokument wird als neue Datei gespeichert; das Original bleibt unverändert.",
     keyHintLinux:
       "tpdf fragt in einem eigenen Fenster nach der PIN einer Smartcard oder dem Passwort einer " +
       "Zertifikatsdatei, gibt sie an die Karte oder die Datei weiter und behält keine Kopie.",
@@ -260,7 +271,8 @@ const TEXT = catalog({
     timestampPart: (value: string): string => `\nZeitstempel: ${value}`,
     authorityPart: (value: string): string => `\nZeitstempeldienst: ${value}`,
     revocationPart: (value: string): string => `\nWiderruf: ${value}`,
-    authorityRevocationPart: (value: string): string => `\nWiderruf des Zeitstempeldienstes: ${value}`,
+    authorityRevocationPart: (value: string): string =>
+      `\nWiderruf des Zeitstempeldienstes: ${value}`,
     archivePart: (listed: string): string => `\nArchivzeitstempel: ${listed}.`,
     earlierPart: (count: number, listed: string): string =>
       `\n${count === 1 ? "Frühere Signatur" : "Frühere Signaturen"}: ${listed}.`,
@@ -271,7 +283,8 @@ const TEXT = catalog({
     visible: "Sichtbar",
     invisible: "Unsichtbar",
     invisibleHint: "Die Signatur ist in der Datei enthalten, nicht auf einer Seite sichtbar.",
-    dragHint: "Du wählst mit einer Vorschau, was sie zeigt, und ziehst dann ein Rechteck auf einer Seite auf.",
+    dragHint:
+      "Du wählst mit einer Vorschau, was sie zeigt, und ziehst dann ein Rechteck auf einer Seite auf.",
     fieldHint: (field: string): string =>
       `Du wählst mit einer Vorschau, was sie zeigt; sie wird im Feld ${field} gezeichnet.`,
     timestamp: "Zeitstempel",
@@ -306,27 +319,34 @@ const TEXT = catalog({
     longTermWithout: "Ohne Langzeitdaten signieren",
   },
   "de-DE-formal": {
-    withoutCertificate: " Um ein Bild Ihrer Unterschrift ohne Zertifikat auf eine Seite zu setzen, verwenden Sie " +
+    withoutCertificate:
+      " Um ein Bild Ihrer Unterschrift ohne Zertifikat auf eine Seite zu setzen, verwenden Sie " +
       "„Unterschriftsbild ohne Zertifikat platzieren...“ — es identifiziert niemanden und sperrt nichts.",
-    place: "Ziehen Sie ein Rechteck dort auf, wo die Signatur erscheinen soll. Esc bricht das Signieren ab.",
-    unsaved: "Speichern Sie zuerst Ihre Änderungen: Eine Signatur erfasst die Datei so, wie sie auf dem " +
+    place:
+      "Ziehen Sie ein Rechteck dort auf, wo die Signatur erscheinen soll. Esc bricht das Signieren ab.",
+    unsaved:
+      "Speichern Sie zuerst Ihre Änderungen: Eine Signatur erfasst die Datei so, wie sie auf dem " +
       "Datenträger liegt, und dieses Dokument hat Änderungen, die noch nicht darin sind.",
     noneLinux: (lead: string): string =>
       `${lead}, weder auf einer Smartcard oder einem Token noch in einer Zertifikatsdatei, die ` +
       "Sie hinzugefügt haben. „Zertifikatsdatei zum Signieren hinzufügen…“ fügt eine hinzu.",
-    keyHint: "Ihr Betriebssystem fragt eventuell nach dem Zugriff auf den Schlüssel oder nach einer PIN; " +
+    keyHint:
+      "Ihr Betriebssystem fragt eventuell nach dem Zugriff auf den Schlüssel oder nach einer PIN; " +
       "tpdf bekommt sie nie zu sehen.",
     notIntact: (name: string, field: string, reason: string): string =>
       `${name} wurde geschrieben, aber beim Zurücklesen war die neue Signatur ${field} nicht ` +
       `intakt: ${reason}. Verlassen Sie sich nicht auf diese Kopie.`,
-    dragHint: "Sie wählen mit einer Vorschau, was sie zeigt, und ziehen dann ein Rechteck auf einer Seite auf.",
+    dragHint:
+      "Sie wählen mit einer Vorschau, was sie zeigt, und ziehen dann ein Rechteck auf einer Seite auf.",
     fieldHint: (field: string): string =>
       `Sie wählen mit einer Vorschau, was sie zeigt; sie wird im Feld ${field} gezeichnet.`,
     noTimestamp: "Kein Zeitstempel, die Zeit stammt von der Uhr Ihres Computers",
-    stampHelp: "Es wurde nichts geschrieben. Die Signatur ist erstellt; Sie können den Zeitstempel erneut " +
+    stampHelp:
+      "Es wurde nichts geschrieben. Die Signatur ist erstellt; Sie können den Zeitstempel erneut " +
       "versuchen oder sie ohne Zeitstempel speichern. In beiden Fällen wird der Schlüssel nicht " +
       "erneut angefragt.",
-    longTermHelp: "Es wurde nichts geschrieben. Die Signatur ist erstellt und hat einen Zeitstempel; Sie können " +
+    longTermHelp:
+      "Es wurde nichts geschrieben. Die Signatur ist erstellt und hat einen Zeitstempel; Sie können " +
       "es erneut versuchen oder sie ohne die Langzeitdaten speichern — sie behält ihren " +
       "Zeitstempel. In beiden Fällen wird der Schlüssel nicht erneut angefragt.",
   },
@@ -566,8 +586,7 @@ export function afterSigning(signed: Signed): string {
   const ours = signed.signatures.find((s) => s.ours);
   const earlier = signed.signatures.filter((s) => !s.ours && !s.archive);
   const archives = signed.signatures.filter((s) => s.archive);
-  const unchecked =
-    ours?.integrity?.verdict === "unchecked" && ours.integrity.why === "budget";
+  const unchecked = ours?.integrity?.verdict === "unchecked" && ours.integrity.why === "budget";
   const said = TEXT();
   if (!ours || (ours.integrity?.verdict !== "intact" && !unchecked)) {
     return said.notIntact(name, signed.field, ours ? verdict(ours.integrity) : said.notInFile);
@@ -618,8 +637,10 @@ export function afterSigning(signed: Signed): string {
 
 /** Green means read back intact, including signatures already in the file. */
 export function succeeded(signed: Signed): boolean {
-  return signed.signatures.some(s => s.ours) &&
-    signed.signatures.every(s => s.integrity?.verdict === "intact");
+  return (
+    signed.signatures.some((s) => s.ours) &&
+    signed.signatures.every((s) => s.integrity?.verdict === "intact")
+  );
 }
 
 /** What {@link signDocument} needs from the shell. */
@@ -689,7 +710,10 @@ export interface SigningShell {
  * into that field: a visible one is drawn in the field's rectangle, so nothing
  * is dragged, and an invisible one is written into it all the same.
  */
-export async function signDocument(shell: SigningShell, field: SignTarget | null = null): Promise<string | null> {
+export async function signDocument(
+  shell: SigningShell,
+  field: SignTarget | null = null,
+): Promise<string | null> {
   // Before `dirty` is read, and that order is the point. What is signed is
   // the file on disk, and a form answer commits only when its control loses
   // the keyboard: read first, the document says it is saved while the answer
@@ -719,8 +743,14 @@ export async function signDocument(shell: SigningShell, field: SignTarget | null
   // one, and this never asks.
   const longTerm = chosen.longTerm === true && chosen.timestamp !== null;
   let outcome = await shell.sign(
-    chosen.identity, target.path, placement, chosen.timestamp, longTerm, field?.name ?? null,
-    chosen.lock === true, target.replace,
+    chosen.identity,
+    target.path,
+    placement,
+    chosen.timestamp,
+    longTerm,
+    field?.name ?? null,
+    chosen.lock === true,
+    target.replace,
   );
   // A timestamp or long-term data that did not come: nothing is written until
   // the reader says what to do, and signing without either is only ever that
@@ -902,7 +932,15 @@ export function askIdentity(
   locks.append(unanswered);
   const cancel = button(said.cancel);
   const next = button(said.sign, true);
-  dialog.append(heading, intro, certificates, appearanceSection, stamps, locks, buttons(cancel, next));
+  dialog.append(
+    heading,
+    intro,
+    certificates,
+    appearanceSection,
+    stamps,
+    locks,
+    buttons(cancel, next),
+  );
   document.body.append(dialog);
   return new Promise((resolve) => {
     let settled = false;

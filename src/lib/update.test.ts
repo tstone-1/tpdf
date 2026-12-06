@@ -68,7 +68,9 @@ describe("automatic update preference", () => {
     let value = initial;
     return {
       getItem: vi.fn(() => value),
-      setItem: vi.fn((_key: string, next: string) => { value = next; }),
+      setItem: vi.fn((_key: string, next: string) => {
+        value = next;
+      }),
     };
   }
 
@@ -77,7 +79,8 @@ describe("automatic update preference", () => {
     const downloadAndInstall = vi.fn();
     const check = vi.fn(async () => ({ version: "99.1.0", downloadAndInstall }));
     const updates = new Updates({ check }, undefined, () => storage);
-    await updates.checkOnLaunch(); await updates.checkOnLaunch();
+    await updates.checkOnLaunch();
+    await updates.checkOnLaunch();
     expect(check).toHaveBeenCalledTimes(1);
     expect(downloadAndInstall).not.toHaveBeenCalled();
     expect(storage.setItem).not.toHaveBeenCalled();
@@ -98,7 +101,8 @@ describe("automatic update preference", () => {
   });
 
   it("enables future launches without starting a request when the choice changes", async () => {
-    const storage = stored("false"), check = vi.fn(async () => null);
+    const storage = stored("false"),
+      check = vi.fn(async () => null);
     const updates = new Updates({ check }, undefined, () => storage);
     await updates.checkOnLaunch();
     updates.setAutomatic(true);
@@ -110,31 +114,49 @@ describe("automatic update preference", () => {
 
   it("skips automatic traffic for unreadable and malformed preferences", async () => {
     const check = vi.fn(async () => null);
-    for (const storage of [stored(""), stored("broken"), stored("false"), {
-      getItem: () => { throw new Error("unreadable"); }, setItem: vi.fn(),
-    }]) {
+    for (const storage of [
+      stored(""),
+      stored("broken"),
+      stored("false"),
+      {
+        getItem: () => {
+          throw new Error("unreadable");
+        },
+        setItem: vi.fn(),
+      },
+    ]) {
       const updates = new Updates({ check }, undefined, () => storage);
-      await updates.checkOnLaunch(); expect(updates.automatic).toBe(false);
+      await updates.checkOnLaunch();
+      expect(updates.automatic).toBe(false);
     }
-    await new Updates({ check }, undefined, () => { throw new Error("unavailable"); }).checkOnLaunch();
+    await new Updates({ check }, undefined, () => {
+      throw new Error("unavailable");
+    }).checkOnLaunch();
     expect(check).not.toHaveBeenCalled();
   });
 
   it("reports persistence errors, disables immediately and refuses an unsaved enable", async () => {
-    const storage = stored(), check = vi.fn(async () => null);
-    storage.setItem.mockImplementation(() => { throw new Error("full"); });
+    const storage = stored(),
+      check = vi.fn(async () => null);
+    storage.setItem.mockImplementation(() => {
+      throw new Error("full");
+    });
     const updates = new Updates({ check }, undefined, () => storage);
     expect(() => updates.setAutomatic(false)).toThrow("full");
     expect(updates.automatic).toBe(false);
     expect(() => updates.setAutomatic(true)).toThrow("full");
     expect(updates.automatic).toBe(false);
-    await updates.checkOnLaunch(); expect(check).not.toHaveBeenCalled();
+    await updates.checkOnLaunch();
+    expect(check).not.toHaveBeenCalled();
   });
 
   it("does not retry a failed automatic check", async () => {
-    const check = vi.fn(async () => { throw new Error("offline"); });
+    const check = vi.fn(async () => {
+      throw new Error("offline");
+    });
     const updates = new Updates({ check }, undefined, () => stored());
-    await updates.checkOnLaunch(); await updates.checkOnLaunch();
+    await updates.checkOnLaunch();
+    await updates.checkOnLaunch();
     expect(check).toHaveBeenCalledTimes(1);
   });
 
@@ -145,9 +167,11 @@ describe("automatic update preference", () => {
     const code = withoutComments(app);
     expect(code.match(/updates\.checkOnLaunch\(\)/g)).toHaveLength(1);
     expect(code.match(/updates\.check\(\)/g)).toHaveLength(1);
-    expect(missingFrom(functionIn(app, "async function checkAndSay(): Promise<void> {"), [
-      "notice = updateNotice(await updates.check(), appVersion);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function checkAndSay(): Promise<void> {"), [
+        "notice = updateNotice(await updates.check(), appVersion);",
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -174,7 +198,8 @@ describe("pluginUpdater", () => {
   it("lets a later check run once a timed-out one has failed", async () => {
     // The plugin rejects when its bound passes; the state machine must then be
     // free for the reader's own check, which a stall never allowed.
-    const check = vi.fn<UpdaterApi["check"]>()
+    const check = vi
+      .fn<UpdaterApi["check"]>()
       .mockRejectedValueOnce(new Error("operation timed out"))
       .mockResolvedValueOnce(handle("26.12.0"));
     const u = new Updates({ check }, undefined, () => ({ getItem: () => null, setItem: () => {} }));
@@ -193,15 +218,23 @@ describe("pluginUpdater", () => {
     const answers: (() => Promise<UpdateHandle | null>)[] = [
       async () => null,
       async () => handle("26.12.0"),
-      async () => { throw new Error("operation timed out"); },
+      async () => {
+        throw new Error("operation timed out");
+      },
     ];
     let n = 0;
     const check = vi.fn<UpdaterApi["check"]>(async () => {
       clock += took[n] ?? 0;
       return answers[n++]!();
     });
-    const u = new Updates({ check }, undefined, () => ({ getItem: () => null, setItem: () => {} }),
-      true, record, () => clock);
+    const u = new Updates(
+      { check },
+      undefined,
+      () => ({ getItem: () => null, setItem: () => {} }),
+      true,
+      record,
+      () => clock,
+    );
     await u.checkOnLaunch();
     await u.check();
     await u.check();
@@ -230,7 +263,9 @@ describe("pluginUpdater", () => {
 
   it("is what App.svelte hands the state machine", () => {
     const code = withoutComments(app);
-    expect(code).toContain('new Updates(\n    pluginUpdater(() => import("@tauri-apps/plugin-updater")),');
+    expect(code).toContain(
+      'new Updates(\n    pluginUpdater(() => import("@tauri-apps/plugin-updater")),',
+    );
     expect(code.match(/plugin-updater/g)).toHaveLength(1);
   });
 });
@@ -301,11 +336,10 @@ describe("Updates.check", () => {
     // Mutation: `if (this.#checking) return this.#checking;` -> `return
     // Promise.resolve(this.#state)` -> red.
     let release!: (v: UpdateHandle | null) => void;
-    const u = new Updates(
-      { check: () => new Promise((r) => (release = r)) },
-      undefined,
-      () => ({ getItem: () => null, setItem: () => {} }),
-    );
+    const u = new Updates({ check: () => new Promise((r) => (release = r)) }, undefined, () => ({
+      getItem: () => null,
+      setItem: () => {},
+    }));
     const launch = u.checkOnLaunch();
     const asked = u.check();
     release(handle("26.12.0"));
@@ -427,7 +461,12 @@ describe("Updates.install", () => {
   it("reports an unknown total as unknown throughout", async () => {
     const seen: (number | null)[] = [];
     const u = new Updates(
-      api(handle("26.9.0", [{ event: "Started", data: {} }, { event: "Progress", data: { chunkLength: 10 } }])),
+      api(
+        handle("26.9.0", [
+          { event: "Started", data: {} },
+          { event: "Progress", data: { chunkLength: 10 } },
+        ]),
+      ),
       (s) => {
         if (s.kind === "downloading") seen.push(s.percent);
       },
@@ -601,7 +640,10 @@ describe("finishing an update", () => {
       log,
       prompts,
       effects: {
-        unsaved: async () => { log.push("unsaved"); return options.unsaved ?? []; },
+        unsaved: async () => {
+          log.push("unsaved");
+          return options.unsaved ?? [];
+        },
         confirm: async (prompt: FinishPrompt) => {
           log.push("confirm");
           prompts.push(prompt);
@@ -628,7 +670,13 @@ describe("finishing an update", () => {
     await updates.install();
     const { effects: e, log } = effects({ agree: false });
     let release!: (names: string[]) => void;
-    const waiting = { ...e, unsaved: () => new Promise<string[]>((done) => { release = done; }) };
+    const waiting = {
+      ...e,
+      unsaved: () =>
+        new Promise<string[]>((done) => {
+          release = done;
+        }),
+    };
     const first = updates.finish("restart", true, waiting);
     await updates.finish("restart", true, e);
     expect(log).toEqual([]);
@@ -645,11 +693,23 @@ describe("finishing an update", () => {
     let inert = false;
     let complete!: () => void;
     let started!: () => void;
-    const downloading = new Promise<void>((resolve) => { started = resolve; });
-    const result = finishUpdate("install", state, true, { ...e,
-      setSurfaceInert: (held) => { inert = held; },
-      unsaved: async () => { expect(inert).toBe(true); return []; },
-      act: () => new Promise<void>((resolve) => { complete = resolve; started(); }),
+    const downloading = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const result = finishUpdate("install", state, true, {
+      ...e,
+      setSurfaceInert: (held) => {
+        inert = held;
+      },
+      unsaved: async () => {
+        expect(inert).toBe(true);
+        return [];
+      },
+      act: () =>
+        new Promise<void>((resolve) => {
+          complete = resolve;
+          started();
+        }),
     });
     await downloading;
     expect(inert).toBe(true);
@@ -661,7 +721,8 @@ describe("finishing an update", () => {
   it("restarts from the ready state with nothing unsaved, asking nobody", () => {
     // The ordinary press, and the one the whole feature exists for.
     const { log, effects: e } = effects();
-    return expect(finishUpdate("restart", ready, true, e)).resolves.toBe("acted")
+    return expect(finishUpdate("restart", ready, true, e))
+      .resolves.toBe("acted")
       .then(() => expect(log).toEqual(["unsaved", "hold", "act", "release"]));
   });
 
@@ -676,12 +737,19 @@ describe("finishing an update", () => {
     const { effects: e, log } = effects();
     let finish!: () => void;
     let started!: () => void;
-    const pending = new Promise<void>(resolve => { finish = resolve; });
-    const draining = new Promise<void>(resolve => { started = resolve; });
-    const done = finishUpdate("install", available, true, { ...e, settled: () => {
-      started();
-      return pending;
-    } });
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const draining = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const done = finishUpdate("install", available, true, {
+      ...e,
+      settled: () => {
+        started();
+        return pending;
+      },
+    });
     await draining;
     expect(log).not.toContain("act");
     finish();
@@ -691,9 +759,12 @@ describe("finishing an update", () => {
 
   it("shows the preflight refusal and leaves the update pending", async () => {
     const { effects: e, log } = effects();
-    const outcome = await finishUpdate("restart", ready, true, { ...e, unsaved: async () => {
-      throw new Error("Invalid field value");
-    } });
+    const outcome = await finishUpdate("restart", ready, true, {
+      ...e,
+      unsaved: async () => {
+        throw new Error("Invalid field value");
+      },
+    });
     expect(outcome).toBe("failed");
     expect(log).toEqual(["say:Error: Invalid field value"]);
   });
@@ -711,8 +782,14 @@ describe("finishing an update", () => {
     const e: FinishEffects = {
       setSurfaceInert: () => {},
       settled: async () => {},
-      unsaved: async () => { order.push(`unsaved:${held}`); return []; },
-      confirm: async () => { order.push("confirm"); return true; },
+      unsaved: async () => {
+        order.push(`unsaved:${held}`);
+        return [];
+      },
+      confirm: async () => {
+        order.push("confirm");
+        return true;
+      },
       act: async () => {
         heldDuringAct = held;
         await Promise.resolve();
@@ -721,7 +798,9 @@ describe("finishing an update", () => {
       say: (message) => order.push(`say:${message}:${held}`),
       hold: () => {
         held = true;
-        return () => { held = false; };
+        return () => {
+          held = false;
+        };
       },
     };
     expect(await finishUpdate("install", available, true, e)).toBe("failed");
@@ -763,7 +842,8 @@ describe("finishing an update", () => {
     // Windows this is the press that would otherwise close the application with
     // a document unsaved.
     const { log, prompts, effects: e } = effects({ unsaved: ["a.pdf", "b.pdf"], agree: false });
-    return expect(finishUpdate("install", available, true, e)).resolves.toBe("cancelled")
+    return expect(finishUpdate("install", available, true, e))
+      .resolves.toBe("cancelled")
       .then(() => {
         expect(log).toEqual(["unsaved", "hold", "confirm", "release"]);
         expect(prompts[0]?.message).toContain("closes tpdf");
@@ -814,20 +894,30 @@ describe("finishing an update", () => {
     expect(stepEndsProcess("install", true)).toBe(false);
     expect(stepEndsProcess("install", false)).toBe(true);
     // The shell asks that function, and not the platform alone.
-    expect(missingFrom(functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"), [
-      "const ends = stepEndsProcess(step, isMac());",
-    ])).toEqual([]);
+    expect(
+      missingFrom(
+        functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"),
+        ["const ends = stepEndsProcess(step, isMac());"],
+      ),
+    ).toEqual([]);
   });
 
   it("holds edits through the busy state the edit commands obey", () => {
     // The hold is only as good as what it is wired to. `documentTasks` is the
     // gate `applyEdit` and the edit commands read (`documentBusy`).
     // Mutation: wire `hold: () => () => {}` -> red.
-    expect(missingFrom(functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"), [
-      "hold: () => documentTasks.hold(),",
-      "setSurfaceInert: (inert) => { updateExitHeld = inert; },",
-    ])).toEqual([]);
-    expect(withoutComments(app)).toContain("if (copyTaskBusy || (documentBusy && !committingPopup)) return Promise.resolve(null);");
+    expect(
+      missingFrom(
+        functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"),
+        [
+          "hold: () => documentTasks.hold(),",
+          "setSurfaceInert: (inert) => { updateExitHeld = inert; },",
+        ],
+      ),
+    ).toEqual([]);
+    expect(withoutComments(app)).toContain(
+      "if (copyTaskBusy || (documentBusy && !committingPopup)) return Promise.resolve(null);",
+    );
   });
 
   it("waits for the reading position to land before ending the process", () => {
@@ -840,12 +930,17 @@ describe("finishing an update", () => {
     // Read as text with the comments taken out: the wait is in the step, and
     // so is the relaunch. That the one comes before the other is not something
     // text can say (`sourcetext.ts`).
-    expect(missingFrom(functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"), [
-      "await places.settled();",
-      "await tabRecorder.settled();",
-      "await sessionWrites.settled();",
-      'const { relaunch } = await import("@tauri-apps/plugin-process");',
-    ])).toEqual([]);
+    expect(
+      missingFrom(
+        functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"),
+        [
+          "await places.settled();",
+          "await tabRecorder.settled();",
+          "await sessionWrites.settled();",
+          'const { relaunch } = await import("@tauri-apps/plugin-process");',
+        ],
+      ),
+    ).toEqual([]);
   });
 
   it("tells the reader when the step itself fails, rather than failing silently", async () => {
@@ -865,7 +960,9 @@ describe("finishing an update", () => {
     // -> red.
     const broken: UpdateHandle = {
       version: "26.8.2",
-      downloadAndInstall: async () => { throw new Error("connection reset"); },
+      downloadAndInstall: async () => {
+        throw new Error("connection reset");
+      },
     };
     const updates = new Updates(api(broken));
     await updates.check();
@@ -877,17 +974,22 @@ describe("finishing an update", () => {
     for (const state of [{ kind: "available", version: "26.8.2" }, { kind: "current" }] as const) {
       expect(installFailure(state)).toBeNull();
     }
-    expect(missingFrom(functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"), [
-      "const failure = installFailure(await updates.install());",
-      "if (failure) say(failure);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(
+        functionIn(app, "async function finishUpdateStep(step: FinishStep): Promise<void> {"),
+        ["const failure = installFailure(await updates.install());", "if (failure) say(failure);"],
+      ),
+    ).toEqual([]);
   });
 });
 
 describe("a platform that does not update in place", () => {
   it("never asks the network, at launch or when asked, and says where updates are", async () => {
     let asked = 0;
-    const check = async () => { asked += 1; return null; };
+    const check = async () => {
+      asked += 1;
+      return null;
+    };
     const storage = { getItem: () => null, setItem: () => {} };
     const updates = new Updates({ check }, undefined, () => storage, false);
     expect(updates.automatic).toBe(true);

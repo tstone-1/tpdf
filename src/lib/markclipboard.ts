@@ -42,8 +42,10 @@ const TEXT = catalog({
   "de-DE": {
     targetGone: "Die Zielseite des kopierten Links wurde entfernt.",
     nib: "Die Strichbreite lässt sich auf dieser Seite nicht beibehalten.",
-    reply: "Eine Antwort muss bei ihrem Kommentar bleiben und lässt sich nicht ausschneiden oder kopieren.",
-    words: "Eine Textmarkierung lässt sich nicht kopieren, weil ihr auf einer anderen Seite der zugehörige Text fehlt.",
+    reply:
+      "Eine Antwort muss bei ihrem Kommentar bleiben und lässt sich nicht ausschneiden oder kopieren.",
+    words:
+      "Eine Textmarkierung lässt sich nicht kopieren, weil ihr auf einer anderen Seite der zugehörige Text fehlt.",
     field: "Ein Formularfeld lässt sich mit dem Befehl zum Duplizieren vervielfältigen.",
     pixels: "Das Bild konnte nicht kopiert werden, weil seine Bilddaten nicht lesbar waren.",
     signature: "Das Unterschriftsbild konnte ohne seine Bilddaten nicht kopiert werden.",
@@ -126,7 +128,8 @@ export function describe(mark: MarkView, pixels?: PicturePixels): CopiedMark | s
     kind: mark.kind,
     quads: [...mark.quads],
     strokes: mark.strokes.map((stroke) => [...stroke]),
-    note: mark.note, ...(mark.styles?.length ? { styles: mark.styles } : {}),
+    note: mark.note,
+    ...(mark.styles?.length ? { styles: mark.styles } : {}),
     color: [...mark.color],
     width: mark.width,
     stamp: mark.stamp,
@@ -141,7 +144,9 @@ export function describe(mark: MarkView, pixels?: PicturePixels): CopiedMark | s
  * rectangle and no strokes for the rest.
  */
 export function shapeOf(mark: CopiedMark): { quads: number[]; strokes: number[][] } {
-  return hasStrokes(mark.kind) ? { quads: [], strokes: mark.strokes } : { quads: mark.quads, strokes: [] };
+  return hasStrokes(mark.kind)
+    ? { quads: [], strokes: mark.strokes }
+    : { quads: mark.quads, strokes: [] };
 }
 
 /** The marks last copied, for every tab of the window. */
@@ -156,8 +161,11 @@ export class MarkClipboard {
     const generation = ++this.generation;
     const current = () => generation === this.generation;
     this.pending = read(current);
-    try { await this.pending; }
-    finally { if (current()) this.pending = null; }
+    try {
+      await this.pending;
+    } finally {
+      if (current()) this.pending = null;
+    }
   }
 
   get canPaste(): boolean {
@@ -223,52 +231,91 @@ export class MarkClipboard {
     if (!this.source || this.source.doc !== previous.doc) return;
     const remap = (id: PageId | null): PageId | null => {
       const slot = id === null ? undefined : previous.map.slotOfId(id);
-      return slot === undefined ? null : reopened.map.idOf(slot) ?? null;
+      return slot === undefined ? null : (reopened.map.idOf(slot) ?? null);
     };
-    this.held = this.held.map(mark => mark.targetPage === undefined ? mark : { ...mark, targetPage: remap(mark.targetPage) });
+    this.held = this.held.map((mark) =>
+      mark.targetPage === undefined ? mark : { ...mark, targetPage: remap(mark.targetPage) },
+    );
     this.source = { ...this.source, doc: reopened.doc, page: remap(this.source.page) };
   }
 
   /** Return displayed geometry for the destination's fit check and pixels in its storage orientation. */
-  forPaste(unit: number, destinationTurns: number, destination?: { doc: number; map: PageMap }): readonly CopiedMark[] {
+  forPaste(
+    unit: number,
+    destinationTurns: number,
+    destination?: { doc: number; map: PageMap },
+  ): readonly CopiedMark[] {
     if (!this.source) return [];
-    const held = destination?.doc === this.source.doc && this.held.some(mark => mark.targetPage !== undefined)
-      ? this.held.map(mark => {
-        if (mark.targetPage === undefined) return mark;
-        const slot = mark.targetPage === null ? undefined : destination.map.slotOfId(mark.targetPage);
-        if (slot === undefined) throw new Error(TEXT().targetGone);
-        return { ...mark, note: String(slot + 1) };
-      }) : this.held;
+    const held =
+      destination?.doc === this.source.doc &&
+      this.held.some((mark) => mark.targetPage !== undefined)
+        ? this.held.map((mark) => {
+            if (mark.targetPage === undefined) return mark;
+            const slot =
+              mark.targetPage === null ? undefined : destination.map.slotOfId(mark.targetPage);
+            if (slot === undefined) throw new Error(TEXT().targetGone);
+            return { ...mark, note: String(slot + 1) };
+          })
+        : this.held;
     const { frame } = this.source;
     const scale = this.source.unit / unit;
     const rotate = frame.turns - destinationTurns;
-    if (scale === 1 && this.source.unit === 1 && !frame.turns && !rotate && !frame.crop.left && !frame.crop.top) return held;
+    if (
+      scale === 1 &&
+      this.source.unit === 1 &&
+      !frame.turns &&
+      !rotate &&
+      !frame.crop.left &&
+      !frame.crop.top
+    )
+      return held;
     // The annotation command accepts a physical nib width.
     // Refuse the group before placing its first mark if a stroke would change.
     const sourceUnit = this.source.unit;
-    if (held.some(mark => hasStrokes(mark.kind) && (mark.width * sourceUnit < 0.25 || mark.width * sourceUnit > 24))) {
+    if (
+      held.some(
+        (mark) =>
+          hasStrokes(mark.kind) && (mark.width * sourceUnit < 0.25 || mark.width * sourceUnit > 24),
+      )
+    ) {
       throw new Error(TEXT().nib);
     }
     const display = (left: number, top: number, right: number, bottom: number) =>
-      viewRect(intoCrop([left, top, right, bottom], frame.crop), frame.turns, frame.width_pt, frame.height_pt);
-    return held.map(mark => {
+      viewRect(
+        intoCrop([left, top, right, bottom], frame.crop),
+        frame.turns,
+        frame.width_pt,
+        frame.height_pt,
+      );
+    return held.map((mark) => {
       const quads: number[] = [];
       for (let i = 0; i < mark.quads.length; i += 4) {
-        const box = display(mark.quads[i]!, mark.quads[i + 1]!, mark.quads[i + 2]!, mark.quads[i + 3]!);
+        const box = display(
+          mark.quads[i]!,
+          mark.quads[i + 1]!,
+          mark.quads[i + 2]!,
+          mark.quads[i + 3]!,
+        );
         quads.push(box.left * scale, box.top * scale, box.right * scale, box.bottom * scale);
       }
-      const strokes = mark.strokes.map(stroke => {
+      const strokes = mark.strokes.map((stroke) => {
         const points: number[] = [];
         for (let i = 0; i < stroke.length; i += 2) {
-          const x = stroke[i]!, y = stroke[i + 1]!;
+          const x = stroke[i]!,
+            y = stroke[i + 1]!;
           const point = display(x, y, x, y);
           points.push(point.left * scale, point.top * scale);
         }
         return points;
       });
-      return { ...mark, quads, strokes, width: hasStrokes(mark.kind) ? mark.width * sourceUnit : mark.width,
+      return {
+        ...mark,
+        quads,
+        strokes,
+        width: hasStrokes(mark.kind) ? mark.width * sourceUnit : mark.width,
         ...(mark.picture && { picture: rotatePixels(mark.picture, rotate) }),
-        ...(mark.image && { image: rotateSignature(mark.image, rotate) }) };
+        ...(mark.image && { image: rotateSignature(mark.image, rotate) }),
+      };
     });
   }
 

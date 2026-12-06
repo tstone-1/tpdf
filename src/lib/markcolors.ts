@@ -215,7 +215,8 @@ export function cssColor(rgb: MarkColor): string {
 
 /** Default is a per-kind choice, represented by the actual highlight and drawing colors. */
 export function swatchBackground(entry: Swatch): string {
-  return entry.rgb !== null ? cssColor(entry.rgb)
+  return entry.rgb !== null
+    ? cssColor(entry.rgb)
     : `linear-gradient(135deg, ${cssColor(MARK_COLORS.highlight)} 50%, ${cssColor(MARK_COLORS.ink)} 50%)`;
 }
 

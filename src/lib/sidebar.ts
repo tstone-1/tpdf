@@ -90,14 +90,7 @@ const WIDTH = 260;
 
 /** Which panel is showing. */
 export type Tab =
-  | "outline"
-  | "pages"
-  | "results"
-  | "comments"
-  | "marks"
-  | "redactions"
-  | "hidden"
-  | "changes";
+  "outline" | "pages" | "results" | "comments" | "marks" | "redactions" | "hidden" | "changes";
 
 export interface SidebarOptions {
   /** Called when a row is activated. `top` is points from the page's top. */
@@ -253,8 +246,7 @@ export class Sidebar {
     // outline they are navigating is not all of it.
     this.notice = document.createElement("div");
     this.notice.setAttribute("role", "status");
-    this.notice.style.cssText =
-      "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
+    this.notice.style.cssText = "flex:none;padding:0.3rem 0.7rem;opacity:0.7;display:none;";
 
     this.tree = document.createElement("div");
     this.tree.setAttribute("role", "tree");
@@ -473,11 +465,11 @@ export class Sidebar {
       button.tabIndex = on ? 0 : -1;
       button.style.background = on
         ? "color-mix(in srgb, currentColor 12%, transparent)"
-        // **`none`, not the empty string.** Clearing the inline value hands the
-        // button back to the web view's own grey face, which is darker than
-        // the selected tint and made every tab but the selected one look
-        // pressed.
-        : "none";
+        : // **`none`, not the empty string.** Clearing the inline value hands the
+          // button back to the web view's own grey face, which is darker than
+          // the selected tint and made every tab but the selected one look
+          // pressed.
+          "none";
       // No weight to change now that the face is a picture; the dimmed ones
       // are what make the selected tab read as selected in both themes.
       button.style.opacity = on ? "1" : "0.6";
@@ -586,9 +578,10 @@ export class Sidebar {
     if (this.destinationGeometry !== geometry) {
       this.destinationGeometry = geometry;
       const project = this.opts.destinationTop;
-      this.reach = reachOrder(this.ordered, project
-        ? (target) => project(target.page, target.top_pt, target.other_edges)
-        : undefined);
+      this.reach = reachOrder(
+        this.ordered,
+        project ? (target) => project(target.page, target.top_pt, target.other_edges) : undefined,
+      );
       this.asked = { page: -1, top: -1 };
     }
     // Rounded, because the answer cannot change on a sub-point movement and
@@ -614,9 +607,7 @@ export class Sidebar {
     if (!element) return;
     if (on) element.setAttribute("aria-current", "true");
     else element.removeAttribute("aria-current");
-    element.style.background = on
-      ? "color-mix(in srgb, currentColor 10%, transparent)"
-      : "";
+    element.style.background = on ? "color-mix(in srgb, currentColor 10%, transparent)" : "";
   }
 
   private paint(): void {
@@ -654,7 +645,8 @@ export class Sidebar {
     // The roving tabindex has to land somewhere before the first Tab, and the
     // row the reader is in beats the first row when there is one.
     if (!this.focused || !this.rows.some((row) => row.id === this.focused)) {
-      this.focused = this.rows.find((row) => row.id === this.current)?.id ?? this.rows[0]?.id ?? null;
+      this.focused =
+        this.rows.find((row) => row.id === this.current)?.id ?? this.rows[0]?.id ?? null;
     }
 
     for (const row of this.rows) {
@@ -866,7 +858,6 @@ export class Sidebar {
   }
 }
 
-
 /**
  * What the limits banner says, naming the bound that fired, or `null` when
  * none did. The banner is shown on exactly a non-null answer, so a bound this
@@ -904,7 +895,9 @@ const TEXT = catalog({
     tooDeep: "nests deeper than tpdf will follow",
     overBudget: "has more entries than tpdf will show",
     titlesClipped: (count: number) =>
-      count === 1 ? "has 1 title tpdf shows only in part" : `has ${count} titles tpdf shows only in part`,
+      count === 1
+        ? "has 1 title tpdf shows only in part"
+        : `has ${count} titles tpdf shows only in part`,
     incomplete: (parts: string) => `This outline ${parts} — what is shown is incomplete.`,
   },
   "de-DE": {
@@ -926,7 +919,9 @@ const TEXT = catalog({
     tooDeep: "ist tiefer verschachtelt, als tpdf folgt",
     overBudget: "hat mehr Einträge, als tpdf anzeigt",
     titlesClipped: (count: number) =>
-      count === 1 ? "hat 1 Titel, den tpdf nur teilweise anzeigt" : `hat ${count} Titel, die tpdf nur teilweise anzeigt`,
+      count === 1
+        ? "hat 1 Titel, den tpdf nur teilweise anzeigt"
+        : `hat ${count} Titel, die tpdf nur teilweise anzeigt`,
     incomplete: (parts: string) => `Diese Gliederung ${parts}; die Anzeige ist unvollständig.`,
   },
 });

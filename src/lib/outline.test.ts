@@ -65,7 +65,13 @@ describe("Expansion.setAll", () => {
     const expansion = new Expansion();
     expansion.setAll(closed(), true);
     expect(flatten(closed(), expansion).map((row) => row.title)).toEqual([
-      "Introduction", "Chapter One", "Setup", "Fonts", "Subsetting", "Chapter Two", "Appendix",
+      "Introduction",
+      "Chapter One",
+      "Setup",
+      "Fonts",
+      "Subsetting",
+      "Chapter Two",
+      "Appendix",
     ]);
   });
 
@@ -73,12 +79,20 @@ describe("Expansion.setAll", () => {
     const expansion = new Expansion();
     expansion.setAll(manual(), false);
     expect(flatten(manual(), expansion).map((row) => row.title)).toEqual([
-      "Introduction", "Chapter One", "Chapter Two", "Appendix",
+      "Introduction",
+      "Chapter One",
+      "Chapter Two",
+      "Appendix",
     ]);
     // Opening Chapter One again finds Fonts closed too.
     expansion.toggle("1");
     expect(flatten(manual(), expansion).map((row) => row.title)).toEqual([
-      "Introduction", "Chapter One", "Setup", "Fonts", "Chapter Two", "Appendix",
+      "Introduction",
+      "Chapter One",
+      "Setup",
+      "Fonts",
+      "Chapter Two",
+      "Appendix",
     ]);
   });
 });
@@ -99,15 +113,7 @@ describe("flatten", () => {
 
   it("numbers rows by their path through the tree", () => {
     const rows = flatten(manual(), new Expansion());
-    expect(rows.map((row) => row.id)).toEqual([
-      "0",
-      "1",
-      "1.0",
-      "1.1",
-      "1.1.0",
-      "2",
-      "3",
-    ]);
+    expect(rows.map((row) => row.id)).toEqual(["0", "1", "1.0", "1.1", "1.1.0", "2", "3"]);
   });
 
   it("records depth so a row can be indented", () => {
@@ -139,9 +145,7 @@ describe("flatten", () => {
 
   it("starts a subtree collapsed when the producer marked it closed", () => {
     const tree = [item("Chapter", page(0), [item("Section", page(1))], false)];
-    expect(flatten(tree, new Expansion()).map((r) => r.title)).toEqual([
-      "Chapter",
-    ]);
+    expect(flatten(tree, new Expansion()).map((r) => r.title)).toEqual(["Chapter"]);
   });
 
   it("opens a producer-closed subtree when it is toggled", () => {
@@ -150,10 +154,7 @@ describe("flatten", () => {
     const tree = [item("Chapter", page(0), [item("Section", page(1))], false)];
     const expansion = new Expansion();
     expansion.toggle("0");
-    expect(flatten(tree, expansion).map((r) => r.title)).toEqual([
-      "Chapter",
-      "Section",
-    ]);
+    expect(flatten(tree, expansion).map((r) => r.title)).toEqual(["Chapter", "Section"]);
   });
 
   it("marks a row without children as having none", () => {
@@ -224,9 +225,7 @@ describe("Expansion", () => {
 
 describe("openFlagOf", () => {
   it("finds a nested entry's flag", () => {
-    const tree = [
-      item("Chapter", page(0), [item("Section", page(1), [], false)]),
-    ];
+    const tree = [item("Chapter", page(0), [item("Section", page(1), [], false)])];
     expect(openFlagOf(tree, "0")).toBe(true);
     expect(openFlagOf(tree, "0.0")).toBe(false);
   });
@@ -301,9 +300,7 @@ describe("currentId", () => {
     // its expand-everything with a fresh `Expansion` was invisible against a
     // tree whose entries all say `open: true`. Found by making exactly that
     // mutation and watching all 58 checks pass.
-    const tree = [
-      item("Chapter One", page(1), [item("Setup", page(1, 400))], false),
-    ];
+    const tree = [item("Chapter One", page(1), [item("Setup", page(1, 400))], false)];
     expect(flatten(tree, new Expansion()).some((r) => r.id === "0.0")).toBe(false);
     expect(currentId(allRows(tree), 1, 500)).toBe("0.0");
   });
@@ -367,7 +364,6 @@ describe("isNavigable", () => {
   });
 });
 
-
 describe("currentIdIn", () => {
   /**
    * A scrambled outline, big enough that a walk and a search differ.
@@ -387,10 +383,7 @@ describe("currentIdIn", () => {
       // Every eighth entry is unreachable, so the search has to skip the same
       // rows the walk does rather than merely land in the same place.
       items.push(
-        item(
-          `Entry ${at}`,
-          at % 8 === 7 ? { kind: "none" } : page(where, (seed % 800) || null),
-        ),
+        item(`Entry ${at}`, at % 8 === 7 ? { kind: "none" } : page(where, seed % 800 || null)),
       );
     }
     return items;

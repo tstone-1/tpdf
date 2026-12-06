@@ -35,7 +35,11 @@ const TEXT = catalog({
 });
 
 /** The notice for page `page` (1-based), copied with `leftOut` texts left out. */
-export function pageCopyNotice(page: number, leftOut: number, locale?: Parameters<typeof TEXT>[0]): string {
+export function pageCopyNotice(
+  page: number,
+  leftOut: number,
+  locale?: Parameters<typeof TEXT>[0],
+): string {
   const text = TEXT(locale);
   return text.pageCopied(page) + (leftOut > 0 ? text.leftOut(leftOut) : "");
 }

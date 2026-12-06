@@ -3,7 +3,8 @@ import { catalog } from "./i18n";
 
 const TEXT = catalog({
   "en-US": {
-    automaticOrder: "The document's font; for characters it lacks, the same font if it is installed on this computer, otherwise Noto Sans",
+    automaticOrder:
+      "The document's font; for characters it lacks, the same font if it is installed on this computer, otherwise Noto Sans",
     width: "Width (pt)",
     height: "Height (pt)",
     fontSize: "Font size (pt)",
@@ -11,10 +12,12 @@ const TEXT = catalog({
     automatic: "Original with automatic fallback",
     originalOnly: "Original only",
     wrap: "Wrap within box",
-    sizeRange: (unit: number) => `Use a font size from ${unit} to ${512 * unit} pt and a box from ${0.1 * unit} to ${14400 * unit} pt.`,
+    sizeRange: (unit: number) =>
+      `Use a font size from ${unit} to ${512 * unit} pt and a box from ${0.1 * unit} to ${14400 * unit} pt.`,
   },
   "de-DE": {
-    automaticOrder: "Die Schrift des Dokuments; für Zeichen, die ihr fehlen, dieselbe Schrift, wenn sie auf diesem Computer installiert ist, sonst Noto Sans",
+    automaticOrder:
+      "Die Schrift des Dokuments; für Zeichen, die ihr fehlen, dieselbe Schrift, wenn sie auf diesem Computer installiert ist, sonst Noto Sans",
     width: "Breite (pt)",
     height: "Höhe (pt)",
     fontSize: "Schriftgröße (pt)",
@@ -22,10 +25,12 @@ const TEXT = catalog({
     automatic: "Original mit automatischem Ersatz",
     originalOnly: "Nur Original",
     wrap: "Im Kasten umbrechen",
-    sizeRange: (unit: number) => `Verwende eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,
+    sizeRange: (unit: number) =>
+      `Verwende eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,
   },
   "de-DE-formal": {
-    sizeRange: (unit: number) => `Verwenden Sie eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,
+    sizeRange: (unit: number) =>
+      `Verwenden Sie eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,
   },
 });
 
@@ -51,10 +56,17 @@ export function defaultTextLayout(run: TextRun): TextLayout {
   const x = Math.hypot(run.matrix[0], run.matrix[1]);
   const y = Math.hypot(run.matrix[2], run.matrix[3]);
   const round = (value: number) => Math.ceil(value * 1000) / 1000;
-  const sourceSize = run.size * y, size = round(sourceSize);
-  const height = Math.max(sourceSize * 1.25, run.minimum_height ?? 0) * size / sourceSize;
-  return { width: Math.max(0.1, round(run.advance * x)), height: Math.max(0.1, round(height)),
-    size, wrap: false, font: "auto", grow: true };
+  const sourceSize = run.size * y,
+    size = round(sourceSize);
+  const height = (Math.max(sourceSize * 1.25, run.minimum_height ?? 0) * size) / sourceSize;
+  return {
+    width: Math.max(0.1, round(run.advance * x)),
+    height: Math.max(0.1, round(height)),
+    size,
+    wrap: false,
+    font: "auto",
+    grow: true,
+  };
 }
 
 /** What "Original with automatic fallback" tries, in order, for a character the
@@ -84,48 +96,94 @@ export class TextLayoutControls {
   readonly font = document.createElement("select");
   readonly wrap = document.createElement("input");
 
-  constructor(change: () => void, private readonly unit = 1) {
+  constructor(
+    change: () => void,
+    private readonly unit = 1,
+  ) {
     this.root.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin:8px 0";
     const text = TEXT();
     for (const [title, input, min, max] of [
-      [text.width, this.width, 0.1, 14400], [text.height, this.height, 0.1, 14400],
+      [text.width, this.width, 0.1, 14400],
+      [text.height, this.height, 0.1, 14400],
       [text.fontSize, this.size, 1, 512],
     ] as const) {
-      const label = document.createElement("label"); label.textContent = title;
-      input.type = "number"; input.min = String(min * this.unit); input.max = String(max * this.unit); input.step = "0.1";
-      input.style.cssText = "display:block;width:105px"; input.setAttribute("aria-label", title);
-      label.append(input); this.root.append(label);
+      const label = document.createElement("label");
+      label.textContent = title;
+      input.type = "number";
+      input.min = String(min * this.unit);
+      input.max = String(max * this.unit);
+      input.step = "0.1";
+      input.style.cssText = "display:block;width:105px";
+      input.setAttribute("aria-label", title);
+      label.append(input);
+      this.root.append(label);
       // One listener, so `sized` is already true when `change` reads the layout.
-      input.addEventListener("input", () => { if (input === this.width) this.sized = true; change(); });
+      input.addEventListener("input", () => {
+        if (input === this.width) this.sized = true;
+        change();
+      });
     }
-    const label = document.createElement("label"); label.textContent = text.font;
-    this.font.setAttribute("aria-label", text.font); this.font.style.cssText = "display:block;max-width:260px";
-    for (const [value, title] of [["auto", text.automatic], ["original", text.originalOnly],
-      ["noto_sans", "Noto Sans"], ["noto_sans_bold", "Noto Sans Bold"],
-      ["noto_sans_italic", "Noto Sans Italic"], ["noto_sans_bold_italic", "Noto Sans Bold Italic"],
-      ["noto_sans_cjk_sc", "Noto Sans CJK SC"], ["noto_sans_cjk_sc_bold", "Noto Sans CJK SC Bold"]]) {
-      const option = document.createElement("option"); option.value = value!; option.textContent = title!;
+    const label = document.createElement("label");
+    label.textContent = text.font;
+    this.font.setAttribute("aria-label", text.font);
+    this.font.style.cssText = "display:block;max-width:260px";
+    for (const [value, title] of [
+      ["auto", text.automatic],
+      ["original", text.originalOnly],
+      ["noto_sans", "Noto Sans"],
+      ["noto_sans_bold", "Noto Sans Bold"],
+      ["noto_sans_italic", "Noto Sans Italic"],
+      ["noto_sans_bold_italic", "Noto Sans Bold Italic"],
+      ["noto_sans_cjk_sc", "Noto Sans CJK SC"],
+      ["noto_sans_cjk_sc_bold", "Noto Sans CJK SC Bold"],
+    ]) {
+      const option = document.createElement("option");
+      option.value = value!;
+      option.textContent = title!;
       // The order automatic mode tries, which the preview line then names: the
       // worker's `layout::prepare` is where it is decided.
       if (value === "auto") option.title = AUTOMATIC_ORDER;
       this.font.append(option);
     }
-    label.append(this.font); this.root.append(label); this.font.addEventListener("change", change);
-    const wrapping = document.createElement("label"); wrapping.textContent = text.wrap;
-    this.wrap.type = "checkbox"; this.wrap.setAttribute("aria-label", text.wrap);
-    wrapping.append(this.wrap); this.root.append(wrapping); this.wrap.addEventListener("change", change);
+    label.append(this.font);
+    this.root.append(label);
+    this.font.addEventListener("change", change);
+    const wrapping = document.createElement("label");
+    wrapping.textContent = text.wrap;
+    this.wrap.type = "checkbox";
+    this.wrap.setAttribute("aria-label", text.wrap);
+    wrapping.append(this.wrap);
+    this.root.append(wrapping);
+    this.wrap.addEventListener("change", change);
   }
   read(): TextLayout {
-    return { width: Number(this.width.value) / this.unit, height: Number(this.height.value) / this.unit, size: Number(this.size.value) / this.unit,
-      font: this.font.value as TextLayout["font"], wrap: this.wrap.checked, grow: !this.sized };
+    return {
+      width: Number(this.width.value) / this.unit,
+      height: Number(this.height.value) / this.unit,
+      size: Number(this.size.value) / this.unit,
+      font: this.font.value as TextLayout["font"],
+      wrap: this.wrap.checked,
+      grow: !this.sized,
+    };
   }
   set(value: TextLayout): void {
-    this.width.value = String(value.width * this.unit); this.height.value = String(value.height * this.unit); this.size.value = String(value.size * this.unit);
-    this.font.value = value.font; this.wrap.checked = value.wrap; this.sized = !value.grow;
+    this.width.value = String(value.width * this.unit);
+    this.height.value = String(value.height * this.unit);
+    this.size.value = String(value.size * this.unit);
+    this.font.value = value.font;
+    this.wrap.checked = value.wrap;
+    this.sized = !value.grow;
   }
   error(): string | null {
     const { width, height, size } = this.read();
-    return ![width, height, size].every(Number.isFinite) || width < 0.1 || width > 14400 || height < 0.1 || height > 14400 || size < 1 || size > 512
-      ? TEXT().sizeRange(this.unit) : null;
+    return ![width, height, size].every(Number.isFinite) ||
+      width < 0.1 ||
+      width > 14400 ||
+      height < 0.1 ||
+      height > 14400 ||
+      size < 1 ||
+      size > 512
+      ? TEXT().sizeRange(this.unit)
+      : null;
   }
 }

@@ -15,7 +15,10 @@ describe("the cases shared with the Python lexer", () => {
   it("has cases of every kind", () => {
     expect(shared.cases.length).toBeGreaterThan(5);
     for (const kind of ["code", "comment", "literal"] as const) {
-      expect(shared.cases.some((one) => one[kind].length > 0), kind).toBe(true);
+      expect(
+        shared.cases.some((one) => one[kind].length > 0),
+        kind,
+      ).toBe(true);
     }
   });
 
@@ -54,7 +57,7 @@ describe("source with its comments removed", () => {
 
   it("keeps what only looks like a comment", () => {
     const source = [
-      'const at = "https://example.com/a"; const b = \'//not\';',
+      "const at = \"https://example.com/a\"; const b = '//not';",
       "const c = `x // ${ y /* gone */ } // z`;",
       "const d = /^https?:\\/\\//.test(at) ? a / b : c;",
       "const e = `${ `inner // kept` }`;",
@@ -80,7 +83,9 @@ describe("source with its comments removed", () => {
 
   it("compares a line with its white space ignored, and nothing else", () => {
     const source = "call(\n    one,\n    two,\n  );";
-    expect(missingFrom(source, ["call( one, two, );", "call(one,two,);", "call(one, two,\r\n\t);"])).toEqual([]);
+    expect(
+      missingFrom(source, ["call( one, two, );", "call(one,two,);", "call(one, two,\r\n\t);"]),
+    ).toEqual([]);
     // A token is not white space: the trailing comma a formatter adds is still missing.
     expect(missingFrom(source, ["call(one, two)"])).toEqual(["call(one, two)"]);
   });
@@ -132,7 +137,14 @@ describe("one function of a source", () => {
   });
 
   it("finds a beginning that a formatter wrapped, and starts the answer at it", () => {
-    const wrapped = ["  function third(", "    a: number", "  ): void {", "    three();", "  }", "  after();"].join("\n");
+    const wrapped = [
+      "  function third(",
+      "    a: number",
+      "  ): void {",
+      "    three();",
+      "  }",
+      "  after();",
+    ].join("\n");
     const third = functionIn(wrapped, "function third(a: number): void {");
     expect(third.startsWith("function third(")).toBe(true);
     expect(third).toContain("three();");

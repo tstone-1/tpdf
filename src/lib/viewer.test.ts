@@ -137,7 +137,12 @@ async function dragAcrossPages(
   press(dom, viewer, from);
   const end = viewer.screenPoint(to, 22, 15);
   movePointerTo(dom, end);
-  dom.root.dispatch("pointerup", { pointerId: 1, target: dom.root, clientX: end.x, clientY: end.y });
+  dom.root.dispatch("pointerup", {
+    pointerId: 1,
+    target: dom.root,
+    clientX: end.x,
+    clientY: end.y,
+  });
   await settle();
 }
 
@@ -215,8 +220,14 @@ describe("Viewer lifetime", () => {
     const before = viewer.currentZoom;
     const preventDefault = vi.fn();
     dom.root.dispatch("keydown", {
-      key: "+", code: "Equal", ctrlKey: true, metaKey: false, altKey: false, shiftKey: true,
-      target: dom.root, preventDefault,
+      key: "+",
+      code: "Equal",
+      ctrlKey: true,
+      metaKey: false,
+      altKey: false,
+      shiftKey: true,
+      target: dom.root,
+      preventDefault,
     });
     expect(viewer.currentZoom).toBeGreaterThan(before);
     expect(preventDefault).toHaveBeenCalledOnce();
@@ -230,8 +241,13 @@ describe("Viewer lifetime", () => {
       copy.mockClear();
       const preventDefault = vi.fn();
       dom.root.dispatch("keydown", {
-        key: "c", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false,
-        target: { ownerDocument: { getSelection: () => ({ type }) } }, preventDefault,
+        key: "c",
+        ctrlKey: true,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        target: { ownerDocument: { getSelection: () => ({ type }) } },
+        preventDefault,
       });
       expect(copy).toHaveBeenCalledTimes(type === "Range" ? 0 : 1);
       expect(preventDefault).toHaveBeenCalledTimes(type === "Range" ? 0 : 1);
@@ -247,14 +263,24 @@ describe("Viewer lifetime", () => {
     const copy = vi.spyOn(viewer, "copySelection").mockResolvedValue(null);
     const message = {};
     const stale = {
-      type: "Range", anchorNode: message, focusNode: message, containsNode: () => false,
+      type: "Range",
+      anchorNode: message,
+      focusNode: message,
+      containsNode: () => false,
     };
-    (dom.root as unknown as { ownerDocument: unknown }).ownerDocument = { getSelection: () => stale };
+    (dom.root as unknown as { ownerDocument: unknown }).ownerDocument = {
+      getSelection: () => stale,
+    };
     const chord = () => {
       const preventDefault = vi.fn();
       dom.root.dispatch("keydown", {
-        key: "c", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false,
-        target: dom.root, preventDefault,
+        key: "c",
+        ctrlKey: true,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        target: dom.root,
+        preventDefault,
       });
       return preventDefault;
     };
@@ -272,9 +298,16 @@ describe("Viewer lifetime", () => {
 
     // And a viewer that has gone no longer answers for the element it left.
     viewer.destroy();
-    expect(nativeCopy({
-      key: "c", ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, target: dom.root,
-    } as unknown as KeyboardEvent)).toBe(true);
+    expect(
+      nativeCopy({
+        key: "c",
+        ctrlKey: true,
+        metaKey: false,
+        altKey: false,
+        shiftKey: false,
+        target: dom.root,
+      } as unknown as KeyboardEvent),
+    ).toBe(true);
   });
 
   it("ends a selection of interface text when the page takes a press", async () => {
@@ -284,7 +317,12 @@ describe("Viewer lifetime", () => {
     const viewer = build(dom);
     let cleared = 0;
     (dom.root as unknown as { ownerDocument: unknown }).ownerDocument = {
-      getSelection: () => ({ type: "Range", removeAllRanges: () => { cleared++; } }),
+      getSelection: () => ({
+        type: "Range",
+        removeAllRanges: () => {
+          cleared++;
+        },
+      }),
     };
     viewer.selectPage();
     await settle();
@@ -366,9 +404,7 @@ describe("Viewer lifetime", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const readings: number[] = [];
     let clock = 1000;
-    const now = vi
-      .spyOn(performance, "now")
-      .mockImplementation(() => readings.shift() ?? clock);
+    const now = vi.spyOn(performance, "now").mockImplementation(() => readings.shift() ?? clock);
 
     const viewer = build(dom);
     await quiesce(viewer, dom);
@@ -578,8 +614,11 @@ describe("Viewer status", () => {
       const recovered = pageText();
       recovered.codes = [120, 121, ...recovered.codes];
       recovered.boxes = [...recovered.boxes, ...recovered.boxes];
-      core.invoke.mockImplementation((command: string) => Promise.resolve(
-        command === "recognise_page" ? recovered : command === "page_text" ? pageText() : null));
+      core.invoke.mockImplementation((command: string) =>
+        Promise.resolve(
+          command === "recognise_page" ? recovered : command === "page_text" ? pageText() : null,
+        ),
+      );
       await viewer.recognisePage(1, null);
       const native = [{ page: 0, from: 0, to: 2 }];
       viewer.restoreSearch("", viewer.searchOptionsNow, native);
@@ -588,7 +627,9 @@ describe("Viewer status", () => {
       viewer.restoreSearch("", viewer.searchOptionsNow, mixed);
       expect(viewer.searchScopeRanges).toEqual(mixed);
       expect(viewer.restorableSearchScope).toBeNull();
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("lets go of a search confined to a selection when the pages move", async () => {
@@ -1007,7 +1048,9 @@ describe("Viewer geometry on a mixed-size document", () => {
 
   it("keeps a saved point on its page when that page has become shorter", () => {
     const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-      doc: 1, pageCount: 8, pages: [{ width_pt: 600, height_pt: 600 }],
+      doc: 1,
+      pageCount: 8,
+      pages: [{ width_pt: 600, height_pt: 600 }],
     });
     try {
       viewer.restore({ page: 0, top_pt: 1500, zoom: 1, fit: "none", turns: 0 });
@@ -1035,17 +1078,26 @@ describe("Viewer geometry on a mixed-size document", () => {
   });
 
   it("restores fit using the remembered page rather than the new viewer's first page", async () => {
-    const pages: [{ width_pt: number; height_pt: number }, ...{ width_pt: number; height_pt: number }[]] = [
+    const pages: [
+      { width_pt: number; height_pt: number },
+      ...{ width_pt: number; height_pt: number }[],
+    ] = [
       { width_pt: 600, height_pt: 800 },
       { width_pt: 1200, height_pt: 800 },
       { width_pt: 600, height_pt: 800 },
     ];
     const source = new Viewer(dom.root as unknown as HTMLElement, { doc: 1, pageCount: 3, pages });
-    source.goToPage(1); source.setFit("width"); source.goToPage(1);
+    source.goToPage(1);
+    source.setFit("width");
+    source.goToPage(1);
     const zoom = source.currentZoom;
     const place = { page: 1, top_pt: 100, zoom, fit: "width" as const, turns: 0 };
     source.destroy();
-    const restored = new Viewer(dom.root as unknown as HTMLElement, { doc: 1, pageCount: 3, pages });
+    const restored = new Viewer(dom.root as unknown as HTMLElement, {
+      doc: 1,
+      pageCount: 3,
+      pages,
+    });
     restored.restore(place);
     expect(restored.currentZoom).toBeCloseTo(zoom, 6);
     expect(restored.position.page).toBe(1);
@@ -1055,17 +1107,24 @@ describe("Viewer geometry on a mixed-size document", () => {
 
   it("restores a fitted last page when the viewport starts on the previous sheet", () => {
     const pages = [
-      { width_pt: 600, height_pt: 800 }, { width_pt: 1200, height_pt: 800 },
+      { width_pt: 600, height_pt: 800 },
+      { width_pt: 1200, height_pt: 800 },
       { width_pt: 600, height_pt: 400 },
     ] as [{ width_pt: number; height_pt: number }, ...{ width_pt: number; height_pt: number }[]];
     const source = new Viewer(dom.root as unknown as HTMLElement, { doc: 1, pageCount: 3, pages });
-    source.goToPage(2); source.setFit("page"); source.goToPage(2);
+    source.goToPage(2);
+    source.setFit("page");
+    source.goToPage(2);
     const point = source.position;
     expect(point.page).toBe(1);
     const zoom = source.currentZoom;
     const screen = source.screenPoint(2, 50, 50);
     source.destroy();
-    const restored = new Viewer(dom.root as unknown as HTMLElement, { doc: 1, pageCount: 3, pages });
+    const restored = new Viewer(dom.root as unknown as HTMLElement, {
+      doc: 1,
+      pageCount: 3,
+      pages,
+    });
     restored.restore({ page: point.page, top_pt: point.top, zoom, fit: "page", turns: 0 });
     expect(restored.currentZoom).toBeCloseTo(zoom, 6);
     expect(restored.position.page).toBe(point.page);
@@ -1091,22 +1150,25 @@ describe("Viewer geometry on a mixed-size document", () => {
     viewer.destroy();
   });
 
-  it.each([600, 800])("clamps a saved point when the learned page is %i points high", async height => {
-    sizes.set(1, { width_pt: 600, height_pt: height });
-    held.set(1, () => {});
-    const viewer = build3();
-    try {
-      viewer.restore({ page: 1, top_pt: 1500, zoom: 1, fit: "none", turns: 0 });
-      await pump();
-      held.get(1)?.();
-      await pump();
-      expect(viewer.knowsPageSize(1)).toBe(true);
-      expect(viewer.position.page).toBe(1);
-      expect(viewer.position.top).toBeLessThan(height + 16);
-    } finally {
-      viewer.destroy();
-    }
-  });
+  it.each([600, 800])(
+    "clamps a saved point when the learned page is %i points high",
+    async (height) => {
+      sizes.set(1, { width_pt: 600, height_pt: height });
+      held.set(1, () => {});
+      const viewer = build3();
+      try {
+        viewer.restore({ page: 1, top_pt: 1500, zoom: 1, fit: "none", turns: 0 });
+        await pump();
+        held.get(1)?.();
+        await pump();
+        expect(viewer.knowsPageSize(1)).toBe(true);
+        expect(viewer.position.page).toBe(1);
+        expect(viewer.position.top).toBeLessThan(height + 16);
+      } finally {
+        viewer.destroy();
+      }
+    },
+  );
 
   it("loads a restored page even when the saved offset exceeds its estimated height", async () => {
     sizes.set(1, { width_pt: 600, height_pt: 2400 });
@@ -1137,13 +1199,17 @@ describe("Viewer geometry on a mixed-size document", () => {
 
   it("keeps fitting the visible sheet through every view turn in a mixed-size document", () => {
     const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-      doc: 1, pageCount: 3, pages: [
+      doc: 1,
+      pageCount: 3,
+      pages: [
         { width_pt: 600, height_pt: 800 },
         { width_pt: 1200, height_pt: 400 },
         { width_pt: 600, height_pt: 800 },
       ],
     });
-    viewer.goToPage(2); viewer.setFit("page"); viewer.goToPage(2);
+    viewer.goToPage(2);
+    viewer.setFit("page");
+    viewer.goToPage(2);
     const original = viewer.position;
     const zoom = viewer.currentZoom;
     expect(original.page).toBe(2);
@@ -1160,13 +1226,17 @@ describe("Viewer geometry on a mixed-size document", () => {
 
   it("keeps fitting the reading page when a preceding page is rotated", () => {
     const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-      doc: 1, pageCount: 3, pages: [
+      doc: 1,
+      pageCount: 3,
+      pages: [
         { width_pt: 600, height_pt: 800 },
         { width_pt: 1200, height_pt: 400 },
         { width_pt: 600, height_pt: 800 },
       ],
     });
-    viewer.goToPage(2); viewer.setFit("page"); viewer.goToPage(2);
+    viewer.goToPage(2);
+    viewer.setFit("page");
+    viewer.goToPage(2);
     const original = viewer.position;
     const zoom = viewer.currentZoom;
     expect(original.page).toBe(2);
@@ -1197,13 +1267,17 @@ describe("Viewer geometry on a mixed-size document", () => {
 
   it("fits the retained sheet after its page order changes", () => {
     const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-      doc: 1, pageCount: 3, pages: [
+      doc: 1,
+      pageCount: 3,
+      pages: [
         { width_pt: 600, height_pt: 800 },
         { width_pt: 1200, height_pt: 400 },
         { width_pt: 600, height_pt: 800 },
       ],
     });
-    viewer.goToPage(2); viewer.setFit("page"); viewer.goToPage(2);
+    viewer.goToPage(2);
+    viewer.setFit("page");
+    viewer.goToPage(2);
     const zoom = viewer.currentZoom;
     const [first, middle, last] = viewer.pageOrder;
     expect(viewer.position.page).toBe(2);
@@ -1289,8 +1363,7 @@ describe("Viewer geometry on a mixed-size document", () => {
     // --- which does not scale with the page and so cannot be preserved exactly.
     const after = viewer.position;
     expect(after.page).toBe(1);
-    expect(Math.abs(after.top / viewer.pageSize(1).height_pt - fractionBefore))
-      .toBeLessThan(0.02);
+    expect(Math.abs(after.top / viewer.pageSize(1).height_pt - fractionBefore)).toBeLessThan(0.02);
     viewer.destroy();
   });
 
@@ -1390,7 +1463,9 @@ describe("Viewer history", () => {
   it("announces a printed label that arrives after the first frame without another page turn", () => {
     let printed: string | null = null;
     const viewer = new Viewer(dom.root as unknown as HTMLElement, {
-      doc: 1, pageCount: 8, pages: [{ width_pt: 600, height_pt: 800 }],
+      doc: 1,
+      pageCount: 8,
+      pages: [{ width_pt: 600, height_pt: 800 }],
       printedOf: () => printed,
     });
     try {
@@ -1452,8 +1527,12 @@ describe("Viewer history", () => {
 
   it("keeps a keyboard link through a refresh until its destination changes or it disappears", () => {
     const viewer = build8();
-    const link = { id: 9, page: 1, rect: [0, 0, 10, 10] as [number, number, number, number],
-      target: { kind: "page" as const, page: 2, top_pt: null } };
+    const link = {
+      id: 9,
+      page: 1,
+      rect: [0, 0, 10, 10] as [number, number, number, number],
+      target: { kind: "page" as const, page: 2, top_pt: null },
+    };
     try {
       viewer.setLinks([link]);
       expect(viewer.stepLink(1)).toBe(true);
@@ -1466,7 +1545,9 @@ describe("Viewer history", () => {
       expect(viewer.stepLink(1)).toBe(true);
       viewer.setLinks([]);
       expect(viewer.followFocusedLink()).toBe(false);
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
 
   it("says nothing until the history moves", () => {
@@ -1963,9 +2044,8 @@ describe("Viewer matches across a page edit", () => {
     core.invoke.mockImplementation((command: string, args: { page: number }) => {
       if (command === "search_page") {
         // One hit, on the last page of the file and nowhere else.
-        const matches = args.page === 2
-          ? [{ page: 2, start: 0, end: 2, before: "", hit: "ab", after: "" }]
-          : [];
+        const matches =
+          args.page === 2 ? [{ page: 2, start: 0, end: 2, before: "", hit: "ab", after: "" }] : [];
         return Promise.resolve({ page: args.page, matches, chars: 2 });
       }
       if (command !== "page_text") return Promise.resolve(null);
@@ -1988,15 +2068,23 @@ describe("Viewer matches across a page edit", () => {
 
   it("reveals a match past the right edge of a zoomed page", async () => {
     core.invoke.mockImplementation(async (command: string, args: { page: number }) => {
-      if (command === "search_page") return {page: args.page, chars: 2, matches: args.page === 0
-        ? [{page: 0, start: 0, end: 1, before: "", hit: "a", after: ""}] : []};
-      if (command === "page_text") return {...pageText(), boxes: [570, 15, 580, 30, 581, 15, 589, 30]};
+      if (command === "search_page")
+        return {
+          page: args.page,
+          chars: 2,
+          matches:
+            args.page === 0 ? [{ page: 0, start: 0, end: 1, before: "", hit: "a", after: "" }] : [],
+        };
+      if (command === "page_text")
+        return { ...pageText(), boxes: [570, 15, 580, 30, 581, 15, 589, 30] };
       return null;
     });
     const viewer = build(dom);
     try {
       viewer.setZoomFixed(4);
-      const scroller = (viewer as unknown as {scroller: {pageOrigin(page: number): {left: number}}}).scroller;
+      const scroller = (
+        viewer as unknown as { scroller: { pageOrigin(page: number): { left: number } } }
+      ).scroller;
       const right = () => scroller.pageOrigin(0).left + 580 * viewer.currentZoom;
       expect(right()).toBeGreaterThan(dom.root.clientWidth);
       viewer.search("a");
@@ -2013,9 +2101,10 @@ describe("Viewer matches across a page edit", () => {
   it("navigates a cross-page hit to its first line even when the end index on page two is smaller", async () => {
     core.invoke.mockImplementation(async (command: string, args: { page: number }) => {
       if (command === "search_page") {
-        const matches = args.page === 1
-          ? [{ page: 0, endPage: 1, start: 1, end: 1, before: "", hit: "b a", after: "" }]
-          : [];
+        const matches =
+          args.page === 1
+            ? [{ page: 0, endPage: 1, start: 1, end: 1, before: "", hit: "b a", after: "" }]
+            : [];
         return { page: args.page, chars: 2, matches };
       }
       if (command === "page_text")
@@ -2034,12 +2123,10 @@ describe("Viewer matches across a page edit", () => {
 
   it("refuses search redaction when a visible character has no position", async () => {
     core.invoke.mockImplementation(async (command: string, args: { page: number }) => {
-      if (command === "page_text")
-        return { ...pageText(), boxes: [10, 10, 20, 22, 0, 0, 0, 0] };
+      if (command === "page_text") return { ...pageText(), boxes: [10, 10, 20, 22, 0, 0, 0, 0] };
       if (command === "search_page") {
-        const matches = args.page === 0
-          ? [{ page: 0, start: 0, end: 2, before: "", hit: "ab", after: "" }]
-          : [];
+        const matches =
+          args.page === 0 ? [{ page: 0, start: 0, end: 2, before: "", hit: "ab", after: "" }] : [];
         return { page: args.page, chars: 2, matches };
       }
       return null;
@@ -2055,9 +2142,11 @@ describe("Viewer matches across a page edit", () => {
     core.invoke.mockImplementation(async (command: string, args: { page: number }) => {
       if (command === "page_text") return pageText();
       if (command !== "search_page") return null;
-      return { page: args.page, chars: 2, matches: [
-        { page: args.page, start: 0, end: 1, before: "", hit: "a", after: "" },
-      ] };
+      return {
+        page: args.page,
+        chars: 2,
+        matches: [{ page: args.page, start: 0, end: 1, before: "", hit: "a", after: "" }],
+      };
     });
     const viewer = build(dom);
     viewer.restoreSearch("a", viewer.searchOptionsNow, null);
@@ -2091,7 +2180,7 @@ describe("Viewer matches across a page edit", () => {
     viewer.restoreSearch("ab", viewer.searchOptionsNow, null);
     await settle();
     await settle();
-    expect(viewer.searchMatches.map(hit => hit.page)).toEqual([2]);
+    expect(viewer.searchMatches.map((hit) => hit.page)).toEqual([2]);
     expect(viewer.position).toEqual(saved);
     viewer.search("ab");
     await settle();
@@ -2101,33 +2190,39 @@ describe("Viewer matches across a page edit", () => {
   });
 
   it("refuses a queued redaction after Find moves to a different result", async () => {
-    core.invoke.mockImplementation(async (command: string, args: { page: number; query?: string }) => {
-      if (command === "page_text") return pageText();
-      if (command !== "search_page") return null;
-      const wanted = args.query === "a" ? 0 : 2;
-      const matches = args.page === wanted
-        ? [{ page: wanted, start: 0, end: 1, before: "", hit: args.query, after: "" }] : [];
-      return { page: args.page, chars: 2, matches };
-    });
+    core.invoke.mockImplementation(
+      async (command: string, args: { page: number; query?: string }) => {
+        if (command === "page_text") return pageText();
+        if (command !== "search_page") return null;
+        const wanted = args.query === "a" ? 0 : 2;
+        const matches =
+          args.page === wanted
+            ? [{ page: wanted, start: 0, end: 1, before: "", hit: args.query, after: "" }]
+            : [];
+        return { page: args.page, chars: 2, matches };
+      },
+    );
     const viewer = build(dom);
     try {
       viewer.search("a");
       await settle();
       const matches = viewer.searchMatches;
-      expect(matches.map(hit => hit.page)).toEqual([0]);
+      expect(matches.map((hit) => hit.page)).toEqual([0]);
       const queue = new Serial();
       let release!: () => void;
-      const held = new Promise<void>(resolve => { release = resolve; });
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
       void queue.run(() => held);
       const marking = queue.run(() => viewer.matchQuadsByPage(matches));
       viewer.search("b");
       await settle();
-      expect(viewer.searchMatches.map(hit => hit.page)).toEqual([2]);
+      expect(viewer.searchMatches.map((hit) => hit.page)).toEqual([2]);
       release();
       await expect(marking).rejects.toThrow("search results changed");
       const current = viewer.searchMatches;
       const result = await queue.run(() => viewer.matchQuadsByPage(current));
-      expect(result?.map(group => group.page)).toEqual([viewer.pageOrder[2]!.id]);
+      expect(result?.map((group) => group.page)).toEqual([viewer.pageOrder[2]!.id]);
     } finally {
       viewer.destroy();
     }
@@ -2147,7 +2242,9 @@ describe("Viewer matches across a page edit", () => {
 
     const [first, middle, last] = viewer.pageOrder;
     let answered = false;
-    const asking = viewer.matchQuadsByPage().finally(() => { answered = true; });
+    const asking = viewer.matchQuadsByPage().finally(() => {
+      answered = true;
+    });
     await settle();
     // Still waiting, or the move below would come after the answer.
     expect(answered).toBe(false);
@@ -2177,15 +2274,22 @@ describe("Selection changes during extraction", () => {
   let waiting: number | undefined, release: (() => void) | undefined;
   beforeEach(() => {
     dom = installFakeDom();
-    asked = []; written = []; nav = installClipboard(written);
-    waiting = undefined; release = undefined;
-    tiles.fetchTile.mockResolvedValue(null); tiles.nextRequestId.mockReturnValue(1);
+    asked = [];
+    written = [];
+    nav = installClipboard(written);
+    waiting = undefined;
+    release = undefined;
+    tiles.fetchTile.mockResolvedValue(null);
+    tiles.nextRequestId.mockReturnValue(1);
     core.invoke.mockReset();
     core.invoke.mockImplementation(async (cmd: string, args: { page: number }) => {
       if (cmd !== "page_text") return null;
       const p = args.page;
       asked.push(p);
-      if (p === waiting) await new Promise<void>((resolve) => { release = resolve; });
+      if (p === waiting)
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
       return { ...pageText(), codes: [65 + p, 97 + p] };
     });
   });
@@ -2199,14 +2303,22 @@ describe("Selection changes during extraction", () => {
     await dragAcrossPages(dom, viewer, 0, 2);
     expect(asked).not.toContain(1);
     expect(await viewer.copySelection()).toBe("Aa\nBb\nC");
-    expect((await viewer.selectionQuadsByPage())?.map(row => row.text)).toEqual(["Aa", "Bb", "C"]);
+    expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual([
+      "Aa",
+      "Bb",
+      "C",
+    ]);
   });
   it("three-page marking includes a cold middle page", async () => {
     viewer = build(dom);
     await dragAcrossPages(dom, viewer, 0, 2);
     expect(asked).not.toContain(1);
     expect(viewer.hasSelection).toBe(true);
-    expect((await viewer.selectionQuadsByPage())?.map(row => row.text)).toEqual(["Aa", "Bb", "C"]);
+    expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual([
+      "Aa",
+      "Bb",
+      "C",
+    ]);
   });
   it("refuses all marks when a source page cannot be read and retains the selection", async () => {
     viewer = build(dom);
@@ -2216,15 +2328,18 @@ describe("Selection changes during extraction", () => {
     expect(viewer.hasSelection).toBe(true);
   });
   it("a copy interrupted by a reorder never writes the unselected eighteenth page", async () => {
-    viewer = new Viewer(dom.root as unknown as HTMLElement, { doc: 1, pageCount: 18,
-      pages: [{ width_pt: 600, height_pt: 800 }] });
+    viewer = new Viewer(dom.root as unknown as HTMLElement, {
+      doc: 1,
+      pageCount: 18,
+      pages: [{ width_pt: 600, height_pt: 800 }],
+    });
     await dragAcrossPages(dom, viewer, 0, 16);
     waiting = 1;
     const copied = viewer.copySelection();
     await settle();
     expect(release).toBeTypeOf("function");
     const order = viewer.pageOrder;
-    expect(viewer.setPages([...order.slice(0,16), order[17]!, order[16]!])).toBe(true);
+    expect(viewer.setPages([...order.slice(0, 16), order[17]!, order[16]!])).toBe(true);
     release!();
     const actual = await copied;
     expect(written).toEqual(actual === null ? [] : [actual]);
@@ -2242,10 +2357,16 @@ describe("Selection changes during extraction", () => {
     press(dom, viewer, 1);
     const end = viewer.screenPoint(1, 22, 15);
     movePointerTo(dom, end);
-    dom.root.dispatch("pointerup", { pointerId: 1, target: dom.root, clientX: end.x, clientY: end.y });
+    dom.root.dispatch("pointerup", {
+      pointerId: 1,
+      target: dom.root,
+      clientX: end.x,
+      clientY: end.y,
+    });
     await settle();
-    expect((await viewer.selectionQuadsByPage())?.map(row => row.text)).toEqual(["B"]);
-    release!(); await settle();
-    expect((await viewer.selectionQuadsByPage())?.map(row => row.text)).toEqual(["B"]);
+    expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual(["B"]);
+    release!();
+    await settle();
+    expect((await viewer.selectionQuadsByPage())?.map((row) => row.text)).toEqual(["B"]);
   });
 });

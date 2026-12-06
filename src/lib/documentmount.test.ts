@@ -7,8 +7,10 @@ describe("commentTarget", () => {
   const pages = new PageMap([{ id: pageId(0), source: { baseline: 1 }, turns: 0 }]);
 
   it("retains the captured owner at slot zero", () => {
-    expect(commentTarget({ object: [12, 0], pageId: pageId(0) }, pages))
-      .toEqual({ object: [12, 0], page: 0 });
+    expect(commentTarget({ object: [12, 0], pageId: pageId(0) }, pages)).toEqual({
+      object: [12, 0],
+      page: 0,
+    });
   });
 
   it("drops a missing object, missing owner or deleted page", () => {
@@ -72,7 +74,11 @@ describe("followStatus", () => {
   it("passes the rotation and the inversion as the status has them", () => {
     const one = strip();
     followStatus(one, { pending: 0, turns: 3, invert: true });
-    expect(one.seen).toEqual([["busy", false], ["turns", 3], ["invert", true]]);
+    expect(one.seen).toEqual([
+      ["busy", false],
+      ["turns", 3],
+      ["invert", true],
+    ]);
   });
 
   it("does nothing before there is a sidebar", () => {

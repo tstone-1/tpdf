@@ -6,7 +6,8 @@ const edge = { kind: "other", name: "PDF Preview Handler" } as const;
 const fresh: ExplorerState = { thumbnail: { kind: "nobody" }, preview: edge };
 
 function harness(states: (ExplorerState | null | Error)[], answer = true) {
-  const pick = (i: number): ExplorerState | null | Error => states[Math.min(i, states.length - 1)] ?? null;
+  const pick = (i: number): ExplorerState | null | Error =>
+    states[Math.min(i, states.length - 1)] ?? null;
   const log: string[] = [];
   let next = 0;
   const integration = new ExplorerIntegration({
@@ -90,26 +91,38 @@ describe("Explorer integration", () => {
     void integration;
   });
 
-  it.each(["de-DE", "de-DE-formal"] as const)("shows the question and result in %s", async (locale) => {
-    const both = { thumbnail: { kind: "other", name: "ACME" }, preview: edge } as const;
-    expect(replaceQuestion(fresh, locale)).toContain("PDF-Vorschau von PDF Preview Handler");
-    const question = replaceQuestion(both, locale);
-    expect(question).toContain("PDF-Miniaturansichten von ACME und die PDF-Vorschau von PDF Preview Handler");
-    expect(question).toContain(locale === "de-DE" ? "Wenn du" : "Wenn Sie");
-    const shown: string[] = [];
-    const integration = new ExplorerIntegration({
-      read: async () => both,
-      apply: async (on) => {
-        if (!on) throw new Error("Explorer's handlers could not be changed: ACME");
-        return "Explorer now shows PDF thumbnails with tpdf.";
-      },
-      say: (line) => shown.push(line), confirm: async () => true, changed: () => {},
-    }, locale);
-    await integration.run(true);
-    await integration.run(false);
-    expect(shown).toEqual(["Der Explorer zeigt PDF-Miniaturansichten jetzt mit tpdf.",
-      "Die Erweiterungen des Explorers konnten nicht geändert werden: ACME"]);
-  });
+  it.each(["de-DE", "de-DE-formal"] as const)(
+    "shows the question and result in %s",
+    async (locale) => {
+      const both = { thumbnail: { kind: "other", name: "ACME" }, preview: edge } as const;
+      expect(replaceQuestion(fresh, locale)).toContain("PDF-Vorschau von PDF Preview Handler");
+      const question = replaceQuestion(both, locale);
+      expect(question).toContain(
+        "PDF-Miniaturansichten von ACME und die PDF-Vorschau von PDF Preview Handler",
+      );
+      expect(question).toContain(locale === "de-DE" ? "Wenn du" : "Wenn Sie");
+      const shown: string[] = [];
+      const integration = new ExplorerIntegration(
+        {
+          read: async () => both,
+          apply: async (on) => {
+            if (!on) throw new Error("Explorer's handlers could not be changed: ACME");
+            return "Explorer now shows PDF thumbnails with tpdf.";
+          },
+          say: (line) => shown.push(line),
+          confirm: async () => true,
+          changed: () => {},
+        },
+        locale,
+      );
+      await integration.run(true);
+      await integration.run(false);
+      expect(shown).toEqual([
+        "Der Explorer zeigt PDF-Miniaturansichten jetzt mit tpdf.",
+        "Die Erweiterungen des Explorers konnten nicht geändert werden: ACME",
+      ]);
+    },
+  );
 
   it("names what would be replaced, one or both", () => {
     expect(replaceQuestion(fresh)).toBe(
@@ -117,8 +130,12 @@ describe("Explorer integration", () => {
         "Turning tpdf's off later puts back what it replaced.",
     );
     const both = replaceQuestion({ thumbnail: { kind: "other", name: "Acrobat" }, preview: edge });
-    expect(both).toContain("PDF thumbnails come from Acrobat, and the preview pane comes from PDF Preview Handler");
+    expect(both).toContain(
+      "PDF thumbnails come from Acrobat, and the preview pane comes from PDF Preview Handler",
+    );
     expect(both).toContain("Replace them");
-    expect(replaceQuestion({ thumbnail: { kind: "tpdf" }, preview: { kind: "nobody" } })).toBeNull();
+    expect(
+      replaceQuestion({ thumbnail: { kind: "tpdf" }, preview: { kind: "nobody" } }),
+    ).toBeNull();
   });
 });

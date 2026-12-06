@@ -140,15 +140,7 @@ export function tileUrl(req: TileRequest): string {
  */
 export function tileSpec(req: TileRequest): string {
   const scale = Math.round(req.scale * 1000);
-  const path = [
-    req.doc,
-    req.page,
-    scale,
-    req.x,
-    req.y,
-    req.width,
-    req.height,
-  ].join("/");
+  const path = [req.doc, req.page, scale, req.x, req.y, req.width, req.height].join("/");
   const rid = req.rid ? `&rid=${req.rid}` : "";
   const turns = req.turns ? `&turns=${req.turns}` : "";
   // Absent rather than `invert=0`, because the server refuses anything but `1`:
@@ -218,9 +210,7 @@ export async function fetchTile(req: TileRequest): Promise<TileResult | null> {
     throw new DocumentGone(await response.text());
   }
   if (!response.ok) {
-    throw new Error(
-      `tile ${req.page}@${req.x},${req.y}: ${await response.text()}`,
-    );
+    throw new Error(`tile ${req.page}@${req.x},${req.y}: ${await response.text()}`);
   }
   if (response.status === 204) return null;
 
@@ -234,9 +224,7 @@ export async function fetchTile(req: TileRequest): Promise<TileResult | null> {
 
   const bitmap =
     req.format === "raw"
-      ? await createImageBitmap(
-          new ImageData(new Uint8ClampedArray(buffer), width, height),
-        )
+      ? await createImageBitmap(new ImageData(new Uint8ClampedArray(buffer), width, height))
       : await createImageBitmap(new Blob([buffer], { type: "image/png" }));
 
   const t2 = performance.now();
@@ -274,9 +262,7 @@ export async function fetchTilePng(req: TileRequest): Promise<Blob> {
 export async function fetchRequiredTile(req: TileRequest): Promise<TileResult> {
   const result = await fetchTile({ ...req, rid: 0 });
   if (!result) {
-    throw new Error(
-      `tile ${req.page}@${req.x},${req.y} was abandoned but never withdrawn`,
-    );
+    throw new Error(`tile ${req.page}@${req.x},${req.y} was abandoned but never withdrawn`);
   }
   return result;
 }

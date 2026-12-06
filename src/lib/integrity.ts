@@ -98,12 +98,7 @@ export interface Integrity {
 
 /** How the signer's certificate stands in the OS store. Mirrors `trust::Standing`. */
 export type Standing =
-  | "unchecked"
-  | "untrusted"
-  | "not_yet_valid"
-  | "expired"
-  | "trusted"
-  | "trusted_at_timestamp";
+  "unchecked" | "untrusted" | "not_yet_valid" | "expired" | "trusted" | "trusted_at_timestamp";
 
 /** Why it is not trusted, or was not asked. Mirrors `trust::Doubt`. */
 export type Doubt =
@@ -250,23 +245,28 @@ const enCertificates = (n: number) => (n === 1 ? "1 certificate" : `${n} certifi
 // German helpers. A certificate's holder in the genitive ("des
 // Unterzeichners"), the certificate as a nominative or accusative phrase
 // (one form for a neuter noun) and as a dative one.
-const deGen = (authority: boolean) => (authority ? "des Zeitstempeldienstes" : "des Unterzeichners");
+const deGen = (authority: boolean) =>
+  authority ? "des Zeitstempeldienstes" : "des Unterzeichners";
 const deLeaf = (authority: boolean) => `das Zertifikat ${deGen(authority)}`;
 const deLeafDat = (authority: boolean) => `dem Zertifikat ${deGen(authority)}`;
 const deIssuing = (name: string) =>
   name ? `das ausstellende Zertifikat ${name}` : "ein ausstellendes Zertifikat ohne lesbaren Namen";
 const deIssuingDat = (name: string) =>
-  name ? `dem ausstellenden Zertifikat ${name}` : "einem ausstellenden Zertifikat ohne lesbaren Namen";
+  name
+    ? `dem ausstellenden Zertifikat ${name}`
+    : "einem ausstellenden Zertifikat ohne lesbaren Namen";
 const deCertificates = (n: number) => (n === 1 ? "1 Zertifikat" : `${n} Zertifikate`);
 
 const TEXT = catalog({
   "en-US": {
-    trustNotChecked: "Whether that key belongs to the person the certificate names was not checked.",
+    trustNotChecked:
+      "Whether that key belongs to the person the certificate names was not checked.",
     noReason: "no reason was given",
     unknownAnswer: (value: string): string =>
       `not known to this version — tpdf was given the answer “${value}”, which this version ` +
       "cannot read, so nothing is concluded from it",
-    unknownReason: (value: string): string => `a reason this version of tpdf does not know (“${value}”)`,
+    unknownReason: (value: string): string =>
+      `a reason this version of tpdf does not know (“${value}”)`,
     why: (why: Why): string => {
       switch (why) {
         case "format":
@@ -334,7 +334,9 @@ const TEXT = catalog({
       const chained = `the signer's certificate chains to a root ${w.computer} trusts`;
       // The moment is the whole verdict's, so it goes beside the verdict's word
       // and nowhere else: after the reason it read as the reason's last clause.
-      const judged = w.attestedAt ? `, judged at ${w.attestedAt}, the time the timestamp attests` : "";
+      const judged = w.attestedAt
+        ? `, judged at ${w.attestedAt}, the time the timestamp attests`
+        : "";
       switch (w.standing) {
         case "trusted":
           return (
@@ -372,7 +374,13 @@ const TEXT = catalog({
       }
     },
     integrityName: "Integrity",
-    integrity: (verdict: Verdict, how: string, appended: boolean, owner: string, why: string): string => {
+    integrity: (
+      verdict: Verdict,
+      how: string,
+      appended: boolean,
+      owner: string,
+      why: string,
+    ): string => {
       switch (verdict) {
         case "intact": {
           const later = appended
@@ -564,7 +572,8 @@ const TEXT = catalog({
     },
     leaf: (authority: boolean): string => enLeaf(authority),
     issuing: (name: string): string => enIssuing(name),
-    revocationName: (authority: boolean): string => (authority ? "Authority revocation" : "Revocation"),
+    revocationName: (authority: boolean): string =>
+      authority ? "Authority revocation" : "Revocation",
     revocation: (w: RevocationWords): string => {
       const r = w.revocation;
       const made = w.authority ? "the timestamp" : "the signature";
@@ -616,7 +625,8 @@ const TEXT = catalog({
           return `not checked — ${w.gap}. This says nothing either way about whether ${w.whose} was revoked.`;
       }
     },
-    chainName: (authority: boolean): string => (authority ? "Authority chain revocation" : "Chain revocation"),
+    chainName: (authority: boolean): string =>
+      authority ? "Authority chain revocation" : "Chain revocation",
     chainUnjudged: (dropped: number): string =>
       ` ${enCertificates(dropped)} further up ${dropped === 1 ? "was" : "were"} not judged.`,
     chainGoodAlone: (authority: boolean): string =>
@@ -648,9 +658,12 @@ const TEXT = catalog({
     },
     chainBudget: "not checked: the hashing budget ran out while verifying the certificate chain.",
     chainSameAbove: (head: string, authority: boolean, end: ChainEnd, unjudged: string): string => {
-      const why = end === "budget" ? "the certificate chain could not be completed within the hashing budget" : end === "root"
-        ? `no certificate stands between ${enLeaf(authority)} and a root`
-        : `the certificate that issued ${enLeaf(authority)} is not in the document`;
+      const why =
+        end === "budget"
+          ? "the certificate chain could not be completed within the hashing budget"
+          : end === "root"
+            ? `no certificate stands between ${enLeaf(authority)} and a root`
+            : `the certificate that issued ${enLeaf(authority)} is not in the document`;
       return `${head} — the same as the row above: ${why}.${unjudged}`;
     },
     chainByLeaf: (head: string, authority: boolean, above: number, unjudged: string): string => {
@@ -662,12 +675,14 @@ const TEXT = catalog({
     },
   },
   "de-DE": {
-    trustNotChecked: "Ob dieser Schlüssel der Person gehört, die das Zertifikat nennt, wurde nicht geprüft.",
+    trustNotChecked:
+      "Ob dieser Schlüssel der Person gehört, die das Zertifikat nennt, wurde nicht geprüft.",
     noReason: "es wurde kein Grund angegeben",
     unknownAnswer: (value: string): string =>
       `dieser Version unbekannt — tpdf hat die Antwort „${value}“ erhalten, die diese Version ` +
       "nicht lesen kann, daher wird nichts daraus geschlossen",
-    unknownReason: (value: string): string => `ein Grund, den diese Version von tpdf nicht kennt („${value}“)`,
+    unknownReason: (value: string): string =>
+      `ein Grund, den diese Version von tpdf nicht kennt („${value}“)`,
     why: (why: Why): string => {
       switch (why) {
         case "format":
@@ -779,7 +794,13 @@ const TEXT = catalog({
       }
     },
     integrityName: "Integrität",
-    integrity: (verdict: Verdict, how: string, appended: boolean, owner: string, why: string): string => {
+    integrity: (
+      verdict: Verdict,
+      how: string,
+      appended: boolean,
+      owner: string,
+      why: string,
+    ): string => {
       switch (verdict) {
         case "intact": {
           const later = appended
@@ -1071,11 +1092,15 @@ const TEXT = catalog({
           return "nicht geprüft";
       }
     },
-    chainBudget: "Nicht geprüft: Das Hash-Budget war bei der Prüfung der Zertifikatskette erschöpft.",
+    chainBudget:
+      "Nicht geprüft: Das Hash-Budget war bei der Prüfung der Zertifikatskette erschöpft.",
     chainSameAbove: (head: string, authority: boolean, end: ChainEnd, unjudged: string): string => {
-      const why = end === "budget" ? "Das Hash-Budget reichte für die vollständige Prüfung der Zertifikatskette nicht aus" : end === "root"
-        ? `Zwischen ${deLeafDat(authority)} und einem Stammzertifikat steht kein weiteres Zertifikat`
-        : `Das Zertifikat, das ${deLeaf(authority)} ausgestellt hat, ist nicht im Dokument`;
+      const why =
+        end === "budget"
+          ? "Das Hash-Budget reichte für die vollständige Prüfung der Zertifikatskette nicht aus"
+          : end === "root"
+            ? `Zwischen ${deLeafDat(authority)} und einem Stammzertifikat steht kein weiteres Zertifikat`
+            : `Das Zertifikat, das ${deLeaf(authority)} ausgestellt hat, ist nicht im Dokument`;
       return `${head} — wie in der Zeile darüber: ${why}.${unjudged}`;
     },
     chainByLeaf: (head: string, authority: boolean, above: number, unjudged: string): string => {
@@ -1094,25 +1119,60 @@ function wordsFor<K extends string, V>(keys: readonly K[], word: (key: K) => V):
 }
 
 const WHYS: readonly Why[] = [
-  "format", "range", "unreadable", "certificate", "algorithm", "attributes", "budget", "binding",
+  "format",
+  "range",
+  "unreadable",
+  "certificate",
+  "algorithm",
+  "attributes",
+  "budget",
+  "binding",
 ];
 const DOUBTS: readonly Doubt[] = [
-  "incomplete", "root", "dates", "purpose", "rejected", "certificate", "unavailable",
-  "timestamping", "not_in_force",
+  "incomplete",
+  "root",
+  "dates",
+  "purpose",
+  "rejected",
+  "certificate",
+  "unavailable",
+  "timestamping",
+  "not_in_force",
 ];
 const STORES: readonly Store[] = ["mac", "windows", "linux"];
 const REASONS: readonly Reason[] = [
-  "unspecified", "key_compromise", "ca_compromise", "affiliation_changed", "superseded",
-  "cessation_of_operation", "certificate_hold", "remove_from_crl", "privilege_withdrawn",
+  "unspecified",
+  "key_compromise",
+  "ca_compromise",
+  "affiliation_changed",
+  "superseded",
+  "cessation_of_operation",
+  "certificate_hold",
+  "remove_from_crl",
+  "privilege_withdrawn",
   "aa_compromise",
 ];
 const GAPS: readonly Gap[] = [
-  "unreadable", "bound", "issuer", "signature", "unauthorised", "algorithm", "unsupported",
-  "stale", "expired", "dates", "budget",
+  "unreadable",
+  "bound",
+  "issuer",
+  "signature",
+  "unauthorised",
+  "algorithm",
+  "unsupported",
+  "stale",
+  "expired",
+  "dates",
+  "budget",
 ];
 const VERDICTS: readonly Verdict[] = ["unchecked", "broken", "altered", "weak", "intact"];
 const STANDINGS: readonly Standing[] = [
-  "unchecked", "untrusted", "not_yet_valid", "expired", "trusted", "trusted_at_timestamp",
+  "unchecked",
+  "untrusted",
+  "not_yet_valid",
+  "expired",
+  "trusted",
+  "trusted_at_timestamp",
 ];
 const LEVELS: readonly PadesLevel[] = ["B-B", "B-T", "B-LT", "B-LTA"];
 const STATUSES: readonly RevocationStatus[] = ["none", "unchecked", "unknown", "revoked", "good"];
@@ -1128,7 +1188,10 @@ const BASES: readonly Basis[] = ["attested", "stated", "claimed", "now"];
  * is worded from is asked about first, and one that is not known is said to
  * be not known, as a warning: never as a verdict, and never as a throw.
  */
-function isKnown<K extends string>(known: readonly K[], value: string | null | undefined): value is K {
+function isKnown<K extends string>(
+  known: readonly K[],
+  value: string | null | undefined,
+): value is K {
   return value !== null && value !== undefined && (known as readonly string[]).includes(value);
 }
 
@@ -1190,7 +1253,9 @@ export const COMPUTER: Record<Store, string> = wordsFor(STORES, (store) => TEXT(
  */
 export const DOUBT: Record<Doubt, (computer: string, authority?: boolean) => string> = wordsFor(
   DOUBTS,
-  (doubt) => (computer: string, authority = false) => TEXT().doubt(doubt, computer, authority),
+  (doubt) =>
+    (computer: string, authority = false) =>
+      TEXT().doubt(doubt, computer, authority),
 );
 
 /**
@@ -1236,24 +1301,21 @@ export function rootMayBeMissing(trust: Trust | null): boolean {
  * `until` are the signer's certificate's dates, as the certificate rows show
  * them, for the two standings that are about time.
  */
-export function trustRow(
-  trust: Trust | null,
-  from = "",
-  until = "",
-): Row | null {
+export function trustRow(trust: Trust | null, from = "", until = ""): Row | null {
   if (!trust) return null;
   const said = TEXT();
   if (!isKnown(STANDINGS, trust.standing)) return unknownRow(said.trustName, trust.standing);
   const computer = said.computer(trust.store);
   const why = reasonFrom(DOUBTS, DOUBT, trust.why, (doubt) => doubt(computer));
-  const value = said.trust({
-    standing: trust.standing,
-    computer,
-    why,
-    attestedAt: trust.attested_at,
-    from,
-    until,
-  }) + (rootMayBeMissing(trust) ? said.rootMayBeMissing : "");
+  const value =
+    said.trust({
+      standing: trust.standing,
+      computer,
+      why,
+      attestedAt: trust.attested_at,
+      from,
+      until,
+    }) + (rootMayBeMissing(trust) ? said.rootMayBeMissing : "");
   const fine = trust.standing === "trusted" || trust.standing === "trusted_at_timestamp";
   return row(said.trustName, value, !fine);
 }
@@ -1279,7 +1341,8 @@ export function integrityRow(
 ): Row | null {
   if (!integrity) return null;
   const said = TEXT();
-  if (!isKnown(VERDICTS, integrity.verdict)) return unknownRow(said.integrityName, integrity.verdict);
+  if (!isKnown(VERDICTS, integrity.verdict))
+    return unknownRow(said.integrityName, integrity.verdict);
   const owner = trustFollows ? "" : ` ${said.trustNotChecked}`;
   const why = reasonFrom(WHYS, WHY, integrity.why, (words) => words);
   const value = said.integrity(integrity.verdict, how(integrity), appended > 0, owner, why);
@@ -1306,7 +1369,8 @@ export function timestampRow(
   document: boolean,
 ): Row {
   const said = TEXT();
-  if (integrity && !isKnown(VERDICTS, integrity.verdict)) return unknownRow(said.timestampName, integrity.verdict);
+  if (integrity && !isKnown(VERDICTS, integrity.verdict))
+    return unknownRow(said.timestampName, integrity.verdict);
   const why = reasonFrom(WHYS, WHY, integrity?.why, (words) => words);
   const value = said.timestamp(
     integrity?.verdict ?? null,
@@ -1355,14 +1419,15 @@ export function authorityRow(trust: Trust | null, from = "", until = ""): Row | 
   if (!isKnown(STANDINGS, trust.standing)) return unknownRow(said.authorityName, trust.standing);
   const computer = said.computer(trust.store);
   const why = reasonFrom(DOUBTS, DOUBT, trust.why, (doubt) => doubt(computer, true));
-  const value = said.authority({
-    standing: trust.standing,
-    computer,
-    why,
-    attestedAt: trust.attested_at,
-    from,
-    until,
-  }) + (rootMayBeMissing(trust) ? said.rootMayBeMissing : "");
+  const value =
+    said.authority({
+      standing: trust.standing,
+      computer,
+      why,
+      attestedAt: trust.attested_at,
+      from,
+      until,
+    }) + (rootMayBeMissing(trust) ? said.rootMayBeMissing : "");
   const fine = trust.standing === "trusted" || trust.standing === "trusted_at_timestamp";
   return row(said.authorityName, value, !fine);
 }
@@ -1414,7 +1479,9 @@ export function revocationRow(
     authority,
     whose,
     moment,
-    reason: revocation.reason ? reasonFrom(REASONS, REASON, revocation.reason, (words) => words) : "",
+    reason: revocation.reason
+      ? reasonFrom(REASONS, REASON, revocation.reason, (words) => words)
+      : "",
     gap: reasonFrom(GAPS, GAP, revocation.why, (gap) => gap(moment)),
   });
   const fine =
@@ -1442,7 +1509,8 @@ export function issuingCertificate(judged: Judged): string {
 export function chainRow(chain: Chain | null, authority = false): Row | null {
   if (!chain) return null;
   if (chain.certificates.length <= 1 && chain.dropped === 0 && chain.end !== "budget") return null;
-  if (!isKnown(STATUSES, chain.standing)) return unknownRow(TEXT().chainName(authority), chain.standing);
+  if (!isKnown(STATUSES, chain.standing))
+    return unknownRow(TEXT().chainName(authority), chain.standing);
   const warn = !(chain.standing === "good" || (chain.standing === "revoked" && chain.after_moment));
   return row(TEXT().chainName(authority), chainSentence(chain, authority), warn);
 }

@@ -51,7 +51,8 @@ export interface ReviewGroup {
 const TEXT = catalog({
   "en-US": {
     foundLabel: "Still in the file",
-    foundAdvice: "check the details below; if you can locate the content on a page, mark it for redaction",
+    foundAdvice:
+      "check the details below; if you can locate the content on a page, mark it for redaction",
     picturesLabel: "Pictures and drawings to review",
     picturesAdvice:
       "check these pictures yourself; an image-only copy removes everything inside the marked regions",
@@ -61,7 +62,8 @@ const TEXT = catalog({
   },
   "de-DE": {
     foundLabel: "Noch in der Datei",
-    foundAdvice: "prüfe die Angaben unten; wenn du den Inhalt auf einer Seite findest, markiere ihn zum Schwärzen",
+    foundAdvice:
+      "prüfe die Angaben unten; wenn du den Inhalt auf einer Seite findest, markiere ihn zum Schwärzen",
     picturesLabel: "Zu prüfende Bilder und Zeichnungen",
     picturesAdvice:
       "prüfe diese Bilder selbst; eine Kopie nur aus Bildern entfernt alles in den markierten Bereichen",
@@ -70,7 +72,8 @@ const TEXT = catalog({
       "die markierten Bereiche wurden entfernt, aber diesen Teil der Datei kann die Prüfung nicht lesen",
   },
   "de-DE-formal": {
-    foundAdvice: "prüfen Sie die Angaben unten; wenn Sie den Inhalt auf einer Seite finden, markieren Sie ihn zum Schwärzen",
+    foundAdvice:
+      "prüfen Sie die Angaben unten; wenn Sie den Inhalt auf einer Seite finden, markieren Sie ihn zum Schwärzen",
     picturesAdvice:
       "prüfen Sie diese Bilder selbst; eine Kopie nur aus Bildern entfernt alles in den markierten Bereichen",
   },

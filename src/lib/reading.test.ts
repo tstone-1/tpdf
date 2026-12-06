@@ -32,7 +32,16 @@ import {
   textOfRanges,
   usableRuns,
 } from "./reading";
-import { caretAt, charQuad, linesOf, runsFor, touchedIndices, turnedView, type PageText, type TaggedRun } from "./text";
+import {
+  caretAt,
+  charQuad,
+  linesOf,
+  runsFor,
+  touchedIndices,
+  turnedView,
+  type PageText,
+  type TaggedRun,
+} from "./text";
 
 /** Builds a page from `(character, [left, top, right, bottom])` pairs. */
 function page(
@@ -52,10 +61,7 @@ function page(
 function word(text: string, x: number, y: number): [string, [number, number, number, number]][] {
   return [...text].map((char, at) => {
     const left = x + at * 10;
-    return [char, [left, y, left + 10, y + 12]] as [
-      string,
-      [number, number, number, number],
-    ];
+    return [char, [left, y, left + 10, y + 12]] as [string, [number, number, number, number]];
   });
 }
 
@@ -111,8 +117,11 @@ function columns(order: "natural" | "interleaved"): PageText {
 
 describe("readingOrder", () => {
   it("keeps lines separate when a staggered margin note bridges their bands", () => {
-    const text = page([...word("ABC", 100, 100), ...word("DEF", 100, 110),
-      ...word("note", 350, 105)]);
+    const text = page([
+      ...word("ABC", 100, 100),
+      ...word("DEF", 100, 110),
+      ...word("note", 350, 105),
+    ]);
     expect(linesAs(text)).toEqual(["ABC", "DEF", "note"]);
   });
 
@@ -205,10 +214,7 @@ describe("readingLines", () => {
   it("splits a band where the gap is wider than a few characters", () => {
     // The gutter, seen from the line's side: two runs at the same height are
     // two lines when they are far enough apart, and one line when they are not.
-    expect(linesAs(page([...word("ab", 100, 100), ...word("cd", 400, 100)]))).toEqual([
-      "ab",
-      "cd",
-    ]);
+    expect(linesAs(page([...word("ab", 100, 100), ...word("cd", 400, 100)]))).toEqual(["ab", "cd"]);
   });
 
   it("keeps a word space from being read as a column boundary", () => {
@@ -289,10 +295,7 @@ describe("cutWidth", () => {
     // A dropped capital, or a full-width rule that extracts as a character.
     // A mean would take the threshold past the gutter and stop cutting at all.
     const ordinary = page(word("abcde", 100, 100));
-    const withDrop = page([
-      ...word("abcde", 100, 100),
-      ["Q", [0, 200, 500, 260]],
-    ]);
+    const withDrop = page([...word("abcde", 100, 100), ["Q", [0, 200, 500, 260]]]);
     expect(cutWidth(withDrop, axesFor(0))).toBe(cutWidth(ordinary, axesFor(0)));
   });
 });
@@ -302,9 +305,9 @@ describe("hasSideBySideLines", () => {
     // The control for the check it guards: on a one-column page the drag
     // ordering check must still run, and a helper that answered "yes" here
     // would silently retire it on every corpus.
-    expect(
-      hasSideBySideLines(page([...word("ab", 100, 100), ...word("cd", 100, 130)])),
-    ).toBe(false);
+    expect(hasSideBySideLines(page([...word("ab", 100, 100), ...word("cd", 100, 130)]))).toBe(
+      false,
+    );
   });
 
   it("is true where two lines sit at the same height", () => {
@@ -360,11 +363,7 @@ describe("textOfRanges", () => {
  * that merely returned the characters in index order from passing.
  */
 function marginNote(runs?: TaggedRun[]): PageText {
-  const chars = [
-    ...word("body", 200, 100),
-    ...word("more", 200, 120),
-    ...word("note", 40, 90),
-  ];
+  const chars = [...word("body", 200, 100), ...word("more", 200, 120), ...word("note", 40, 90)];
   const text = page(chars);
   if (runs) text.runs = runs;
   return text;
@@ -396,11 +395,19 @@ describe("usableRuns", () => {
   });
 
   it("keeps a tagged paragraph before its margin note when the region includes running matter", () => {
-    const text: PageText = { codes: [66, 78, 72, 70], boxes: [
-      200, 100, 210, 112, 40, 90, 50, 102, 20, 10, 30, 22, 20, 720, 30, 732,
-    ], width_pt: 600, height_pt: 800, quarter_turns: 0, extract_ms: 0,
-    runs: [{ tag: "P", path: ["P"], start: 0, end: 1 }, { tag: "Note", path: ["Note"], start: 1, end: 2 }],
-    artifacts: [[2, 4]] };
+    const text: PageText = {
+      codes: [66, 78, 72, 70],
+      boxes: [200, 100, 210, 112, 40, 90, 50, 102, 20, 10, 30, 22, 20, 720, 30, 732],
+      width_pt: 600,
+      height_pt: 800,
+      quarter_turns: 0,
+      extract_ms: 0,
+      runs: [
+        { tag: "P", path: ["P"], start: 0, end: 1 },
+        { tag: "Note", path: ["Note"], start: 1, end: 2 },
+      ],
+      artifacts: [[2, 4]],
+    };
     for (const words of [coveredText, touchedText]) {
       expect(words(text, text.boxes.slice(0, 8))).toBe("BN");
       expect(words(text, text.boxes)).toBe("HBNF");
@@ -654,7 +661,10 @@ describe("a space whose font floated its box off the line", () => {
       for (const char of "日本語の符号") {
         // One glyph on the first line has real metrics; the rest have none.
         const tall = line === 0 && char === "語";
-        chars.push([char, tall ? [x, top - 13, x + 18, top + 0.018] : [x, top, x + 18, top + 0.018]]);
+        chars.push([
+          char,
+          tall ? [x, top - 13, x + 18, top + 0.018] : [x, top, x + 18, top + 0.018],
+        ]);
         x += 18;
       }
       if (line === 0) {
@@ -711,11 +721,7 @@ describe("characters no tagged run claims", () => {
    * check on the direction cannot fail.
    */
   function withSeparator(): PageText {
-    const text = page([
-      ...word("body", 200, 100),
-      ["\n", null],
-      ...word("note", 40, 90),
-    ]);
+    const text = page([...word("body", 200, 100), ["\n", null], ...word("note", 40, 90)]);
     text.runs = [
       { tag: "Note", path: ["Note"], start: 5, end: 9 },
       { tag: "P", path: ["P"], start: 0, end: 4 },
@@ -782,10 +788,7 @@ describe("a combining mark", () => {
     const letters = (text: string, x: number): [string, [number, number, number, number]][] =>
       [...text].map((char, at) => {
         const left = x + at * 10;
-        return [char, [left, 124, left + 10, 134]] as [
-          string,
-          [number, number, number, number],
-        ];
+        return [char, [left, 124, left + 10, 134]] as [string, [number, number, number, number]];
       });
     return page([
       ...letters("resume", 60),
@@ -847,7 +850,6 @@ describe("a combining mark", () => {
   });
 });
 
-
 describe("touchedText", () => {
   /** The same two lines `coveredText` is tested on, and deliberately so. */
   function dragged(): PageText {
@@ -883,9 +885,7 @@ describe("touchedText", () => {
     // Handed in bottom line first, so the answer cannot be the order they came.
     // The ordering is shared with `coveredText`, which is the point: two rules
     // for *which* characters, one for what order they read in.
-    expect(
-      touchedText(dragged(), [100, 720, 140, 732, 100, 700, 150, 712]),
-    ).toBe("alphabeta");
+    expect(touchedText(dragged(), [100, 720, 140, 732, 100, 700, 150, 712])).toBe("alphabeta");
   });
 
   it("answers nothing for a rectangle with no words in it", () => {
@@ -935,9 +935,7 @@ describe("coveredText", () => {
   it("reads several rectangles as one phrase, in the page's order", () => {
     // One quad per line, which is the shape a real `/QuadPoints` has --- and
     // handed in bottom line first, so the answer cannot be the order they came.
-    expect(
-      coveredText(marked(), [100, 720, 140, 732, 100, 700, 150, 712]),
-    ).toBe("alphabeta");
+    expect(coveredText(marked(), [100, 720, 140, 732, 100, 700, 150, 712])).toBe("alphabeta");
   });
 
   it("reads a highlight across a gutter column by column, not line by line", () => {
@@ -980,7 +978,6 @@ describe("coveredText", () => {
   });
 });
 
-
 describe("a line in two halves", () => {
   /** Ten-point characters laid right to left, the first ending at `right`. */
   const leftwards = (text: string, right: number, y: number) =>
@@ -990,8 +987,10 @@ describe("a line in two halves", () => {
     });
   it("reads untagged Hebrew columns from right to left", () => {
     const text = page([
-      ...leftwards("אב", 300, 100), ...leftwards("הו", 100, 100),
-      ...leftwards("גד", 300, 130), ...leftwards("זח", 100, 130),
+      ...leftwards("אב", 300, 100),
+      ...leftwards("הו", 100, 100),
+      ...leftwards("גד", 300, 130),
+      ...leftwards("זח", 100, 130),
     ]);
     expect(linesAs(text)).toEqual(["אב", "גד", "הו", "זח"]);
   });
@@ -1028,7 +1027,10 @@ describe("a line in two halves", () => {
     // indices rise as the positions fall. The half read first is the right
     // one and here the lower one: neither top edges nor ascending position
     // puts it first.
-    const text = tagged([...leftwards("\u05d0\u05d1\u05d2\u05d3", 400, 100), ...leftwards("\u05d4\u05d5\u05d6", 200, 99)]);
+    const text = tagged([
+      ...leftwards("\u05d0\u05d1\u05d2\u05d3", 400, 100),
+      ...leftwards("\u05d4\u05d5\u05d6", 200, 99),
+    ]);
     expect(linesAs(text)).toEqual(["\u05d0\u05d1\u05d2\u05d3\u05d4\u05d5\u05d6"]);
   });
 
@@ -1073,20 +1075,35 @@ describe("a line in two halves", () => {
 
 describe("mixed text directions", () => {
   function mixed(turns: number): PageText {
-    const label = turnedView(page([...word("ALPHA", 0, 0), ["\n", null], ...word("BETA", 0, 25)]), turns);
+    const label = turnedView(
+      page([...word("ALPHA", 0, 0), ["\n", null], ...word("BETA", 0, 25)]),
+      turns,
+    );
     const chars = (from: number, to: number): [string, [number, number, number, number] | null][] =>
       label.codes.slice(from, to).map((code, offset) => {
         const at = (from + offset) * 4;
         const box = label.boxes.slice(at, at + 4);
-        return [String.fromCodePoint(code), code === 10 ? null :
-          [box[0]! + 300, box[1]! + 200, box[2]! + 300, box[3]! + 200]];
+        return [
+          String.fromCodePoint(code),
+          code === 10 ? null : [box[0]! + 300, box[1]! + 200, box[2]! + 300, box[3]! + 200],
+        ];
       });
     // Producer order interleaves body and label, so regrouping must restore
     // original character indices after partitioning the directions.
-    const result = page([...word("BODY", 10, 10), ["\n", null], ...chars(0, 6),
-      ...word("TEXT", 10, 35), ["\n", null], ...chars(6, 10)]);
-    result.char_turns = [...Array<number>(5).fill(0), ...Array<number>(6).fill(turns),
-      ...Array<number>(5).fill(0), ...Array<number>(4).fill(turns)];
+    const result = page([
+      ...word("BODY", 10, 10),
+      ["\n", null],
+      ...chars(0, 6),
+      ...word("TEXT", 10, 35),
+      ["\n", null],
+      ...chars(6, 10),
+    ]);
+    result.char_turns = [
+      ...Array<number>(5).fill(0),
+      ...Array<number>(6).fill(turns),
+      ...Array<number>(5).fill(0),
+      ...Array<number>(4).fill(turns),
+    ];
     return result;
   }
 
@@ -1098,7 +1115,9 @@ describe("mixed text directions", () => {
         const text = turnedView(source, view);
         expect(readsAs(text), `text=${turns}, view=${view}`).toBe(expected);
         expect(linesAs(text)).toEqual(["BODY\n", "TEXT\n", "ALPHA\n", "BETA"]);
-        expect([...readingOrder(text)].sort((a, b) => a - b)).toEqual(text.codes.map((_, index) => index));
+        expect([...readingOrder(text)].sort((a, b) => a - b)).toEqual(
+          text.codes.map((_, index) => index),
+        );
         expect(readingTextOf(text, 5, 11)).toBe("ALPHA\n");
         expect(runsFor(text, 5, 11)).toHaveLength(1);
         expect(linesOf(text)).toContainEqual({ from: 5, to: 11 });
@@ -1134,9 +1153,11 @@ describe("mixed text directions", () => {
       for (const view of [0, 1, 2, 3]) {
         const text = turnedView(source, view);
         const [left, top, right, bottom] = text.boxes;
-        const x = (left! + right!) / 2, y = (top! + bottom!) / 2;
+        const x = (left! + right!) / 2,
+          y = (top! + bottom!) / 2;
         const direction = (turns + view) % 4;
-        const dx = [2, 0, -2, 0][direction]!, dy = [0, 2, 0, -2][direction]!;
+        const dx = [2, 0, -2, 0][direction]!,
+          dy = [0, 2, 0, -2][direction]!;
         expect(caretAt(text, x - dx, y - dy)).toBe(0);
         expect(caretAt(text, x + dx, y + dy)).toBe(1);
       }

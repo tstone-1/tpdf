@@ -11,24 +11,10 @@ import { INK_WIDTH } from "../markband";
 import { swatch, PALETTE, DEFAULT_SWATCH } from "../markcolors";
 import type { DocumentInfo } from "../ipc";
 import type { Comments, Comment } from "../comments";
-import {
-  type MarkView,
-  pageId,
-  type RedactionView,
-  markRows,
-  unedited,
-} from "../pages";
+import { type MarkView, pageId, type RedactionView, markRows, unedited } from "../pages";
 import { Sidebar } from "../sidebar";
 import { Viewer } from "../viewer";
-import {
-  check,
-  HEIGHT,
-  key,
-  pointer,
-  settle,
-  skip,
-  WIDTH,
-} from "./common";
+import { check, HEIGHT, key, pointer, settle, skip, WIDTH } from "./common";
 import { coveredWordChecks, skipCoveredWords } from "./properties";
 
 /**
@@ -103,12 +89,7 @@ export function syntheticRedaction(viewer: Viewer, id: number): RedactionView {
   return {
     id,
     page: pageId(1),
-    area: [
-      size.width_pt * 0.15,
-      size.height_pt * 0.06,
-      size.width_pt * 0.6,
-      size.height_pt * 0.11,
-    ],
+    area: [size.width_pt * 0.15, size.height_pt * 0.06, size.width_pt * 0.6, size.height_pt * 0.11],
   };
 }
 
@@ -203,8 +184,8 @@ export async function markColorChecks(viewer: Viewer, edits: string[]): Promise<
   await frame();
   viewer.showMark(mark.id);
 
-  const buttons = [...viewer.markPopup.querySelectorAll("button")].filter(
-    (button) => PALETTE.some((entry) => entry.name === button.getAttribute("aria-label")),
+  const buttons = [...viewer.markPopup.querySelectorAll("button")].filter((button) =>
+    PALETTE.some((entry) => entry.name === button.getAttribute("aria-label")),
   );
   const offered = PALETTE.filter((entry) => entry !== DEFAULT_SWATCH);
   check(
@@ -341,11 +322,7 @@ export async function markNoteChecks(
   // the window has window either side of it and a press there reaches no page
   // at all --- which would pass this check without testing the hit test.
   viewer.closeMark();
-  const belowMark = viewer.screenPoint(
-    0,
-    (mark.quads[0] ?? 0) + 10,
-    (mark.quads[3] ?? 0) + 40,
-  );
+  const belowMark = viewer.screenPoint(0, (mark.quads[0] ?? 0) + 10, (mark.quads[3] ?? 0) + 40);
   pointer(root, "pointerdown", belowMark.x, belowMark.y);
   pointer(root, "pointerup", belowMark.x, belowMark.y);
   check(
@@ -431,7 +408,8 @@ export async function markNoteChecks(
   for (const button of [0, 1, 2]) {
     remove?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button }));
   }
-  const draftKept = edits.length === 0 && box.value === "typed and then thrown away" && viewer.markOpen === mark.id;
+  const draftKept =
+    edits.length === 0 && box.value === "typed and then thrown away" && viewer.markOpen === mark.id;
   remove?.click();
   check(
     MARK_NOTE_CHECKS[7] ?? "",
@@ -613,9 +591,7 @@ export async function markPanelChecks(
   // not open" is a real assertion rather than a property of the test double.
   const removeRow = sidebar.marks.elementFor(here.id);
   const control = removeRow
-    ? ([...removeRow.children] as HTMLElement[]).find(
-        (child) => child.dataset.part === "remove",
-      )
+    ? ([...removeRow.children] as HTMLElement[]).find((child) => child.dataset.part === "remove")
     : undefined;
   if (!control) {
     skip(MARK_PANEL_CHECKS[5] ?? "", "the row has no remove control to press");
@@ -627,9 +603,7 @@ export async function markPanelChecks(
     await frame();
     check(
       MARK_PANEL_CHECKS[5] ?? "",
-      removed.length === asked + 1 &&
-        removed.at(-1) === here.id &&
-        viewer.markOpen === openBefore,
+      removed.length === asked + 1 && removed.at(-1) === here.id && viewer.markOpen === openBefore,
       `${removed.length - asked} ask(s), last=${removed.at(-1)} for #${here.id}, ` +
         `markOpen=${viewer.markOpen} (was ${openBefore})`,
     );
@@ -727,11 +701,7 @@ function markOnPage(
  * the answer is then a point on the first page, which on a multi-page document
  * is off screen exactly when the mark is on it.
  */
-function centreOn(
-  viewer: Viewer,
-  mark: MarkView,
-  slot: number,
-): { x: number; y: number } {
+function centreOn(viewer: Viewer, mark: MarkView, slot: number): { x: number; y: number } {
   const [left, top, right, bottom] = [
     mark.quads[0] ?? 0,
     mark.quads[1] ?? 0,
@@ -904,8 +874,7 @@ export async function commentChecks(
   // A mark with a real rectangle that the document shows. A hidden one is
   // deliberately not clickable, and one with no area was never placed.
   const mark = comments.items.find(
-    (item) =>
-      !item.hidden && item.rect[2] - item.rect[0] > 2 && item.rect[3] - item.rect[1] > 2,
+    (item) => !item.hidden && item.rect[2] - item.rect[0] > 2 && item.rect[3] - item.rect[1] > 2,
   );
   if (!mark) {
     for (const name of names.slice(2)) {
@@ -983,8 +952,7 @@ export async function commentChecks(
   const far = [...comments.items]
     .reverse()
     .find(
-      (item) =>
-        !item.hidden && item.rect[2] - item.rect[0] > 2 && item.rect[3] - item.rect[1] > 2,
+      (item) => !item.hidden && item.rect[2] - item.rect[0] > 2 && item.rect[3] - item.rect[1] > 2,
     );
   const row = far ? sidebar.comments.elementFor(far.id) : null;
   if (!far || !row) {

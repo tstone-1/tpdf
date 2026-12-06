@@ -216,18 +216,19 @@ const KIND_LABELS = catalog({
 const TEXT = catalog({
   "en-US": {
     overBudget: "more comments than tpdf will show",
-    crowdedPages: (count: number) => count === 1
-      ? "a page with more comments than tpdf will show"
-      : `${count} pages with more comments than tpdf will show`,
-    clipped: (count: number) => count === 1
-      ? "a comment too long to show whole"
-      : `${count} comments too long to show whole`,
+    crowdedPages: (count: number) =>
+      count === 1
+        ? "a page with more comments than tpdf will show"
+        : `${count} pages with more comments than tpdf will show`,
+    clipped: (count: number) =>
+      count === 1 ? "a comment too long to show whole" : `${count} comments too long to show whole`,
     unknownKinds: "marks of a kind tpdf does not read",
     unreadable: "entries that could not be read",
     cycles: "replies that pointed in a circle",
-    pagesMissed: (count: number) => count === 1
-      ? "a page that could not be read at all"
-      : `${count} pages that could not be read at all`,
+    pagesMissed: (count: number) =>
+      count === 1
+        ? "a page that could not be read at all"
+        : `${count} pages that could not be read at all`,
     incomplete: (parts: string) => `This document has ${parts} — what is shown is incomplete.`,
     and: "and",
     noComment: (label: string) => `${label}, no comment`,
@@ -235,18 +236,21 @@ const TEXT = catalog({
   },
   "de-DE": {
     overBudget: "mehr Kommentare, als tpdf anzeigt",
-    crowdedPages: (count: number) => count === 1
-      ? "eine Seite mit mehr Kommentaren, als tpdf anzeigt"
-      : `${count} Seiten mit mehr Kommentaren, als tpdf anzeigt`,
-    clipped: (count: number) => count === 1
-      ? "einen Kommentar, der zu lang ist, um ganz angezeigt zu werden"
-      : `${count} Kommentare, die zu lang sind, um ganz angezeigt zu werden`,
+    crowdedPages: (count: number) =>
+      count === 1
+        ? "eine Seite mit mehr Kommentaren, als tpdf anzeigt"
+        : `${count} Seiten mit mehr Kommentaren, als tpdf anzeigt`,
+    clipped: (count: number) =>
+      count === 1
+        ? "einen Kommentar, der zu lang ist, um ganz angezeigt zu werden"
+        : `${count} Kommentare, die zu lang sind, um ganz angezeigt zu werden`,
     unknownKinds: "Markierungen einer Art, die tpdf nicht liest",
     unreadable: "Einträge, die nicht gelesen werden konnten",
     cycles: "Antworten, die im Kreis aufeinander verweisen",
-    pagesMissed: (count: number) => count === 1
-      ? "eine Seite, die gar nicht gelesen werden konnte"
-      : `${count} Seiten, die gar nicht gelesen werden konnten`,
+    pagesMissed: (count: number) =>
+      count === 1
+        ? "eine Seite, die gar nicht gelesen werden konnte"
+        : `${count} Seiten, die gar nicht gelesen werden konnten`,
     incomplete: (parts: string) => `Dieses Dokument hat ${parts}. Die Anzeige ist unvollständig.`,
     and: "und",
     noComment: (label: string) => `${label}, kein Kommentar`,
@@ -375,7 +379,12 @@ export function turnedFor<T extends Placed & { quads?: readonly number[] }>(
     const quads: number[] = [];
     const boxes = item.quads ?? [];
     for (let i = 0; i + 3 < boxes.length; i += 4) {
-      const turned = turnQuad({ left: boxes[i]!, top: boxes[i + 1]!, right: boxes[i + 2]!, bottom: boxes[i + 3]! }, turns, width, height);
+      const turned = turnQuad(
+        { left: boxes[i]!, top: boxes[i + 1]!, right: boxes[i + 2]!, bottom: boxes[i + 3]! },
+        turns,
+        width,
+        height,
+      );
       quads.push(turned.left, turned.top, turned.right, turned.bottom);
     }
     return {
@@ -449,10 +458,7 @@ function joinList(parts: readonly string[]): string {
  * it a page at a time for the comments {@link pagesNeedingWords} names, so a
  * document nobody opens the panel on costs nothing.
  */
-export function summaryOf(
-  comment: Comment,
-  covered = "",
-): { text: string; own: boolean } {
+export function summaryOf(comment: Comment, covered = ""): { text: string; own: boolean } {
   return rowLine(comment.body, covered, noCommentLabel(comment.kind));
 }
 
@@ -468,10 +474,7 @@ export function summaryOf(
  */
 function coversText(kind: CommentKind): boolean {
   return (
-    kind === "highlight" ||
-    kind === "underline" ||
-    kind === "squiggly" ||
-    kind === "strikeout"
+    kind === "highlight" || kind === "underline" || kind === "squiggly" || kind === "strikeout"
   );
 }
 
@@ -485,11 +488,7 @@ function coversText(kind: CommentKind): boolean {
  * where the answer is knowably empty without reading the page.
  */
 export function needsWords(comment: Comment): boolean {
-  return (
-    comment.body.trim() === "" &&
-    coversText(comment.kind) &&
-    comment.quads.length >= 4
-  );
+  return comment.body.trim() === "" && coversText(comment.kind) && comment.quads.length >= 4;
 }
 
 /**
@@ -531,10 +530,7 @@ export async function wordsForPage(
  * walk cannot mark one set of comments answered while the extraction answers
  * another.
  */
-export function wantingWordsOn(
-  items: readonly Comment[],
-  page: number,
-): Comment[] {
+export function wantingWordsOn(items: readonly Comment[], page: number): Comment[] {
   return items.filter((comment) => comment.page === page && needsWords(comment));
 }
 

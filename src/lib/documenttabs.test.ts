@@ -1,9 +1,24 @@
 import { Measurements } from "./measure";
 import { describe, expect, it } from "vitest";
 import {
-  DocumentTabs, DocumentTasks, tabForKey, RESTORE_POINTS, freshState, keepScope, keepState, oneEach, partnersOf, restore,
-  restoredState, restoredWith, scopeToRestore, twinsOf,
-  type DocumentTab, type FreshState, type Restore, type TabState,
+  DocumentTabs,
+  DocumentTasks,
+  tabForKey,
+  RESTORE_POINTS,
+  freshState,
+  keepScope,
+  keepState,
+  oneEach,
+  partnersOf,
+  restore,
+  restoredState,
+  restoredWith,
+  scopeToRestore,
+  twinsOf,
+  type DocumentTab,
+  type FreshState,
+  type Restore,
+  type TabState,
 } from "./documenttabs";
 import { History } from "./links";
 import { pageId, unedited } from "./pages";
@@ -23,13 +38,24 @@ function coveredWith(id: number, words: string): CoveredWords {
   return covered;
 }
 
-const tab =(id: number, path = `/fixture/${id}.pdf`) => ({ view: id, doc: { id }, path, edits: [id], page: id });
+const tab = (id: number, path = `/fixture/${id}.pdf`) => ({
+  view: id,
+  doc: { id },
+  path,
+  edits: [id],
+  page: id,
+});
 
 describe("document tabs", () => {
-  it.each(["Outline", "Comments"])("checks the mounted viewer before clearing %s on a failed scan", (panel) => {
-    const reader = functionIn(app, `function read${panel}(`);
-    expect(reader.slice(reader.indexOf(".catch("))).toContain(`if (viewer === mounted) sidebar?.set${panel}(null)`);
-  });
+  it.each(["Outline", "Comments"])(
+    "checks the mounted viewer before clearing %s on a failed scan",
+    (panel) => {
+      const reader = functionIn(app, `function read${panel}(`);
+      expect(reader.slice(reader.indexOf(".catch("))).toContain(
+        `if (viewer === mounted) sidebar?.set${panel}(null)`,
+      );
+    },
+  );
 
   it("keeps independent edit journals and positions across switches", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
@@ -70,18 +96,23 @@ describe("document tabs", () => {
       tabs.keep(tab(1, original));
       expect(tabs.forPath(original.replaceAll("\\", "/"))?.view).toBe(1);
       expect(tabs.forPath(spelling)).toBeUndefined();
-      expect((await tabs.matchingPath(spelling, async (path, candidates) => {
-        expect(path).toBe(spelling);
-        expect(candidates).toEqual([original]);
-        return original;
-      }))?.view).toBe(1);
+      expect(
+        (
+          await tabs.matchingPath(spelling, async (path, candidates) => {
+            expect(path).toBe(spelling);
+            expect(candidates).toEqual([original]);
+            return original;
+          })
+        )?.view,
+      ).toBe(1);
     }
   });
 
   it("opens distinct case-sensitive names and selects each file's own edit model", async () => {
     for (const folder of ["C:/fixture/", "/fixture/"]) {
       const tabs = new DocumentTabs<ReturnType<typeof tab>>();
-      const upper = tab(1, folder + "Report.pdf"), lower = tab(2, folder + "report.pdf");
+      const upper = tab(1, folder + "Report.pdf"),
+        lower = tab(2, folder + "report.pdf");
       tabs.keep(upper);
       expect(await tabs.matchingPath(lower.path, async () => null)).toBeUndefined();
       tabs.keep(lower);
@@ -95,7 +126,9 @@ describe("document tabs", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
     const first = tab(1);
     const second = { ...tab(1), view: 900 };
-    tabs.keep(tab(2)); tabs.keep(first); tabs.keep(tab(3));
+    tabs.keep(tab(2));
+    tabs.keep(first);
+    tabs.keep(tab(3));
     tabs.addAfter(second, 1);
     expect(tabs.all.map((entry) => entry.view)).toEqual([2, 1, 900, 3]);
     // Added behind: the tab in front is the one that was.
@@ -120,9 +153,11 @@ describe("document tabs", () => {
     const model = { pages: 3 };
     const other = { pages: 3 };
     const tabs = [
-      { name: "a", edits: model }, { name: "b", edits: other }, { name: "a again", edits: model },
+      { name: "a", edits: model },
+      { name: "b", edits: other },
+      { name: "a again", edits: model },
     ];
-    const [a, b, again] = tabs as [typeof tabs[0], typeof tabs[0], typeof tabs[0]];
+    const [a, b, again] = tabs as [(typeof tabs)[0], (typeof tabs)[0], (typeof tabs)[0]];
     expect(twinsOf(tabs, a)).toEqual([again]);
     expect(twinsOf(tabs, again)).toEqual([a]);
     // Equal is not the same: two documents with the same pages are two.
@@ -133,7 +168,9 @@ describe("document tabs", () => {
 
   it("moves a tab to either end and leaves the one in front in front", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
-    tabs.keep(tab(1)); tabs.keep(tab(2)); tabs.keep(tab(3));
+    tabs.keep(tab(1));
+    tabs.keep(tab(2));
+    tabs.keep(tab(3));
     tabs.moveTo(3, "start");
     expect(tabs.all.map((entry) => entry.doc.id)).toEqual([3, 1, 2]);
     tabs.moveTo(3, "end");
@@ -146,7 +183,9 @@ describe("document tabs", () => {
 
   it("replaces a saved handle in its original position", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
-    tabs.keep(tab(1)); tabs.keep(tab(2)); tabs.keep(tab(3));
+    tabs.keep(tab(1));
+    tabs.keep(tab(2));
+    tabs.keep(tab(3));
     tabs.keep(tab(4, "/fixture/2.pdf"), 2);
     expect(tabs.all.map((entry) => entry.doc.id)).toEqual([1, 4, 3]);
     expect(tabs.find(2)).toBeUndefined();
@@ -155,7 +194,9 @@ describe("document tabs", () => {
 
   it("closes a background tab without moving focus and chooses a neighbour for the active tab", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
-    tabs.keep(tab(1)); tabs.keep(tab(2)); tabs.keep(tab(3));
+    tabs.keep(tab(1));
+    tabs.keep(tab(2));
+    tabs.keep(tab(3));
     tabs.active = 3;
     expect(tabs.remove(1)?.doc.id).toBe(1);
     expect(tabs.active).toBe(3);
@@ -193,7 +234,9 @@ describe("document tabs", () => {
 
   it("wraps navigation and chooses the left tab when the last tab closes", () => {
     const tabs = new DocumentTabs<ReturnType<typeof tab>>();
-    tabs.keep(tab(1)); tabs.keep(tab(2)); tabs.keep(tab(3));
+    tabs.keep(tab(1));
+    tabs.keep(tab(2));
+    tabs.keep(tab(3));
     expect(tabs.neighbour(1)?.doc.id).toBe(1);
     tabs.active = 1;
     expect(tabs.neighbour(-1)?.doc.id).toBe(3);
@@ -227,7 +270,10 @@ describe("the documents that can be shown beside this one", () => {
     const a = view(1, "/fixture/A.pdf", model);
     const aAgain = view(9, "/fixture/A.pdf", model);
     const b = view(2, "/fixture/B.pdf", [2]);
-    expect(partnersOf([a, aAgain, b], 1, () => true).map((partner) => partner.tab)).toEqual([aAgain, b]);
+    expect(partnersOf([a, aAgain, b], 1, () => true).map((partner) => partner.tab)).toEqual([
+      aAgain,
+      b,
+    ]);
     expect(partnersOf([a], 1, () => true)).toEqual([]);
   });
 
@@ -251,7 +297,9 @@ describe("document tasks", () => {
     const tasks = new DocumentTasks();
     const save = tasks.run(async () => {
       events.push("save");
-      await new Promise<void>((resolve) => { finish = resolve; });
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
       events.push("reopen");
     });
     const switchTab = tasks.idle().then(() => events.push("switch"));
@@ -267,15 +315,21 @@ describe("document tasks", () => {
   it("releases waiters after failure and refuses an overlapping write", async () => {
     const states: boolean[] = [];
     const tasks = new DocumentTasks((busy) => states.push(busy));
-    const first = tasks.run(async () => { throw new Error("fixture refusal"); });
+    const first = tasks.run(async () => {
+      throw new Error("fixture refusal");
+    });
     let second = false;
-    const overlap = tasks.run(async () => { second = true; });
+    const overlap = tasks.run(async () => {
+      second = true;
+    });
     await expect(first).rejects.toThrow("fixture refusal");
     await expect(overlap).rejects.toThrow("fixture refusal");
     await tasks.idle();
     expect(second).toBe(false);
     expect(states).toEqual([true, false]);
-    await tasks.run(async () => { second = true; });
+    await tasks.run(async () => {
+      second = true;
+    });
     expect(second).toBe(true);
   });
 
@@ -287,7 +341,9 @@ describe("document tasks", () => {
     const release = tasks.hold();
     expect(tasks.busy).toBe(true);
     let edited = false;
-    await tasks.run(async () => { edited = true; });
+    await tasks.run(async () => {
+      edited = true;
+    });
     expect(edited).toBe(false);
     await tasks.idle();
     release();
@@ -295,7 +351,9 @@ describe("document tasks", () => {
     expect(tasks.busy).toBe(false);
     expect(states).toEqual([true, false]);
     // Control: released, the same task runs.
-    await tasks.run(async () => { edited = true; });
+    await tasks.run(async () => {
+      edited = true;
+    });
     expect(edited).toBe(true);
   });
 
@@ -305,7 +363,12 @@ describe("document tasks", () => {
     const states: boolean[] = [];
     const tasks = new DocumentTasks((busy) => states.push(busy));
     let finish!: () => void;
-    const task = tasks.run(() => new Promise<void>((r) => { finish = r; }));
+    const task = tasks.run(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
     const release = tasks.hold();
     await Promise.resolve();
     finish();
@@ -323,7 +386,12 @@ describe("document tasks", () => {
     const states: boolean[] = [];
     const tasks = new DocumentTasks((busy) => states.push(busy));
     let finish!: () => void;
-    const task = tasks.run(() => new Promise<void>((r) => { finish = r; }));
+    const task = tasks.run(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+    );
     const release = tasks.hold();
     release();
     expect(tasks.busy).toBe(true);
@@ -342,12 +410,19 @@ describe("a close whose drafts cannot be committed", () => {
     // several tabs or the window did nothing and said nothing, where `closeTab`
     // says it. Read as text: `App.svelte` is imported by no test.
     // Mutation: drop either catch -> red.
-    expect(missingFrom(functionIn(app, "async function closeTabs(ids: ViewId[]): Promise<void> {"), [
-      "for (const tab of oneEach(selected)) await settleDocument(tab.edits);",
-      "catch (e) { say(String(e)); return false; }",
-      "approved.add(tab.edits.state)", "await closeTab(id, approved)",
-    ])).toEqual([]);
-    for (const command of ["session_set_invert_pages", "session_set_restore_tabs", "session_set_ocr_language"]) {
+    expect(
+      missingFrom(functionIn(app, "async function closeTabs(ids: ViewId[]): Promise<void> {"), [
+        "for (const tab of oneEach(selected)) await settleDocument(tab.edits);",
+        "catch (e) { say(String(e)); return false; }",
+        "approved.add(tab.edits.state)",
+        "await closeTab(id, approved)",
+      ]),
+    ).toEqual([]);
+    for (const command of [
+      "session_set_invert_pages",
+      "session_set_restore_tabs",
+      "session_set_ocr_language",
+    ]) {
       expect(missingFrom(app, [`sessionWrites.run(() => call("${command}"`])).toEqual([]);
     }
     const close = withoutCommentsOf(app).slice(withoutCommentsOf(app).indexOf("onCloseRequested("));
@@ -361,20 +436,34 @@ describe("tab commands", () => {
   it("routes shortcuts and palette commands to the tab actions", () => {
     const calls: string[] = [];
     const actions = {
-      viewer: () => ({}), busyOpening: () => false, documentCount: () => 2,
+      viewer: () => ({}),
+      busyOpening: () => false,
+      documentCount: () => 2,
       closeDocument: () => calls.push("close"),
       nextDocument: (delta: number) => calls.push(String(delta)),
     } as unknown as AppActions;
     const registry = new CommandRegistry();
     registerAppCommands(registry, actions);
-    registry.run("file.close"); registry.run("view.nextTab"); registry.run("view.previousTab");
-    const key = (key: string, shiftKey = false) => ({
-      key, ctrlKey: true, metaKey: false, altKey: false, shiftKey,
-      preventDefault() {},
-    }) as KeyboardEvent;
+    registry.run("file.close");
+    registry.run("view.nextTab");
+    registry.run("view.previousTab");
+    const key = (key: string, shiftKey = false) =>
+      ({
+        key,
+        ctrlKey: true,
+        metaKey: false,
+        altKey: false,
+        shiftKey,
+        preventDefault() {},
+      }) as KeyboardEvent;
     const deps = {
-      actions, palette: () => null, hasDocument: () => true, refreshRecents() {},
-      onError(message: string) { throw new Error(message); },
+      actions,
+      palette: () => null,
+      hasDocument: () => true,
+      refreshRecents() {},
+      onError(message: string) {
+        throw new Error(message);
+      },
     };
     handleWindowKey(key("w"), deps);
     handleWindowKey(key("Tab"), deps);
@@ -389,7 +478,10 @@ describe("tab commands", () => {
 
 describe("a search confined to a selection, kept by a tab", () => {
   const pages = (...ids: number[]) => ids.map((id) => ({ id: pageId(id) }));
-  const ranges = [{ page: 1, from: 4, to: 9 }, { page: 2, from: 0, to: 3 }];
+  const ranges = [
+    { page: 1, from: 4, to: 9 },
+    { page: 2, from: 0, to: 3 },
+  ];
 
   it("keeps nothing for a search of the whole document", () => {
     expect(keepScope(null, pages(1, 2, 3))).toBeNull();
@@ -421,20 +513,26 @@ describe("a search confined to a selection, kept by a tab", () => {
   // Read as text, since nothing imports `App.svelte`: that the lines are
   // there, and not that they run (`sourcetext.ts`).
   it("is kept with the document's pages and put back through them, in the window", () => {
-    expect(missingFrom(functionIn(app, "function keepActiveTab("), [
-      "searchScope: keepScope(viewer.restorableSearchScope, edits.state.pages),",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "const restoring: Restore = {"), [
-      // Up to the last argument: a formatter may put a comma after it.
-      "searchOptions: (value, kept) => viewer?.restoreSearch(kept.query, value, scopeToRestore(kept.searchScope, edits?.state.pages ?? [])",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function keepActiveTab("), [
+        "searchScope: keepScope(viewer.restorableSearchScope, edits.state.pages),",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "const restoring: Restore = {"), [
+        // Up to the last argument: a formatter may put a comma after it.
+        "searchOptions: (value, kept) => viewer?.restoreSearch(kept.query, value, scopeToRestore(kept.searchScope, edits?.state.pages ?? [])",
+      ]),
+    ).toEqual([]);
   });
 });
 
 describe("what a tab keeps across a switch", () => {
   /** A value for every kept field, none of them a default. */
   const touched = (): TabState => ({
-    edits: { state: { pages: [1, 2, 3, 4, 5].map((n) => ({ id: pageId(n) })) } } as unknown as TabState["edits"],
+    edits: {
+      state: { pages: [1, 2, 3, 4, 5].map((n) => ({ id: pageId(n) })) },
+    } as unknown as TabState["edits"],
     place: { path: "/fixture/1.pdf", page: 4 } as unknown as TabState["place"],
     covered: coveredWith(3, "kept words"),
     query: "needle",
@@ -465,8 +563,15 @@ describe("what a tab keeps across a switch", () => {
   it("restores the fresh state for a document that was never kept", () => {
     expect(restoredState(undefined)).toEqual(freshState());
     expect(freshState()).toMatchObject({
-      query: "", findShown: false, searchOptions: PLAIN_SEARCH, searchScope: null,
-      sidebarTab: "outline", error: null, offers: [], notice: null, redactedCopyPath: null,
+      query: "",
+      findShown: false,
+      searchOptions: PLAIN_SEARCH,
+      searchScope: null,
+      sidebarTab: "outline",
+      error: null,
+      offers: [],
+      notice: null,
+      redactedCopyPath: null,
     });
     expect(freshState().covered.size).toBe(0);
   });
@@ -495,12 +600,19 @@ describe("what a tab keeps across a switch", () => {
       seen.push(kept);
     };
     const apply: Restore = {
-      covered: note("covered"), query: note("query"), findShown: note("findShown"),
-      searchOptions: note("searchOptions"), searchScope: note("searchScope"),
-      sidebarTab: note("sidebarTab"), error: note("error"), offers: note("offers"),
+      covered: note("covered"),
+      query: note("query"),
+      findShown: note("findShown"),
+      searchOptions: note("searchOptions"),
+      searchScope: note("searchScope"),
+      sidebarTab: note("sidebarTab"),
+      error: note("error"),
+      offers: note("offers"),
       messageTone: note("messageTone"),
-      notice: note("notice"), redactedCopyPath: note("redactedCopyPath"),
-      measures: note("measures"), interaction: note("interaction"),
+      notice: note("notice"),
+      redactedCopyPath: note("redactedCopyPath"),
+      measures: note("measures"),
+      interaction: note("interaction"),
     };
     return { applied, seen, apply };
   }
@@ -526,9 +638,23 @@ describe("what a tab keeps across a switch", () => {
       return applied.map(([key]) => key);
     };
     // The message before the copy it clears the offer of: `say` resets it.
-    expect(at("unmounted")).toEqual(["query", "findShown", "error", "messageTone", "offers", "notice", "redactedCopyPath"]);
+    expect(at("unmounted")).toEqual([
+      "query",
+      "findShown",
+      "error",
+      "messageTone",
+      "offers",
+      "notice",
+      "redactedCopyPath",
+    ]);
     expect(at("model")).toEqual(["covered"]);
-    expect(at("mounted")).toEqual(["searchOptions", "searchScope", "sidebarTab", "measures", "interaction"]);
+    expect(at("mounted")).toEqual([
+      "searchOptions",
+      "searchScope",
+      "sidebarTab",
+      "measures",
+      "interaction",
+    ]);
   });
 
   it("names the field another is applied with, and does nothing for it", () => {
@@ -551,8 +677,12 @@ it("moves keyboard focus within the rendered strip", () => {
 });
 
 it("checks drawing drafts before closing their view or replacing their document", () => {
-  expect(functionIn(app, "function closeTab(")).toContain("hasDrawing(tab) && !approved?.has(tab.edits.state)");
-  expect(functionIn(app, "function unsavedTabs(")).toContain("tab.edits.state.dirty || hasDrawing(tab)");
+  expect(functionIn(app, "function closeTab(")).toContain(
+    "hasDrawing(tab) && !approved?.has(tab.edits.state)",
+  );
+  expect(functionIn(app, "function unsavedTabs(")).toContain(
+    "tab.edits.state.dirty || hasDrawing(tab)",
+  );
   for (const operation of ["saveDocument", "redactAnyway"])
     expect(functionIn(app, `async function ${operation}(`)).toContain("!canReplaceDocument(edits)");
 });

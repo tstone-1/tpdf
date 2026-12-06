@@ -20,12 +20,18 @@ describe("pageCopyNotice", () => {
     expect(pageCopyNotice(3, 1, "en-US")).toMatch(
       /Ungroup to edit its shapes and text\. One piece of text is left out: tpdf could not confirm that the whole text was visible/,
     );
-    expect(pageCopyNotice(3, 2, "en-US")).toMatch(/text\. 2 pieces of text are left out: tpdf could not confirm that each was fully visible/);
+    expect(pageCopyNotice(3, 2, "en-US")).toMatch(
+      /text\. 2 pieces of text are left out: tpdf could not confirm that each was fully visible/,
+    );
   });
 
   it("tells one from many in German, and the formal German addresses the reader as Sie", () => {
-    expect(pageCopyNotice(3, 1, "de-DE")).toMatch(/Füge sie dort ein.* Ein Textstück fehlt in der Kopie/);
+    expect(pageCopyNotice(3, 1, "de-DE")).toMatch(
+      /Füge sie dort ein.* Ein Textstück fehlt in der Kopie/,
+    );
     expect(pageCopyNotice(3, 4, "de-DE")).toMatch(/ 4 Textstücke fehlen in der Kopie/);
-    expect(pageCopyNotice(3, 4, "de-DE-formal")).toMatch(/Fügen Sie sie dort ein.* 4 Textstücke fehlen/);
+    expect(pageCopyNotice(3, 4, "de-DE-formal")).toMatch(
+      /Fügen Sie sie dort ein.* 4 Textstücke fehlen/,
+    );
   });
 });

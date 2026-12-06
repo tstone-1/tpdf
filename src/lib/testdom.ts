@@ -34,8 +34,12 @@ export class FakeElement {
   checked = false;
   required = false;
   private customError = "";
-  setCustomValidity(message: string): void { this.customError = message; }
-  get validity() { return { customError: this.customError !== "" }; }
+  setCustomValidity(message: string): void {
+    this.customError = message;
+  }
+  get validity() {
+    return { customError: this.customError !== "" };
+  }
   get validationMessage(): string {
     return this.customError || (this.required && !this.value ? "Please fill out this field." : "");
   }
@@ -84,10 +88,18 @@ export class FakeElement {
     this.tagName = tagName;
   }
 
-  get childNodes() { return this.children; }
-  get nodeType() { return this.tagName === "" ? 3 : 1; }
-  get firstChild(): FakeElement | null { return this.children[0] ?? null; }
-  get lastChild(): FakeElement | null { return this.children.at(-1) ?? null; }
+  get childNodes() {
+    return this.children;
+  }
+  get nodeType() {
+    return this.tagName === "" ? 3 : 1;
+  }
+  get firstChild(): FakeElement | null {
+    return this.children[0] ?? null;
+  }
+  get lastChild(): FakeElement | null {
+    return this.children.at(-1) ?? null;
+  }
 
   get childElementCount(): number {
     return this.children.length;
@@ -170,8 +182,12 @@ export class FakeElement {
   }
 
   open = false;
-  showModal(): void { this.open = true; }
-  close(): void { this.open = false; }
+  showModal(): void {
+    this.open = true;
+  }
+  close(): void {
+    this.open = false;
+  }
 
   focus(): void {
     this.focused = true;
@@ -296,11 +312,14 @@ export function installFakeDom(width = 900, height = 700): FakeDom {
   set("window", window);
   set("devicePixelRatio", 1);
   set("getComputedStyle", () => ({ getPropertyValue: () => "" }));
-  set("ResizeObserver", class {
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  });
+  set(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    },
+  );
   set("requestAnimationFrame", (callback: () => void) => {
     const id = nextFrame++;
     scheduled++;

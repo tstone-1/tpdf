@@ -27,7 +27,8 @@ import { catalog } from "./i18n";
 
 const TEXT = catalog({
   "en-US": {
-    manualUpdates: "on Linux tpdf is updated by installing the new package from https://github.com/tstone-1/tpdf/releases",
+    manualUpdates:
+      "on Linux tpdf is updated by installing the new package from https://github.com/tstone-1/tpdf/releases",
     updateTo: (version: string) => `Update to ${version}`,
     downloading: "Downloading update",
     downloadingPercent: (percent: number) => `Downloading update — ${percent}%`,
@@ -43,10 +44,12 @@ const TEXT = catalog({
     installOk: "Discard and install",
     checking: (version: string) => `tpdf ${version} — checking for updates`,
     latest: (version: string) => `tpdf ${version} is the latest version`,
-    available: (version: string, newer: string) => `tpdf ${version} — version ${newer} is available`,
+    available: (version: string, newer: string) =>
+      `tpdf ${version} — version ${newer} is available`,
     downloadingVersion: (newer: string) => `Downloading version ${newer}`,
     installed: (newer: string) => `Version ${newer} is installed — restart tpdf to finish`,
-    failed: (version: string, reason: string) => `tpdf ${version} — could not check for updates: ${reason}`,
+    failed: (version: string, reason: string) =>
+      `tpdf ${version} — could not check for updates: ${reason}`,
     installFailed: (reason: string) =>
       `The update could not be installed: ${reason}. Your documents are still open. To try again, choose Check for updates.`,
   },
@@ -58,28 +61,38 @@ const TEXT = catalog({
     downloadingPercent: (percent: number) => `Update wird heruntergeladen – ${percent} %`,
     restartToFinish: "Neu starten, um das Update abzuschließen",
     unsavedOne: (name: string) => `die ungespeicherten Änderungen an ${name}`,
-    unsavedMany: (count: number) => `die ungespeicherten Änderungen in ${count} geöffneten Dokumenten`,
+    unsavedMany: (count: number) =>
+      `die ungespeicherten Änderungen in ${count} geöffneten Dokumenten`,
     restartTitle: "tpdf neu starten",
-    restartMessage: (what: string) => `Möchtest du ${what} verwerfen und neu starten, um das Update abzuschließen?`,
+    restartMessage: (what: string) =>
+      `Möchtest du ${what} verwerfen und neu starten, um das Update abzuschließen?`,
     restartOk: "Verwerfen und neu starten",
     keepOpen: "Geöffnet lassen",
     installTitle: "Update installieren",
-    installMessage: (what: string) => `Die Installation schließt tpdf. Möchtest du ${what} verwerfen?`,
+    installMessage: (what: string) =>
+      `Die Installation schließt tpdf. Möchtest du ${what} verwerfen?`,
     installOk: "Verwerfen und installieren",
     checking: (version: string) => `tpdf ${version} – Suche nach Updates`,
     latest: (version: string) => `tpdf ${version} ist die neueste Version`,
-    available: (version: string, newer: string) => `tpdf ${version} – Version ${newer} ist verfügbar`,
+    available: (version: string, newer: string) =>
+      `tpdf ${version} – Version ${newer} ist verfügbar`,
     downloadingVersion: (newer: string) => `Version ${newer} wird heruntergeladen`,
-    installed: (newer: string) => `Version ${newer} ist installiert – starte tpdf neu, um abzuschließen`,
-    failed: (version: string, reason: string) => `tpdf ${version} – Suche nach Updates fehlgeschlagen: ${reason}`,
+    installed: (newer: string) =>
+      `Version ${newer} ist installiert – starte tpdf neu, um abzuschließen`,
+    failed: (version: string, reason: string) =>
+      `tpdf ${version} – Suche nach Updates fehlgeschlagen: ${reason}`,
     installFailed: (reason: string) =>
       `Das Update konnte nicht installiert werden: ${reason}. Deine Dokumente sind noch geöffnet. Um es erneut zu versuchen, wähle „Nach Updates suchen“.`,
   },
   "de-DE-formal": {
-    manualUpdates: "unter Linux wird tpdf aktualisiert, indem Sie das neue Paket von https://github.com/tstone-1/tpdf/releases installieren",
-    restartMessage: (what: string) => `Möchten Sie ${what} verwerfen und neu starten, um das Update abzuschließen?`,
-    installMessage: (what: string) => `Die Installation schließt tpdf. Möchten Sie ${what} verwerfen?`,
-    installed: (newer: string) => `Version ${newer} ist installiert – starten Sie tpdf neu, um abzuschließen`,
+    manualUpdates:
+      "unter Linux wird tpdf aktualisiert, indem Sie das neue Paket von https://github.com/tstone-1/tpdf/releases installieren",
+    restartMessage: (what: string) =>
+      `Möchten Sie ${what} verwerfen und neu starten, um das Update abzuschließen?`,
+    installMessage: (what: string) =>
+      `Die Installation schließt tpdf. Möchten Sie ${what} verwerfen?`,
+    installed: (newer: string) =>
+      `Version ${newer} ist installiert – starten Sie tpdf neu, um abzuschließen`,
     installFailed: (reason: string) =>
       `Das Update konnte nicht installiert werden: ${reason}. Ihre Dokumente sind noch geöffnet. Um es erneut zu versuchen, wählen Sie „Nach Updates suchen“.`,
   },
@@ -233,10 +246,14 @@ export class Updates {
       const saved = this.storage().getItem("tpdf.automaticUpdates");
       // Missing means the existing default; unreadable or malformed means offline.
       this.#automatic = saved === null || saved === "true";
-    } catch { /* A failed preference read must not enable network traffic. */ }
+    } catch {
+      /* A failed preference read must not enable network traffic. */
+    }
   }
 
-  get automatic(): boolean { return this.#automatic; }
+  get automatic(): boolean {
+    return this.#automatic;
+  }
 
   /** Disabling takes effect even if persistence fails; enabling requires a saved choice. */
   setAutomatic(enabled: boolean): void {
@@ -286,18 +303,24 @@ export class Updates {
   async finish(step: FinishStep, ends: boolean, effects: FinishEffects): Promise<void> {
     if (this.#finishing) return;
     this.#finishing = true;
-    try { await finishUpdate(step, this.#state, ends, effects); }
-    finally { this.#finishing = false; }
+    try {
+      await finishUpdate(step, this.#state, ends, effects);
+    } finally {
+      this.#finishing = false;
+    }
   }
 
   #check(launch: boolean): Promise<UpdateState> {
     if (this.#checking) return this.#checking;
-    if (this.#busy || this.#finishing || this.#state.kind === "ready") return Promise.resolve(this.#state);
+    if (this.#busy || this.#finishing || this.#state.kind === "ready")
+      return Promise.resolve(this.#state);
     if (!this.inApp) {
       this.#set({ kind: "failed", message: MANUAL_UPDATES });
       return Promise.resolve(this.#state);
     }
-    const running = this.#ask(launch).finally(() => { this.#checking = null; });
+    const running = this.#ask(launch).finally(() => {
+      this.#checking = null;
+    });
     this.#checking = running;
     return running;
   }
@@ -328,7 +351,9 @@ export class Updates {
       // reader's problem and must not change the answer they get.
       try {
         this.record(settled, this.now() - started, launch);
-      } catch { /* the log is a diagnostic, not part of the check */ }
+      } catch {
+        /* the log is a diagnostic, not part of the check */
+      }
     }
     return this.#state;
   }
@@ -485,20 +510,23 @@ export interface FinishPrompt {
 export function finishPrompt(step: FinishStep, unsaved: string[]): FinishPrompt | null {
   if (unsaved.length === 0) return null;
   const [only] = unsaved;
-  const what = only !== undefined && unsaved.length === 1 ? TEXT().unsavedOne(only) : TEXT().unsavedMany(unsaved.length);
+  const what =
+    only !== undefined && unsaved.length === 1
+      ? TEXT().unsavedOne(only)
+      : TEXT().unsavedMany(unsaved.length);
   return step === "restart"
     ? {
-      title: TEXT().restartTitle,
-      message: TEXT().restartMessage(what),
-      okLabel: TEXT().restartOk,
-      cancelLabel: TEXT().keepOpen,
-    }
+        title: TEXT().restartTitle,
+        message: TEXT().restartMessage(what),
+        okLabel: TEXT().restartOk,
+        cancelLabel: TEXT().keepOpen,
+      }
     : {
-      title: TEXT().installTitle,
-      message: TEXT().installMessage(what),
-      okLabel: TEXT().installOk,
-      cancelLabel: TEXT().keepOpen,
-    };
+        title: TEXT().installTitle,
+        message: TEXT().installMessage(what),
+        okLabel: TEXT().installOk,
+        cancelLabel: TEXT().keepOpen,
+      };
 }
 
 /**
@@ -594,7 +622,7 @@ export async function finishUpdate(
       const unsaved = await effects.unsaved();
       release = effects.hold();
       const prompt = finishPrompt(step, unsaved);
-      if (prompt && !await effects.confirm(prompt)) return "cancelled";
+      if (prompt && !(await effects.confirm(prompt))) return "cancelled";
       await effects.settled();
     }
     await effects.act();

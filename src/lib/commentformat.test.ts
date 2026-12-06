@@ -4,7 +4,9 @@ import { installFakeDom, type FakeDom } from "./testdom";
 
 describe("Comment formatting", () => {
   let dom: FakeDom;
-  beforeEach(() => { dom = installFakeDom(); });
+  beforeEach(() => {
+    dom = installFakeDom();
+  });
   afterEach(() => dom.restore());
 
   it("keeps one editable copy of the text with combined inline styles", () => {
@@ -12,14 +14,21 @@ describe("Comment formatting", () => {
     editor.load("a<&𐐷b", [[1, 5, 7]]);
     expect(readComment(editor.field)).toEqual({ text: "a<&𐐷b", styles: [[1, 5, 7]] });
     expect(editor.field.getAttribute("role")).toBe("textbox");
-    expect(Array.from(editor.element.children).slice(0, 4).map(b => b.textContent)).toEqual(["B", "I", "U", "…"]);
+    expect(
+      Array.from(editor.element.children)
+        .slice(0, 4)
+        .map((b) => b.textContent),
+    ).toEqual(["B", "I", "U", "…"]);
     expect(editor.element.lastChild).toHaveProperty("hidden", true);
     expect(editor.field.querySelector("span")?.style.fontWeight).toBe("bold");
   });
 
   it("restores struck, lowered and raised text using the original characters", () => {
     const box = document.createElement("div");
-    const styles: [number, number, number][] = [[1, 2, 4 | 8 | 16], [4, 5, 1 | 32]];
+    const styles: [number, number, number][] = [
+      [1, 2, 4 | 8 | 16],
+      [4, 5, 1 | 32],
+    ];
     paintComment(box, "H2Om2", styles);
     expect(readComment(box)).toEqual({ text: "H2Om2", styles });
     expect(box.querySelector("s")?.querySelector("sub")).toBeTruthy();
@@ -31,7 +40,7 @@ describe("Comment formatting", () => {
     const bold = document.createElement("b");
     bold.append("A", document.createElement("br"));
     field.append(bold, "B");
-    expect(readComment(field)).toEqual({text: "A\nB", styles: [[0, 2, 1]]});
+    expect(readComment(field)).toEqual({ text: "A\nB", styles: [[0, 2, 1]] });
   });
 
   it("reads blank lines and the final editable line after Enter", () => {

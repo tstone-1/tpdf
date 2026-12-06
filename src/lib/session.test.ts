@@ -231,7 +231,9 @@ describe("SessionWriter", () => {
     // The leading write, then both waiting places, the last noted last so the
     // store's most recent document is the one read last.
     expect(sent.map((p) => [p.path, p.page])).toEqual([
-      ["/tmp/a.pdf", 1], ["/tmp/b.pdf", 7], ["/tmp/a.pdf", 3],
+      ["/tmp/a.pdf", 1],
+      ["/tmp/b.pdf", 7],
+      ["/tmp/a.pdf", 3],
     ]);
     // Control: one document in one interval is still one trailing write.
     writer.note(a(4));
@@ -262,7 +264,11 @@ describe("SessionWriter", () => {
     writer.note(place({ path: "/tmp/b.pdf", page: 9 }));
     writer.flush();
     await settle();
-    expect(sent.map((p) => [p.path, p.page])).toEqual([["/tmp/a.pdf", 1], ["/tmp/a.pdf", 2], ["/tmp/b.pdf", 9]]);
+    expect(sent.map((p) => [p.path, p.page])).toEqual([
+      ["/tmp/a.pdf", 1],
+      ["/tmp/a.pdf", 2],
+      ["/tmp/b.pdf", 9],
+    ]);
   });
 
   it("drops a waiting place once the reader is back where it was written", async () => {
@@ -296,13 +302,22 @@ describe("SessionWriter", () => {
     // queue -> red, because `answered` would still be false when it resolves.
     let answered = false;
     let land!: () => void;
-    const writer = new SessionWriter((_p) => new Promise<void>((resolve) => {
-      land = () => { answered = true; resolve(); };
-    }), 1000);
+    const writer = new SessionWriter(
+      (_p) =>
+        new Promise<void>((resolve) => {
+          land = () => {
+            answered = true;
+            resolve();
+          };
+        }),
+      1000,
+    );
 
     writer.note(place({ page: 1 }));
     let settledYet = false;
-    void writer.settled().then(() => { settledYet = true; });
+    void writer.settled().then(() => {
+      settledYet = true;
+    });
     await settle();
     expect(settledYet).toBe(false);
 

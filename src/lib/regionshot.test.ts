@@ -7,7 +7,15 @@ const source = { doc: 4, page: 2, turns: 1, invert: true, crop: [10, 20, 300, 40
 describe("regionRequest", () => {
   it("renders the region at the screen's scale, covering it in whole pixels", () => {
     const request = regionRequest(source, { left: 10.2, top: 20.7, right: 110.5, bottom: 70.1 }, 3);
-    expect(request).toEqual({ ...source, scale: 3, x: 30, y: 62, width: 302, height: 149, format: "png" });
+    expect(request).toEqual({
+      ...source,
+      scale: 3,
+      x: 30,
+      y: 62,
+      width: 302,
+      height: 149,
+      format: "png",
+    });
   });
 
   it("never goes under the floor, so a region from a page zoomed out stays readable", () => {
@@ -38,7 +46,9 @@ describe("regionRequest", () => {
     expect(request.width * request.height).toBeLessThanOrEqual(REGION_PIXELS);
     // The largest: a thousandth more would not fit.
     const next = (Math.round(request.scale * 1000) + 1) / 1000;
-    expect(Math.ceil(quad.right * next) * Math.ceil(quad.bottom * next)).toBeGreaterThan(REGION_PIXELS);
+    expect(Math.ceil(quad.right * next) * Math.ceil(quad.bottom * next)).toBeGreaterThan(
+      REGION_PIXELS,
+    );
     expect(request.scale).toBeLessThan(16);
   });
 
@@ -64,7 +74,11 @@ describe("regionName and regionSaid", () => {
   });
 
   it("says the size it copied or saved", () => {
-    expect(regionSaid({ width: 302, height: 149 })).toBe("Copied the region as a picture, 302 by 149 pixels.");
-    expect(regionSaid({ width: 2, height: 1 }, "a.png")).toBe("Saved the region as a.png, 2 by 1 pixels.");
+    expect(regionSaid({ width: 302, height: 149 })).toBe(
+      "Copied the region as a picture, 302 by 149 pixels.",
+    );
+    expect(regionSaid({ width: 2, height: 1 }, "a.png")).toBe(
+      "Saved the region as a.png, 2 by 1 pixels.",
+    );
   });
 });

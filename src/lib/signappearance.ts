@@ -98,7 +98,8 @@ const TEXT = catalog({
     drawing: "Die Vorschau wird gezeichnet…",
   },
   "de-DE-formal": {
-    help: "Wählen Sie, was die Signatur zeigt. Danach platzieren Sie sie auf einer Seite; sie wird " +
+    help:
+      "Wählen Sie, was die Signatur zeigt. Danach platzieren Sie sie auf einer Seite; sie wird " +
       "für das Rechteck, das Sie aufziehen, neu angeordnet.",
     nameLine: "Ihr Name aus dem Zertifikat",
   },
@@ -238,9 +239,7 @@ export interface PanelShell {
 
 /** Where the preview stands, for the words under it and for *Place on page*. */
 export type PreviewState =
-  | { kind: "drawing" }
-  | { kind: "shown" }
-  | { kind: "refused"; why: string };
+  { kind: "drawing" } | { kind: "shown" } | { kind: "refused"; why: string };
 
 /**
  * The panel's state, with no DOM: what is chosen, the preview's standing, and
@@ -285,7 +284,9 @@ export class AppearancePanel {
     return true;
   }
 
-  get hasSaved(): boolean { return this.shell.saved !== null; }
+  get hasSaved(): boolean {
+    return this.shell.saved !== null;
+  }
 
   savedChanged(image: SignatureImage | null): void {
     this.shell.saved = image;
@@ -356,8 +357,14 @@ export class AppearancePanel {
 }
 
 /** Paints a preview's PNG onto a canvas, decoded by the webview. */
-export async function paintPreview(canvas: HTMLCanvasElement, preview: SignaturePreview, current: () => boolean): Promise<void> {
-  const bitmap = await createImageBitmap(new Blob([new Uint8Array(preview.png)], { type: "image/png" }));
+export async function paintPreview(
+  canvas: HTMLCanvasElement,
+  preview: SignaturePreview,
+  current: () => boolean,
+): Promise<void> {
+  const bitmap = await createImageBitmap(
+    new Blob([new Uint8Array(preview.png)], { type: "image/png" }),
+  );
   try {
     if (!current()) return;
     canvas.width = preview.width;
@@ -374,12 +381,20 @@ export async function paintPreview(canvas: HTMLCanvasElement, preview: Signature
 export interface AskShell {
   saved: SignatureImage | null;
   fieldSize?: [number, number] | null;
-  preview(image: SignatureImage | null, options: AppearanceOptions, size: [number, number]): ReturnType<PanelShell["preview"]>;
+  preview(
+    image: SignatureImage | null,
+    options: AppearanceOptions,
+    size: [number, number],
+  ): ReturnType<PanelShell["preview"]>;
   /** The Phase 4 drawing dialog: an image, or `null` when it was cancelled. */
   draw(savedChanged: (image: SignatureImage | null) => void): Promise<SignatureImage | null>;
   storage?: () => Store;
   /** Replaces {@link paintPreview}, for a test with no decoder. */
-  paint?: (canvas: HTMLCanvasElement, preview: SignaturePreview, current: () => boolean) => void | Promise<void>;
+  paint?: (
+    canvas: HTMLCanvasElement,
+    preview: SignaturePreview,
+    current: () => boolean,
+  ) => void | Promise<void>;
   /** How long typing waits before the preview is redrawn, in milliseconds. */
   typingDelay?: number;
 }
@@ -506,7 +521,8 @@ export function askAppearance(shell: AskShell): Promise<Appearance | null> {
     saved.checked = panel.source === "saved";
     drawn.checked = panel.source === "drawn";
     none.checked = panel.source === "none";
-    for (const line of ["label", "name", "date"] as const) checks[line].checked = panel.options[line];
+    for (const line of ["label", "name", "date"] as const)
+      checks[line].checked = panel.options[line];
     const state = panel.state;
     status.textContent =
       // A refusal is the worker's sentence, shown as it came.
@@ -554,13 +570,15 @@ export function askAppearance(shell: AskShell): Promise<Appearance | null> {
     panel.remember = remember.checked;
   });
   draw.addEventListener("click", () => {
-    void shell.draw((image) => {
-      panel.savedChanged(image);
-      redraw();
-    }).then((image) => {
-      if (image) panel.useDrawn(image);
-      redraw();
-    });
+    void shell
+      .draw((image) => {
+        panel.savedChanged(image);
+        redraw();
+      })
+      .then((image) => {
+        if (image) panel.useDrawn(image);
+        redraw();
+      });
   });
 
   return new Promise((resolve) => {
@@ -581,7 +599,8 @@ export function askAppearance(shell: AskShell): Promise<Appearance | null> {
       const validating = pending;
       await validating;
       // A cancellation or a later change supersedes the choices accepted here.
-      if (settled || typing !== undefined || validating !== pending || panel.state.kind !== "shown") return;
+      if (settled || typing !== undefined || validating !== pending || panel.state.kind !== "shown")
+        return;
       finish(panel.finish());
     };
     place.addEventListener("click", () => void placeChosen());

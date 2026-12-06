@@ -40,8 +40,7 @@ function everything(under: FakeElement): FakeElement[] {
 
 function offer(): (FakeElement & { disabled: boolean }) | undefined {
   return everything(dom.root).find((e) => e.tagName === "button") as
-    | (FakeElement & { disabled: boolean })
-    | undefined;
+    (FakeElement & { disabled: boolean }) | undefined;
 }
 
 function said(text: string): boolean {
@@ -130,28 +129,37 @@ describe("the offer to ask Windows for a root", () => {
     expect(offer()).toBeUndefined();
   });
 
-  it.each(["success", "failure"])("ignores a late %s after Properties is reopened", async (outcome) => {
-    let resolve!: (properties: Properties) => void;
-    let reject!: (reason: string) => void;
-    const pending = new Promise<Properties>((yes, no) => { resolve = yes; reject = no; });
-    const shown = dialog(() => pending);
-    shown.show(withTrust(missing), "");
-    offer()!.dispatch("click", {});
-    shown.close();
-    shown.show(withTrust(missing), "");
-    const second = offer();
-    if (outcome === "success") resolve(withTrust(trusted));
-    else reject("previous file changed");
-    await settle();
-    expect(offer()).toBe(second);
-    expect(second).toBeDefined();
-    expect(said("previous file changed")).toBe(false);
-  });
+  it.each(["success", "failure"])(
+    "ignores a late %s after Properties is reopened",
+    async (outcome) => {
+      let resolve!: (properties: Properties) => void;
+      let reject!: (reason: string) => void;
+      const pending = new Promise<Properties>((yes, no) => {
+        resolve = yes;
+        reject = no;
+      });
+      const shown = dialog(() => pending);
+      shown.show(withTrust(missing), "");
+      offer()!.dispatch("click", {});
+      shown.close();
+      shown.show(withTrust(missing), "");
+      const second = offer();
+      if (outcome === "success") resolve(withTrust(trusted));
+      else reject("previous file changed");
+      await settle();
+      expect(offer()).toBe(second);
+      expect(second).toBeDefined();
+      expect(said("previous file changed")).toBe(false);
+    },
+  );
 
   it("reports the remaining missing root after a partially successful lookup", async () => {
     const before = withTrust(missing);
     const signature = before.signatures[0]!;
-    before.signatures = [{ ...signature, timestamp: null }, { ...signature, field: "Second", timestamp: null }];
+    before.signatures = [
+      { ...signature, timestamp: null },
+      { ...signature, field: "Second", timestamp: null },
+    ];
     const after = structuredClone(before);
     after.signatures[0]!.trust = trusted;
     dialog(async () => after).show(before, "");
@@ -165,7 +173,11 @@ describe("the offer to ask Windows for a root", () => {
     dialog(() => answer()).show(withTrust(missing), "");
     offer()!.dispatch("click", {});
     await settle();
-    expect(said(`Certificate chains still missing a trusted root: ${missingRootCount(withTrust(missing))}.`)).toBe(true);
+    expect(
+      said(
+        `Certificate chains still missing a trusted root: ${missingRootCount(withTrust(missing))}.`,
+      ),
+    ).toBe(true);
 
     answer = () => Promise.reject("the file on disk changed");
     offer()!.dispatch("click", {});
@@ -178,7 +190,7 @@ describe("the offer to ask Windows for a root", () => {
 
 it("counts a standalone timestamp chain once and a separate signing authority independently", () => {
   const p = withTrust(missing);
-  const signature = p.signatures.find(field => field.timestamp)!;
+  const signature = p.signatures.find((field) => field.timestamp)!;
   p.signatures = [signature];
   signature.kind = "adbe.pkcs7.detached";
   expect(missingRootCount(p)).toBe(2);

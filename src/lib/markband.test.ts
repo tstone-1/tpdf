@@ -200,14 +200,7 @@ describe("which kinds are drawn how", () => {
     // {@link isEllipse}, so an outline that claimed the ellipse would draw a
     // rectangle over every ring a reader made -- and every other assertion
     // about an ellipse would still pass.
-    for (const kind of [
-      "highlight",
-      "underline",
-      "strikeout",
-      "note",
-      "ellipse",
-      "ink",
-    ] as const) {
+    for (const kind of ["highlight", "underline", "strikeout", "note", "ellipse", "ink"] as const) {
       expect(isOutline(kind), kind).toBe(false);
     }
   });
@@ -217,14 +210,7 @@ describe("which kinds are drawn how", () => {
     // reason above: the overlay asks these two in order, so a predicate that
     // was always true here would swallow the box.
     expect(isEllipse("ellipse")).toBe(true);
-    for (const kind of [
-      "highlight",
-      "underline",
-      "strikeout",
-      "note",
-      "square",
-      "ink",
-    ] as const) {
+    for (const kind of ["highlight", "underline", "strikeout", "note", "square", "ink"] as const) {
       expect(isEllipse(kind), kind).toBe(false);
     }
   });
@@ -292,9 +278,7 @@ describe("which kinds are drawn how", () => {
     const rule = markBand("underline", quad);
     const wave = markBand("squiggly", quad);
 
-    expect(wave.bottom - wave.top).toBeGreaterThan(
-      (rule.bottom - rule.top) * 2,
-    );
+    expect(wave.bottom - wave.top).toBeGreaterThan((rule.bottom - rule.top) * 2);
     // Both sit on the same edge, which is what makes the difference a strip
     // above the rule rather than two bands in unrelated places.
     expect(wave.bottom).toBe(rule.bottom);
@@ -351,26 +335,22 @@ describe("the rectangle a drag makes", () => {
   });
 
   it("refuses a box that is tall and thin", () => {
-    expect(
-      boxQuad({ x: 100, y: 200 }, { x: 100 + MIN_BOX - 0.1, y: 400 }, PAGE),
-    ).toBe(null);
+    expect(boxQuad({ x: 100, y: 200 }, { x: 100 + MIN_BOX - 0.1, y: 400 }, PAGE)).toBe(null);
   });
 
   it("refuses a box that is wide and flat", () => {
     // The other dimension. Apart from its twin above this is satisfied by a
     // bound applied to one side only, which is a tool that refuses a thin
     // column and accepts a flat sliver.
-    expect(
-      boxQuad({ x: 100, y: 200 }, { x: 400, y: 200 + MIN_BOX - 0.1 }, PAGE),
-    ).toBe(null);
+    expect(boxQuad({ x: 100, y: 200 }, { x: 400, y: 200 + MIN_BOX - 0.1 }, PAGE)).toBe(null);
   });
 
   it("takes a box exactly on the minimum", () => {
     // The control for all three refusals: a rule that returned null for
     // everything satisfies them and nothing else here.
-    expect(
-      boxQuad({ x: 100, y: 200 }, { x: 100 + MIN_BOX, y: 200 + MIN_BOX }, PAGE),
-    ).not.toBe(null);
+    expect(boxQuad({ x: 100, y: 200 }, { x: 100 + MIN_BOX, y: 200 + MIN_BOX }, PAGE)).not.toBe(
+      null,
+    );
   });
 
   it("measures the minimum after the clamp, not before it", () => {
@@ -505,24 +485,18 @@ describe("what the eraser's nib touches that is not a drawing", () => {
   it("takes one the nib crosses without stopping inside it", () => {
     // Right through and out the other side, with neither end contained. This
     // is the case the containment test cannot answer and the boundary can.
-    expect(
-      quadSwept(RECT, { x: 0, y: 250 }, { x: 600, y: 250 }, ERASER_RADIUS),
-    ).toBe(true);
+    expect(quadSwept(RECT, { x: 0, y: 250 }, { x: 600, y: 250 }, ERASER_RADIUS)).toBe(true);
   });
 
   it("takes one the nib travels into", () => {
     // `from` outside and `to` inside, which is why `to` needs no containment
     // test of its own: the segment crossed an edge to get there.
-    expect(
-      quadSwept(RECT, { x: 0, y: 250 }, { x: 200, y: 250 }, ERASER_RADIUS),
-    ).toBe(true);
+    expect(quadSwept(RECT, { x: 0, y: 250 }, { x: 200, y: 250 }, ERASER_RADIUS)).toBe(true);
   });
 
   it("leaves one a long sweep passes clear of", () => {
     // The travel's own control: a segment as long as the one above, missing.
-    expect(
-      quadSwept(RECT, { x: 0, y: 500 }, { x: 600, y: 500 }, ERASER_RADIUS),
-    ).toBe(false);
+    expect(quadSwept(RECT, { x: 0, y: 500 }, { x: 600, y: 500 }, ERASER_RADIUS)).toBe(false);
   });
 
   it("answers for a rectangle of no size rather than refusing it", () => {
@@ -530,12 +504,8 @@ describe("what the eraser's nib touches that is not a drawing", () => {
     // from somewhere else. Nothing in the application sends one -- a mark's
     // quad has area -- so this is about the helper, not about the eraser.
     const point: Quad = { left: 100, top: 200, right: 100, bottom: 200 };
-    expect(quadSwept(point, { x: 102, y: 200 }, { x: 102, y: 200 }, ERASER_RADIUS)).toBe(
-      true,
-    );
-    expect(quadSwept(point, { x: 130, y: 200 }, { x: 130, y: 200 }, ERASER_RADIUS)).toBe(
-      false,
-    );
+    expect(quadSwept(point, { x: 102, y: 200 }, { x: 102, y: 200 }, ERASER_RADIUS)).toBe(true);
+    expect(quadSwept(point, { x: 130, y: 200 }, { x: 130, y: 200 }, ERASER_RADIUS)).toBe(false);
   });
 });
 
@@ -628,19 +598,43 @@ describe("how the overlay decides to draw a kind", () => {
 
   it("resizes the four kinds that are one dragged rectangle, and no other", () => {
     const kinds: MarkKind[] = [
-      "highlight", "underline", "strikeout", "squiggly", "note", "square", "ellipse",
-      "textbox", "ink", "stamp", "signature", "field",
+      "highlight",
+      "underline",
+      "strikeout",
+      "squiggly",
+      "note",
+      "square",
+      "ellipse",
+      "textbox",
+      "ink",
+      "stamp",
+      "signature",
+      "field",
     ];
     expect(kinds.filter(isResizable)).toEqual(["square", "ellipse", "textbox", "field"]);
   });
 
   it("takes the corner within reach of the lower right, inside or out", () => {
     const quad = { left: 10, top: 20, right: 110, bottom: 60 };
-    for (const [x, y] of [[110, 60], [106, 56], [114, 64], [106, 64], [114, 56]] as const) {
+    for (const [x, y] of [
+      [110, 60],
+      [106, 56],
+      [114, 64],
+      [106, 64],
+      [114, 56],
+    ] as const) {
       expect(onResizeCorner(quad, { x, y }, 4), `${x},${y}`).toBe(true);
     }
     // One step past reach on either axis, and the other three corners.
-    for (const [x, y] of [[105.9, 60], [110, 55.9], [114.1, 60], [110, 64.1], [10, 20], [110, 20], [10, 60]] as const) {
+    for (const [x, y] of [
+      [105.9, 60],
+      [110, 55.9],
+      [114.1, 60],
+      [110, 64.1],
+      [10, 20],
+      [110, 20],
+      [10, 60],
+    ] as const) {
       expect(onResizeCorner(quad, { x, y }, 4), `${x},${y}`).toBe(false);
     }
   });
@@ -656,7 +650,12 @@ describe("how the overlay decides to draw a kind", () => {
     expect(grown(quad, -95, -35, page, 6)).toEqual({ left: 10, top: 20, right: 16, bottom: 26 });
     // A rectangle that starts closer to the edge than the least stays on the page.
     const tight = { left: 296, top: 196, right: 299, bottom: 199 };
-    expect(grown(tight, -10, -10, page, 8)).toEqual({ left: 296, top: 196, right: 300, bottom: 200 });
+    expect(grown(tight, -10, -10, page, 8)).toEqual({
+      left: 296,
+      top: 196,
+      right: 300,
+      bottom: 200,
+    });
     // Nothing dragged is nothing changed.
     expect(grown(quad, 0, 0, page, 8)).toEqual(quad);
   });
@@ -686,8 +685,7 @@ describe("what a region gesture shades", () => {
       // does -- a check that derives its inputs from the thing it is testing.
       for (let px = x; px < x + w; px++) {
         for (let py = y; py < y + h; py++) {
-          const within =
-            px >= KEPT.x0 && px < KEPT.x1 && py >= KEPT.y0 && py < KEPT.y1;
+          const within = px >= KEPT.x0 && px < KEPT.x1 && py >= KEPT.y0 && py < KEPT.y1;
           if (within) inside++;
           else outside++;
         }
@@ -722,8 +720,7 @@ describe("what a region gesture shades", () => {
     expect(bands).toHaveLength(4);
     const covered = split(bands);
     const outside =
-      (PAGE.x1 - PAGE.x0) * (PAGE.y1 - PAGE.y0) -
-      (KEPT.x1 - KEPT.x0) * (KEPT.y1 - KEPT.y0);
+      (PAGE.x1 - PAGE.x0) * (PAGE.y1 - PAGE.y0) - (KEPT.x1 - KEPT.x0) * (KEPT.y1 - KEPT.y0);
     expect(covered.outside).toBe(outside);
   });
 
@@ -764,7 +761,6 @@ describe("how the overlay is blended with the page", () => {
   });
 });
 
-
 describe("the shapes of straight lines", () => {
   it("are drawn from strokes, and the eraser takes them whole", () => {
     for (const kind of ["line", "arrow", "polygon", "polyline"] as const) {
@@ -780,8 +776,16 @@ describe("the shapes of straight lines", () => {
   });
 
   it("split into one drag and a corner per click", () => {
-    expect([drawsALine("line"), drawsALine("arrow"), drawsALine("polygon")]).toEqual([true, true, false]);
-    expect([placesCorners("polygon"), placesCorners("polyline"), placesCorners("line")]).toEqual([true, true, false]);
+    expect([drawsALine("line"), drawsALine("arrow"), drawsALine("polygon")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    expect([placesCorners("polygon"), placesCorners("polyline"), placesCorners("line")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
     // `MarkKind::takes_strokes`: a polygon needs three, a polyline two.
     expect([leastCorners("polygon"), leastCorners("polyline")]).toEqual([3, 2]);
   });

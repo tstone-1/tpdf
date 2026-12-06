@@ -61,16 +61,21 @@ describe("dimmed text", () => {
     // The control: with no file read, nothing below is ever too faint.
     expect(Object.keys(sources).length).toBeGreaterThan(100);
     expect(Object.keys(sources).some((file) => file.endsWith("App.svelte"))).toBe(true);
-    const dimmed = Object.values(sources).join("\n").match(/opacity:\s*0?\.\d+/g) ?? [];
+    const dimmed =
+      Object.values(sources)
+        .join("\n")
+        .match(/opacity:\s*0?\.\d+/g) ?? [];
     expect(dimmed.length).toBeGreaterThan(40);
   });
 
   it("finds a faint text, and passes over a disabled control and a hidden one", () => {
     const sample = {
       "a.ts": 'x.style.cssText = "opacity:0.5;";',
-      "b.svelte": "  button:disabled { opacity: .45; }\n  .gone { opacity: 0; }\n  .fine { opacity: .6; }",
+      "b.svelte":
+        "  button:disabled { opacity: .45; }\n  .gone { opacity: 0; }\n  .fine { opacity: .6; }",
       // The same rule as a formatter lays it out, and a faint rule after a disabled one on its line.
-      "c.svelte": "  button:disabled {\n    opacity: 0.4;\n  }\n  input:disabled { opacity: .4; } .faint { opacity: .3; }",
+      "c.svelte":
+        "  button:disabled {\n    opacity: 0.4;\n  }\n  input:disabled { opacity: .4; } .faint { opacity: .3; }",
     };
     expect(tooFaint(sample)).toEqual([
       'a.ts: opacity 0.5 in x.style.cssText = "opacity:0.5;";',

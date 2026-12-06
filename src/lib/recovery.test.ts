@@ -130,14 +130,16 @@ describe("afterRefusal", () => {
     // A print refused because the job would not read back, or because the
     // document is encrypted. Nothing about the file on disk has changed, so
     // Reload would discard the reader's work to fetch the same document again.
-    expect(afterRefusal({ message: "the print job could not be read back", changed: false }).offers)
-      .toEqual([]);
+    expect(
+      afterRefusal({ message: "the print job could not be read back", changed: false }).offers,
+    ).toEqual([]);
   });
 
   it("passes the message through untouched", () => {
     // The window shows what the backend said. Rewording it here would put a
     // second author on a sentence `save.rs` is careful about.
-    const message = "report.pdf changed on disk since you opened it --- its length went from 4 to 5";
+    const message =
+      "report.pdf changed on disk since you opened it --- its length went from 4 to 5";
     expect(afterRefusal({ message, changed: true }).message).toBe(message);
   });
 });
@@ -212,7 +214,10 @@ describe("the offers these rules can return", () => {
     const code = withoutComments(app);
     const from = code.indexOf("{#each offers as offer (offer)}");
     expect(from, "the block that draws the offers moved or was renamed").toBeGreaterThanOrEqual(0);
-    expect(code.indexOf("{#each offers as offer (offer)}", from + 1), "there are two such blocks").toBe(-1);
+    expect(
+      code.indexOf("{#each offers as offer (offer)}", from + 1),
+      "there are two such blocks",
+    ).toBe(-1);
     const block = code.slice(from, code.indexOf("{/each}", from));
     const drawn = new Set<string>(
       [...block.matchAll(/offer === "(\w+)"/g)]
@@ -227,7 +232,13 @@ describe("the offers these rules can return", () => {
       ...afterRefusal({ message: "x" }).offers,
       ...(beforeReload(true)?.offers ?? []),
       ...beforeRedactingInPlace("report.pdf").offers,
-      ...afterRedactionCopy({ regions: 1, shows: 0, verified: false, changed: false, why: ["synthetic unsupported graphic"] }).offers,
+      ...afterRedactionCopy({
+        regions: 1,
+        shows: 0,
+        verified: false,
+        changed: false,
+        why: ["synthetic unsupported graphic"],
+      }).offers,
     ];
     // A rule that stopped offering anything would satisfy the loop below by
     // having nothing to check, which is the emptiness control every sweep here
@@ -244,20 +255,41 @@ describe("the offers these rules can return", () => {
 
 describe("reporting an in-place redaction after reopening", () => {
   for (const verified of [false, true]) {
-    it.each([null, "Cannot reopen the file"])("preserves the verdict with reopen result %s, verified " + verified, async problem => {
-      const applied = { regions: 1, shows: 0, verified, changed: false, why: verified ? [] : ["unsupported graphic"] };
-      const verdict = afterRedactionCopy(applied);
-      const report = await afterRedactionReopen(verdict.message, verdict.success, async () => problem);
-      expect(report.message.split("\n")).toEqual([...verdict.message.split("\n"), ...(problem ? [problem] : [])]);
-      expect(report.success).toBe(verified && !problem);
-      if (!verified) expect(report.message).toContain("unsupported graphic");
-    });
+    it.each([null, "Cannot reopen the file"])(
+      "preserves the verdict with reopen result %s, verified " + verified,
+      async (problem) => {
+        const applied = {
+          regions: 1,
+          shows: 0,
+          verified,
+          changed: false,
+          why: verified ? [] : ["unsupported graphic"],
+        };
+        const verdict = afterRedactionCopy(applied);
+        const report = await afterRedactionReopen(
+          verdict.message,
+          verdict.success,
+          async () => problem,
+        );
+        expect(report.message.split("\n")).toEqual([
+          ...verdict.message.split("\n"),
+          ...(problem ? [problem] : []),
+        ]);
+        expect(report.success).toBe(verified && !problem);
+        if (!verified) expect(report.message).toContain("unsupported graphic");
+      },
+    );
   }
   it("attaches a successful verdict only to the matching opened snapshot", async () => {
     const check = (matches: () => Promise<boolean>) =>
       afterRedactionReopen("Verified output", true, async () => null, matches);
     expect(await check(async () => true)).toEqual({ message: "Verified output", success: true });
-    for (const matches of [async () => false, async () => { throw Error("closed"); }]) {
+    for (const matches of [
+      async () => false,
+      async () => {
+        throw Error("closed");
+      },
+    ]) {
       const report = await check(matches);
       expect(report.success).toBe(false);
       expect(report.message).toContain("Treat this revision as unverified");
@@ -266,15 +298,25 @@ describe("reporting an in-place redaction after reopening", () => {
   });
   it("checks a replacement even when opening it also produced a warning", async () => {
     const check = (same: boolean | null) =>
-      afterRedactionReopen("Verified output", true, async () => "Open diagnostic", async () => same);
+      afterRedactionReopen(
+        "Verified output",
+        true,
+        async () => "Open diagnostic",
+        async () => same,
+      );
     const replaced = await check(false);
     expect(replaced.message).toContain("Open diagnostic");
     expect(replaced.message).not.toContain("Verified output");
     expect(replaced.success).toBe(false);
-    expect(await check(null)).toEqual({ message: "Verified output\nOpen diagnostic", success: false });
+    expect(await check(null)).toEqual({
+      message: "Verified output\nOpen diagnostic",
+      success: false,
+    });
   });
   it("also retains the verdict if the reopen promise rejects", async () => {
-    const report = await afterRedactionReopen("Unverified", false, async () => { throw new Error("unavailable"); });
+    const report = await afterRedactionReopen("Unverified", false, async () => {
+      throw new Error("unavailable");
+    });
     expect(report).toEqual({ message: "Unverified\nunavailable", success: false });
   });
 });
@@ -351,7 +393,9 @@ describe("afterExtract", () => {
     // A copy is the whole document and stays silent; an extract is the pages
     // typed, which the folder cannot show (`afterExtract`).
     expect(afterExtract({}, "/tmp/Q4\\final.pdf", 1)).toBe("Wrote 1 page to Q4\\final.pdf.");
-    expect(afterExtract({ changed: false }, "/tmp/report 3-4.pdf", 2)).toBe("Wrote 2 pages to report 3-4.pdf.");
+    expect(afterExtract({ changed: false }, "/tmp/report 3-4.pdf", 2)).toBe(
+      "Wrote 2 pages to report 3-4.pdf.",
+    );
     expect(afterExtract({}, "C:\\Users\\me\\one.pdf", 1)).toBe("Wrote 1 page to one.pdf.");
     expect(afterCopy({ changed: false })).toBeNull();
   });
@@ -384,9 +428,7 @@ describe("what to say after a redaction", () => {
   });
 
   it("counts one region and one removal without saying regions", () => {
-    expect(afterRedaction({ ...clean, regions: 1, shows: 1 })).toContain(
-      "1 region, 1 removal.",
-    );
+    expect(afterRedaction({ ...clean, regions: 1, shows: 1 })).toContain("1 region, 1 removal.");
   });
 
   it("names every reason it could not prove the file clean", () => {
@@ -418,11 +460,14 @@ describe("what to say after a redaction", () => {
 describe("what to say after an image-only redaction", () => {
   it("names the masked regions and keeps the original out of the claim", () => {
     expect(
-      afterRasterRedaction({
-        regions: 2,
-        verified: true,
-        why: [],
-      }, "report redacted image-only.pdf"),
+      afterRasterRedaction(
+        {
+          regions: 2,
+          verified: true,
+          why: [],
+        },
+        "report redacted image-only.pdf",
+      ),
     ).toEqual({
       message:
         "Saved report redacted image-only.pdf. Created an image-only PDF with 2 masked " +
@@ -432,12 +477,15 @@ describe("what to say after an image-only redaction", () => {
   });
 
   it("says a code that still holds the name, and is not a success", () => {
-    const made = afterRasterRedaction({
-      regions: 1,
-      verified: false,
-      why: ["the QR code on page 1 still holds 4711-0815"],
-      notes: [],
-    }, "a.pdf");
+    const made = afterRasterRedaction(
+      {
+        regions: 1,
+        verified: false,
+        why: ["the QR code on page 1 still holds 4711-0815"],
+        notes: [],
+      },
+      "a.pdf",
+    );
     expect(made.success).toBe(false);
     expect(made.message).toContain("Saved a.pdf.");
     expect(made.message).toContain("not verified");
@@ -446,12 +494,15 @@ describe("what to say after an image-only redaction", () => {
   });
 
   it("says what qualifies a clean verdict beside it", () => {
-    const made = afterRasterRedaction({
-      regions: 1,
-      verified: true,
-      why: [],
-      notes: ["1 code was read"],
-    }, "a.pdf");
+    const made = afterRasterRedaction(
+      {
+        regions: 1,
+        verified: true,
+        why: [],
+        notes: ["1 code was read"],
+      },
+      "a.pdf",
+    );
     expect(made.message).toContain("Note: 1 code was read.");
     expect(made.success).toBe(false);
   });
@@ -486,8 +537,9 @@ describe("reloadAsked", () => {
 
 describe("a failure as a reader is shown it", () => {
   it("drops the operating system's number and begins with a capital", () => {
-    expect(plainly('could not open "/a/b.pdf": No such file or directory (os error 2)'))
-      .toBe('Could not open "/a/b.pdf": No such file or directory');
+    expect(plainly('could not open "/a/b.pdf": No such file or directory (os error 2)')).toBe(
+      'Could not open "/a/b.pdf": No such file or directory',
+    );
   });
 
   it("leaves a sentence written for a reader as it is", () => {
@@ -510,7 +562,11 @@ describe("a failure as a reader is shown it", () => {
     // Once more as it came, under "Technical details", which is where a
     // number to look up belongs.
     expect(markup.split("{error}</p>").length - 1).toBe(1);
-    expect(missingFrom(app, ['<summary>{TEXT().technicalDetails}</summary><p class="error">{error}</p>'])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        '<summary>{TEXT().technicalDetails}</summary><p class="error">{error}</p>',
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -519,10 +575,12 @@ describe("a failure as a reader is shown it", () => {
 // so their wiring is held here. Rows: `f10_app_wiring.py`.
 describe("App.svelte sends what arrives on its own through `whereUnasked`", () => {
   it("decides from the message on screen", () => {
-    expect(missingFrom(functionIn(app, "function sayUnasked("), [
-      'if (whereUnasked(error) === "message") say(text);',
-      "else tell(spoken(text));",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function sayUnasked("), [
+        'if (whereUnasked(error) === "message") say(text);',
+        "else tell(spoken(text));",
+      ]),
+    ).toEqual([]);
   });
 
   it("says the links notice, a form that would not read and a shortened file through it", () => {
@@ -536,29 +594,37 @@ describe("App.svelte sends what arrives on its own through `whereUnasked`", () =
   });
 
   it("holds the disk watch's prompt and its unasked reload back while a message is on screen", () => {
-    expect(missingFrom(app, [
-      "const current = () => doc === openDoc && !opening && !documentBusy && promptUnaskedNow(error);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "const current = () => doc === openDoc && !opening && !documentBusy && promptUnaskedNow(error);",
+      ]),
+    ).toEqual([]);
   });
 
   it("says the tabs a launch could not open through it", () => {
-    expect(missingFrom(app, [
-      "const said = afterLaunch(unopened, basename); if (said) sayUnasked(said);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "const said = afterLaunch(unopened, basename); if (said) sayUnasked(said);",
+      ]),
+    ).toEqual([]);
   });
 });
 
 describe("App.svelte sends the edits that lost something when refused through `ranOr`", () => {
   it("says what a note, a comment rewritten or a reply would have added", () => {
-    expect(missingFrom(functionIn(app, "async function typedEdit("), [
-      // Up to the last argument: a formatter may put a comma after it.
-      "const state = await ranOr((edit) => applyEdit(edit, view), write, () => { asDocument(view, () => say(typedNotTaken(words))); }",
-    ])).toEqual([]);
-    expect(missingFrom(app, [
-      "if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);",
-      "return to ? typedEdit((e) => e.refield([to]), note) : undefined;",
-      "return to ? typedEdit((e) => e.rewrite(to.object, to.page, commentBody(body, styles)), body) : typedNotTaken(body);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function typedEdit("), [
+        // Up to the last argument: a formatter may put a comma after it.
+        "const state = await ranOr((edit) => applyEdit(edit, view), write, () => { asDocument(view, () => say(typedNotTaken(words))); }",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);",
+        "return to ? typedEdit((e) => e.refield([to]), note) : undefined;",
+        "return to ? typedEdit((e) => e.rewrite(to.object, to.page, commentBody(body, styles)), body) : typedNotTaken(body);",
+      ]),
+    ).toEqual([]);
     // A regular expression for the reply, since a formatter may put a comma
     // after `body`, its last argument.
     expect(withoutComments(app)).toMatch(
@@ -567,10 +633,12 @@ describe("App.svelte sends the edits that lost something when refused through `r
   });
 
   it("releases an insert's file when its edit never ran", () => {
-    expect(missingFrom(functionIn(app, "async function insertChosenPages("), [
-      "await ranOr(applyEdit, (e) => {",
-      // The closing parenthesis left out: a formatter may put a comma before it.
-      "}, release",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function insertChosenPages("), [
+        "await ranOr(applyEdit, (e) => {",
+        // The closing parenthesis left out: a formatter may put a comma before it.
+        "}, release",
+      ]),
+    ).toEqual([]);
   });
 });

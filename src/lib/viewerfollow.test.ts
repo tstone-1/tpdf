@@ -47,7 +47,9 @@ function build(zoom = 1, root = dom.root) {
     doc: 1,
     pageCount: PAGES,
     pages: [SIZE, ...Array.from({ length: PAGES - 1 }, () => SIZE)],
-    onPosition: (page) => { reported.push(page); },
+    onPosition: (page) => {
+      reported.push(page);
+    },
   });
   viewer.setZoomFixed(zoom);
   dom.runFrames();
@@ -78,33 +80,36 @@ describe("a viewer moved by another", () => {
   it.each([
     { coverAlone: false, first: 2 },
     { coverAlone: true, first: 1 },
-  ])("scrolls forward and back through a paired row with coverAlone=$coverAlone", ({ coverAlone, first }) => {
-    const single = build().viewer;
-    const root = new FakeElement("div");
-    root.clientWidth = dom.root.clientWidth;
-    root.clientHeight = dom.root.clientHeight;
-    const paired = build(1, root).viewer;
-    paired.setSpread({ columns: 2, coverAlone, continuous: true, rightToLeft: false });
-    paired.goToPage(first + 2);
-    const nextRow = paired.offset;
-    paired.goToPage(first);
-    const rowTop = paired.offset;
-    const pitch = nextRow - rowTop;
-    expect(pitch).toBeGreaterThan(0);
-    single.goToPage(first);
-    const follow = new SyncFollow<number, Viewer>(new ScrollLock());
-    follow.hold({ id: 1, viewer: single }, { id: 2, viewer: paired });
-    single.followTo(first, 0.9);
-    follow.step(1, single, false);
-    expect(paired.offset).toBeCloseTo(rowTop + 0.45 * pitch);
-    single.goToPage(first + 1);
-    follow.step(1, single, false);
-    expect(paired.offset).toBeCloseTo(rowTop + 0.5 * pitch);
-    // The paired viewer now leads backwards by a quarter of its physical row.
-    root.dispatch("wheel", { deltaX: 0, deltaY: -pitch / 4, deltaMode: 0, preventDefault() {} });
-    follow.step(2, paired, false);
-    expect(single.reading).toEqual({ page: first, fraction: 0.5 });
-  });
+  ])(
+    "scrolls forward and back through a paired row with coverAlone=$coverAlone",
+    ({ coverAlone, first }) => {
+      const single = build().viewer;
+      const root = new FakeElement("div");
+      root.clientWidth = dom.root.clientWidth;
+      root.clientHeight = dom.root.clientHeight;
+      const paired = build(1, root).viewer;
+      paired.setSpread({ columns: 2, coverAlone, continuous: true, rightToLeft: false });
+      paired.goToPage(first + 2);
+      const nextRow = paired.offset;
+      paired.goToPage(first);
+      const rowTop = paired.offset;
+      const pitch = nextRow - rowTop;
+      expect(pitch).toBeGreaterThan(0);
+      single.goToPage(first);
+      const follow = new SyncFollow<number, Viewer>(new ScrollLock());
+      follow.hold({ id: 1, viewer: single }, { id: 2, viewer: paired });
+      single.followTo(first, 0.9);
+      follow.step(1, single, false);
+      expect(paired.offset).toBeCloseTo(rowTop + 0.45 * pitch);
+      single.goToPage(first + 1);
+      follow.step(1, single, false);
+      expect(paired.offset).toBeCloseTo(rowTop + 0.5 * pitch);
+      // The paired viewer now leads backwards by a quarter of its physical row.
+      root.dispatch("wheel", { deltaX: 0, deltaY: -pitch / 4, deltaMode: 0, preventDefault() {} });
+      follow.step(2, paired, false);
+      expect(single.reading).toEqual({ page: first, fraction: 0.5 });
+    },
+  );
 
   it("arrives at the same share of the page at another zoom", () => {
     const { viewer } = build(2);

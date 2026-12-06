@@ -7,12 +7,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { frame } from "../checkreport";
-import {
-  INK_WIDTH,
-  TEXT_INSET,
-  TEXT_SIZE,
-  TEXT_LEADING,
-} from "../markband";
+import { INK_WIDTH, TEXT_INSET, TEXT_SIZE, TEXT_LEADING } from "../markband";
 import type { DocumentInfo } from "../ipc";
 import { type MarkKind, pageId } from "../pages";
 import { Viewer } from "../viewer";
@@ -66,8 +61,6 @@ export const INK_CHECK = {
 
 const OVERLAY_INK_CHECKS: string[] = Object.values(INK_CHECK);
 
-
-
 /**
  * What the reader actually sees, in overlay pixels.
  *
@@ -90,10 +83,7 @@ const OVERLAY_INK_CHECKS: string[] = Object.values(INK_CHECK);
  * and a fixture that skipped rotated corpora would skip the one that most needs
  * this.
  */
-export async function overlayInkChecks(
-  root: HTMLElement,
-  viewer: Viewer,
-): Promise<void> {
+export async function overlayInkChecks(root: HTMLElement, viewer: Viewer): Promise<void> {
   const canvas = viewer.overlaySurface;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) {
@@ -109,12 +99,7 @@ export async function overlayInkChecks(
   const dpr = window.devicePixelRatio || 1;
 
   /** The fraction of a device-pixel box that carries any of our ink. */
-  const inked = (
-    left: number,
-    top: number,
-    right: number,
-    bottom: number,
-  ): number | null => {
+  const inked = (left: number, top: number, right: number, bottom: number): number | null => {
     const x0 = Math.max(0, Math.round(left * dpr));
     const y0 = Math.max(0, Math.round(top * dpr));
     const x1 = Math.min(canvas.width, Math.round(right * dpr));
@@ -228,19 +213,19 @@ export async function overlayInkChecks(
               size.width_pt * 0.15 + boxPt.width,
               size.height_pt * 0.08 + boxPt.height,
             ]
-          : [size.width_pt * 0.15, size.height_pt * 0.08, size.width_pt * 0.6, size.height_pt * 0.12];
+          : [
+              size.width_pt * 0.15,
+              size.height_pt * 0.08,
+              size.width_pt * 0.6,
+              size.height_pt * 0.12,
+            ];
     // **Ink is the one kind whose rectangle is not its shape**, so it is sent
     // the strokes and the rectangle is derived here the way the model derives
     // it. Two horizontal strokes along the top and bottom of the same box every
     // other kind uses: that reads as two inked edges and an empty centre, which
     // is a combination none of the other five produces --- an underline has one
     // edge, a strikeout fills the centre, a frame has four.
-    const [left, top, right, bottom] = [
-      quad[0] ?? 0,
-      quad[1] ?? 0,
-      quad[2] ?? 0,
-      quad[3] ?? 0,
-    ];
+    const [left, top, right, bottom] = [quad[0] ?? 0, quad[1] ?? 0, quad[2] ?? 0, quad[3] ?? 0];
     const strokes =
       kind === "ink"
         ? [
@@ -306,23 +291,28 @@ export async function overlayInkChecks(
     // zero. A count is the robust form of the same question --- an underline has
     // one side, a rule through the middle has two, a frame has four --- and it
     // needs no bound that depends on the zoom the fixture happened to pick.
-    const along = (
-      left: number,
-      top: number,
-      right: number,
-      bottom: number,
-    ): boolean => (inked(left, top, right, bottom) ?? 0) > 0.02;
+    const along = (left: number, top: number, right: number, bottom: number): boolean =>
+      (inked(left, top, right, bottom) ?? 0) > 0.02;
     const thickX = Math.max(3, width * 0.06);
     const thickY = Math.max(3, height * 0.15);
     const inkedSides = (
       [
         // Left and right, sampled across the middle tenth of the height, where a
         // rule through the centre crosses them and an underline does not.
-        ["left", along(at.left, at.top + height * 0.45, at.left + thickX, at.bottom - height * 0.45)],
-        ["right", along(at.right - thickX, at.top + height * 0.45, at.right, at.bottom - height * 0.45)],
+        [
+          "left",
+          along(at.left, at.top + height * 0.45, at.left + thickX, at.bottom - height * 0.45),
+        ],
+        [
+          "right",
+          along(at.right - thickX, at.top + height * 0.45, at.right, at.bottom - height * 0.45),
+        ],
         // Top and bottom, across the middle fifth of the width.
         ["top", along(at.left + width * 0.4, at.top, at.right - width * 0.4, at.top + thickY)],
-        ["bottom", along(at.left + width * 0.4, at.bottom - thickY, at.right - width * 0.4, at.bottom)],
+        [
+          "bottom",
+          along(at.left + width * 0.4, at.bottom - thickY, at.right - width * 0.4, at.bottom),
+        ],
       ] as [string, boolean][]
     )
       .filter(([, hit]) => hit)
@@ -367,12 +357,7 @@ export async function overlayInkChecks(
     // and the wave's peaks reach 18%, so 10% to 16% is clear of both edges.
     // `annot-probe --mode wave` reads the same strip in the saved file, against
     // a different wrong implementation.
-    const shoulder = inked(
-      at.left,
-      at.bottom - height * 0.16,
-      at.right,
-      at.bottom - height * 0.1,
-    );
+    const shoulder = inked(at.left, at.bottom - height * 0.16, at.right, at.bottom - height * 0.1);
     // **Ink where a second line of type would go**, which is the only reading
     // that can count lines. Added because a mutation drawing just the first line
     // of a text box survived everything else: `whole` drops from 5% to 3% and
@@ -382,12 +367,7 @@ export async function overlayInkChecks(
     // The lower half of the box, which the fixture's first line cannot reach: at
     // 11 pt in a box of about 34, the first line's body ends around 38% of the
     // way down and the second begins around 44%.
-    const second = inked(
-      at.left,
-      at.top + height * 0.5,
-      at.right,
-      at.top + height * 0.9,
-    );
+    const second = inked(at.left, at.top + height * 0.5, at.right, at.top + height * 0.9);
 
     // **Three readings in points off the box's own corner, not in fractions of
     // it.** They exist because the text box needs an observable that does not
@@ -408,12 +388,7 @@ export async function overlayInkChecks(
     const ownW = right - left;
     const ownH = bottom - top;
     const pt = (x0: number, y0: number, x1: number, y1: number) =>
-      along(
-        at.left + x0 * scale,
-        at.top + y0 * scale,
-        at.left + x1 * scale,
-        at.top + y1 * scale,
-      );
+      along(at.left + x0 * scale, at.top + y0 * scale, at.left + x1 * scale, at.top + y1 * scale);
     const band = (y0: number, y1: number) =>
       inked(
         at.left + 2 * scale,
@@ -504,8 +479,7 @@ export async function overlayInkChecks(
     [
       "underline",
       INK_CHECK.underline,
-      (r) =>
-        r.whole < 0.3 && r.core < 0.05 && r.edges === 1 && r.shoulder < 0.01,
+      (r) => r.whole < 0.3 && r.core < 0.05 && r.edges === 1 && r.shoulder < 0.01,
     ],
     // A squiggle: the underline's three readings exactly, plus ink in the strip
     // the rule leaves empty. The `shoulder < 0.01` on the line above is this
@@ -514,8 +488,7 @@ export async function overlayInkChecks(
     [
       "squiggly",
       INK_CHECK.squiggly,
-      (r) =>
-        r.whole < 0.3 && r.core < 0.05 && r.edges === 1 && r.shoulder > 0.05,
+      (r) => r.whole < 0.3 && r.core < 0.05 && r.edges === 1 && r.shoulder > 0.05,
     ],
     // The same thin band, through the one place an underline must not be. The
     // two together say the kinds are told apart, which neither says alone.
@@ -534,11 +507,7 @@ export async function overlayInkChecks(
     // has to tell apart: an underline, a frame and a drawing all read 0.00 here,
     // so anything between those and 0.70 discriminates, and 0.5 sits in the
     // middle of that gap.
-    [
-      "strikeout",
-      INK_CHECK.strikeout,
-      (r) => r.whole < 0.3 && r.core > 0.5 && r.edges === 2,
-    ],
+    ["strikeout", INK_CHECK.strikeout, (r) => r.whole < 0.3 && r.core > 0.5 && r.edges === 2],
     // A frame: a side where an underline has none, and a clear centre where a
     // filled box would have ink. Those are the two kinds it has to be told from,
     // and it takes both readings to do it.
@@ -595,30 +564,18 @@ export async function overlayInkChecks(
     // `edges === 4` is the other half and it is not redundant with it: a stamp
     // drawn as *only* its word, which is what borrowing the text box's branch
     // would give, has ink in the core and none on any side.
-    [
-      "stamp",
-      INK_CHECK.stamp,
-      (r) => r.edges === 4 && r.core > 0.02 && r.whole < 0.9,
-    ],
+    ["stamp", INK_CHECK.stamp, (r) => r.edges === 4 && r.core > 0.02 && r.whole < 0.9],
     // A bubble drawn inside a 20-point box. Loose on purpose: what shape it
     // should be is a drawing decision, and what a check can say is that
     // something of ours is there, at the centre, and it is not the whole
     // rectangle --- which a `fillRect` fallback would be.
-    [
-      "note",
-      INK_CHECK.note,
-      (r) => r.whole > 0.2 && r.whole < 0.95 && r.core > 0.5,
-    ],
+    ["note", INK_CHECK.note, (r) => r.whole > 0.2 && r.whole < 0.95 && r.core > 0.5],
     // Two rules near the top and bottom edges, and nothing between them. The
     // reading that matters is `edges === 2` *with* an empty core: a painter
     // that fell back to the quad --- which is what `markBand` answers for this
     // kind, and what every other kind is drawn from --- fills all three, and
     // that is the exact defect the underline shipped with, one kind later.
-    [
-      "ink",
-      INK_CHECK.ink,
-      (r) => r.whole < 0.4 && r.core < 0.05 && r.edges === 2,
-    ],
+    ["ink", INK_CHECK.ink, (r) => r.whole < 0.4 && r.core < 0.05 && r.edges === 2],
   ];
 
   // **The literals above are a statement about the type, so the type is
@@ -628,8 +585,7 @@ export async function overlayInkChecks(
   // numbers 4..15 and 17..28 are only the right strips while the inset is 2, the
   // size 11 and the leading 1.2. Changing one of those silently aims the sample
   // somewhere else, so it is refused rather than measured.
-  const typeAsAssumed =
-    TEXT_INSET === 2 && TEXT_SIZE === 11 && TEXT_LEADING === 1.2;
+  const typeAsAssumed = TEXT_INSET === 2 && TEXT_SIZE === 11 && TEXT_LEADING === 1.2;
 
   for (const [kind, name, holds] of wanted) {
     if (kind === "textbox" && !typeAsAssumed) {
@@ -856,14 +812,9 @@ export async function markAgreementChecks(
 
   const placed = KINDS.map((kind, at) => {
     const y = top + band * at;
-    const box =
-      kind === "note"
-        ? [left, y, left + 20, y + 20]
-        : [left, y, right, y + tall];
+    const box = kind === "note" ? [left, y, left + 20, y + 20] : [left, y, right, y + tall];
     const strokes =
-      kind === "ink"
-        ? [[box[0] ?? 0, (box[1] ?? 0) + 2, box[2] ?? 0, (box[3] ?? 0) - 2]]
-        : [];
+      kind === "ink" ? [[box[0] ?? 0, (box[1] ?? 0) + 2, box[2] ?? 0, (box[3] ?? 0) - 2]] : [];
     const lines = kind === "textbox" ? ["the reader", "typed this"] : [];
     return {
       id: 9100 + at,
@@ -1146,7 +1097,9 @@ export async function markAgreementChecks(
         AGREE_CHECK.hue,
         mismatches.length === 0,
         mismatches.length
-          ? mismatches.map((r) => `${r.kind}: screen ${r.screen?.hue}, file ${r.file.hue}`).join(", ")
+          ? mismatches
+              .map((r) => `${r.kind}: screen ${r.screen?.hue}, file ${r.file.hue}`)
+              .join(", ")
           : `hues agree for all ${hues.length} sampled colored marks`,
       );
     }

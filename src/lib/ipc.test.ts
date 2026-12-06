@@ -66,9 +66,7 @@ function mapped(): string[] {
 
 /** The names appearing more than once in `names`. */
 function repeated(names: readonly string[]): string[] {
-  return [
-    ...new Set(names.filter((name) => names.indexOf(name) !== names.lastIndexOf(name))),
-  ];
+  return [...new Set(names.filter((name) => names.indexOf(name) !== names.lastIndexOf(name)))];
 }
 
 describe("the command map against the backend registry", () => {
@@ -83,7 +81,10 @@ describe("the command map against the backend registry", () => {
   });
 
   it("finds the command map", () => {
-    expect(frontend.length, "no `export interface Commands` entries found in ipc.ts").toBeGreaterThan(0);
+    expect(
+      frontend.length,
+      "no `export interface Commands` entries found in ipc.ts",
+    ).toBeGreaterThan(0);
   });
 
   it("reads the registry as names rather than as whatever was between the commas", () => {

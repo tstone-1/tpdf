@@ -172,10 +172,7 @@ export function rowsFor(
  * Built from the rows and from nothing else, which is what makes a row and its
  * command the same document under the same name.
  */
-export function recentCommands(
-  rows: readonly StartRow[],
-  open: (path: string) => void,
-): Command[] {
+export function recentCommands(rows: readonly StartRow[], open: (path: string) => void): Command[] {
   return rows.map((row) => ({
     id: row.command,
     selectionKey: JSON.stringify(["recent", row.path]),
@@ -214,13 +211,19 @@ export function startMove(event: StartKey, current: number, count: number): Star
   const last = count - 1;
   const at = Math.min(current, last);
   switch (event.key) {
-    case "ArrowDown": return { focus: Math.min(at + 1, last) };
-    case "ArrowUp": return { focus: Math.max(at - 1, 0) };
-    case "Home": return { focus: 0 };
-    case "End": return { focus: last };
+    case "ArrowDown":
+      return { focus: Math.min(at + 1, last) };
+    case "ArrowUp":
+      return { focus: Math.max(at - 1, 0) };
+    case "Home":
+      return { focus: 0 };
+    case "End":
+      return { focus: last };
     case "Delete":
-    case "Backspace": return { remove: at };
-    default: return null;
+    case "Backspace":
+      return { remove: at };
+    default:
+      return null;
   }
 }
 

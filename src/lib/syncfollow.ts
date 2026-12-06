@@ -41,9 +41,16 @@ export class SyncFollow<Id extends number, V extends Follower> {
   hold(first: { id: Id; viewer: V }, second: { id: Id; viewer: V }): void {
     // The same fronts can be reconciled after a background tab closes. A
     // shorter document parked at its end still owes the original offset.
-    if (this.#viewers.get(first.id) === first.viewer && this.#viewers.get(second.id) === second.viewer) return;
-    const reading = (side: { id: Id; viewer: V }) =>
-      ({ id: side.id, at: side.viewer.reading, zoom: side.viewer.currentZoom });
+    if (
+      this.#viewers.get(first.id) === first.viewer &&
+      this.#viewers.get(second.id) === second.viewer
+    )
+      return;
+    const reading = (side: { id: Id; viewer: V }) => ({
+      id: side.id,
+      at: side.viewer.reading,
+      zoom: side.viewer.currentZoom,
+    });
     this.lock.lock(reading(first), reading(second));
     this.#viewers.clear();
     this.#viewers.set(first.id, first.viewer);
@@ -77,8 +84,11 @@ export class SyncFollow<Id extends number, V extends Follower> {
     if (!partner) return;
     const following = this.#following;
     const factor = this.lock.zoomed(id, leader.currentZoom, { following, fitted });
-    const moved = this.lock.moved(id, leader.reading,
-      { following, alone: this.now() < this.#aloneUntil, partnerAt: partner.reading });
+    const moved = this.lock.moved(id, leader.reading, {
+      following,
+      alone: this.now() < this.#aloneUntil,
+      partnerAt: partner.reading,
+    });
     if (factor === null && moved === null) return;
     this.#following = true;
     try {
@@ -88,6 +98,8 @@ export class SyncFollow<Id extends number, V extends Follower> {
       const to = moved ?? this.lock.aim(id, leader.reading);
       if (to) partner.followTo(to.page, to.fraction);
       this.lock.seen(partnerId, partner.reading, partner.currentZoom);
-    } finally { this.#following = false; }
+    } finally {
+      this.#following = false;
+    }
   }
 }

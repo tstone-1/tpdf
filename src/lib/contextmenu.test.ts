@@ -24,7 +24,8 @@ import {
   REDACTION_MENU,
   SELECTION_MENU,
   SEPARATOR,
-  thumbnailActions, type Entry,
+  thumbnailActions,
+  type Entry,
 } from "./contextmenu";
 import { installFakeDom, type FakeDom, type FakeElement } from "./testdom";
 
@@ -193,11 +194,7 @@ describe("which menu a right-click on the page gets", () => {
     // The discrimination over the whole domain rather than pairwise. A rule that
     // answered the region menu for everything passes each of the three positive
     // cases above and fails here.
-    const menus = [
-      menuForSurface(null, null),
-      menuForSurface(1, null),
-      menuForSurface(null, 1),
-    ];
+    const menus = [menuForSurface(null, null), menuForSurface(1, null), menuForSurface(null, 1)];
     expect(new Set(menus).size).toBe(3);
   });
 });
@@ -207,14 +204,27 @@ describe("what a menu shows", () => {
     const { menu, commands, chosen } = menuOf();
     const owner = new Edits(7, 4);
     const deleted = vi.spyOn(owner, "delete").mockResolvedValue(owner.state);
-    const actions = thumbnailActions(commands, owner, 1, (guard) => guard(),
-      (edit) => { void edit(owner); });
+    const actions = thumbnailActions(
+      commands,
+      owner,
+      1,
+      (guard) => guard(),
+      (edit) => {
+        void edit(owner);
+      },
+    );
     expect(actions.map((action) => action.id)).toEqual(ids(PAGE_MENU));
     menu.show(PAGE_MENU, { x: 0, y: 0 }, actions);
     menu.choose(menu.offered.indexOf("edit.deletePage"));
     expect(deleted).toHaveBeenCalledWith(1);
     expect(chosen).toEqual([]);
-    const first = thumbnailActions(commands, owner, 0, (guard) => guard(), () => {});
+    const first = thumbnailActions(
+      commands,
+      owner,
+      0,
+      (guard) => guard(),
+      () => {},
+    );
     menu.show(PAGE_MENU, { x: 0, y: 0 }, first);
     expect(menu.offered).not.toContain("edit.movePageUp");
   });
@@ -223,13 +233,41 @@ describe("what a menu shows", () => {
     const { menu, commands, chosen } = menuOf();
     const fired: string[] = [];
     const actions = (path: string): Command[] => [
-      { id: "tab.reveal", title: "Show in Explorer", run: () => { fired.push(`reveal:${path}`); } },
-      { id: "tab.copyPath", title: "Copy file path", run: () => { fired.push(`copy:${path}`); } },
-      { id: "tab.copyName", title: "Copy file name", run: () => { fired.push(`name:${path}`); } },
-      { id: "tab.close", title: "Close", run: () => { fired.push(`close:${path}`); } },
+      {
+        id: "tab.reveal",
+        title: "Show in Explorer",
+        run: () => {
+          fired.push(`reveal:${path}`);
+        },
+      },
+      {
+        id: "tab.copyPath",
+        title: "Copy file path",
+        run: () => {
+          fired.push(`copy:${path}`);
+        },
+      },
+      {
+        id: "tab.copyName",
+        title: "Copy file name",
+        run: () => {
+          fired.push(`name:${path}`);
+        },
+      },
+      {
+        id: "tab.close",
+        title: "Close",
+        run: () => {
+          fired.push(`close:${path}`);
+        },
+      },
     ];
     for (const [index, name] of ["reveal", "copy", "name", "close"].entries()) {
-      menu.show(["tab.reveal", "tab.copyPath", "tab.copyName", SEPARATOR, "tab.close"], { x: 10, y: 10 }, actions("second.pdf"));
+      menu.show(
+        ["tab.reveal", "tab.copyPath", "tab.copyName", SEPARATOR, "tab.close"],
+        { x: 10, y: 10 },
+        actions("second.pdf"),
+      );
       expect(menu.offered).toEqual(["tab.reveal", "tab.copyPath", "tab.copyName", "tab.close"]);
       menu.choose(index);
       expect(fired.at(-1)).toBe(`${name}:second.pdf`);
@@ -245,11 +283,18 @@ describe("what a menu shows", () => {
 
   it("rechecks a tab action before running after its tab was closed", () => {
     const { menu } = menuOf();
-    let open = true, fired = false;
-    menu.show(["tab.close"], { x: 0, y: 0 }, [{
-      id: "tab.close", title: "Close", enabled: () => open,
-      run: () => { fired = true; },
-    }]);
+    let open = true,
+      fired = false;
+    menu.show(["tab.close"], { x: 0, y: 0 }, [
+      {
+        id: "tab.close",
+        title: "Close",
+        enabled: () => open,
+        run: () => {
+          fired = true;
+        },
+      },
+    ]);
     open = false;
     menu.choose(0);
     expect(fired).toBe(false);
@@ -319,8 +364,7 @@ describe("what a menu shows", () => {
 });
 
 /** The one field {@link ContextMenu.handleKey} reads. */
-const key = (name: string): KeyboardEvent =>
-  ({ key: name }) as unknown as KeyboardEvent;
+const key = (name: string): KeyboardEvent => ({ key: name }) as unknown as KeyboardEvent;
 
 describe("keyboard", () => {
   it("consumes nothing while closed", () => {

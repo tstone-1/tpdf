@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { catalog, chosenLocale, message, readLanguageChoice, resolveUiLocale, UI_LOCALE, writeLanguageChoice } from "./i18n";
+import {
+  catalog,
+  chosenLocale,
+  message,
+  readLanguageChoice,
+  resolveUiLocale,
+  UI_LOCALE,
+  writeLanguageChoice,
+} from "./i18n";
 import { registerAppCommands, type AppActions } from "./appcommands";
 import { CommandRegistry } from "./commands";
 
@@ -22,42 +30,56 @@ describe("UI language preferences", () => {
     expect(resolveUiLocale(preferences)).toBe(expected);
   });
 
-  it.each(["en-US", "en-GB"] as const)("localizes command titles but preserves command ids in %s", (locale) => {
-    const registry = new CommandRegistry();
-    registerAppCommands(registry, {} as AppActions, locale);
-    const color = locale === "en-US" ? "Color" : "Colour";
-    expect(message("color", locale)).toBe(color);
-    expect(message("markColor", locale)).toBe(`Mark ${color.toLowerCase()}`);
-    expect(registry.find("edit.color.green")?.title).toBe(`${color}: green`);
-    expect(registry.find("view.invertPages")?.title).toBe(`Invert page ${color.toLowerCase()}s`);
-    // Every other title with a word the two locales spell differently.
-    const us = locale === "en-US";
-    const titles = [
-      "view.rotateCounterClockwise", "edit.rotatePageCounterClockwise", "edit.alignCenter",
-      "edit.centerOnPage", "edit.middleOnPage", "file.recogniseText",
-      "file.recogniseTextLanguage", "file.recogniseTextLanguage.choice", "file.recognisePage",
-    ].map((id) => registry.find(id)?.title);
-    expect(titles).toEqual([
-      `Rotate view ${us ? "counter" : "anti"}clockwise`,
-      `Rotate page ${us ? "counter" : "anti"}clockwise`,
-      `Arrange: align ${us ? "center" : "centre"}`,
-      `Arrange: ${us ? "center" : "centre"} on the page horizontally`,
-      `Arrange: ${us ? "center" : "centre"} on the page vertically`,
-      `Recogni${us ? "z" : "s"}e text and save as...`,
-      `Recogni${us ? "z" : "s"}e text: language...`,
-      `Language for recogni${us ? "z" : "s"}ing text`,
-      `Recogni${us ? "z" : "s"}e this page for search`,
-    ]);
-    const favourite = us ? "favorite" : "favourite";
-    expect([
-      "nav.addFavourite", "nav.removeFavourite", "nav.nextFavourite", "nav.previousFavourite",
-    ].map((id) => registry.find(id)?.title)).toEqual([
-      `Add this page to ${favourite}s…`,
-      `Remove this page from ${favourite}s`,
-      `Next ${favourite} in this document`,
-      `Previous ${favourite} in this document`,
-    ]);
-  });
+  it.each(["en-US", "en-GB"] as const)(
+    "localizes command titles but preserves command ids in %s",
+    (locale) => {
+      const registry = new CommandRegistry();
+      registerAppCommands(registry, {} as AppActions, locale);
+      const color = locale === "en-US" ? "Color" : "Colour";
+      expect(message("color", locale)).toBe(color);
+      expect(message("markColor", locale)).toBe(`Mark ${color.toLowerCase()}`);
+      expect(registry.find("edit.color.green")?.title).toBe(`${color}: green`);
+      expect(registry.find("view.invertPages")?.title).toBe(`Invert page ${color.toLowerCase()}s`);
+      // Every other title with a word the two locales spell differently.
+      const us = locale === "en-US";
+      const titles = [
+        "view.rotateCounterClockwise",
+        "edit.rotatePageCounterClockwise",
+        "edit.alignCenter",
+        "edit.centerOnPage",
+        "edit.middleOnPage",
+        "file.recogniseText",
+        "file.recogniseTextLanguage",
+        "file.recogniseTextLanguage.choice",
+        "file.recognisePage",
+      ].map((id) => registry.find(id)?.title);
+      expect(titles).toEqual([
+        `Rotate view ${us ? "counter" : "anti"}clockwise`,
+        `Rotate page ${us ? "counter" : "anti"}clockwise`,
+        `Arrange: align ${us ? "center" : "centre"}`,
+        `Arrange: ${us ? "center" : "centre"} on the page horizontally`,
+        `Arrange: ${us ? "center" : "centre"} on the page vertically`,
+        `Recogni${us ? "z" : "s"}e text and save as...`,
+        `Recogni${us ? "z" : "s"}e text: language...`,
+        `Language for recogni${us ? "z" : "s"}ing text`,
+        `Recogni${us ? "z" : "s"}e this page for search`,
+      ]);
+      const favourite = us ? "favorite" : "favourite";
+      expect(
+        [
+          "nav.addFavourite",
+          "nav.removeFavourite",
+          "nav.nextFavourite",
+          "nav.previousFavourite",
+        ].map((id) => registry.find(id)?.title),
+      ).toEqual([
+        `Add this page to ${favourite}s…`,
+        `Remove this page from ${favourite}s`,
+        `Next ${favourite} in this document`,
+        `Previous ${favourite} in this document`,
+      ]);
+    },
+  );
 
   it("titles every command in German, under the same ids", () => {
     const actions = {
@@ -69,15 +91,20 @@ describe("UI language preferences", () => {
     registerAppCommands(german, actions, "de-DE");
     const american = new CommandRegistry();
     registerAppCommands(american, actions, "en-US");
-    expect(german.all().map((command) => command.id)).toEqual(american.all().map((command) => command.id));
+    expect(german.all().map((command) => command.id)).toEqual(
+      american.all().map((command) => command.id),
+    );
     expect(german.find("file.save")?.title).toBe("Speichern");
     expect(german.find("view.moveToOtherSide")?.title).toBe("Tab auf die rechte Seite verschieben");
     // A title the same in both is one nobody translated. The page layouts take
     // their titles from `spreads.ts`, and a title made of a name alone is the
     // same in every language.
     const exempt = new Set(["view.singlePage", "view.facing", "view.book"]);
-    const same = german.all()
-      .filter((command) => !exempt.has(command.id) && command.title === american.find(command.id)?.title)
+    const same = german
+      .all()
+      .filter(
+        (command) => !exempt.has(command.id) && command.title === american.find(command.id)?.title,
+      )
       .map((command) => `${command.id}: ${command.title}`);
     expect(german.all().length).toBeGreaterThan(150);
     expect(same).toEqual([]);
@@ -90,8 +117,14 @@ describe("the reader's choice of language", () => {
     return {
       written,
       storage: () => ({
-        getItem: () => { if (throws) throw new Error("denied"); return kept; },
-        setItem: (_key: string, value: string) => { if (throws) throw new Error("denied"); written.push(value); },
+        getItem: () => {
+          if (throws) throw new Error("denied");
+          return kept;
+        },
+        setItem: (_key: string, value: string) => {
+          if (throws) throw new Error("denied");
+          written.push(value);
+        },
       }),
     };
   };

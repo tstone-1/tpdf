@@ -52,7 +52,9 @@ describe("two documents locked together", () => {
     const target = lock.moved(1, at(4, 0.4), free(at(5, 0.4)));
     close(target, 6, 0.4);
     // The partner's own frame, drawn while it is being moved.
-    expect(lock.moved(2, target!, { following: true, alone: false, partnerAt: at(4, 0.4) })).toBeNull();
+    expect(
+      lock.moved(2, target!, { following: true, alone: false, partnerAt: at(4, 0.4) }),
+    ).toBeNull();
     // And its next frame, which shows the same place.
     expect(lock.moved(2, target!, free(at(4, 0.4)))).toBeNull();
   });
@@ -75,7 +77,9 @@ describe("two documents locked together", () => {
 
   it("takes a new offset from a side scrolled alone, and moves nothing for it", () => {
     const lock = locked();
-    expect(lock.moved(1, at(5, 0.4), { following: false, alone: true, partnerAt: at(5, 0.4) })).toBeNull();
+    expect(
+      lock.moved(1, at(5, 0.4), { following: false, alone: true, partnerAt: at(5, 0.4) }),
+    ).toBeNull();
     // They are level now, and stay level.
     close(lock.moved(1, at(6, 0.5), free(at(5, 0.4))), 6, 0.5);
     close(lock.moved(2, at(2, 0.5), free(at(6, 0.5))), 2, 0.5);
@@ -83,7 +87,9 @@ describe("two documents locked together", () => {
 
   it("takes the offset the same way when the second document is the one scrolled alone", () => {
     const lock = locked();
-    expect(lock.moved(2, at(4, 0.4), { following: false, alone: true, partnerAt: at(3, 0.4) })).toBeNull();
+    expect(
+      lock.moved(2, at(4, 0.4), { following: false, alone: true, partnerAt: at(3, 0.4) }),
+    ).toBeNull();
     close(lock.moved(1, at(6, 0), free(at(4, 0.4))), 7, 0);
   });
 

@@ -101,7 +101,9 @@ let written: string[] = [];
 describe("Reading a page's text, and asking for it again", () => {
   it("updates the accessible article on edit and undo while its page stays visible", async () => {
     let codes = [97, 98];
-    core.invoke.mockImplementation(async cmd => cmd === "page_text" ? { ...pageText(0), codes: [...codes] } : null);
+    core.invoke.mockImplementation(async (cmd) =>
+      cmd === "page_text" ? { ...pageText(0), codes: [...codes] } : null,
+    );
     const viewer = build();
     const spoken = async () => {
       await viewer.unturnedText(0);
@@ -111,13 +113,25 @@ describe("Reading a page's text, and asking for it again", () => {
     try {
       expect(await spoken()).toBe("ab");
       for (const replacement of ["AB", "ab", "AB"]) {
-        codes = Array.from(replacement, c => c.charCodeAt(0));
-        viewer.setTextEdits(replacement === "ab" ? [] : [{
-          page: 0, revision: [1], operator: 3, original: "ab", replacement,
-        }]);
+        codes = Array.from(replacement, (c) => c.charCodeAt(0));
+        viewer.setTextEdits(
+          replacement === "ab"
+            ? []
+            : [
+                {
+                  page: 0,
+                  revision: [1],
+                  operator: 3,
+                  original: "ab",
+                  replacement,
+                },
+              ],
+        );
         expect(await spoken()).toBe(replacement);
       }
-    } finally { viewer.destroy(); }
+    } finally {
+      viewer.destroy();
+    }
   });
   let dom: FakeDom;
   /** Whatever `navigator` descriptor was there, for `afterEach` to put back. */
@@ -145,11 +159,17 @@ describe("Reading a page's text, and asking for it again", () => {
     });
     core.invoke.mockReset();
     core.invoke.mockImplementation(
-      (command: string, args: { doc: number; page: number; crop?: [number, number, number, number] | null }) => {
+      (
+        command: string,
+        args: { doc: number; page: number; crop?: [number, number, number, number] | null },
+      ) => {
         if (command === "page_text") {
           asked.push(args.page);
           askedOf.push([args.doc, args.page]);
-          return Promise.resolve({ ...pageText(args.page), width_pt: args.crop ? args.crop[2] - args.crop[0] : 600 });
+          return Promise.resolve({
+            ...pageText(args.page),
+            width_pt: args.crop ? args.crop[2] - args.crop[0] : 600,
+          });
         }
         if (command === "page_geometry") {
           return Promise.resolve({
@@ -194,14 +214,18 @@ describe("Reading a page's text, and asking for it again", () => {
       viewer.setPages(placements);
       viewer.setPageTurns(1, 1);
       const turns = await Promise.all([viewer.loadText(1), viewer.loadText(2)]);
-      expect(turns.map(text => text?.quarter_turns)).toEqual([1, 0]);
+      expect(turns.map((text) => text?.quarter_turns)).toEqual([1, 0]);
 
       const crop: [number, number, number, number] = [40, 30, 340, 430];
-      viewer.setPages(placements.map((placement, slot) => slot === 1 ? { ...placement, crop } : placement));
+      viewer.setPages(
+        placements.map((placement, slot) => (slot === 1 ? { ...placement, crop } : placement)),
+      );
       await settle();
       const cropped = await Promise.all([viewer.loadText(1), viewer.loadText(2)]);
-      expect(cropped.map(text => text?.width_pt)).toEqual([300, 600]);
-      const requests = core.invoke.mock.calls.filter(([name]) => name === "page_text").map(([, args]) => args);
+      expect(cropped.map((text) => text?.width_pt)).toEqual([300, 600]);
+      const requests = core.invoke.mock.calls
+        .filter(([name]) => name === "page_text")
+        .map(([, args]) => args);
       expect(requests).toContainEqual({ doc: 40, page: 0, crop });
       expect(requests).toContainEqual({ doc: 40, page: 0, crop: null });
       expect((await viewer.loadText(2))?.quarter_turns).toBe(0);
@@ -248,8 +272,11 @@ describe("Reading a page's text, and asking for it again", () => {
       expect(await viewer.loadText(1)).toEqual(expect.objectContaining({ codes: [97, 98] }));
       viewer.setPages([{ id: pageId(2), source: { baseline: 1 }, turns: 0 }]);
       core.invoke.mockRejectedValue(new Error("worker read failed"));
-      await expect(gather("revised/report.pdf", viewer.slotCount, slot => viewer.loadText(slot)))
-        .rejects.toThrow("revised/report.pdf: Could not read the text on page 1. The comparison stopped.");
+      await expect(
+        gather("revised/report.pdf", viewer.slotCount, (slot) => viewer.loadText(slot)),
+      ).rejects.toThrow(
+        "revised/report.pdf: Could not read the text on page 1. The comparison stopped.",
+      );
     } finally {
       viewer.destroy();
     }
@@ -259,27 +286,39 @@ describe("Reading a page's text, and asking for it again", () => {
     const viewer = build();
     try {
       const previous = core.invoke.getMockImplementation()!;
-      core.invoke.mockImplementation((command, args) => command === "document_mapping"
-        ? Promise.resolve([{ guessing: 0 }, { guessing: 1 }]) : previous(command, args));
+      core.invoke.mockImplementation((command, args) =>
+        command === "document_mapping"
+          ? Promise.resolve([{ guessing: 0 }, { guessing: 1 }])
+          : previous(command, args),
+      );
       deleteFirstPage(viewer);
-      await expect(viewer.comparisonText()(0)).rejects.toThrow("Page 1 has text with a guessed character encoding");
+      await expect(viewer.comparisonText()(0)).rejects.toThrow(
+        "Page 1 has text with a guessed character encoding",
+      );
     } finally {
       viewer.destroy();
     }
   });
 
-  it.each([true, false])("stops comparison with incomplete mappings, including empty extraction (%s)", async (empty) => {
-    const viewer = build();
-    try {
-      const previous = core.invoke.getMockImplementation()!;
-      core.invoke.mockImplementation((command, args) => command === "document_mapping"
-        ? Promise.resolve([{ guessing: 0, truncated: true }])
-        : empty && command === "page_text" ? Promise.resolve({ ...pageText(0), codes: [] }) : previous(command, args));
-      await expect(viewer.comparisonText()(0)).rejects.toThrow("could not be verified");
-    } finally {
-      viewer.destroy();
-    }
-  });
+  it.each([true, false])(
+    "stops comparison with incomplete mappings, including empty extraction (%s)",
+    async (empty) => {
+      const viewer = build();
+      try {
+        const previous = core.invoke.getMockImplementation()!;
+        core.invoke.mockImplementation((command, args) =>
+          command === "document_mapping"
+            ? Promise.resolve([{ guessing: 0, truncated: true }])
+            : empty && command === "page_text"
+              ? Promise.resolve({ ...pageText(0), codes: [] })
+              : previous(command, args),
+        );
+        await expect(viewer.comparisonText()(0)).rejects.toThrow("could not be verified");
+      } finally {
+        viewer.destroy();
+      }
+    },
+  );
 
   /** Presses inside a slot's first glyph, left of its midpoint. */
   function press(viewer: Viewer, slot: number): void {
@@ -310,7 +349,12 @@ describe("Reading a page's text, and asking for it again", () => {
       clientX: to.x,
       clientY: to.y,
     });
-    dom.root.dispatch("pointerup", { pointerId: 1, target: dom.root, clientX: to.x, clientY: to.y });
+    dom.root.dispatch("pointerup", {
+      pointerId: 1,
+      target: dom.root,
+      clientX: to.x,
+      clientY: to.y,
+    });
     await settle();
   }
 
@@ -416,7 +460,8 @@ describe("Reading a page's text, and asking for it again", () => {
       { id: pageId(9), source: { imported: { source: 1, page: 1 } }, turns: 0, from: 40 },
     ]);
     const repainted: number[] = [];
-    const scroller = (viewer as unknown as { scroller: { invalidatePage(slot: number): void } }).scroller;
+    const scroller = (viewer as unknown as { scroller: { invalidatePage(slot: number): void } })
+      .scroller;
     const real = scroller.invalidatePage.bind(scroller);
     scroller.invalidatePage = (slot) => {
       repainted.push(slot);
@@ -426,7 +471,12 @@ describe("Reading a page's text, and asking for it again", () => {
       { object: [10, 0] as [number, number], widget: [11, 0] as [number, number], page: 1 },
       { object: [10, 0] as [number, number], widget: [12, 0] as [number, number], page: 0 },
     ];
-    const moved = { object: [11, 0] as [number, number], page: 4, rect: [1, 2, 3, 4] as [number, number, number, number], removed: false };
+    const moved = {
+      object: [11, 0] as [number, number],
+      page: 4,
+      rect: [1, 2, 3, 4] as [number, number, number, number],
+      removed: false,
+    };
 
     expect(viewer.setFieldEdits(widgets, [moved])).toBe(true);
     expect(repainted).toEqual([0, 2]);
@@ -483,14 +533,12 @@ describe("Reading a page's text, and asking for it again", () => {
     const viewer = build();
     deleteFirstPage(viewer);
     await dragAcross(viewer, 0);
-    const byPage = ((await viewer.selectionQuadsByPage()) ?? []);
+    const byPage = (await viewer.selectionQuadsByPage()) ?? [];
     // One entry, naming the page's **id** rather than either of the two page
     // numbers, with the characters page 1 actually spells. A mark is built from
     // this, so a wrong page here writes a highlight into the file over words
     // nobody selected.
-    expect(byPage.map((entry) => [entry.page, entry.text])).toEqual([
-      [2, said(1)],
-    ]);
+    expect(byPage.map((entry) => [entry.page, entry.text])).toEqual([[2, said(1)]]);
   });
 
   it("drops the cropped page's extraction, not the extraction at its slot", async () => {
@@ -582,7 +630,12 @@ describe("Reading a page's text, and asking for it again", () => {
       clientX: to.x,
       clientY: to.y,
     });
-    dom.root.dispatch("pointerup", { pointerId: 1, target: dom.root, clientX: to.x, clientY: to.y });
+    dom.root.dispatch("pointerup", {
+      pointerId: 1,
+      target: dom.root,
+      clientX: to.x,
+      clientY: to.y,
+    });
     await settle();
 
     // What the reader sees, first --- a copy that matched a *broken* selection
@@ -603,9 +656,7 @@ describe("Reading a page's text, and asking for it again", () => {
     // frame for the life of the document.
     const viewer = build();
     core.invoke.mockImplementation((command: string) =>
-      command === "page_text"
-        ? Promise.reject(new Error("no text"))
-        : Promise.resolve(null),
+      command === "page_text" ? Promise.reject(new Error("no text")) : Promise.resolve(null),
     );
     press(viewer, 0);
     await settle();
@@ -615,8 +666,6 @@ describe("Reading a page's text, and asking for it again", () => {
       press(viewer, 0);
       await settle();
     }
-    expect(
-      core.invoke.mock.calls.filter((call) => call[0] === "page_text").length,
-    ).toBe(1);
+    expect(core.invoke.mock.calls.filter((call) => call[0] === "page_text").length).toBe(1);
   });
 });

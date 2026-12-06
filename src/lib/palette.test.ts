@@ -78,7 +78,7 @@ it("refreshes the printed shortcut on reopening and ignores an older layout answ
   const sidebar = { id: "view.toggleSidebar", title: "Sidebar", keys: "initial", run: () => {} };
   registry.register(sidebar);
   const palette = new Palette(registry, {
-    keyboardPositions: () => new Promise(resolve => replies.push(resolve)),
+    keyboardPositions: () => new Promise((resolve) => replies.push(resolve)),
   });
   try {
     palette.open();
@@ -89,7 +89,8 @@ it("refreshes the printed shortcut on reopening and ignores an older layout answ
     expect(sidebar.keys).toBe(label("view.toggleSidebar"));
     expect(sidebar.keys).toContain("#");
     const rows = document.body as unknown as FakeElement;
-    const visible = (node: FakeElement): boolean => node.textContent === sidebar.keys || node.children.some(visible);
+    const visible = (node: FakeElement): boolean =>
+      node.textContent === sidebar.keys || node.children.some(visible);
     expect(visible(rows)).toBe(true);
     replies[0]!({});
     await Promise.resolve();
@@ -143,23 +144,38 @@ describe("leaving the palette's argument question", () => {
     let files: Embedded[] | null = null;
     let request = 0;
     const saved: string[] = [];
-    commands.register({
-      id: "file.saveAttachment", title: "Save an attachment",
-      run: () => palette.askFor(choice, () => {
-        request++;
-        files = ["first.txt", `second-${request}.txt`].map((name) => ({ name, size: null, description: "" }));
-      }),
-    }, {
-      id: choice, title: "Choose an attachment", enabled: () => files !== null,
-      argument: {
-        placeholder: "Name", problem: (raw) => "index" in pick(raw, files ?? []) ? null : "No such attachment",
-        preview: () => "", dismissed: () => { files = null; },
-        run: (raw) => {
-          const selected = pick(raw, files ?? []);
-          if (files && "index" in selected) saved.push(files[selected.index]!.name);
+    commands.register(
+      {
+        id: "file.saveAttachment",
+        title: "Save an attachment",
+        run: () =>
+          palette.askFor(choice, () => {
+            request++;
+            files = ["first.txt", `second-${request}.txt`].map((name) => ({
+              name,
+              size: null,
+              description: "",
+            }));
+          }),
+      },
+      {
+        id: choice,
+        title: "Choose an attachment",
+        enabled: () => files !== null,
+        argument: {
+          placeholder: "Name",
+          problem: (raw) => ("index" in pick(raw, files ?? []) ? null : "No such attachment"),
+          preview: () => "",
+          dismissed: () => {
+            files = null;
+          },
+          run: (raw) => {
+            const selected = pick(raw, files ?? []);
+            if (files && "index" in selected) saved.push(files[selected.index]!.name);
+          },
         },
       },
-    });
+    );
     runMenuCommand(commands, palette, "file.saveAttachment");
     runMenuCommand(commands, palette, "file.saveAttachment");
     const body = document.body as unknown as FakeElement;
@@ -385,8 +401,18 @@ describe("what a screen reader is told while a value is typed", () => {
   });
 
   it("names a command without a question by its title alone", () => {
-    expect(askedName({ id: "x", title: "Go to page…", argument: {
-      placeholder: "", problem: () => null, preview: () => "", run: () => {} } })).toBe("Go to page");
+    expect(
+      askedName({
+        id: "x",
+        title: "Go to page…",
+        argument: {
+          placeholder: "",
+          problem: () => null,
+          preview: () => "",
+          run: () => {},
+        },
+      }),
+    ).toBe("Go to page");
   });
 });
 
@@ -396,15 +422,26 @@ it("dismisses an argument when its owning document changes, including a focus ch
   const ran: string[] = [];
   const registry = new CommandRegistry();
   registry.register({
-    id: "extract", title: "Extract", argument: {
-      placeholder: "Pages", problem: () => null, preview: () => "",
-      run: () => { ran.push(documentId); }, dismissed: () => { dismissed++; },
+    id: "extract",
+    title: "Extract",
+    argument: {
+      placeholder: "Pages",
+      problem: () => null,
+      preview: () => "",
+      run: () => {
+        ran.push(documentId);
+      },
+      dismissed: () => {
+        dismissed++;
+      },
     },
   });
-  const palette = new Palette(registry, { questionOwner: () => {
-    const owner = documentId;
-    return () => owner === documentId;
-  } });
+  const palette = new Palette(registry, {
+    questionOwner: () => {
+      const owner = documentId;
+      return () => owner === documentId;
+    },
+  });
   palette.askFor("extract");
   palette.runSelected();
   palette.askFor("extract");
@@ -414,7 +451,9 @@ it("dismisses an argument when its owning document changes, including a focus ch
   expect(ran).toEqual(["A"]);
   expect(dismissed).toBe(1);
   const otherPane = new FakeElement("button");
-  otherPane.focus = () => { documentId = "A"; };
+  otherPane.focus = () => {
+    documentId = "A";
+  };
   Object.assign(document, { activeElement: otherPane });
   palette.askFor("extract");
   palette.runSelected();
@@ -427,7 +466,13 @@ it("leaves candidate confirmation and cancellation to the input method", () => {
   const input = (document.body as unknown as FakeElement).querySelector("input")!;
   type("draft");
   for (const k of ["Enter", "Escape"]) {
-    input.dispatch("keydown", { key: k, isComposing: true, preventDefault: () => { throw Error("intercepted"); } });
+    input.dispatch("keydown", {
+      key: k,
+      isComposing: true,
+      preventDefault: () => {
+        throw Error("intercepted");
+      },
+    });
   }
   expect(palette.isAsking).toBe(true);
   expect(events).toEqual([]);
@@ -439,7 +484,13 @@ it("leaves candidate confirmation and cancellation to the input method", () => {
 it("runs a palette row on a confirmed primary click", () => {
   const ran: string[] = [];
   const registry = new CommandRegistry();
-  registry.register({ id: "delete", title: "Delete", run: () => { ran.push("delete"); } });
+  registry.register({
+    id: "delete",
+    title: "Delete",
+    run: () => {
+      ran.push("delete");
+    },
+  });
   const palette = new Palette(registry);
   palette.open();
   const body = document.body as unknown as FakeElement;
@@ -460,9 +511,18 @@ it("runs a palette row on a confirmed primary click", () => {
 it("keeps the selected file when refreshed positions change and refuses a removed selection", () => {
   const registry = new CommandRegistry();
   const ran: string[] = [];
-  const files = (...paths: string[]) => registry.replace("recent.", paths.map((path, i) => ({
-    id: "recent." + i, selectionKey: path, title: path, run: () => { ran.push(path); },
-  })));
+  const files = (...paths: string[]) =>
+    registry.replace(
+      "recent.",
+      paths.map((path, i) => ({
+        id: "recent." + i,
+        selectionKey: path,
+        title: path,
+        run: () => {
+          ran.push(path);
+        },
+      })),
+    );
   files("A", "B");
   const palette = new Palette(registry);
   const field = (document.body as unknown as FakeElement).querySelector("input")!;

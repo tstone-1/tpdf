@@ -50,7 +50,12 @@ function open(estimate = async (pictures: Pictures | null) => answerFor(pictures
   const panel = backdrop?.children[0];
   if (!backdrop || !panel) throw new Error("the dialog did not mount");
   const [heading, list, said, preview, problem, buttons] = panel.children as [
-    FakeElement, FakeElement, FakeElement, FakeElement, FakeElement, FakeElement,
+    FakeElement,
+    FakeElement,
+    FakeElement,
+    FakeElement,
+    FakeElement,
+    FakeElement,
   ];
   /** The element down this path of children, or a failure that names it. */
   const at = (from: FakeElement, ...path: number[]): FakeElement => {
@@ -78,8 +83,24 @@ function open(estimate = async (pictures: Pictures | null) => answerFor(pictures
     return estimate(pictures);
   });
   return {
-    dialog, backdrop, heading, said, preview, problem, radio, comes, dpi, quality, jpeg,
-    before, after, under, cancel, save, asked, answer,
+    dialog,
+    backdrop,
+    heading,
+    said,
+    preview,
+    problem,
+    radio,
+    comes,
+    dpi,
+    quality,
+    jpeg,
+    before,
+    after,
+    under,
+    cancel,
+    save,
+    asked,
+    answer,
   };
 }
 
@@ -136,16 +157,29 @@ describe("CompressDialog", () => {
   it("leaves Enter on Cancel to the button", async () => {
     const d = open();
     await settle(60);
-    d.backdrop.dispatch("keydown", {key:"Enter",target:d.cancel,preventDefault(){ throw Error("cancel activation suppressed"); },stopPropagation(){}});
+    d.backdrop.dispatch("keydown", {
+      key: "Enter",
+      target: d.cancel,
+      preventDefault() {
+        throw Error("cancel activation suppressed");
+      },
+      stopPropagation() {},
+    });
     expect(d.dialog.isOpen).toBe(true);
-    d.cancel.dispatch("click",{});
+    d.cancel.dispatch("click", {});
     await expect(d.answer).resolves.toBeNull();
   });
 
   it("commits the typed DPI before Enter can choose a copy", async () => {
     const d = open();
     await settle(60);
-    const enter = () => d.backdrop.dispatch("keydown", {key:"Enter",target:d.dpi,preventDefault(){},stopPropagation(){}});
+    const enter = () =>
+      d.backdrop.dispatch("keydown", {
+        key: "Enter",
+        target: d.dpi,
+        preventDefault() {},
+        stopPropagation() {},
+      });
     d.dpi.value = "invalid";
     enter();
     expect(d.save.disabled).toBe(true);
@@ -203,7 +237,9 @@ describe("CompressDialog", () => {
     expect(d.save.disabled).toBe(true);
     d.save.dispatch("click", {});
     d.backdrop.dispatch("keydown", {
-      key: "Enter", preventDefault() {}, stopPropagation() {},
+      key: "Enter",
+      preventDefault() {},
+      stopPropagation() {},
     });
     expect(d.dialog.isOpen).toBe(true);
   });
@@ -227,7 +263,9 @@ describe("CompressDialog", () => {
       "Escape",
       (d: ReturnType<typeof open>) =>
         d.backdrop.dispatch("keydown", {
-          key: "Escape", preventDefault() {}, stopPropagation() {},
+          key: "Escape",
+          preventDefault() {},
+          stopPropagation() {},
         }),
     ],
     [
@@ -251,7 +289,13 @@ describe("CompressDialog", () => {
     const d = open();
     await settle(60);
     let stopped = false;
-    d.backdrop.dispatch("keydown", { key: "k", ctrlKey: true, stopPropagation() { stopped = true; } });
+    d.backdrop.dispatch("keydown", {
+      key: "k",
+      ctrlKey: true,
+      stopPropagation() {
+        stopped = true;
+      },
+    });
     expect(stopped).toBe(true);
     d.radio(0).focused = false;
     d.backdrop.dispatch("keydown", { key: "Tab", target: d.save });
@@ -267,7 +311,7 @@ describe("CompressDialog", () => {
       "https://example.invalid/a.png",
       "data:image/svg+xml;base64,PHN2Zz4=",
       "data:image/png;base64,",
-      "data:image/png;base64,AAAA\" onerror=\"x",
+      'data:image/png;base64,AAAA" onerror="x',
       "javascript:alert(1)",
     ]) {
       expect(isPicture(url), url).toBe(false);
@@ -318,9 +362,14 @@ describe("the row for a reader's own numbers", () => {
     // child, and without a column of their own they took the radio's and
     // pushed the title across the dialog.
     open();
-    const rows = all(dom.root).filter((element) => element.tagName === "label" &&
-      (element.style.cssText ?? "").includes("grid-template-columns"));
-    const own = rows.find((row) => row.children.some((child) => child.textContent === "Your own numbers"));
+    const rows = all(dom.root).filter(
+      (element) =>
+        element.tagName === "label" &&
+        (element.style.cssText ?? "").includes("grid-template-columns"),
+    );
+    const own = rows.find((row) =>
+      row.children.some((child) => child.textContent === "Your own numbers"),
+    );
     expect(own).toBeDefined();
     const fields = own!.children[own!.children.length - 1]!;
     expect(fields.children.length).toBe(3);

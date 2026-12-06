@@ -4,10 +4,21 @@
 
 import { describe, expect, it } from "vitest";
 
-import { describe as describeMark, MarkClipboard, notCopied, shapeOf, withMarkDraft } from "./markclipboard";
+import {
+  describe as describeMark,
+  MarkClipboard,
+  notCopied,
+  shapeOf,
+  withMarkDraft,
+} from "./markclipboard";
 import { PageMap, pageId, type MarkKind, type MarkView } from "./pages";
 
-const frame = { turns: 0, width_pt: 600, height_pt: 800, crop: { width_pt: 600, height_pt: 800, left: 0, top: 0 } };
+const frame = {
+  turns: 0,
+  width_pt: 600,
+  height_pt: 800,
+  crop: { width_pt: 600, height_pt: 800, left: 0, top: 0 },
+};
 
 function mark(kind: MarkKind, id = 1): MarkView {
   return {
@@ -26,8 +37,21 @@ function mark(kind: MarkKind, id = 1): MarkView {
 
 describe("notCopied", () => {
   it("copies the marks a reader places, and not those made of words or fields", () => {
-    for (const kind of ["note", "square", "ellipse", "textbox", "ink", "line", "arrow", "polygon", "polyline", "stamp",
-      "link", "signature", "picture"] as const) {
+    for (const kind of [
+      "note",
+      "square",
+      "ellipse",
+      "textbox",
+      "ink",
+      "line",
+      "arrow",
+      "polygon",
+      "polyline",
+      "stamp",
+      "link",
+      "signature",
+      "picture",
+    ] as const) {
       expect(notCopied(kind)).toBeNull();
     }
     for (const kind of ["highlight", "underline", "strikeout", "squiggly", "field"] as const) {
@@ -41,10 +65,15 @@ describe("a copied mark", () => {
     const clipboard = new MarkClipboard();
     const source = { frame, doc: 1, unit: 1, page: pageId(3) };
     clipboard.copy([mark("stamp")], source);
-    const result = clipboard.copy([mark("square"), { ...mark("note", 2), is_reply: true }], source, new Map(), true);
+    const result = clipboard.copy(
+      [mark("square"), { ...mark("note", 2), is_reply: true }],
+      source,
+      new Map(),
+      true,
+    );
     expect(result.copied).toBe(0);
     expect(result.refused[0]).toContain("reply");
-    expect(clipboard.marks.map(m => m.kind)).toEqual(["stamp"]);
+    expect(clipboard.marks.map((m) => m.kind)).toEqual(["stamp"]);
     expect(clipboard.copy([mark("note")], source).copied).toBe(1);
   });
 
@@ -52,8 +81,15 @@ describe("a copied mark", () => {
     const clipboard = new MarkClipboard();
     const original = mark("square");
     const source = { frame, doc: 1, unit: 1, page: original.page };
-    for (const [note, start] of [["a note", 2], ["a longer note", 9]] as const) {
-      const draft = { id: original.id, note, styles: [[start, start + 4, 1] as [number, number, number]] };
+    for (const [note, start] of [
+      ["a note", 2],
+      ["a longer note", 9],
+    ] as const) {
+      const draft = {
+        id: original.id,
+        note,
+        styles: [[start, start + 4, 1] as [number, number, number]],
+      };
       clipboard.copy([withMarkDraft(original, draft)], source);
       expect(clipboard.marks[0]).toMatchObject({ note, styles: draft.styles });
     }
@@ -62,8 +98,13 @@ describe("a copied mark", () => {
 
   it("carries the kind, the place, the note, the colour, the width and the stamp", () => {
     expect(describeMark(mark("stamp"))).toEqual({
-      kind: "stamp", quads: [10, 20, 110, 70], strokes: [], note: "a note",
-      color: [0.85, 0.15, 0.15], width: 2.5, stamp: "draft",
+      kind: "stamp",
+      quads: [10, 20, 110, 70],
+      strokes: [],
+      note: "a note",
+      color: [0.85, 0.15, 0.15],
+      width: 2.5,
+      stamp: "draft",
     });
   });
 
@@ -93,20 +134,31 @@ describe("a copied picture", () => {
     expect(typeof describeMark(picture)).toBe("string");
     const clipboard = new MarkClipboard();
     expect(clipboard.copy([picture], { frame, doc: 1, unit: 1, page: pageId(3) }).copied).toBe(0);
-    expect(clipboard.copy([picture], { frame, doc: 1, unit: 1, page: pageId(3) }, new Map([[1, pixels]])).copied).toBe(1);
+    expect(
+      clipboard.copy([picture], { frame, doc: 1, unit: 1, page: pageId(3) }, new Map([[1, pixels]]))
+        .copied,
+    ).toBe(1);
     expect(clipboard.marks[0]?.picture).toBe(pixels);
   });
 
   it("is a signature's with the pixels its view carries", () => {
     const image = { width: 1, height: 1, rgba: [1, 2, 3, 255] };
-    expect(describeMark({ ...mark("signature"), image })).toMatchObject({ kind: "signature", image });
+    expect(describeMark({ ...mark("signature"), image })).toMatchObject({
+      kind: "signature",
+      image,
+    });
   });
 });
 
 describe("MarkClipboard", () => {
   it("holds what was copied and says why the rest was not", () => {
     const clipboard = new MarkClipboard();
-    const result = clipboard.copy([mark("square", 1), mark("highlight", 2)], { frame, doc: 1, unit: 1, page: pageId(3) });
+    const result = clipboard.copy([mark("square", 1), mark("highlight", 2)], {
+      frame,
+      doc: 1,
+      unit: 1,
+      page: pageId(3),
+    });
     expect(result.copied).toBe(1);
     expect(result.refused).toHaveLength(1);
     expect(clipboard.marks.map((one) => one.kind)).toEqual(["square"]);
@@ -144,11 +196,21 @@ describe("MarkClipboard", () => {
 
 it("preserves physical rectangles, stroke points and widths across page units", () => {
   const clipboard = new MarkClipboard();
-  for (const [from, to] of [[1, 2], [2, 1]] as const) {
-    clipboard.copy([mark("square"), mark("line", 2)], { frame, doc: 1, unit: from, page: pageId(3) });
+  for (const [from, to] of [
+    [1, 2],
+    [2, 1],
+  ] as const) {
+    clipboard.copy([mark("square"), mark("line", 2)], {
+      frame,
+      doc: 1,
+      unit: from,
+      page: pageId(3),
+    });
     const [box, line] = clipboard.forPaste(to, 0);
-    expect(box!.quads.map(n => n * to)).toEqual(mark("square").quads.map(n => n * from));
-    expect(line!.strokes[0]!.map(n => n * to)).toEqual(mark("line").strokes[0]!.map(n => n * from));
+    expect(box!.quads.map((n) => n * to)).toEqual(mark("square").quads.map((n) => n * from));
+    expect(line!.strokes[0]!.map((n) => n * to)).toEqual(
+      mark("line").strokes[0]!.map((n) => n * from),
+    );
     expect(line!.width).toBe(mark("line").width * from);
     expect(clipboard.forPaste(from, 0)[1]!.width).toBe(mark("line").width * from);
     expect(clipboard.forPaste(1000, 0)[1]!.width).toBe(mark("line").width * from);
@@ -159,29 +221,38 @@ it("pastes the copy in progress and ignores an older copy that finishes later", 
   const clipboard = new MarkClipboard();
   const source = { frame, doc: 1, unit: 2, page: pageId(3) };
   let finishFirst!: () => void, finishSecond!: () => void;
-  const first = new Promise<void>(resolve => { finishFirst = resolve; });
-  const second = new Promise<void>(resolve => { finishSecond = resolve; });
-  const copy = (kind: MarkKind, ready: Promise<void>) => clipboard.prepare(async current => {
-    await ready;
-    if (current()) clipboard.copy([mark(kind)], source);
+  const first = new Promise<void>((resolve) => {
+    finishFirst = resolve;
   });
+  const second = new Promise<void>((resolve) => {
+    finishSecond = resolve;
+  });
+  const copy = (kind: MarkKind, ready: Promise<void>) =>
+    clipboard.prepare(async (current) => {
+      await ready;
+      if (current()) clipboard.copy([mark(kind)], source);
+    });
   const older = copy("square", first);
   expect(clipboard.canPaste).toBe(true);
   const olderPaste = clipboard.readyMarks();
   const newer = copy("line", second);
   const newerPaste = clipboard.readyMarks();
   finishSecond();
-  expect((await newerPaste).map(mark => mark.kind)).toEqual(["line"]);
+  expect((await newerPaste).map((mark) => mark.kind)).toEqual(["line"]);
   finishFirst();
   await Promise.all([older, newer]);
   expect(await olderPaste).toEqual([]);
-  expect(clipboard.marks.map(mark => mark.kind)).toEqual(["line"]);
+  expect(clipboard.marks.map((mark) => mark.kind)).toEqual(["line"]);
 });
 
 it("pastes a turned page's picture and stroke in their displayed orientation", () => {
   const clipboard = new MarkClipboard();
   const stored = { width: 1, height: 2, rgba: new Uint8Array([10, 0, 0, 255, 20, 0, 0, 255]) };
-  clipboard.copy([mark("picture"), mark("line", 2)], { doc: 1, unit: 1, page: pageId(3), frame: { ...frame, turns: 1 } }, new Map([[1, stored]]));
+  clipboard.copy(
+    [mark("picture"), mark("line", 2)],
+    { doc: 1, unit: 1, page: pageId(3), frame: { ...frame, turns: 1 } },
+    new Map([[1, stored]]),
+  );
   const [picture, line] = clipboard.forPaste(1, 0);
   expect(picture!.quads).toEqual([730, 10, 780, 110]);
   expect(picture!.picture?.width).toBe(2);
@@ -192,8 +263,15 @@ it("pastes a turned page's picture and stroke in their displayed orientation", (
 
 it("preserves an internal link's page through same-document moves and refuses a deleted target", () => {
   const clipboard = new MarkClipboard();
-  const map = (...ids: number[]) => new PageMap(ids.map(id => ({ id: pageId(id), source: { baseline: id }, turns: 0 })));
-  clipboard.copy([{ ...mark("link"), note: "2" }], { doc: 1, page: pageId(3), unit: 1, frame }, undefined, false, map(3, 4, 5));
+  const map = (...ids: number[]) =>
+    new PageMap(ids.map((id) => ({ id: pageId(id), source: { baseline: id }, turns: 0 })));
+  clipboard.copy(
+    [{ ...mark("link"), note: "2" }],
+    { doc: 1, page: pageId(3), unit: 1, frame },
+    undefined,
+    false,
+    map(3, 4, 5),
+  );
   expect(clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5, 4) })[0]?.note).toBe("3");
   expect(() => clipboard.forPaste(1, 0, { doc: 1, map: map(3, 5) })).toThrow(/destination/);
   expect(clipboard.forPaste(1, 0, { doc: 2, map: map(8, 9) })[0]?.note).toBe("2");

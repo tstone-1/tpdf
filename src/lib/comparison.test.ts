@@ -87,8 +87,9 @@ describe("the shapes are compare.rs's", () => {
 
   it("spells the kinds as serde does", () => {
     expect(backend).toContain('#[serde(rename_all = "lowercase")]\npub enum Kind {');
-    const variants = [...(/pub enum Kind \{([\s\S]*?)\n\}/.exec(backend)?.[1] ?? "").matchAll(/^\s{4}(\w+),$/gm)]
-      .map((m) => (m[1] ?? "").toLowerCase());
+    const variants = [
+      ...(/pub enum Kind \{([\s\S]*?)\n\}/.exec(backend)?.[1] ?? "").matchAll(/^\s{4}(\w+),$/gm),
+    ].map((m) => (m[1] ?? "").toLowerCase());
     const kinds: Change["kind"][] = ["removed", "added", "replaced"];
     expect(variants).toEqual(kinds);
   });
@@ -103,7 +104,9 @@ describe("sentences", () => {
   });
 
   it("does not let the same words stand for the same document", () => {
-    const said = sentences(compared({ changes: [], total_changes: 0, removed_words: 0, added_words: 0 }));
+    const said = sentences(
+      compared({ changes: [], total_changes: 0, removed_words: 0, added_words: 0 }),
+    );
     expect(said[0]).toBe("The two documents have the same words.");
     expect(said).toContain(TEXT_ONLY);
   });
@@ -112,13 +115,25 @@ describe("sentences", () => {
     const none = { changes: [], total_changes: 0, removed_words: 0, added_words: 0 };
     const partly = sentences(compared({ ...none, right_without_words: [1] }));
     expect(partly[0]).toBe(SAME_AS_FAR_AS_READ);
-    expect(partly).toContain("v2.pdf has 1 page with no text, which was not compared. A scanned page has to be recognized first.");
+    expect(partly).toContain(
+      "v2.pdf has 1 page with no text, which was not compared. A scanned page has to be recognized first.",
+    );
     expect(partly).not.toContain("The two documents have the same words.");
-    const scans = sentences(compared({ ...none, left_words: 0, right_words: 0, left_without_words: [0, 1, 2], right_without_words: [0, 1, 2] }));
+    const scans = sentences(
+      compared({
+        ...none,
+        left_words: 0,
+        right_words: 0,
+        left_without_words: [0, 1, 2],
+        right_without_words: [0, 1, 2],
+      }),
+    );
     expect(scans[0]).toBe(NOTHING_COMPARED);
     expect(scans).not.toContain("The two documents have the same words.");
     // Words on neither side is nothing compared, even with no page counted as empty.
-    expect(sentences(compared({ ...none, left_words: 0, right_words: 0 }))[0]).toBe(NOTHING_COMPARED);
+    expect(sentences(compared({ ...none, left_words: 0, right_words: 0 }))[0]).toBe(
+      NOTHING_COMPARED,
+    );
   });
 
   it("says which words were not compared because they face a page with no text", () => {
@@ -164,7 +179,9 @@ describe("refusal", () => {
     expect(said).toBe(
       "scan.pdf: none of its pages has text, so there are no words to compare. A scan has to be recognized first.",
     );
-    expect(refusal(names, result({ left_words: 0 }))).toMatch(/^v1\.pdf: none of its pages has text/);
+    expect(refusal(names, result({ left_words: 0 }))).toMatch(
+      /^v1\.pdf: none of its pages has text/,
+    );
   });
 
   it("compares when every side has text on some page", () => {
@@ -175,18 +192,33 @@ describe("refusal", () => {
 describe("rows and places", () => {
   it("labels a change by its pages and what happened", () => {
     expect(rowLabel(change())).toBe("Page 1, changed");
-    expect(rowLabel(change({ kind: "added", right_at: { page: 2, index: 0 } }))).toBe("Page 1 → page 3, added");
+    expect(rowLabel(change({ kind: "added", right_at: { page: 2, index: 0 } }))).toBe(
+      "Page 1 → page 3, added",
+    );
   });
 
   it("places a change at its first span, or where its words would stand", () => {
-    const added = change({ kind: "added", left: [], left_at: { page: 1, index: 40 }, right: [{ page: 2, start: 5, end: 9 }] });
+    const added = change({
+      kind: "added",
+      left: [],
+      left_at: { page: 1, index: 40 },
+      right: [{ page: 2, start: 5, end: 9 }],
+    });
     expect(placeOf(added, "left")).toEqual({ page: 1, index: 40 });
     expect(placeOf(added, "right")).toEqual({ page: 2, index: 5 });
   });
 
   it("gives each painted span the change it belongs to", () => {
     const two = result({
-      changes: [change(), change({ left: [{ page: 0, start: 1, end: 2 }, { page: 1, start: 0, end: 3 }] })],
+      changes: [
+        change(),
+        change({
+          left: [
+            { page: 0, start: 1, end: 2 },
+            { page: 1, start: 0, end: 3 },
+          ],
+        }),
+      ],
     });
     expect(paintedOn(two, "left")).toEqual([
       { page: 0, start: 12, end: 14, change: 0 },
@@ -211,8 +243,14 @@ describe("gather", () => {
     const asked: number[] = [];
     const load = async (slot: number) => {
       asked.push(slot);
-      return { codes: [0xad, 97, 0xad, 98, 0x85, 0xad, 0xd800], boxes: [],
-        width_pt: 1, height_pt: 1, quarter_turns: 0, extract_ms: 0 };
+      return {
+        codes: [0xad, 97, 0xad, 98, 0x85, 0xad, 0xd800],
+        boxes: [],
+        width_pt: 1,
+        height_pt: 1,
+        quarter_turns: 0,
+        extract_ms: 0,
+      };
     };
     expect(await gather("one.pdf", 1, load, 100, 1)).toHaveLength(1);
     asked.length = 0;
@@ -222,27 +260,50 @@ describe("gather", () => {
 
   it("counts a discretionary wrap as one word, and an ordinary break as two", async () => {
     const load = (word: string) => async () => ({
-      codes: Array.from(word, c => c.codePointAt(0)!), boxes: [], width_pt: 1, height_pt: 1,
-      quarter_turns: 0, extract_ms: 0,
+      codes: Array.from(word, (c) => c.codePointAt(0)!),
+      boxes: [],
+      width_pt: 1,
+      height_pt: 1,
+      quarter_turns: 0,
+      extract_ms: 0,
     });
-    await expect(gather("wrapped", 1, load("discre\u00ad\r\ntionary"), 100, 1)).resolves.toHaveLength(1);
-    await expect(gather("separate", 1, load("discre\r\ntionary"), 100, 1)).rejects.toThrow("word limit");
+    await expect(
+      gather("wrapped", 1, load("discre\u00ad\r\ntionary"), 100, 1),
+    ).resolves.toHaveLength(1);
+    await expect(gather("separate", 1, load("discre\r\ntionary"), 100, 1)).rejects.toThrow(
+      "word limit",
+    );
   });
 
   it("continues a discretionary word on the following page only", async () => {
     const load = (parts: string[]) => async (slot: number) => ({
-      codes: Array.from(parts[slot]!, c => c.codePointAt(0)!), boxes: [], width_pt: 1, height_pt: 1,
-      quarter_turns: 0, extract_ms: 0,
+      codes: Array.from(parts[slot]!, (c) => c.codePointAt(0)!),
+      boxes: [],
+      width_pt: 1,
+      height_pt: 1,
+      quarter_turns: 0,
+      extract_ms: 0,
     });
-    await expect(gather("continued", 3, load(["dis\u00ad\r\n", "cre\u00ad", "tionary"]), 100, 1)).resolves.toHaveLength(3);
-    await expect(gather("blank", 3, load(["dis\u00ad", "", "tinct"]), 100, 1)).rejects.toThrow("word limit");
+    await expect(
+      gather("continued", 3, load(["dis\u00ad\r\n", "cre\u00ad", "tionary"]), 100, 1),
+    ).resolves.toHaveLength(3);
+    await expect(gather("blank", 3, load(["dis\u00ad", "", "tinct"]), 100, 1)).rejects.toThrow(
+      "word limit",
+    );
   });
 
   it("stops requesting pages when a side exceeds the character budget", async () => {
     const asked: number[] = [];
     const load = async (slot: number) => {
       asked.push(slot);
-      return { codes: [97, 98], boxes: [], width_pt: 1, height_pt: 1, quarter_turns: 0, extract_ms: 0 };
+      return {
+        codes: [97, 98],
+        boxes: [],
+        width_pt: 1,
+        height_pt: 1,
+        quarter_turns: 0,
+        extract_ms: 0,
+      };
     };
     expect(await gather("short.pdf", 1, load, 2)).toHaveLength(1);
     asked.length = 0;
@@ -284,7 +345,10 @@ describe("ComparisonState", () => {
 
   const two = (): ComparisonState<number> => {
     const state = new ComparisonState<number>();
-    state.start(7, 9, compared({ changes: [change(), change()], total_changes: 2 }), { left: [pageId(1)], right: [pageId(1)] });
+    state.start(7, 9, compared({ changes: [change(), change()], total_changes: 2 }), {
+      left: [pageId(1)],
+      right: [pageId(1)],
+    });
     return state;
   };
 
@@ -322,7 +386,10 @@ describe("ComparisonState", () => {
   it("counts and picks only the rows it draws", () => {
     const state = new ComparisonState<number>();
     const many = Array.from({ length: MAX_ROWS + 1 }, () => change());
-    state.start(7, 9, compared({ changes: many, total_changes: MAX_ROWS + 1 }), { left: [pageId(1)], right: [pageId(1)] });
+    state.start(7, 9, compared({ changes: many, total_changes: MAX_ROWS + 1 }), {
+      left: [pageId(1)],
+      right: [pageId(1)],
+    });
     expect(state.count).toBe(MAX_ROWS);
     expect(state.pick(MAX_ROWS)).toBe(false);
     expect(state.step(-1)).toBe(MAX_ROWS - 1);
@@ -335,8 +402,13 @@ describe("ComparisonState", () => {
     tabs.keep({ view: 9, path: "new.pdf" });
     state.step(1);
     expect(state.paintFor(7)?.current).toBe(0);
-    dropAbandoned({ closed() {} }, tabs, { own: undefined, replaced: true, twins: [{ view: 9 }] },
-      () => {}, (id) => state.end(id));
+    dropAbandoned(
+      { closed() {} },
+      tabs,
+      { own: undefined, replaced: true, twins: [{ view: 9 }] },
+      () => {},
+      (id) => state.end(id),
+    );
     expect(tabs.all.map((tab) => tab.view)).toEqual([7]);
     expect(state.compared).toBeNull();
     expect(state.paintFor(7)).toBeNull();
@@ -371,7 +443,12 @@ describe("ComparisonState", () => {
     // The tab the reload ran in gets a new view; its other views keep theirs,
     // and are named to themselves. Mutation: compare only the first pair -> red.
     const state = two();
-    expect(state.reopened([[3, 30], [9, 9]])).toBe(true);
+    expect(
+      state.reopened([
+        [3, 30],
+        [9, 9],
+      ]),
+    ).toBe(true);
     expect(state.views).toEqual({ left: 7, right: 9 });
     expect(state.stale).toBe(true);
   });
@@ -386,6 +463,10 @@ describe("ComparisonState", () => {
   });
 
   it("names the replaced view to the new one and each other view to itself", () => {
-    expect(reopenedViews(7, 17, [{ view: 3 }, { view: 4 }])).toEqual([[7, 17], [3, 3], [4, 4]]);
+    expect(reopenedViews(7, 17, [{ view: 3 }, { view: 4 }])).toEqual([
+      [7, 17],
+      [3, 3],
+      [4, 4],
+    ]);
   });
 });

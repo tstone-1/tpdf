@@ -176,7 +176,8 @@ export async function cropCommandChecks(doc: DocumentInfo, pageIndex: number): P
   check(
     CROP_CHECKS[5] ?? "",
     restored !== undefined && restored.crop === undefined,
-    cleared.error || (restored ? `crop ${JSON.stringify(restored.crop)}` : `page ${target.id} missing`),
+    cleared.error ||
+      (restored ? `crop ${JSON.stringify(restored.crop)}` : `page ${target.id} missing`),
   );
 
   // The new command, and then the differential worth having: `page_geometry`
@@ -333,7 +334,8 @@ export async function markCommandChecks(doc: DocumentInfo): Promise<void> {
     kindsError ||= one.error;
     const last = one.state?.marks[one.state.marks.length - 1];
     back.push(String(last?.kind ?? "none"));
-    if (last?.id !== undefined) await attempt("annot_remove", { doc: doc.id, mark: last.id, sweep: 0 });
+    if (last?.id !== undefined)
+      await attempt("annot_remove", { doc: doc.id, mark: last.id, sweep: 0 });
   }
   check(
     MARK_COMMAND_CHECKS[1] ?? "",
@@ -390,10 +392,7 @@ export async function markCommandChecks(doc: DocumentInfo): Promise<void> {
  * the half that would need a person and a sheet of paper.
  */
 export async function printChecks(path: string, doc: DocumentInfo): Promise<void> {
-  const print = async (
-    pages: number[] | null,
-    turns: number,
-  ): Promise<string> => {
+  const print = async (pages: number[] | null, turns: number): Promise<string> => {
     try {
       await invoke("print_document", { path, pages, turns });
       return "";
@@ -453,57 +452,108 @@ async function printDialogChecks(record: typeof check): Promise<void> {
   document.body.append(host);
   const dialog = new PrintPreviewDialog(host);
   const previous = localStorage.getItem("tpdf.print-settings");
-  const requests: PrintSettings[] = [], draws: number[] = [];
-  let installed = "Printer A", driverCopies = 3, brokenDefault = false;
-  let pageCount = 2, duplex = false, colourCapable = true;
-  let holdSetup = false, finishSetup = () => {}, releaseDraw = () => {};
+  const requests: PrintSettings[] = [],
+    draws: number[] = [];
+  let installed = "Printer A",
+    driverCopies = 3,
+    brokenDefault = false;
+  let pageCount = 2,
+    duplex = false,
+    colourCapable = true;
+  let holdSetup = false,
+    finishSetup = () => {},
+    releaseDraw = () => {};
   const turn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   const reply = (s: PrintSettings, copies: number): PrintSetup => ({
     printers: brokenDefault ? ["Printer B", "Printer C"] : [installed],
-    device: { printer: installed, papers: [{ id: 1, name: "A4" }], paper: 1,
-      landscape: !!s.landscape, copies, mostCopies: 10, twoSided: duplex ? "long" : "off", colour: colourCapable ? (s.colour ?? true) : null },
-    paper: { width: 595, height: 842, left: 10, top: 10, printableWidth: 575, printableHeight: 822 },
-    sheets: (s.pages ?? Array.from({ length: pageCount }, (_, i) => i)).map(page => [{ page, x: 0, y: 0, width: 575, height: 822, turned: false }]),
+    device: {
+      printer: installed,
+      papers: [{ id: 1, name: "A4" }],
+      paper: 1,
+      landscape: !!s.landscape,
+      copies,
+      mostCopies: 10,
+      twoSided: duplex ? "long" : "off",
+      colour: colourCapable ? (s.colour ?? true) : null,
+    },
+    paper: {
+      width: 595,
+      height: 842,
+      left: 10,
+      top: 10,
+      printableWidth: 575,
+      printableHeight: 822,
+    },
+    sheets: (s.pages ?? Array.from({ length: pageCount }, (_, i) => i)).map((page) => [
+      { page, x: 0, y: 0, width: 575, height: 822, turned: false },
+    ]),
   });
   const chooser: Chooser = {
     printers: async () => ["Printer B", "Printer C"],
-    setup: async s => {
+    setup: async (s) => {
       requests.push(s);
       if (!s.printer && brokenDefault) throw new Error("default unavailable");
       if (s.printer && s.printer !== installed) throw new Error("printer removed");
-      if (holdSetup) await new Promise<void>(resolve => { finishSetup = resolve; });
+      if (holdSetup)
+        await new Promise<void>((resolve) => {
+          finishSetup = resolve;
+        });
       return reply(s, s.copies > 10 ? 1 : s.copies);
     },
-    driver: async s => reply(s, driverCopies),
+    driver: async (s) => reply(s, driverCopies),
   };
   // Red and blue pixels make the output color choice visible.
-  const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4zwAE/wEHAAH/4iOeWQAAAABJRU5ErkJggg==";
-  const job = () => dialog.ask("Sample", Array.from({ length: pageCount }, () => ({ width_pt: 595, height_pt: 842 })),
-    async page => {
-      draws.push(page);
-      if (draws.length === 1) await new Promise<void>(resolve => { releaseDraw = resolve; });
-      return png;
-    }, chooser, 1);
+  const png =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGP4zwAE/wEHAAH/4iOeWQAAAABJRU5ErkJggg==";
+  const job = () =>
+    dialog.ask(
+      "Sample",
+      Array.from({ length: pageCount }, () => ({ width_pt: 595, height_pt: 842 })),
+      async (page) => {
+        draws.push(page);
+        if (draws.length === 1)
+          await new Promise<void>((resolve) => {
+            releaseDraw = resolve;
+          });
+        return png;
+      },
+      chooser,
+      1,
+    );
   const control = <T extends HTMLElement>(selector: string) => host.querySelector<T>(selector)!;
-  const enter = () => control('[role="list"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  const enter = () =>
+    control('[role="list"]').dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
   const change = (input: HTMLInputElement | HTMLSelectElement, value: string) => {
     input.value = value;
-    input.dispatchEvent(new Event(input instanceof HTMLInputElement ? "input" : "change", { bubbles: true }));
+    input.dispatchEvent(
+      new Event(input instanceof HTMLInputElement ? "input" : "change", { bubbles: true }),
+    );
   };
   try {
     localStorage.removeItem("tpdf.print-settings");
     const answer = job();
     await turn();
-    const range = control<HTMLOptionElement>('option[value="current"]').parentElement as HTMLSelectElement;
+    const range = control<HTMLOptionElement>('option[value="current"]')
+      .parentElement as HTMLSelectElement;
     const copies = control<HTMLInputElement>('input[type="number"]');
     const print = Array.from(host.querySelectorAll("button")).at(-1)!;
     const driver = host.querySelector("button")!;
     change(range, "custom");
     const pages = control<HTMLInputElement>('input[type="text"]');
-    record("Selecting Custom focuses the page range", document.activeElement === pages, document.activeElement?.tagName ?? "");
+    record(
+      "Selecting Custom focuses the page range",
+      document.activeElement === pages,
+      document.activeElement?.tagName ?? "",
+    );
     change(pages, "99");
     enter();
-    record("Enter cannot confirm a rejected print range", dialog.isOpen && print.disabled, pages.value);
+    record(
+      "Enter cannot confirm a rejected print range",
+      dialog.isOpen && print.disabled,
+      pages.value,
+    );
     holdSetup = true;
     change(pages, "2");
     change(copies, "0");
@@ -511,15 +561,25 @@ async function printDialogChecks(record: typeof check): Promise<void> {
     finishSetup();
     await turn();
     enter();
-    record("an earlier printer reply cannot enable invalid copies", dialog.isOpen && print.disabled && copies.value === "0", copies.value);
+    record(
+      "an earlier printer reply cannot enable invalid copies",
+      dialog.isOpen && print.disabled && copies.value === "0",
+      copies.value,
+    );
     change(copies, "1");
     await turn();
     const before = draws.join();
     releaseDraw();
     await turn();
     const image = host.querySelector("img");
-    record("relayout waits for the active draw and displays the selected page",
-      before === "0" && draws.join() === "0,1" && image?.getAttribute("src") === png && image.style.display === "block", draws.join());
+    record(
+      "relayout waits for the active draw and displays the selected page",
+      before === "0" &&
+        draws.join() === "0,1" &&
+        image?.getAttribute("src") === png &&
+        image.style.display === "block",
+      draws.join(),
+    );
     driver.click();
     await turn();
     const displayed = copies.value;
@@ -530,31 +590,59 @@ async function printDialogChecks(record: typeof check): Promise<void> {
     await turn();
     change(pages, "2");
     await turn();
-    record("changing print ranges releases withdrawn pages and ignores stale drawings",
-      draws.slice(beforeRanges).join() === "0,1", draws.slice(beforeRanges).join());
-    const orientation = control<HTMLOptionElement>('option[value="landscape"]').parentElement as HTMLSelectElement;
+    record(
+      "changing print ranges releases withdrawn pages and ignores stale drawings",
+      draws.slice(beforeRanges).join() === "0,1",
+      draws.slice(beforeRanges).join(),
+    );
+    const orientation = control<HTMLOptionElement>('option[value="landscape"]')
+      .parentElement as HTMLSelectElement;
     change(orientation, "landscape");
     await turn();
-    record("the driver copy count survives the next setup", displayed === "3" && requests.at(-1)?.copies === 3, displayed);
+    record(
+      "the driver copy count survives the next setup",
+      displayed === "3" && requests.at(-1)?.copies === 3,
+      displayed,
+    );
     change(copies, "12");
     await turn();
     driverCopies = 1;
     driver.click();
     await turn();
-    record("unchanged hardware copies preserve the requested software count", copies.value === "12", copies.value);
+    record(
+      "unchanged hardware copies preserve the requested software count",
+      copies.value === "12",
+      copies.value,
+    );
     enter();
     if (dialog.isOpen) dialog.close();
     const sent = await answer;
-    record("confirmation prints only the corrected range", sent.print && sent.settings?.pages?.join() === "1", JSON.stringify(sent));
+    record(
+      "confirmation prints only the corrected range",
+      sent.print && sent.settings?.pages?.join() === "1",
+      JSON.stringify(sent),
+    );
     installed = "Printer B";
     requests.length = 0;
     void job();
     await turn();
-    const names = Array.from(control<HTMLSelectElement>("select").options, option => option.value);
+    const names = Array.from(
+      control<HTMLSelectElement>("select").options,
+      (option) => option.value,
+    );
     const retry = requests[1];
-    record("a removed remembered printer recovers to the installed printer", requests[0]?.printer === "Printer A"
-      && requests.length === 2 && retry?.printer === null && retry.paper === null && retry.twoSided === null
-      && retry.colour === null && names.join() === installed && !print.disabled, names.join());
+    record(
+      "a removed remembered printer recovers to the installed printer",
+      requests[0]?.printer === "Printer A" &&
+        requests.length === 2 &&
+        retry?.printer === null &&
+        retry.paper === null &&
+        retry.twoSided === null &&
+        retry.colour === null &&
+        names.join() === installed &&
+        !print.disabled,
+      names.join(),
+    );
     // A failing default still offers the available devices. Copies can change
     // while a device opens without reusing the previous printer's settings.
     dialog.close();
@@ -563,19 +651,29 @@ async function printDialogChecks(record: typeof check): Promise<void> {
     const recovered = job();
     await turn();
     const printer = control<HTMLSelectElement>("select");
-    record("a failed default leaves an alternative printer available",
-      print.disabled && [...printer.options].some(option => option.value === installed), printer.value);
+    record(
+      "a failed default leaves an alternative printer available",
+      print.disabled && [...printer.options].some((option) => option.value === installed),
+      printer.value,
+    );
     change(printer, installed);
     await turn();
-    const colour = control<HTMLOptionElement>('option[value="black"]').parentElement as HTMLSelectElement;
+    const colour = control<HTMLOptionElement>('option[value="black"]')
+      .parentElement as HTMLSelectElement;
     change(colour, "black");
     await turn();
-    record("accepted monochrome applies to the displayed sheet",
-      !!host.querySelector('img')?.closest('[style*="grayscale(1)"]'), colour.value);
+    record(
+      "accepted monochrome applies to the displayed sheet",
+      !!host.querySelector("img")?.closest('[style*="grayscale(1)"]'),
+      colour.value,
+    );
     change(colour, "colour");
     await turn();
-    record("accepted colour restores the displayed sheet",
-      !!host.querySelector("img") && !host.querySelector('img')!.closest('[style*="grayscale(1)"]'), colour.value);
+    record(
+      "accepted colour restores the displayed sheet",
+      !!host.querySelector("img") && !host.querySelector("img")!.closest('[style*="grayscale(1)"]'),
+      colour.value,
+    );
     installed = "Printer C";
     holdSetup = true;
     change(printer, installed);
@@ -584,24 +682,41 @@ async function printDialogChecks(record: typeof check): Promise<void> {
     finishSetup();
     await turn();
     const last = requests.at(-1);
-    record("changing copies while switching printers preserves device defaults",
-      last?.printer === installed && last.copies === 2 && last.paper === null
-      && last.twoSided === null && last.colour === null, JSON.stringify(last));
+    record(
+      "changing copies while switching printers preserves device defaults",
+      last?.printer === installed &&
+        last.copies === 2 &&
+        last.paper === null &&
+        last.twoSided === null &&
+        last.colour === null,
+      JSON.stringify(last),
+    );
     enter();
     if (dialog.isOpen) dialog.close();
     const confirmed = await recovered;
-    record("the replacement printer can print", confirmed.print && confirmed.settings?.printer === installed, installed);
+    record(
+      "the replacement printer can print",
+      confirmed.print && confirmed.settings?.printer === installed,
+      installed,
+    );
     colourCapable = false;
     const mono = job();
     await turn();
-    record("a monochrome-only printer previews in grayscale with no colour selector",
-      colour.parentElement?.style.display === "none" && !!host.querySelector("img")?.closest('[style*="grayscale(1)"]'), colour.value);
+    record(
+      "a monochrome-only printer previews in grayscale with no colour selector",
+      colour.parentElement?.style.display === "none" &&
+        !!host.querySelector("img")?.closest('[style*="grayscale(1)"]'),
+      colour.value,
+    );
     dialog.close();
     await mono;
     const generic = dialog.ask("Sample", [{ width_pt: 595, height_pt: 842 }], async () => png);
     await turn();
-    record("the printer-independent preview returns to colour",
-      !!host.querySelector("img") && !host.querySelector("img")!.closest('[style*="grayscale(1)"]'), "");
+    record(
+      "the printer-independent preview returns to colour",
+      !!host.querySelector("img") && !host.querySelector("img")!.closest('[style*="grayscale(1)"]'),
+      "",
+    );
     dialog.close();
     await generic;
     duplex = true;
@@ -613,15 +728,24 @@ async function printDialogChecks(record: typeof check): Promise<void> {
       await turn();
       const list = control<HTMLElement>('[role="list"]');
       const lastSide = list.lastElementChild?.getAttribute("aria-label");
-      record(`duplex preview identifies side ${count} on two sheets`,
-        lastSide === `Side ${count} of ${count}` && host.textContent?.includes("2 sheets of paper") === true, lastSide ?? "");
+      record(
+        `duplex preview identifies side ${count} on two sheets`,
+        lastSide === `Side ${count} of ${count}` &&
+          host.textContent?.includes("2 sheets of paper") === true,
+        lastSide ?? "",
+      );
       if (count === 4) {
         const width = () => list.firstElementChild?.getBoundingClientRect().width ?? 0;
         const before = width();
         list.style.flex = "0 0 170px";
-        await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-        record("the open print preview refits after its pane narrows",
-          width() > 0 && width() < before && width() <= list.clientWidth, `${before} to ${width()} in ${list.clientWidth}`);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+        record(
+          "the open print preview refits after its pane narrows",
+          width() > 0 && width() < before && width() <= list.clientWidth,
+          `${before} to ${width()} in ${list.clientWidth}`,
+        );
         list.style.flex = "1";
       }
       dialog.close();
@@ -670,7 +794,11 @@ async function printPreviewChecks(path: string, doc: DocumentInfo): Promise<void
       size ? `${size.width}x${size.height}, wanted 200x${wanted}` : preview(url),
     );
   } catch (e) {
-    check("the print preview reads the job's sheets, turned as they print", false, preview(describeThrown(e)));
+    check(
+      "the print preview reads the job's sheets, turned as they print",
+      false,
+      preview(describeThrown(e)),
+    );
   }
   if (job === null) return;
   await call("print_discard", { job });
@@ -703,7 +831,11 @@ function pictureSize(url: string): { width: number; height: number } | null {
   }
   if (head.length < 24 || head.slice(1, 4) !== "PNG" || head.slice(12, 16) !== "IHDR") return null;
   const word = (at: number) =>
-    ((head.charCodeAt(at) << 24) | (head.charCodeAt(at + 1) << 16) | (head.charCodeAt(at + 2) << 8) | head.charCodeAt(at + 3)) >>> 0;
+    ((head.charCodeAt(at) << 24) |
+      (head.charCodeAt(at + 1) << 16) |
+      (head.charCodeAt(at + 2) << 8) |
+      head.charCodeAt(at + 3)) >>>
+    0;
   return { width: word(16), height: word(20) };
 }
 
@@ -714,7 +846,8 @@ const VALIDATION_CHECK = {
   address: "validation data is refused a timestamp authority that is not http",
   // `viewer_check.py` reads this one by name: with `--signed` it must have run.
   untrusted: "nothing is fetched for a signer this computer does not trust",
-  rootAsked: "asking for a root reads the document again, and a self-issued signer stays not trusted",
+  rootAsked:
+    "asking for a root reads the document again, and a self-issued signer stays not trusted",
 } as const;
 
 /**
@@ -768,16 +901,12 @@ export async function validationDataChecks(path: string): Promise<void> {
   const scratch = await invoke<string | null>("viewercheck_scratch");
   if (!scratch) {
     for (const name of Object.values(VALIDATION_CHECK)) {
-      skip(
-        name,
-        "no scratch path was bound, so there is no name to refuse a copy at",
-      );
+      skip(name, "no scratch path was bound, so there is no name to refuse a copy at");
     }
     return;
   }
   // Names of this run's own, which `viewer_check.py` finds by the same stem.
-  const beside = (what: string): string =>
-    scratch.replace(/\.pdf$/, `-${what}.pdf`);
+  const beside = (what: string): string => scratch.replace(/\.pdf$/, `-${what}.pdf`);
 
   /** The refusal, or nothing when the data was added. */
   const add = async (
@@ -796,11 +925,7 @@ export async function validationDataChecks(path: string): Promise<void> {
   // A refusal that is the wrong one is printed whole: which sentence came
   // instead is the finding, and forty characters of it do not say.
   const said = (ok: boolean, refusal: string): string =>
-    !refusal
-      ? "it added the data"
-      : ok
-        ? preview(refusal)
-        : refusal.replace(/\s+/g, " ").trim();
+    !refusal ? "it added the data" : ok ? preview(refusal) : refusal.replace(/\s+/g, " ").trim();
   const opened = (file: string): Promise<DocumentInfo | null> =>
     invoke<DocumentInfo>("open_document", { path: file }).catch(() => null);
   const closed = (doc: number): Promise<void> =>
@@ -816,12 +941,7 @@ export async function validationDataChecks(path: string): Promise<void> {
     skip(VALIDATION_CHECK.sameFile, why);
     skip(VALIDATION_CHECK.address, why);
   } else {
-    const unsigned = await add(
-      plain.id,
-      path,
-      beside("validation-unsigned"),
-      NOBODY_LISTENING,
-    );
+    const unsigned = await add(plain.id, path, beside("validation-unsigned"), NOBODY_LISTENING);
     const refused =
       unsigned.includes("this document has no signature") &&
       unsigned.includes("nothing was written");
@@ -834,12 +954,7 @@ export async function validationDataChecks(path: string): Promise<void> {
     check(VALIDATION_CHECK.sameFile, named, said(named, same));
 
     // And `timestamp` is judged here, not taken from the page as it comes.
-    const address = await add(
-      plain.id,
-      path,
-      beside("validation-address"),
-      "ftp://127.0.0.1/",
-    );
+    const address = await add(plain.id, path, beside("validation-address"), "ftp://127.0.0.1/");
     const judged = address.includes("only http and https");
     check(VALIDATION_CHECK.address, judged, said(judged, address));
     await closed(plain.id);

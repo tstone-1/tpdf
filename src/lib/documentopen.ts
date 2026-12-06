@@ -106,8 +106,18 @@ export function keepSavedPlaces(tabs: readonly DocumentTab[], model: Edits): voi
  * The words and how they are matched stay.
  */
 export function repoint<D, E>(
-  twins: readonly ({ doc: D; edits: E } & Pick<DocumentTab, "searchScope" | "measures" | "place" | "covered" |
-    "error" | "messageTone" | "offers" | "notice" | "redactedCopyPath">)[],
+  twins: readonly ({ doc: D; edits: E } & Pick<
+    DocumentTab,
+    | "searchScope"
+    | "measures"
+    | "place"
+    | "covered"
+    | "error"
+    | "messageTone"
+    | "offers"
+    | "notice"
+    | "redactedCopyPath"
+  >)[],
   doc: D,
   edits: E,
 ): void {
@@ -160,7 +170,9 @@ export function sharedByTwin<T extends { edits: unknown }, R>(
   read: (twin: T) => R | undefined,
 ): R | undefined {
   if (!tab) return undefined;
-  return twinsOf(tabs, tab).map(read).find((held) => held !== undefined);
+  return twinsOf(tabs, tab)
+    .map(read)
+    .find((held) => held !== undefined);
 }
 
 /** The three things {@link placeOnSide} tells the pane model. `Panes` is one. */
@@ -199,7 +211,10 @@ export function dropView<Id>(
   tabs: { readonly all: readonly { view: Id }[]; remove(id: Id): unknown },
   view: Id,
 ): void {
-  panes.closed(view, tabs.all.map((entry) => entry.view));
+  panes.closed(
+    view,
+    tabs.all.map((entry) => entry.view),
+  );
   tabs.remove(view);
 }
 
@@ -270,7 +285,11 @@ export function abandonedBy<T extends { edits: unknown }>(
  * otherwise started what the menu refused: Reload from disk tore a document
  * down under a task still running on it.
  */
-export function documentsBusy(flags: { opening: boolean; documentBusy: boolean; copyTaskBusy: boolean }): boolean {
+export function documentsBusy(flags: {
+  opening: boolean;
+  documentBusy: boolean;
+  copyTaskBusy: boolean;
+}): boolean {
   return flags.opening || flags.documentBusy || flags.copyTaskBusy;
 }
 

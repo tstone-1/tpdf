@@ -104,8 +104,7 @@ export class Report {
     const skipped = this.results.filter((r) => r.outcome === "skip").length;
     const ran = this.results.length - skipped;
     this.emit(
-      `\n${ran - failed}/${ran} checks passed` +
-        (skipped ? `, ${skipped} not applicable` : ""),
+      `\n${ran - failed}/${ran} checks passed` + (skipped ? `, ${skipped} not applicable` : ""),
     );
     // A run in which no check passed measured nothing, however many were not
     // applicable: the exit says so, as the probes' reports do since 2026-10-18.

@@ -22,7 +22,14 @@
 
 import { isPicture } from "./compressdialog";
 import { catalog } from "./i18n";
-import type { PageSize, PrintPlacement, PrintScale, PrintSettings, PrintSetup, TwoSided } from "./ipc";
+import type {
+  PageSize,
+  PrintPlacement,
+  PrintScale,
+  PrintSettings,
+  PrintSetup,
+  TwoSided,
+} from "./ipc";
 import {
   MOST_COPIES,
   MOST_PERCENT,
@@ -177,7 +184,8 @@ const TEXT = catalog({
     printNext: "Drucken...",
     heading: (name: string) => `Druckvorschau: ${name}`,
     nextStep: "Drucker, Papier und die zu druckenden Seiten wählst du im nächsten Schritt.",
-    copiesRange: (most: number) => `Die Anzahl der Exemplare ist eine ganze Zahl von 1 bis ${most}.`,
+    copiesRange: (most: number) =>
+      `Die Anzahl der Exemplare ist eine ganze Zahl von 1 bis ${most}.`,
     percentRange: (most: number) => `Die Skalierung ist eine ganze Prozentzahl von 1 bis ${most}.`,
     all: "Alle",
     currentPage: (page: number) => `Aktuelle Seite (${page})`,
@@ -186,7 +194,8 @@ const TEXT = catalog({
     page: (page: number) => `Seite ${page}`,
     drawing: (page: number) => `Seite ${page} wird gezeichnet...`,
     notDrawn: (page: number) => `Seite ${page} konnte nicht gezeichnet werden.`,
-    notDrawnBecause: (page: number, reason: string) => `Seite ${page} konnte nicht gezeichnet werden: ${reason}`,
+    notDrawnBecause: (page: number, reason: string) =>
+      `Seite ${page} konnte nicht gezeichnet werden: ${reason}`,
   },
   "de-DE-formal": {
     nextStep: "Drucker, Papier und die zu druckenden Seiten wählen Sie im nächsten Schritt.",
@@ -245,8 +254,11 @@ export class PrintPreviewDialog {
   private readonly resize = new ResizeObserver(() => {
     if (this.shown && this.sheets.length) this.lay(this.allSheets);
   });
-  private boxes: { box: HTMLElement; note: HTMLElement; pictures: { page: number; picture: HTMLImageElement }[] }[] =
-    [];
+  private boxes: {
+    box: HTMLElement;
+    note: HTMLElement;
+    pictures: { page: number; picture: HTMLImageElement }[];
+  }[] = [];
   private heights: number[] = [];
   private drawn = new Map<number, Picture>();
   private drawing: number | null = null;
@@ -416,8 +428,11 @@ export class PrintPreviewDialog {
     this.backdrop.addEventListener("keydown", (event) => {
       event.stopPropagation();
       if (event.key === "Tab") {
-        const controls = [...panel.querySelectorAll<HTMLElement>("button:enabled, input:enabled, select:enabled, [tabindex='0']")]
-          .filter((element) => element.getClientRects().length > 0);
+        const controls = [
+          ...panel.querySelectorAll<HTMLElement>(
+            "button:enabled, input:enabled, select:enabled, [tabindex='0']",
+          ),
+        ].filter((element) => element.getClientRects().length > 0);
         const end = event.shiftKey ? controls[0] : controls.at(-1);
         if (end && end === document.activeElement) {
           event.preventDefault();
@@ -434,7 +449,9 @@ export class PrintPreviewDialog {
       // in a field it commits what was typed.
       const target = event.target;
       const typing =
-        target instanceof HTMLButtonElement || target instanceof HTMLInputElement || target instanceof HTMLSelectElement;
+        target instanceof HTMLButtonElement ||
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLSelectElement;
       if (event.key === "Enter" && !typing) {
         event.preventDefault();
         this.settle(true);
@@ -539,7 +556,8 @@ export class PrintPreviewDialog {
       paper: this.paper.value === "" ? null : Number(this.paper.value),
       landscape: this.orientation.value === "landscape",
       copies,
-      twoSided: this.twoSidedRow.style.display === "none" ? null : (this.twoSided.value as TwoSided),
+      twoSided:
+        this.twoSidedRow.style.display === "none" ? null : (this.twoSided.value as TwoSided),
       colour: this.colourRow.style.display === "none" ? null : this.colour.value === "colour",
       // A poster is one page to a sheet; the list is set back to show it.
       perSheet: scale.kind === "poster" ? 1 : perSheet,
@@ -600,7 +618,8 @@ export class PrintPreviewDialog {
     this.update();
     const run = this.run;
     const asked = driver ? chooser.driver(settings) : chooser.setup(settings);
-    const current = () => run === this.run && this.shown && this.settings === settings && !this.broken;
+    const current = () =>
+      run === this.run && this.shown && this.settings === settings && !this.broken;
     void asked
       .then((setup) => {
         if (current()) {
@@ -624,9 +643,14 @@ export class PrintPreviewDialog {
         try {
           const names = await chooser.printers();
           if (!current()) return;
-          this.options(this.printer, names.map((name) => [name, name]));
+          this.options(
+            this.printer,
+            names.map((name) => [name, name]),
+          );
           this.printer.value = settings.printer ?? "";
-        } catch { /* Keep the driver's original setup error. */ }
+        } catch {
+          /* Keep the driver's original setup error. */
+        }
         if (current()) this.broken = true;
       })
       .finally(() => {
@@ -644,8 +668,7 @@ export class PrintPreviewDialog {
     const device = setup.device;
     // A software count can exceed the value the device reports. Keep it when
     // the driver dialog returns the same hardware count (including Cancel).
-    const copies = driver && device.copies !== this.driverCopies
-      ? device.copies : base.copies;
+    const copies = driver && device.copies !== this.driverCopies ? device.copies : base.copies;
     this.driverCopies = device.copies;
     this.copies.value = String(copies);
     this.settings = {
@@ -701,7 +724,9 @@ export class PrintPreviewDialog {
     this.perSheet.value = String(settings.perSheet);
     this.scale.value = settings.scale.kind;
     this.percent.value =
-      settings.scale.kind === "percent" || settings.scale.kind === "poster" ? String(settings.scale.percent) : "100";
+      settings.scale.kind === "percent" || settings.scale.kind === "poster"
+        ? String(settings.scale.percent)
+        : "100";
     this.rotate.checked = settings.rotate;
     this.marksChoice.value = settings.marks ? "print" : "leave";
     this.twoSidedRow.style.display = "none";
@@ -717,12 +742,15 @@ export class PrintPreviewDialog {
     this.perSheet.disabled = poster;
     // A poster's parts are never turned: the page is as large as it is.
     this.rotate.disabled = poster && !shared;
-    (this.percent.parentElement as HTMLElement).style.display = percent && !shared ? "flex" : "none";
-    (this.pagesField.parentElement as HTMLElement).style.display = this.range.value === "custom" ? "flex" : "none";
+    (this.percent.parentElement as HTMLElement).style.display =
+      percent && !shared ? "flex" : "none";
+    (this.pagesField.parentElement as HTMLElement).style.display =
+      this.range.value === "custom" ? "flex" : "none";
     this.scaleNote.style.display = shared ? "block" : "none";
     this.driverButton.disabled = this.asking;
     this.print.disabled =
-      this.pages.length === 0 || (this.chooser !== null && (this.broken || this.asking || this.sheets.length === 0));
+      this.pages.length === 0 ||
+      (this.chooser !== null && (this.broken || this.asking || this.sheets.length === 0));
   }
 
   private movePreview(direction: number): void {
@@ -736,10 +764,17 @@ export class PrintPreviewDialog {
     const scrolled = this.list.scrollTop;
     this.list.replaceChildren();
     this.allSheets = sheets;
-    this.startSide = Math.max(0, Math.min(this.startSide,
-      Math.floor((sheets.length - 1) / SIDES_PER_PREVIEW) * SIDES_PER_PREVIEW));
+    this.startSide = Math.max(
+      0,
+      Math.min(
+        this.startSide,
+        Math.floor((sheets.length - 1) / SIDES_PER_PREVIEW) * SIDES_PER_PREVIEW,
+      ),
+    );
     this.sheets = sheets.slice(this.startSide, this.startSide + SIDES_PER_PREVIEW);
-    const pages = new Set(this.sheets.flatMap(sheet => sheet.placements.map(placed => placed.page)));
+    const pages = new Set(
+      this.sheets.flatMap((sheet) => sheet.placements.map((placed) => placed.page)),
+    );
     for (const page of this.drawn.keys()) {
       if (!pages.has(page)) this.drawn.delete(page);
     }
@@ -773,7 +808,8 @@ export class PrintPreviewDialog {
         const at = placementBox(placed, sheet.paper);
         const holder = document.createElement("div");
         holder.style.cssText =
-          `position:absolute;left:${at.left}%;top:${at.top}%;` + `width:${at.width}%;height:${at.height}%;`;
+          `position:absolute;left:${at.left}%;top:${at.top}%;` +
+          `width:${at.width}%;height:${at.height}%;`;
         // webview-sink-ok: its `src` is only ever a PNG `data:` URL; see `pump`.
         const picture = document.createElement("img");
         picture.setAttribute("alt", TEXT().page(placed.page + 1));
@@ -822,17 +858,34 @@ export class PrintPreviewDialog {
   private pump(): void {
     const draw = this.draw;
     if (!this.shown || this.drawing !== null || !draw) return;
-    const visible = visibleSheets(this.heights, Math.max(0, this.list.scrollTop - 12), this.list.clientHeight);
-    const widths = new Map([...this.drawn].map(([page, picture]) => [page, "error" in picture ? Infinity : picture.width]));
-    const next = nextPicture(this.sheets, visible, (sheet, placed) => this.wanted(sheet, placed), widths);
+    const visible = visibleSheets(
+      this.heights,
+      Math.max(0, this.list.scrollTop - 12),
+      this.list.clientHeight,
+    );
+    const widths = new Map(
+      [...this.drawn].map(([page, picture]) => [
+        page,
+        "error" in picture ? Infinity : picture.width,
+      ]),
+    );
+    const next = nextPicture(
+      this.sheets,
+      visible,
+      (sheet, placed) => this.wanted(sheet, placed),
+      widths,
+    );
     if (!next) return;
     const { page, width } = next;
     const run = this.run;
     const marks = this.marks;
     this.drawing = page;
     this.refreshNotes();
-    const stillWanted = () => run === this.run && this.shown && marks === this.marks
-      && this.sheets.some(sheet => sheet.placements.some(placed => placed.page === page));
+    const stillWanted = () =>
+      run === this.run &&
+      this.shown &&
+      marks === this.marks &&
+      this.sheets.some((sheet) => sheet.placements.some((placed) => placed.page === page));
     void draw(page, width, marks)
       .then((url) => {
         // Drawn for the other choice of marks: the next pump draws it again.
@@ -840,7 +893,8 @@ export class PrintPreviewDialog {
         if (isPicture(url)) {
           this.drawn.set(page, { width, url });
           for (const box of this.boxes) {
-            for (const shown of box.pictures) if (shown.page === page) this.show(shown.picture, url);
+            for (const shown of box.pictures)
+              if (shown.page === page) this.show(shown.picture, url);
           }
         } else {
           this.drawn.set(page, { error: TEXT().notDrawn(page + 1) });
@@ -865,9 +919,13 @@ export class PrintPreviewDialog {
         return result && "error" in result ? [result.error] : [];
       });
       const pending = this.drawing;
-      note.textContent = reasons.join(" ") ||
-        (pending !== null && pictures.some(({ page }) => page === pending) && !this.drawn.has(pending)
-          ? TEXT().drawing(pending + 1) : "");
+      note.textContent =
+        reasons.join(" ") ||
+        (pending !== null &&
+        pictures.some(({ page }) => page === pending) &&
+        !this.drawn.has(pending)
+          ? TEXT().drawing(pending + 1)
+          : "");
     }
   }
 
@@ -948,7 +1006,10 @@ export class PrintPreviewDialog {
   }
 
   /** Replaces a list's options, each `[value, label]`. */
-  private options(select: HTMLSelectElement, options: readonly (readonly [string, string])[]): void {
+  private options(
+    select: HTMLSelectElement,
+    options: readonly (readonly [string, string])[],
+  ): void {
     const kept = select.value;
     select.replaceChildren(
       ...options.map(([value, label]) => {

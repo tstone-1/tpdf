@@ -27,7 +27,9 @@ type Text = string | ((...args: never[]) => string);
 export type Catalog = Record<string, Text>;
 
 /** The same keys with the same parameters, which is what a translation supplies. */
-export type Translation<T extends Catalog> = { [K in keyof T]: T[K] extends string ? string : T[K] };
+export type Translation<T extends Catalog> = {
+  [K in keyof T]: T[K] extends string ? string : T[K];
+};
 
 /**
  * A module's own messages, in every locale.
@@ -70,10 +72,13 @@ const SHARED = catalog({
     stopRecognising: "Stop recognizing text",
     recognisePage: "Recognize this page for search",
     recognisePageButton: "Recognize this page",
-    recognisePageHint: "Can you see a word that search misses? Recognize this page without changing the PDF.",
-    recogniseScanHint: "No page has text. Recognize every page and save a copy that can be searched.",
+    recognisePageHint:
+      "Can you see a word that search misses? Recognize this page without changing the PDF.",
+    recogniseScanHint:
+      "No page has text. Recognize every page and save a copy that can be searched.",
     recognisingPage: "Recognizing this page...",
-    recognisedPage: "Recognized this page for search. The PDF is unchanged. Recognition lasts until you edit or leave this view; word highlights are approximate.",
+    recognisedPage:
+      "Recognized this page for search. The PDF is unchanged. Recognition lasts until you edit or leave this view; word highlights are approximate.",
   },
   "en-GB": {
     color: "Colour",
@@ -91,10 +96,13 @@ const SHARED = catalog({
     stopRecognising: "Stop recognising text",
     recognisePage: "Recognise this page for search",
     recognisePageButton: "Recognise this page",
-    recognisePageHint: "Can you see a word that search misses? Recognise this page without changing the PDF.",
-    recogniseScanHint: "No page has text. Recognise every page and save a copy that can be searched.",
+    recognisePageHint:
+      "Can you see a word that search misses? Recognise this page without changing the PDF.",
+    recogniseScanHint:
+      "No page has text. Recognise every page and save a copy that can be searched.",
     recognisingPage: "Recognising this page...",
-    recognisedPage: "Recognised this page for search. The PDF is unchanged. Recognition lasts until you edit or leave this view; word highlights are approximate.",
+    recognisedPage:
+      "Recognised this page for search. The PDF is unchanged. Recognition lasts until you edit or leave this view; word highlights are approximate.",
   },
   "de-DE": {
     color: "Farbe",
@@ -113,15 +121,21 @@ const SHARED = catalog({
     stopRecognising: "Texterkennung abbrechen",
     recognisePage: "Diese Seite für die Suche erkennen",
     recognisePageButton: "Diese Seite erkennen",
-    recognisePageHint: "Siehst du ein Wort, das die Suche nicht findet? Erkenne diese Seite, ohne das PDF zu ändern.",
-    recogniseScanHint: "Keine Seite enthält Text. Erkenne alle Seiten und speichere eine durchsuchbare Kopie.",
+    recognisePageHint:
+      "Siehst du ein Wort, das die Suche nicht findet? Erkenne diese Seite, ohne das PDF zu ändern.",
+    recogniseScanHint:
+      "Keine Seite enthält Text. Erkenne alle Seiten und speichere eine durchsuchbare Kopie.",
     recognisingPage: "Diese Seite wird erkannt...",
-    recognisedPage: "Diese Seite ist jetzt durchsuchbar. Das PDF ist unverändert. Die Erkennung gilt, bis du etwas bearbeitest oder diese Ansicht verlässt; Wortmarkierungen sind ungefähr.",
+    recognisedPage:
+      "Diese Seite ist jetzt durchsuchbar. Das PDF ist unverändert. Die Erkennung gilt, bis du etwas bearbeitest oder diese Ansicht verlässt; Wortmarkierungen sind ungefähr.",
   },
   "de-DE-formal": {
-    recognisePageHint: "Sehen Sie ein Wort, das die Suche nicht findet? Erkennen Sie diese Seite, ohne das PDF zu ändern.",
-    recogniseScanHint: "Keine Seite enthält Text. Erkennen Sie alle Seiten und speichern Sie eine durchsuchbare Kopie.",
-    recognisedPage: "Diese Seite ist jetzt durchsuchbar. Das PDF ist unverändert. Die Erkennung gilt, bis Sie etwas bearbeiten oder diese Ansicht verlassen; Wortmarkierungen sind ungefähr.",
+    recognisePageHint:
+      "Sehen Sie ein Wort, das die Suche nicht findet? Erkennen Sie diese Seite, ohne das PDF zu ändern.",
+    recogniseScanHint:
+      "Keine Seite enthält Text. Erkennen Sie alle Seiten und speichern Sie eine durchsuchbare Kopie.",
+    recognisedPage:
+      "Diese Seite ist jetzt durchsuchbar. Das PDF ist unverändert. Die Erkennung gilt, bis Sie etwas bearbeiten oder diese Ansicht verlassen; Wortmarkierungen sind ungefähr.",
   },
 });
 
@@ -158,7 +172,9 @@ function isChoice(value: unknown): value is LanguageChoice {
 }
 
 /** The kept choice, or "system" when there is none or storage cannot be read. */
-export function readLanguageChoice(storage: () => Store = () => window.localStorage): LanguageChoice {
+export function readLanguageChoice(
+  storage: () => Store = () => window.localStorage,
+): LanguageChoice {
   try {
     const kept = storage().getItem(LANGUAGE_KEY);
     return isChoice(kept) ? kept : "system";
@@ -193,8 +209,12 @@ function startupLocale(): UiLocale {
   // find a control by its English words on purpose, so that a check cannot
   // agree with the code it checks by reading the same catalog.
   if (__TPDF_CHECKS__) return "en-US";
-  const preferred = typeof navigator === "undefined" ? [] : navigator.languages?.length
-    ? navigator.languages : [navigator.language];
+  const preferred =
+    typeof navigator === "undefined"
+      ? []
+      : navigator.languages?.length
+        ? navigator.languages
+        : [navigator.language];
   return chosenLocale(typeof window === "undefined" ? "system" : readLanguageChoice(), preferred);
 }
 

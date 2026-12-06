@@ -186,7 +186,13 @@ const appliedShape = {
  */
 const SCHEMA = {
   Image: { width: ["number"], height: ["number"], rgba: ["array"] } satisfies Shape<SignatureImage>,
-  PageRuns: { page: ["number"], source: ["number"], revision: ["array"], runs: ["array"], preview: ["object"] } satisfies Shape<TextRuns>,
+  PageRuns: {
+    page: ["number"],
+    source: ["number"],
+    revision: ["array"],
+    runs: ["array"],
+    preview: ["object"],
+  } satisfies Shape<TextRuns>,
   Form: { widgets: ["array"] } satisfies Shape<Form>,
   Applied: appliedShape,
   InPlaceRedaction: { ...appliedShape, digest: ["array"] } satisfies Shape<InPlaceRedaction>,
@@ -229,7 +235,12 @@ const SCHEMA = {
     engine: ["string"],
     languageUnavailable: ["string"],
   } satisfies Shape<Recognised>,
-  Setup: { printers: ["array"], device: ["object"], paper: ["object"], sheets: ["array"] } satisfies Shape<PrintSetup>,
+  Setup: {
+    printers: ["array"],
+    device: ["object"],
+    paper: ["object"],
+    sheets: ["array"],
+  } satisfies Shape<PrintSetup>,
   HiddenText: {
     found: ["array"],
     summary: ["string"],
@@ -264,7 +275,7 @@ const SCHEMA = {
   } satisfies Shape<DocumentInfo>,
   EditState: {
     forms: ["array"],
-      text_edits: ["array"],
+    text_edits: ["array"],
     pages: ["array"],
     can_undo: ["boolean"],
     can_redo: ["boolean"],
@@ -419,7 +430,9 @@ const SCHEMA = {
     signed: ["object"],
     unstamped: ["object"],
   } satisfies Shape<SignOutcome>,
-  PrintPreview: { job: ["number"], pages: ["array"] } satisfies Shape<Commands["print_prepare"]["reply"]>,
+  PrintPreview: { job: ["number"], pages: ["array"] } satisfies Shape<
+    Commands["print_prepare"]["reply"]
+  >,
   Preview: {
     png: ["array"],
     width: ["number"],
@@ -625,13 +638,21 @@ function kindOf(value: unknown): Kind {
 // control against the required fields of the variant its producer named.
 function checkControl(control: Record<string, unknown>): void {
   const shapes = {
-    text: {}, checkbox: {}, unsupported: {},
+    text: {},
+    checkbox: {},
+    unsupported: {},
     signature: { signed: "boolean" },
     radio: { index: "number", states: "array", unison: "boolean", no_toggle_off: "boolean" },
     choice: { options: "array", combo: "boolean", editable: "boolean", multiple: "boolean" },
-  } satisfies { [K in FormControl["kind"]]: Record<Exclude<keyof (FormControl & { kind: K }), "kind" | "exports">, Kind> };
+  } satisfies {
+    [K in FormControl["kind"]]: Record<
+      Exclude<keyof (FormControl & { kind: K }), "kind" | "exports">,
+      Kind
+    >;
+  };
   const tag = control.kind;
-  if (typeof tag !== "string" || !Object.hasOwn(shapes, tag)) throw new Error("Unknown form control");
+  if (typeof tag !== "string" || !Object.hasOwn(shapes, tag))
+    throw new Error("Unknown form control");
   for (const [key, type] of Object.entries(shapes[tag as keyof typeof shapes])) {
     expect(kindOf(control[key]), tag + "." + key).toBe(type);
   }
@@ -642,17 +663,23 @@ function checkControl(control: Record<string, unknown>): void {
   }
   if (tag === "radio") {
     for (const state of control.states as unknown[]) {
-      expect(Array.isArray(state) && state.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255)).toBe(true);
+      expect(
+        Array.isArray(state) &&
+          state.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255),
+      ).toBe(true);
     }
     if (control.exports !== undefined) {
-      expect(Array.isArray(control.exports) && control.exports.every(value => typeof value === "string")).toBe(true);
+      expect(
+        Array.isArray(control.exports) &&
+          control.exports.every((value) => typeof value === "string"),
+      ).toBe(true);
     }
   }
 }
 
 it("checks the fields required by each sampled form control", () => {
   for (const { control } of Form_.widgets) checkControl(control);
-  const choice = Form_.widgets.find(widget => widget.control.kind === "choice")!.control;
+  const choice = Form_.widgets.find((widget) => widget.control.kind === "choice")!.control;
   const { options: _removed, ...incomplete } = choice;
   expect(() => checkControl(incomplete)).toThrow("choice.options");
 });
@@ -725,9 +752,7 @@ describe("the committed reply samples against the mirrors in ipc.ts", () => {
       // mirror arrives as `undefined` at whichever call site needed it. An
       // omission has to be declared in UNMIRRORED with a reason rather than
       // tolerated, which is the difference between a decision and an oversight.
-      const strange = Object.keys(sample).filter(
-        (key) => !(key in shape) && !(key in unmirrored),
-      );
+      const strange = Object.keys(sample).filter((key) => !(key in shape) && !(key in unmirrored));
       expect(strange, `${name}.json`).toEqual([]);
     });
 

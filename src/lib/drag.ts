@@ -168,7 +168,9 @@ export class PointerDrag {
     const live = this.live;
     if (!live) return;
     if (event && event.pointerId !== live.pointerId) return;
-    const at = event ? { clientX: event.clientX, clientY: event.clientY, shiftKey: event.shiftKey } : live.at;
+    const at = event
+      ? { clientX: event.clientX, clientY: event.clientY, shiftKey: event.shiftKey }
+      : live.at;
     this.live = null;
     this.host.removeEventListener("pointermove", this.onMove);
     this.host.removeEventListener("pointerup", this.onUp);

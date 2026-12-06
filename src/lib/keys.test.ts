@@ -158,9 +158,7 @@ describe("matches", () => {
         const shift = "shift" in binding ? binding.shift : false;
         const alt = "alt" in binding ? binding.alt : false;
         const ctrl = "ctrl" in binding ? binding.ctrl : false;
-        expect(matches(id, event(key, { accel, shift, alt, ctrl })), `${id} / ${key}`).toBe(
-          true,
-        );
+        expect(matches(id, event(key, { accel, shift, alt, ctrl })), `${id} / ${key}`).toBe(true);
       }
     }
   });
@@ -186,9 +184,7 @@ describe("matches", () => {
     // on ever sends the Ctrl spelling, so it has to be asked for --- otherwise
     // half the claim is untested and every shortcut fails on Windows.
     expect(matches("edit.copy", event("c", { ctrl: true }))).toBe(true);
-    expect(
-      matches("find.previous", event("g", { ctrl: true, shift: true })),
-    ).toBe(true);
+    expect(matches("find.previous", event("g", { ctrl: true, shift: true }))).toBe(true);
   });
 
   it("rejects Ctrl on a binding that asks for no accelerator", () => {
@@ -197,21 +193,15 @@ describe("matches", () => {
     // Ctrl-P must reach Print and not also turn the page.
     expect(matches("nav.previousPage", event("p"))).toBe(true);
     expect(matches("nav.previousPage", event("p", { ctrl: true }))).toBe(false);
-    expect(matches("edit.clearSelection", event("Escape", { ctrl: true }))).toBe(
-      false,
-    );
+    expect(matches("edit.clearSelection", event("Escape", { ctrl: true }))).toBe(false);
   });
 
   it("distinguishes a chord from the same chord with shift", () => {
     // ⌘G and ⇧⌘G are different commands; a shift test in one direction only
     // would make find-next fire for both.
     expect(matches("find.next", event("g", { accel: true }))).toBe(true);
-    expect(matches("find.next", event("g", { accel: true, shift: true }))).toBe(
-      false,
-    );
-    expect(
-      matches("find.previous", event("g", { accel: true, shift: true })),
-    ).toBe(true);
+    expect(matches("find.next", event("g", { accel: true, shift: true }))).toBe(false);
+    expect(matches("find.previous", event("g", { accel: true, shift: true }))).toBe(true);
     expect(matches("find.previous", event("g", { accel: true }))).toBe(false);
   });
 
@@ -236,12 +226,8 @@ describe("matches", () => {
     expect(matches("view.zoomIn", event("+", { ctrl: true, shift: true }))).toBe(true);
     expect(matches("view.zoomIn", event("=", { ctrl: true, shift: true }))).toBe(false);
     expect(matches("file.open", event("o", { ctrl: true, shift: true }))).toBe(false);
-    expect(
-      matches("view.invertPages", event("I", { accel: true, shift: true })),
-    ).toBe(true);
-    expect(
-      matches("view.invertPages", event("i", { accel: true, shift: true })),
-    ).toBe(true);
+    expect(matches("view.invertPages", event("I", { accel: true, shift: true }))).toBe(true);
+    expect(matches("view.invertPages", event("i", { accel: true, shift: true }))).toBe(true);
   });
 });
 
@@ -261,10 +247,8 @@ describe("the binding table", () => {
       // in the identity they really would be the same chord.
       const alt = "alt" in binding ? binding.alt : false;
       for (const key of binding.keys) {
-        const chord =
-          `${accel ? "accel+" : ""}${shift ? "shift+" : ""}${alt ? "alt+" : ""}${key}`;
-        expect(seen.get(chord), `${chord} is both ${seen.get(chord)} and ${id}`)
-          .toBeUndefined();
+        const chord = `${accel ? "accel+" : ""}${shift ? "shift+" : ""}${alt ? "alt+" : ""}${key}`;
+        expect(seen.get(chord), `${chord} is both ${seen.get(chord)} and ${id}`).toBeUndefined();
         seen.set(chord, id);
       }
     }
@@ -418,17 +402,17 @@ describe("matching by position as well as character", () => {
     // A German keyboard, where the `\` character needs ⌥⇧7 and the key in the
     // US backslash position prints `#`. The character path cannot fire -- the
     // modifiers are wrong for it -- so this is the position path alone.
-    expect(
-      matches("view.toggleSidebar", event("#", { accel: true, code: "Backslash" })),
-    ).toBe(true);
+    expect(matches("view.toggleSidebar", event("#", { accel: true, code: "Backslash" }))).toBe(
+      true,
+    );
   });
 
   it("still matches the character when the layout can produce it", () => {
     // A US keyboard. Both paths agree here, which is why the defect was
     // invisible for as long as it was.
-    expect(
-      matches("view.toggleSidebar", event("\\", { accel: true, code: "Backslash" })),
-    ).toBe(true);
+    expect(matches("view.toggleSidebar", event("\\", { accel: true, code: "Backslash" }))).toBe(
+      true,
+    );
   });
 
   it("does not match a position no binding named", () => {
@@ -436,12 +420,10 @@ describe("matching by position as well as character", () => {
     // this one binding, not something `matches` does for every event carrying a
     // code. Without it, `code` being ignored entirely would leave the US case
     // green and look like a working feature.
-    expect(
-      matches("view.rotateClockwise", event("#", { accel: true, code: "Backslash" })),
-    ).toBe(false);
-    expect(matches("nav.back", event("ü", { accel: true, code: "BracketLeft" }))).toBe(
+    expect(matches("view.rotateClockwise", event("#", { accel: true, code: "Backslash" }))).toBe(
       false,
     );
+    expect(matches("nav.back", event("ü", { accel: true, code: "BracketLeft" }))).toBe(false);
   });
 
   it("takes a bare letter with Caps Lock on and on a layout that prints another letter there", () => {
@@ -470,14 +452,9 @@ describe("matching by position as well as character", () => {
     // same key is not this binding, and nothing about matching by code should
     // change that.
     expect(
-      matches(
-        "view.toggleSidebar",
-        event("#", { accel: true, shift: true, code: "Backslash" }),
-      ),
+      matches("view.toggleSidebar", event("#", { accel: true, shift: true, code: "Backslash" })),
     ).toBe(false);
-    expect(matches("view.toggleSidebar", event("#", { code: "Backslash" }))).toBe(
-      false,
-    );
+    expect(matches("view.toggleSidebar", event("#", { code: "Backslash" }))).toBe(false);
   });
 });
 
@@ -499,9 +476,9 @@ describe("accelerator", () => {
   });
 
   it("orders the modifiers the way the glyphs read", () => {
-    expect(
-      accelerator({ keys: ["l"], accel: true, alt: true, shift: true }),
-    ).toBe("Alt+Shift+CmdOrCtrl+L");
+    expect(accelerator({ keys: ["l"], accel: true, alt: true, shift: true })).toBe(
+      "Alt+Shift+CmdOrCtrl+L",
+    );
   });
 
   it("upper-cases a letter and leaves a digit alone", () => {
@@ -545,26 +522,18 @@ describe("accelerator", () => {
     // type of an entry with no `accel` has no such property at all, so reading
     // it off the indexed access is a type error rather than a false.
     const withAccel = ids.filter((id) => (BINDINGS[id] as Binding).accel === true);
-    const refused = withAccel.filter(
-      (id) => accelerator(BINDINGS[id] as Binding) === null,
-    );
+    const refused = withAccel.filter((id) => accelerator(BINDINGS[id] as Binding) === null);
     expect(withAccel.length).toBeGreaterThan(20);
     // Exactly the punctuation chords, named rather than counted: this is the
     // list a reader has to check against the menu when a shortcut is missing
     // from it, and a count would not say which.
-    expect(refused.sort()).toEqual([
-      "nav.back",
-      "nav.forward",
-      "view.zoomIn",
-      "view.zoomOut",
-    ]);
+    expect(refused.sort()).toEqual(["nav.back", "nav.forward", "view.zoomIn", "view.zoomOut"]);
   });
 });
 
 describe("inTextField", () => {
   /** An event carrying only the target, which is all this reads. */
-  const at = (target: unknown): KeyboardEvent =>
-    ({ target }) as unknown as KeyboardEvent;
+  const at = (target: unknown): KeyboardEvent => ({ target }) as unknown as KeyboardEvent;
 
   it("names the three elements a reader types into", () => {
     expect(inTextField(at({ tagName: "INPUT" }))).toBe(true);
@@ -611,9 +580,13 @@ describe("copyInterfaceText", () => {
   it("writes selected interface text to the clipboard and takes the chord", () => {
     const written: string[] = [];
     const { event: chord, prevented } = pressed("Range", "Cannot edit this text");
-    const taken = copyInterfaceText(chord, async (text) => {
-      written.push(text);
-    }, expect.fail);
+    const taken = copyInterfaceText(
+      chord,
+      async (text) => {
+        written.push(text);
+      },
+      expect.fail,
+    );
     expect(taken).toBe(true);
     expect(written).toEqual(["Cannot edit this text"]);
     expect(prevented).toEqual(["default"]);
@@ -623,7 +596,9 @@ describe("copyInterfaceText", () => {
     const written: string[] = [];
     for (const type of ["Caret", "None"]) {
       const { event: chord, prevented } = pressed(type, "");
-      expect(copyInterfaceText(chord, async (text) => void written.push(text), expect.fail)).toBe(false);
+      expect(copyInterfaceText(chord, async (text) => void written.push(text), expect.fail)).toBe(
+        false,
+      );
       expect(prevented).toEqual([]);
     }
     expect(written).toEqual([]);
@@ -637,7 +612,15 @@ describe("copyInterfaceText", () => {
   it("reports a failed interface copy to the reader", async () => {
     const { event: chord } = pressed("Range", "words");
     const errors: string[] = [];
-    expect(copyInterfaceText(chord, async () => { throw new Error("denied"); }, (error) => errors.push(error))).toBe(true);
+    expect(
+      copyInterfaceText(
+        chord,
+        async () => {
+          throw new Error("denied");
+        },
+        (error) => errors.push(error),
+      ),
+    ).toBe(true);
     await Promise.resolve();
     expect(errors).toEqual(["Could not write to the clipboard: denied"]);
   });
@@ -687,7 +670,9 @@ describe("the copy chord pressed on a page", () => {
     const written: string[] = [];
     const { event: pressed, prevented } = chord(message, message);
     expect(nativeCopy(pressed)).toBe(false);
-    expect(copyInterfaceText(pressed, async (text) => void written.push(text), expect.fail)).toBe(false);
+    expect(copyInterfaceText(pressed, async (text) => void written.push(text), expect.fail)).toBe(
+      false,
+    );
     expect(written).toEqual([]);
     // Not taken, so the viewer's own handler copies the page's selection.
     expect(prevented).toEqual([]);
@@ -702,7 +687,9 @@ describe("the copy chord pressed on a page", () => {
     namePageSurface(surface, () => selected);
     const written: string[] = [];
     const { event: pressed, prevented } = chord(message, message);
-    expect(copyInterfaceText(pressed, async (text) => void written.push(text), expect.fail)).toBe(true);
+    expect(copyInterfaceText(pressed, async (text) => void written.push(text), expect.fail)).toBe(
+      true,
+    );
     expect(written).toEqual(["Cannot edit this text"]);
     expect(prevented).toEqual(["default"]);
     // The answer is asked for at each press and not kept from the naming.

@@ -19,17 +19,40 @@ const running = <S>(edit: (model: string) => Promise<S>) => edit("model");
 describe("an edit refused before it ran", () => {
   it("is reported once, with the refusal's answer", async () => {
     let told = 0;
-    await expect(ranOr(refusing, () => Promise.resolve("state"), () => { told++; })).resolves.toBeNull();
+    await expect(
+      ranOr(
+        refusing,
+        () => Promise.resolve("state"),
+        () => {
+          told++;
+        },
+      ),
+    ).resolves.toBeNull();
     expect(told).toBe(1);
   });
 
   it("is not reported when the edit ran, whatever it answered", async () => {
     let told = 0;
-    await expect(ranOr(running, (model) => Promise.resolve(`${String(model)} after`), () => { told++; }))
-      .resolves.toBe("model after");
+    await expect(
+      ranOr(
+        running,
+        (model) => Promise.resolve(`${String(model)} after`),
+        () => {
+          told++;
+        },
+      ),
+    ).resolves.toBe("model after");
     // The model refused it: said where the edit runs, which answers null.
     const failing = (edit: (model: string) => Promise<string>) => edit("model").catch(() => null);
-    await expect(ranOr(failing, () => Promise.reject(new Error("page gone")), () => { told++; })).resolves.toBeNull();
+    await expect(
+      ranOr(
+        failing,
+        () => Promise.reject(new Error("page gone")),
+        () => {
+          told++;
+        },
+      ),
+    ).resolves.toBeNull();
     expect(told).toBe(0);
   });
 
@@ -38,7 +61,11 @@ describe("an edit refused before it ran", () => {
     const imports = new PendingImports((_doc, pending) => released.push(pending));
     imports.hold(1, { pending: 7, pages: 3, name: "other.pdf" });
     const waiting = imports.take(1)!;
-    await ranOr(refusing, () => Promise.resolve("state"), () => released.push(waiting.pending));
+    await ranOr(
+      refusing,
+      () => Promise.resolve("state"),
+      () => released.push(waiting.pending),
+    );
     expect(released).toEqual([7]);
   });
 });

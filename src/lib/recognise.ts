@@ -67,7 +67,11 @@ const TEXT = catalog({
     refused: (pages: string) => `The recognizer refused ${pages}, ${REFUSED_MEANS}.`,
     tooLarge: (pages: string) => `Too large to read: ${pages}.`,
     pages: (shown: string, count: number, rest: number) =>
-      count === 1 ? `page ${shown}` : rest > 0 ? `pages ${shown} and ${rest} more` : `pages ${shown}`,
+      count === 1
+        ? `page ${shown}`
+        : rest > 0
+          ? `pages ${shown} and ${rest} more`
+          : `pages ${shown}`,
   },
   "en-GB": {
     saveFirst: "Save your changes first. Text is recognised on the pages of the saved file.",
@@ -77,7 +81,8 @@ const TEXT = catalog({
     refused: (pages: string) => `The recogniser refused ${pages}, ${REFUSED_MEANS}.`,
   },
   "de-DE": {
-    saveFirst: "Speichere zuerst deine Änderungen. Der Text wird auf den Seiten der gespeicherten Datei erkannt.",
+    saveFirst:
+      "Speichere zuerst deine Änderungen. Der Text wird auf den Seiten der gespeicherten Datei erkannt.",
     starting: "Text wird erkannt...",
     searchable: (stem: string) => `${stem} durchsuchbar.pdf`,
     progress: (page: number, of: number) => `Text wird erkannt: Seite ${page} von ${of}...`,
@@ -91,10 +96,15 @@ const TEXT = catalog({
       `oder ein Scan, der zu unscharf ist, um die Schrift zu bestimmen.`,
     tooLarge: (pages: string) => `Zu groß für die Erkennung: ${pages}.`,
     pages: (shown: string, count: number, rest: number) =>
-      count === 1 ? `Seite ${shown}` : rest > 0 ? `Seiten ${shown} und ${rest} weitere` : `Seiten ${shown}`,
+      count === 1
+        ? `Seite ${shown}`
+        : rest > 0
+          ? `Seiten ${shown} und ${rest} weitere`
+          : `Seiten ${shown}`,
   },
   "de-DE-formal": {
-    saveFirst: "Speichern Sie zuerst Ihre Änderungen. Der Text wird auf den Seiten der gespeicherten Datei erkannt.",
+    saveFirst:
+      "Speichern Sie zuerst Ihre Änderungen. Der Text wird auf den Seiten der gespeicherten Datei erkannt.",
   },
 });
 

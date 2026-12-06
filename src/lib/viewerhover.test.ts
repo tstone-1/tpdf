@@ -10,7 +10,11 @@ import { installFakeDom, type FakeDom } from "./testdom";
 import { Viewer } from "./viewer";
 
 const core = vi.hoisted(() => ({ invoke: vi.fn() }));
-const tiles = vi.hoisted(() => ({ fetchTile: vi.fn(), cancelTile: vi.fn(), nextRequestId: vi.fn() }));
+const tiles = vi.hoisted(() => ({
+  fetchTile: vi.fn(),
+  cancelTile: vi.fn(),
+  nextRequestId: vi.fn(),
+}));
 
 vi.mock("@tauri-apps/api/core", () => core);
 vi.mock("./tiles", () => tiles);
@@ -31,7 +35,12 @@ afterEach(() => {
 
 const LINKS: Link[] = [
   { id: 1, page: 0, rect: [50, 50, 150, 70], target: { kind: "page", page: 4, top_pt: null } },
-  { id: 2, page: 0, rect: [50, 200, 150, 220], target: { kind: "web", token: 0, host: "xn--80ak6aa92e.com", rest: "/a" } },
+  {
+    id: 2,
+    page: 0,
+    rect: [50, 200, 150, 220],
+    target: { kind: "web", token: 0, host: "xn--80ak6aa92e.com", rest: "/a" },
+  },
 ];
 
 function build(): Viewer {
@@ -51,7 +60,12 @@ const tooltip = (): string => (dom.root as unknown as { title?: string }).title 
 /** Moves the pointer to a point of page 1, in its points. */
 function hover(viewer: Viewer, x: number, y: number): void {
   const at = viewer.screenPoint(0, x, y);
-  dom.root.dispatch("pointermove", { pointerId: 1, clientX: at.x, clientY: at.y, target: dom.root });
+  dom.root.dispatch("pointermove", {
+    pointerId: 1,
+    clientX: at.x,
+    clientY: at.y,
+    target: dom.root,
+  });
 }
 
 describe("linkTitle", () => {

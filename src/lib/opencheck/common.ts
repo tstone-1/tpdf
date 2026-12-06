@@ -40,32 +40,53 @@ export const name = basename;
  */
 export function sideProbe(host: OpenCheckHost) {
   const rows = (side: "left" | "right") =>
-    Array.from(document.querySelectorAll<HTMLElement>(`.pane[data-side="${side}"] [role="tab"]`))
-      .map((tab) => Number(tab.id.replace("document-tab-", "")));
-  const frontOf = (side: "left" | "right") => Number(
-    document.querySelector<HTMLElement>(`.pane[data-side="${side}"] [role="tab"][aria-selected="true"]`)
-      ?.id.replace("document-tab-", "") ?? -1);
+    Array.from(
+      document.querySelectorAll<HTMLElement>(`.pane[data-side="${side}"] [role="tab"]`),
+    ).map((tab) => Number(tab.id.replace("document-tab-", "")));
+  const frontOf = (side: "left" | "right") =>
+    Number(
+      document
+        .querySelector<HTMLElement>(`.pane[data-side="${side}"] [role="tab"][aria-selected="true"]`)
+        ?.id.replace("document-tab-", "") ?? -1,
+    );
   const focusedSide = () =>
     document.querySelector<HTMLElement>(".pane.focused")?.dataset.side ?? "none";
   const split = () => document.querySelector(".pane-divider") !== null;
   const mountedAreas = () =>
-    Array.from(document.querySelectorAll<HTMLElement>(".pane:not(.unused) .surface"))
-      .filter((area) => area.childElementCount > 0).length;
+    Array.from(document.querySelectorAll<HTMLElement>(".pane:not(.unused) .surface")).filter(
+      (area) => area.childElementCount > 0,
+    ).length;
   const shownSidebars = () =>
-    Array.from(document.querySelectorAll<HTMLElement>(`.${SIDEBAR_CLASS}`))
-      .filter((panel) => panel.style.display !== "none").length;
-  const check = (name: string, ok: boolean) => report.check(name, ok,
-    `left [${rows("left").join(",")}] front ${frontOf("left")}, right [${rows("right").join(",")}] front ${frontOf("right")}, ` +
-    `in ${focusedSide()}, document ${host.edits()?.doc ?? -1}, page ${host.status()?.page ?? 0}` +
-    `${host.edits()?.state.dirty ? ", edited" : ""}`);
+    Array.from(document.querySelectorAll<HTMLElement>(`.${SIDEBAR_CLASS}`)).filter(
+      (panel) => panel.style.display !== "none",
+    ).length;
+  const check = (name: string, ok: boolean) =>
+    report.check(
+      name,
+      ok,
+      `left [${rows("left").join(",")}] front ${frontOf("left")}, right [${rows("right").join(",")}] front ${frontOf("right")}, ` +
+        `in ${focusedSide()}, document ${host.edits()?.doc ?? -1}, page ${host.status()?.page ?? 0}` +
+        `${host.edits()?.state.dirty ? ", edited" : ""}`,
+    );
   const settled = async (what: string, when: () => boolean, within = SETTLE_MS) => {
-    if (!await settle(when, within)) throw new Error(`${what} did not happen`);
+    if (!(await settle(when, within))) throw new Error(`${what} did not happen`);
     await host.idle();
   };
   const pressIn = (side: "left" | "right") =>
-    document.querySelector(`.pane[data-side="${side}"] .surface`)
+    document
+      .querySelector(`.pane[data-side="${side}"] .surface`)
       ?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0 }));
-  return { rows, frontOf, focusedSide, split, mountedAreas, shownSidebars, check, settled, pressIn };
+  return {
+    rows,
+    frontOf,
+    focusedSide,
+    split,
+    mountedAreas,
+    shownSidebars,
+    check,
+    settled,
+    pressIn,
+  };
 }
 
 /** How many sidebars are mounted. More than one is the defect `race` looks for. */

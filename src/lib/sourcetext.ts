@@ -64,9 +64,15 @@ export function withoutComments(source: string): string {
   const template = (from: number): number => {
     let k = from;
     while (k < source.length) {
-      if (source[k] === "\\") { k += 2; continue; }
+      if (source[k] === "\\") {
+        k += 2;
+        continue;
+      }
       if (source[k] === "`") return k + 1;
-      if (source.startsWith("${", k)) { templates.push(depth); return k + 2; }
+      if (source.startsWith("${", k)) {
+        templates.push(depth);
+        return k + 2;
+      }
       k++;
     }
     return source.length;
@@ -91,7 +97,8 @@ export function withoutComments(source: string): string {
     }
     if (c === '"' || c === "'") {
       let k = i + 1;
-      while (k < source.length && source[k] !== c && source[k] !== "\n") k += source[k] === "\\" ? 2 : 1;
+      while (k < source.length && source[k] !== c && source[k] !== "\n")
+        k += source[k] === "\\" ? 2 : 1;
       out += source.slice(i, k + 1);
       i = k + 1;
       last = c;
@@ -110,7 +117,10 @@ export function withoutComments(source: string): string {
       let k = i + 1;
       let inClass = false;
       while (k < source.length && source[k] !== "\n") {
-        if (source[k] === "\\") { k += 2; continue; }
+        if (source[k] === "\\") {
+          k += 2;
+          continue;
+        }
         if (source[k] === "[") inClass = true;
         else if (source[k] === "]") inClass = false;
         else if (source[k] === "/" && !inClass) break;

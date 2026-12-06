@@ -71,8 +71,12 @@ describe("a folder too long for its row", () => {
   });
 
   it("is what a row shows", () => {
-    const path = "/Users/reader/Library/CloudStorage/Provider/Shared/Clients/Acme/2026/Reports/a.pdf";
-    const [row] = rowsFor([{ path, page: 0, top_pt: 0, zoom: 1, fit: "none" } as unknown as Place], null);
+    const path =
+      "/Users/reader/Library/CloudStorage/Provider/Shared/Clients/Acme/2026/Reports/a.pdf";
+    const [row] = rowsFor(
+      [{ path, page: 0, top_pt: 0, zoom: 1, fit: "none" } as unknown as Place],
+      null,
+    );
     expect(row?.folder).toBe("…/Provider/Shared/Clients/Acme/2026/Reports");
   });
 });
@@ -80,7 +84,9 @@ describe("a folder too long for its row", () => {
 describe("folderOf", () => {
   it("is everything before the last separator, of either kind", () => {
     expect(folderOf("/Users/reader/Documents/report.pdf")).toBe("/Users/reader/Documents");
-    expect(folderOf("C:\\Users\\reader\\Documents\\report.pdf")).toBe("C:\\Users\\reader\\Documents");
+    expect(folderOf("C:\\Users\\reader\\Documents\\report.pdf")).toBe(
+      "C:\\Users\\reader\\Documents",
+    );
     // Mixed, which Windows allows: cut at the later one, and nothing rewritten.
     expect(folderOf("C:\\Users\\reader/Documents/report.pdf")).toBe("C:\\Users\\reader/Documents");
     expect(folderOf("C:/Users/reader\\report.pdf")).toBe("C:/Users/reader");
@@ -107,7 +113,9 @@ describe("shortenHome", () => {
 
   it("leaves a folder that only begins like home", () => {
     expect(shortenHome("/Users/reader-old/Documents", HOME)).toBe("/Users/reader-old/Documents");
-    expect(shortenHome("/Volumes/Share/Users/reader/x", HOME)).toBe("/Volumes/Share/Users/reader/x");
+    expect(shortenHome("/Volumes/Share/Users/reader/x", HOME)).toBe(
+      "/Volumes/Share/Users/reader/x",
+    );
   });
 
   it("leaves every folder as written when home is not known", () => {
@@ -203,7 +211,10 @@ describe("recentCommands", () => {
     );
     const opened: string[] = [];
     const registry = new CommandRegistry();
-    registry.replace(RECENT_PREFIX, recentCommands(rows, (path) => opened.push(path)));
+    registry.replace(
+      RECENT_PREFIX,
+      recentCommands(rows, (path) => opened.push(path)),
+    );
 
     // Every row reaches a command, and the command is that row's.
     for (const row of rows) {
@@ -279,12 +290,20 @@ describe("behindWrites", () => {
     const log: string[] = [];
     let landed!: () => void;
     const writer = {
-      flush: () => { log.push("flush"); },
-      settled: () => new Promise<void>((resolve) => {
-        landed = () => { log.push("settled"); resolve(); };
-      }),
+      flush: () => {
+        log.push("flush");
+      },
+      settled: () =>
+        new Promise<void>((resolve) => {
+          landed = () => {
+            log.push("settled");
+            resolve();
+          };
+        }),
     };
-    const done = behindWrites(writer, async () => { log.push("change"); });
+    const done = behindWrites(writer, async () => {
+      log.push("change");
+    });
     await Promise.resolve();
     await Promise.resolve();
     expect(log).toEqual(["flush"]);
@@ -307,48 +326,62 @@ describe("the page's wiring in App.svelte", () => {
   // and nothing imports it. That sees that a line is there and not whether it
   // runs (`sourcetext.ts`), so these hold the hand-over and no decision.
   it("builds the palette's commands from the rows the page shows", () => {
-    expect(missingFrom(functionIn(app, "function offerRecents(from: Session) {"), [
-      "recentCommands(startPage.offer(from), (path) => void openPath(path)),",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function offerRecents(from: Session) {"), [
+        "recentCommands(startPage.offer(from), (path) => void openPath(path)),",
+      ]),
+    ).toEqual([]);
   });
 
   it("runs a row's command, and the button's, through the registry", () => {
-    expect(missingFrom(app, [
-      "onclick={() => runStartCommand(row.command)}",
-      'onclick={() => runStartCommand("file.open")}',
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "function runStartCommand(id: string) {"), ["commands.run(id);"])).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "onclick={() => runStartCommand(row.command)}",
+        'onclick={() => runStartCommand("file.open")}',
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function runStartCommand(id: string) {"), ["commands.run(id);"]),
+    ).toEqual([]);
   });
 
   it("tells the page when an open fails and when one succeeds", () => {
-    expect(missingFrom(functionIn(app, "async function openDocument("), [
-      "startPage.failed(path, e);",
-      "startPage.opened(path);",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function openDocument("), [
+        "startPage.failed(path, e);",
+        "startPage.opened(path);",
+      ]),
+    ).toEqual([]);
   });
 
   it("forgets behind the places already issued, and re-reads the list after", () => {
     // Behind the writes is `behindWrites`' doing, tested above. Here: that both
     // commands go through it, and what each function also calls.
-    expect(missingFrom(functionIn(app, "async function forgetRecent(row: StartRow, index: number) {"), [
-      'behindWrites(places, () => call("session_forget", { path: row.path }));',
-      "if (said) say(said);",
-      "else places.forgotten(row.path);",
-      "await refreshRecents();",
-    ])).toEqual([]);
-    expect(missingFrom(functionIn(app, "async function clearRecents() {"), [
-      'behindWrites(places, () => call("session_clear_places"));',
-      "if (said) say(said);",
-      "places.forgotten();",
-      "notePlace();",
-      "await refreshStartPage();",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function forgetRecent(row: StartRow, index: number) {"), [
+        'behindWrites(places, () => call("session_forget", { path: row.path }));',
+        "if (said) say(said);",
+        "else places.forgotten(row.path);",
+        "await refreshRecents();",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "async function clearRecents() {"), [
+        'behindWrites(places, () => call("session_clear_places"));',
+        "if (said) say(said);",
+        "places.forgotten();",
+        "notePlace();",
+        "await refreshStartPage();",
+      ]),
+    ).toEqual([]);
   });
 
   it("enters the list from the window only when nothing has the focus", () => {
-    expect(missingFrom(functionIn(app, "function onWindowKey(event: KeyboardEvent) {"), [
-      "if (!title && (focused === null || focused === document.body) && startPageKey(event, -1)) return;",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function onWindowKey(event: KeyboardEvent) {"), [
+        "if (!title && (focused === null || focused === document.body) && startPageKey(event, -1)) return;",
+      ]),
+    ).toEqual([]);
   });
 });
 
@@ -380,7 +413,10 @@ describe("StartPage", () => {
     const page = new StartPage((rows) => told.push(rows));
     page.offer(session);
 
-    page.failed("/Users/reader/notes.pdf", { reason: "This file could not be read.", locked: false });
+    page.failed("/Users/reader/notes.pdf", {
+      reason: "This file could not be read.",
+      locked: false,
+    });
     expect(page.rows.map((row) => row.trouble)).toEqual(["", UNOPENED]);
     expect(told).toHaveLength(2);
     // A plain error marks it as well: not every failure is a refusal.
@@ -399,7 +435,10 @@ describe("StartPage", () => {
   it("does not mark a document whose password was declined", () => {
     const page = new StartPage();
     page.offer(session);
-    page.failed("/Users/reader/notes.pdf", { reason: "This document needs a password.", locked: true });
+    page.failed("/Users/reader/notes.pdf", {
+      reason: "This document needs a password.",
+      locked: true,
+    });
     expect(page.rows.map((row) => row.trouble)).toEqual(["", ""]);
   });
 

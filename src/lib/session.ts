@@ -271,7 +271,10 @@ export class SessionWriter {
    * about to end the process has nothing useful to do with the news anyway.
    */
   settled(): Promise<void> {
-    return this.queue.then(() => undefined, () => undefined);
+    return this.queue.then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
   /**

@@ -20,7 +20,9 @@ describe("whether a signing locks the document", () => {
     const last = LOCK_ANSWERS.find((one) => one.lock)!;
     expect(last.text).toContain("I am the last to sign");
     expect(last.hint).toContain("no further signature can be added");
-    expect(LOCK_ANSWERS.find((one) => !one.lock)!.text).toContain("leave it open for their signatures");
+    expect(LOCK_ANSWERS.find((one) => !one.lock)!.text).toContain(
+      "leave it open for their signatures",
+    );
     expect(LOCK_UNANSWERED).toContain("a locked document takes no further signature");
   });
 });

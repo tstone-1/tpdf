@@ -40,76 +40,147 @@ function everyCommand(locale?: UiLocale): Command[] {
 /** A typed word, and the id of the command it must find. */
 const TYPED: [string, string][] = [
   // Merging, splitting, pages out.
-  ["merge", "file.mergeDocuments"], ["combine", "file.mergeDocuments"],
-  ["join", "file.mergeDocuments"], ["append", "file.mergeDocuments"],
-  ["split", "file.splitDocument"], ["separate", "file.splitDocument"],
-  ["extract", "file.extractPages"], ["export", "file.extractPages"],
+  ["merge", "file.mergeDocuments"],
+  ["combine", "file.mergeDocuments"],
+  ["join", "file.mergeDocuments"],
+  ["append", "file.mergeDocuments"],
+  ["split", "file.splitDocument"],
+  ["separate", "file.splitDocument"],
+  ["extract", "file.extractPages"],
+  ["export", "file.extractPages"],
   // A smaller file.
-  ["compress", "file.compress"], ["reduce", "file.compress"], ["shrink", "file.compress"],
-  ["smaller", "file.compress"], ["optimize", "file.compress"], ["file size", "file.compress"],
+  ["compress", "file.compress"],
+  ["reduce", "file.compress"],
+  ["shrink", "file.compress"],
+  ["smaller", "file.compress"],
+  ["optimize", "file.compress"],
+  ["file size", "file.compress"],
   // Recognising text.
-  ["ocr", "file.recogniseText"], ["recognize", "file.recogniseText"],
-  ["recognise", "file.recogniseText"], ["searchable", "file.recogniseText"],
+  ["ocr", "file.recogniseText"],
+  ["recognize", "file.recogniseText"],
+  ["recognise", "file.recogniseText"],
+  ["searchable", "file.recogniseText"],
   ["scan", "file.recogniseText"],
   // Passwords.
-  ["password", "file.protect"], ["encrypt", "file.protect"], ["protect", "file.protect"],
-  ["lock", "file.protect"], ["secure", "file.protect"],
-  ["unlock", "file.unprotect"], ["decrypt", "file.unprotect"],
+  ["password", "file.protect"],
+  ["encrypt", "file.protect"],
+  ["protect", "file.protect"],
+  ["lock", "file.protect"],
+  ["secure", "file.protect"],
+  ["unlock", "file.unprotect"],
+  ["decrypt", "file.unprotect"],
   ["remove password", "file.unprotect"],
   // Redaction.
-  ["redact", "edit.redactRegion"], ["blackout", "edit.redactRegion"],
-  ["black out", "edit.redactRegion"], ["censor", "edit.redactRegion"],
+  ["redact", "edit.redactRegion"],
+  ["blackout", "edit.redactRegion"],
+  ["black out", "edit.redactRegion"],
+  ["censor", "edit.redactRegion"],
   // Signing.
-  ["sign", "file.signDocument"], ["signature", "file.signDocument"],
-  ["certificate", "file.signDocument"], ["esign", "file.signDocument"],
-  ["timestamp", "file.signDocument"], ["initials", "edit.addSignature"],
+  ["sign", "file.signDocument"],
+  ["signature", "file.signDocument"],
+  ["certificate", "file.signDocument"],
+  ["esign", "file.signDocument"],
+  ["timestamp", "file.signDocument"],
+  ["initials", "edit.addSignature"],
   // Forms.
-  ["fill", "edit.fillForm"], ["form", "edit.fillForm"], ["checkbox", "edit.addCheckbox"],
-  ["dropdown", "edit.addDropdown"], ["radio", "edit.addRadio"],
-  ["field", "edit.addTextField"], ["text", "edit.addTextBox"],
+  ["fill", "edit.fillForm"],
+  ["form", "edit.fillForm"],
+  ["checkbox", "edit.addCheckbox"],
+  ["dropdown", "edit.addDropdown"],
+  ["radio", "edit.addRadio"],
+  ["field", "edit.addTextField"],
+  ["text", "edit.addTextBox"],
   // Comments and marks.
-  ["comment", "edit.addComment"], ["note", "edit.addComment"], ["sticky", "edit.addComment"],
-  ["annotate", "edit.addComment"], ["highlight", "edit.highlightSelection"],
-  ["marker", "edit.highlightSelection"], ["strikethrough", "edit.strikeoutSelection"],
-  ["strike", "edit.strikeoutSelection"], ["cross out", "edit.strikeoutSelection"],
-  ["underline", "edit.underlineSelection"], ["stamp", "edit.stamp.approved"],
-  ["draw", "edit.draw"], ["pen", "edit.draw"], ["rectangle", "edit.drawBox"],
-  ["circle", "edit.drawEllipse"], ["shape", "edit.drawBox"], ["erase", "edit.erase"],
-  ["eraser", "edit.erase"], ["colour", "edit.color.yellow"], ["color", "edit.color.yellow"],
+  ["comment", "edit.addComment"],
+  ["note", "edit.addComment"],
+  ["sticky", "edit.addComment"],
+  ["annotate", "edit.addComment"],
+  ["highlight", "edit.highlightSelection"],
+  ["marker", "edit.highlightSelection"],
+  ["strikethrough", "edit.strikeoutSelection"],
+  ["strike", "edit.strikeoutSelection"],
+  ["cross out", "edit.strikeoutSelection"],
+  ["underline", "edit.underlineSelection"],
+  ["stamp", "edit.stamp.approved"],
+  ["draw", "edit.draw"],
+  ["pen", "edit.draw"],
+  ["rectangle", "edit.drawBox"],
+  ["circle", "edit.drawEllipse"],
+  ["shape", "edit.drawBox"],
+  ["erase", "edit.erase"],
+  ["eraser", "edit.erase"],
+  ["colour", "edit.color.yellow"],
+  ["color", "edit.color.yellow"],
   // Text.
-  ["text box", "edit.addTextBox"], ["add text", "edit.addTextBox"], ["type", "edit.addTextBox"],
-  ["typewriter", "edit.addTextBox"], ["edit text", "edit.editText"],
-  ["change text", "edit.editText"], ["edit", "edit.editText"],
+  ["text box", "edit.addTextBox"],
+  ["add text", "edit.addTextBox"],
+  ["type", "edit.addTextBox"],
+  ["typewriter", "edit.addTextBox"],
+  ["edit text", "edit.editText"],
+  ["change text", "edit.editText"],
+  ["edit", "edit.editText"],
   // Pages.
-  ["rotate", "edit.rotatePageClockwise"], ["turn", "edit.rotatePageClockwise"],
+  ["rotate", "edit.rotatePageClockwise"],
+  ["turn", "edit.rotatePageClockwise"],
   ["counterclockwise", "edit.rotatePageCounterClockwise"],
   ["anticlockwise", "edit.rotatePageCounterClockwise"],
-  ["delete page", "edit.deletePage"], ["remove page", "edit.deletePage"],
-  ["delete", "edit.deletePage"], ["reorder", "edit.movePageUp"],
-  ["move page", "edit.movePageUp"], ["rearrange", "edit.movePageUp"],
-  ["organize", "edit.movePageUp"], ["insert page", "edit.insertBlankPage"],
-  ["add page", "edit.insertBlankPage"], ["blank", "edit.insertBlankPage"],
-  ["crop", "edit.cropToDrag"], ["trim", "edit.cropToDrag"],
+  ["delete page", "edit.deletePage"],
+  ["remove page", "edit.deletePage"],
+  ["delete", "edit.deletePage"],
+  ["reorder", "edit.movePageUp"],
+  ["move page", "edit.movePageUp"],
+  ["rearrange", "edit.movePageUp"],
+  ["organize", "edit.movePageUp"],
+  ["insert page", "edit.insertBlankPage"],
+  ["add page", "edit.insertBlankPage"],
+  ["blank", "edit.insertBlankPage"],
+  ["crop", "edit.cropToDrag"],
+  ["trim", "edit.cropToDrag"],
   // Looking and finding.
-  ["dark", "view.invertPages"], ["night", "view.invertPages"], ["invert", "view.invertPages"],
-  ["bookmarks", "view.showOutline"], ["contents", "view.showOutline"],
-  ["toc", "view.showOutline"], ["outline", "view.showOutline"],
-  ["thumbnails", "view.showThumbnails"], ["sidebar", "view.toggleSidebar"],
-  ["search", "find.open"], ["find", "find.open"], ["zoom", "view.zoomIn"],
-  ["fit", "view.fitWidth"], ["go to", "nav.goToPage"], ["jump", "nav.goToPage"],
-  ["compare", "view.sideBySide"], ["split view", "view.sideBySide"],
-  ["side by side", "view.sideBySide"], ["center", "edit.alignCenter"],
-  ["duplicate", "edit.duplicate"], ["align", "edit.alignLeft"],
+  ["dark", "view.invertPages"],
+  ["night", "view.invertPages"],
+  ["invert", "view.invertPages"],
+  ["bookmarks", "view.showOutline"],
+  ["contents", "view.showOutline"],
+  ["toc", "view.showOutline"],
+  ["outline", "view.showOutline"],
+  ["thumbnails", "view.showThumbnails"],
+  ["sidebar", "view.toggleSidebar"],
+  ["search", "find.open"],
+  ["find", "find.open"],
+  ["zoom", "view.zoomIn"],
+  ["fit", "view.fitWidth"],
+  ["go to", "nav.goToPage"],
+  ["jump", "nav.goToPage"],
+  ["compare", "view.sideBySide"],
+  ["split view", "view.sideBySide"],
+  ["side by side", "view.sideBySide"],
+  ["center", "edit.alignCenter"],
+  ["duplicate", "edit.duplicate"],
+  ["align", "edit.alignLeft"],
   // Files and the application.
-  ["image", "file.fromPictures"], ["jpg", "file.fromPictures"], ["photo", "file.fromPictures"],
-  ["pictures", "file.fromPictures"], ["picture", "edit.addPicture"],
-  ["screenshot", "edit.pastePicture"], ["properties", "file.properties"],
-  ["metadata", "file.properties"], ["info", "file.properties"], ["save as", "file.saveCopy"],
-  ["save", "file.save"], ["open", "file.open"], ["close", "file.close"],
-  ["print", "file.print"], ["undo", "edit.undo"], ["reload", "file.reload"],
-  ["refresh", "file.reload"], ["hidden", "file.findHiddenText"],
-  ["update", "app.checkForUpdates"], ["about", "app.about"],
-  ["terminal", "app.installCommandLineTool"], ["cli", "app.installCommandLineTool"],
+  ["image", "file.fromPictures"],
+  ["jpg", "file.fromPictures"],
+  ["photo", "file.fromPictures"],
+  ["pictures", "file.fromPictures"],
+  ["picture", "edit.addPicture"],
+  ["screenshot", "edit.pastePicture"],
+  ["properties", "file.properties"],
+  ["metadata", "file.properties"],
+  ["info", "file.properties"],
+  ["save as", "file.saveCopy"],
+  ["save", "file.save"],
+  ["open", "file.open"],
+  ["close", "file.close"],
+  ["print", "file.print"],
+  ["undo", "edit.undo"],
+  ["reload", "file.reload"],
+  ["refresh", "file.reload"],
+  ["hidden", "file.findHiddenText"],
+  ["update", "app.checkForUpdates"],
+  ["about", "app.about"],
+  ["terminal", "app.installCommandLineTool"],
+  ["cli", "app.installCommandLineTool"],
 ];
 
 describe("what a reader types", () => {
@@ -169,7 +240,12 @@ describe("the keyword table", () => {
     const earned = new Set(["edit.fillForm: form", "edit.addTextField: field"]);
     const repeats = commands.flatMap((command) =>
       (command.keywords ?? [])
-        .filter((word) => command.title.toLowerCase().split(/[^a-z0-9]+/).includes(word))
+        .filter((word) =>
+          command.title
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .includes(word),
+        )
         .filter((word) => !earned.has(`${command.id}: ${word}`))
         .map((word) => `${command.id}: ${word}`),
     );
@@ -197,7 +273,11 @@ describe("the keyword table", () => {
   for (const locale of ["en-US", "de-DE"] as const) {
     it(`hides no command behind another's keyword typed in full (${locale})`, () => {
       const all = everyCommand(locale);
-      const words = (title: string) => title.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      const words = (title: string) =>
+        title
+          .toLowerCase()
+          .split(/[^\p{L}\p{N}]+/u)
+          .filter(Boolean);
       const firstWords = new Map<string, string[]>();
       for (const command of all) {
         const first = words(command.title)[0];
@@ -223,25 +303,47 @@ describe("a reader of the German window", () => {
 
   /** A German word, and the command it must find. */
   const GERMAN: [string, string][] = [
-    ["zusammenführen", "file.mergeDocuments"], ["kombinieren", "file.mergeDocuments"],
-    ["aufteilen", "file.splitDocument"], ["extrahieren", "file.extractPages"],
-    ["komprimieren", "file.compress"], ["kleinere", "file.compress"],
-    ["text erkennen", "file.recogniseText"], ["passwort", "file.protect"],
-    ["verschlüsseln", "file.protect"], ["entsperren", "file.unprotect"],
-    ["schwärzen", "edit.redactRegion"], ["signieren", "file.signDocument"],
-    ["unterschrift", "file.signDocument"], ["ausfüllen", "edit.fillForm"],
-    ["kontrollkästchen", "edit.addCheckbox"], ["kommentar", "edit.addComment"],
-    ["notiz", "edit.addComment"], ["hervorheben", "edit.highlightSelection"],
-    ["textmarker", "edit.highlightSelection"], ["durchstreichen", "edit.strikeoutSelection"],
-    ["stempel", "edit.stamp.approved"], ["freihand", "edit.draw"], ["kreis", "edit.drawEllipse"],
-    ["radieren", "edit.erase"], ["textkasten", "edit.addTextBox"],
-    ["seite löschen", "edit.deletePage"], ["drehen", "edit.rotatePageClockwise"],
-    ["leere seite", "edit.insertBlankPage"], ["zuschneiden", "edit.cropToDrag"],
-    ["dunkelmodus", "view.invertPages"], ["gliederung", "view.showOutline"],
-    ["inhaltsverzeichnis", "view.showOutline"], ["seitenminiaturen", "view.showThumbnails"],
-    ["suchen", "find.open"], ["seitenbreite", "view.fitWidth"], ["drucken", "file.print"],
-    ["öffnen", "file.open"], ["speichern", "file.save"], ["rückgängig", "edit.undo"],
-    ["eigenschaften", "file.properties"], ["favorit", "nav.nextFavourite"],
+    ["zusammenführen", "file.mergeDocuments"],
+    ["kombinieren", "file.mergeDocuments"],
+    ["aufteilen", "file.splitDocument"],
+    ["extrahieren", "file.extractPages"],
+    ["komprimieren", "file.compress"],
+    ["kleinere", "file.compress"],
+    ["text erkennen", "file.recogniseText"],
+    ["passwort", "file.protect"],
+    ["verschlüsseln", "file.protect"],
+    ["entsperren", "file.unprotect"],
+    ["schwärzen", "edit.redactRegion"],
+    ["signieren", "file.signDocument"],
+    ["unterschrift", "file.signDocument"],
+    ["ausfüllen", "edit.fillForm"],
+    ["kontrollkästchen", "edit.addCheckbox"],
+    ["kommentar", "edit.addComment"],
+    ["notiz", "edit.addComment"],
+    ["hervorheben", "edit.highlightSelection"],
+    ["textmarker", "edit.highlightSelection"],
+    ["durchstreichen", "edit.strikeoutSelection"],
+    ["stempel", "edit.stamp.approved"],
+    ["freihand", "edit.draw"],
+    ["kreis", "edit.drawEllipse"],
+    ["radieren", "edit.erase"],
+    ["textkasten", "edit.addTextBox"],
+    ["seite löschen", "edit.deletePage"],
+    ["drehen", "edit.rotatePageClockwise"],
+    ["leere seite", "edit.insertBlankPage"],
+    ["zuschneiden", "edit.cropToDrag"],
+    ["dunkelmodus", "view.invertPages"],
+    ["gliederung", "view.showOutline"],
+    ["inhaltsverzeichnis", "view.showOutline"],
+    ["seitenminiaturen", "view.showThumbnails"],
+    ["suchen", "find.open"],
+    ["seitenbreite", "view.fitWidth"],
+    ["drucken", "file.print"],
+    ["öffnen", "file.open"],
+    ["speichern", "file.save"],
+    ["rückgängig", "edit.undo"],
+    ["eigenschaften", "file.properties"],
+    ["favorit", "nav.nextFavourite"],
   ];
 
   it("finds a command by the German word in the first three rows", () => {
@@ -255,10 +357,12 @@ describe("a reader of the German window", () => {
   it("finds every command by its whole American title, in the first three rows", () => {
     // The control: the titles really are German, so a hit is the keyword's.
     expect(german.find((command) => command.id === "file.save")?.title).toBe("Speichern");
-    const lost = american.filter((command) => {
-      const rows = rank(command.title, german).slice(0, 3);
-      return !rows.some((row) => row.command.id === command.id);
-    }).map((command) => `${command.title} -> ${command.id}`);
+    const lost = american
+      .filter((command) => {
+        const rows = rank(command.title, german).slice(0, 3);
+        return !rows.some((row) => row.command.id === command.id);
+      })
+      .map((command) => `${command.title} -> ${command.id}`);
     expect(american.length).toBeGreaterThan(100);
     expect(lost).toEqual([]);
   });
@@ -268,14 +372,22 @@ describe("a reader of the German window", () => {
     // word: "smaller" finds the English title's middle, which a keyword
     // matched from its start cannot.
     const sample: [string, string][] = [
-      ["merge", "file.mergeDocuments"], ["ocr", "file.recogniseText"], ["redact", "edit.redactRegion"],
-      ["compress", "file.compress"], ["colour", "edit.color.yellow"], ["color", "edit.color.yellow"],
-      ["zoom in", "view.zoomIn"], ["fit width", "view.fitWidth"], ["favourite", "nav.nextFavourite"],
+      ["merge", "file.mergeDocuments"],
+      ["ocr", "file.recogniseText"],
+      ["redact", "edit.redactRegion"],
+      ["compress", "file.compress"],
+      ["colour", "edit.color.yellow"],
+      ["color", "edit.color.yellow"],
+      ["zoom in", "view.zoomIn"],
+      ["fit width", "view.fitWidth"],
+      ["favourite", "nav.nextFavourite"],
     ];
-    const lost = sample.filter(([word, id]) => {
-      const rows = rank(word, german).slice(0, 3);
-      return !rows.some((row) => row.command.id === id);
-    }).map(([word, id]) => `${word} -> ${id}`);
+    const lost = sample
+      .filter(([word, id]) => {
+        const rows = rank(word, german).slice(0, 3);
+        return !rows.some((row) => row.command.id === id);
+      })
+      .map(([word, id]) => `${word} -> ${id}`);
     expect(lost).toEqual([]);
   });
 
@@ -293,11 +405,18 @@ describe("a reader of the German window", () => {
     // Three earn it, for the reason "form" does in English: each is a verb a
     // German title puts last, and it ends several titles.
     const earned = new Set([
-      "edit.redactRegion: schwärzen", "edit.rotatePageClockwise: drehen", "find.open: suchen",
+      "edit.redactRegion: schwärzen",
+      "edit.rotatePageClockwise: drehen",
+      "find.open: suchen",
     ]);
     const repeats = german.flatMap((command) =>
       (GERMAN_KEYWORDS[command.id] ?? [])
-        .filter((word) => command.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).includes(word))
+        .filter((word) =>
+          command.title
+            .toLowerCase()
+            .split(/[^\p{L}\p{N}]+/u)
+            .includes(word),
+        )
         .filter((word) => !earned.has(`${command.id}: ${word}`))
         .map((word) => `${command.id}: ${word}`),
     );
@@ -305,7 +424,8 @@ describe("a reader of the German window", () => {
   });
 
   it("is not given the German keywords in English", () => {
-    const carried = american.find((command) => command.id === "file.mergeDocuments")?.keywords ?? [];
+    const carried =
+      american.find((command) => command.id === "file.mergeDocuments")?.keywords ?? [];
     expect(carried).not.toContain("kombinieren");
     expect(carried).toContain("combine");
   });
@@ -341,14 +461,20 @@ describe("a word the two locales spell differently", () => {
 
   /** A spelling, and the command it must find in either locale. */
   const EITHER: [string, string][] = [
-    ["color", "edit.color.yellow"], ["colour", "edit.color.yellow"],
-    ["invert page colours", "view.invertPages"], ["invert page colors", "view.invertPages"],
-    ["center", "edit.alignCenter"], ["centre", "edit.alignCenter"],
+    ["color", "edit.color.yellow"],
+    ["colour", "edit.color.yellow"],
+    ["invert page colours", "view.invertPages"],
+    ["invert page colors", "view.invertPages"],
+    ["center", "edit.alignCenter"],
+    ["centre", "edit.alignCenter"],
     ["counterclockwise", "edit.rotatePageCounterClockwise"],
     ["anticlockwise", "edit.rotatePageCounterClockwise"],
-    ["recognize", "file.recogniseText"], ["recognise", "file.recogniseText"],
-    ["recognize text", "file.recogniseText"], ["recognise text", "file.recogniseText"],
-    ["favorite", "nav.nextFavourite"], ["favourite", "nav.nextFavourite"],
+    ["recognize", "file.recogniseText"],
+    ["recognise", "file.recogniseText"],
+    ["recognize text", "file.recogniseText"],
+    ["recognise text", "file.recogniseText"],
+    ["favorite", "nav.nextFavourite"],
+    ["favourite", "nav.nextFavourite"],
   ];
 
   it.each(["en-US", "en-GB"] as const)("finds its command under both in %s", (locale) => {

@@ -65,7 +65,7 @@ function recorded(session: Session): string[] {
 export function launchPlan(session: Session, handed: readonly Opening[]): LaunchPlan {
   const tabs = session.restore_tabs ? recorded(session) : [];
   if (handed.length) {
-    const paths = new Set(handed.map(request => request.path));
+    const paths = new Set(handed.map((request) => request.path));
     return {
       show: [...handed],
       resuming: false,
@@ -79,7 +79,13 @@ export function launchPlan(session: Session, handed: readonly Opening[]): Launch
   }
   if (!tabs.length) {
     const last = session.places[0];
-    return { show: last ? [restored(last.path)] : [], resuming: true, behind: [], order: [], sides: null };
+    return {
+      show: last ? [restored(last.path)] : [],
+      resuming: true,
+      behind: [],
+      order: [],
+      sides: null,
+    };
   }
   const front = frontTab(session, tabs);
   return {
@@ -107,8 +113,12 @@ export function sidesToRestore(
   if (!sides || active === null || !open.includes(active)) return null;
   const right = open.filter((path) => sides.right.includes(path));
   if (right.length === 0 || right.length === open.length) return null;
-  const beside = sides.beside !== null && open.includes(sides.beside)
-    && right.includes(sides.beside) !== right.includes(active) ? sides.beside : null;
+  const beside =
+    sides.beside !== null &&
+    open.includes(sides.beside) &&
+    right.includes(sides.beside) !== right.includes(active)
+      ? sides.beside
+      : null;
   return { right, beside, share: sides.share };
 }
 
@@ -175,7 +185,10 @@ export async function openBehind(
 }
 
 /** What to tell a reader who asked for last time's tabs, or nothing. */
-export function afterReopen(refused: readonly string[], name: (path: string) => string): string | null {
+export function afterReopen(
+  refused: readonly string[],
+  name: (path: string) => string,
+): string | null {
   if (!refused.length) return null;
   const first = name(refused[0] as string);
   return refused.length === 1 ? TEXT().one(first) : TEXT().many(first, refused.length - 1);
@@ -197,10 +210,15 @@ export function unopenedAtLaunch(
 }
 
 /** What to tell a reader whose tabs from last time did not all open at launch, or nothing. */
-export function afterLaunch(unopened: readonly string[], name: (path: string) => string): string | null {
+export function afterLaunch(
+  unopened: readonly string[],
+  name: (path: string) => string,
+): string | null {
   if (!unopened.length) return null;
   const first = name(unopened[0] as string);
-  return unopened.length === 1 ? TEXT().keptOne(first) : TEXT().keptMany(first, unopened.length - 1);
+  return unopened.length === 1
+    ? TEXT().keptOne(first)
+    : TEXT().keptMany(first, unopened.length - 1);
 }
 
 /**
@@ -230,7 +248,8 @@ export function withUnopened(
 
 const TEXT = catalog({
   "en-US": {
-    one: (first: string) => `Could not reopen ${first}. It may have been moved, renamed or deleted.`,
+    one: (first: string) =>
+      `Could not reopen ${first}. It may have been moved, renamed or deleted.`,
     many: (first: string, more: number) =>
       `Could not reopen ${first} and ${more} more. They may have been moved, renamed or deleted.`,
     keptOne: (first: string) =>
@@ -276,7 +295,8 @@ export class TabRecorder {
       paths: string[],
       active: string | null,
       sides: Sides | null,
-    ) => Promise<unknown> = (paths, active, sides) => call("session_set_tabs", { paths, active, sides }),
+    ) => Promise<unknown> = (paths, active, sides) =>
+      call("session_set_tabs", { paths, active, sides }),
   ) {}
 
   /**
@@ -309,13 +329,16 @@ export class TabRecorder {
   }
 
   /** Forget a retained alias only once the filesystem identifies the newly opened file. */
-  async opened(path: string, resolve: (path: string, candidates: string[]) => Promise<string | null>): Promise<void> {
+  async opened(
+    path: string,
+    resolve: (path: string, candidates: string[]) => Promise<string | null>,
+  ): Promise<void> {
     if (!this.unopened.length || !isWindowsPath(path)) return;
     const key = pathKey(path);
     const folded = key.toLowerCase();
     // A retained file can be on an offline volume. Only probe a spelling that might
     // be this path under ordinary Windows case folding.
-    const candidates = this.unopened.filter(other => {
+    const candidates = this.unopened.filter((other) => {
       const candidate = pathKey(other);
       return candidate !== key && candidate.toLowerCase() === folded;
     });
@@ -324,8 +347,8 @@ export class TabRecorder {
       const index = alias === null ? -1 : candidates.indexOf(alias);
       if (index < 0) return;
       candidates.splice(index, 1);
-      this.unopened = this.unopened.filter(other => other !== alias);
-      this.order = this.order.map(other => other === alias ? path : other);
+      this.unopened = this.unopened.filter((other) => other !== alias);
+      this.order = this.order.map((other) => (other === alias ? path : other));
     }
   }
 
@@ -364,6 +387,9 @@ export class TabRecorder {
 
   /** Resolves once every write issued so far has been answered. Never rejects. */
   settled(): Promise<void> {
-    return this.queue.then(() => undefined, () => undefined);
+    return this.queue.then(
+      () => undefined,
+      () => undefined,
+    );
   }
 }

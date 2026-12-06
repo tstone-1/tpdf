@@ -357,7 +357,13 @@ export function isMovable(kind: MarkKind): boolean {
  * is an icon of one size; and a mark tied to words takes its shape from them.
  */
 export function isResizable(kind: MarkKind): boolean {
-  return kind === "square" || kind === "ellipse" || kind === "textbox" || kind === "field" || kind === "link";
+  return (
+    kind === "square" ||
+    kind === "ellipse" ||
+    kind === "textbox" ||
+    kind === "field" ||
+    kind === "link"
+  );
 }
 
 /** How far from a mark's lower right corner a press still takes the corner, in CSS pixels. */
@@ -368,7 +374,11 @@ export const RESIZE_REACH_PX = 9;
  * within `reach` either way. Outside the rectangle counts as much as inside,
  * since a corner is a place a hand lands near and not on.
  */
-export function onResizeCorner(quad: Quad, point: { x: number; y: number }, reach: number): boolean {
+export function onResizeCorner(
+  quad: Quad,
+  point: { x: number; y: number },
+  reach: number,
+): boolean {
   return Math.abs(point.x - quad.right) <= reach && Math.abs(point.y - quad.bottom) <= reach;
 }
 
@@ -624,12 +634,7 @@ export function quadSwept(
   to: { x: number; y: number },
   radius: number,
 ): boolean {
-  if (
-    from.x >= quad.left &&
-    from.x <= quad.right &&
-    from.y >= quad.top &&
-    from.y <= quad.bottom
-  ) {
+  if (from.x >= quad.left && from.x <= quad.right && from.y >= quad.top && from.y <= quad.bottom) {
     return true;
   }
   // Closed: the last point repeats the first, so the left edge is a segment
@@ -687,9 +692,7 @@ function segmentsCross(
   // Collinear and touching cases are deliberately left to the endpoint
   // distances above, which answer them: this only has to catch the crossing
   // that no endpoint pair is near.
-  return (
-    side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
-  );
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
 /**
@@ -873,11 +876,7 @@ export function dragsABox(kind: MarkKind | null): boolean {
  * icon to the top-left and it overhangs, which is the least surprising answer
  * for a page 10 points wide and not a case worth a branch.
  */
-export function iconQuad(
-  x: number,
-  y: number,
-  page: { width: number; height: number },
-): Quad {
+export function iconQuad(x: number, y: number, page: { width: number; height: number }): Quad {
   const left = Math.max(0, Math.min(x, page.width - ICON_SIZE));
   const top = Math.max(0, Math.min(y, page.height - ICON_SIZE));
   return { left, top, right: left + ICON_SIZE, bottom: top + ICON_SIZE };

@@ -43,9 +43,7 @@ function open(): {
   if (!backdrop) throw new Error("the dialog did not mount");
   const panel = backdrop.children[0];
   if (!panel) throw new Error("the dialog has no panel");
-  const buttons = panel.children.find((c) =>
-    c.children.some((b) => b.tagName === "button"),
-  );
+  const buttons = panel.children.find((c) => c.children.some((b) => b.tagName === "button"));
   const [cancel, openButton] = buttons?.children ?? [];
   if (!cancel || !openButton) throw new Error("the dialog is missing a button");
   return { dialog, backdrop, panel, cancel, openButton };
@@ -65,7 +63,10 @@ describe("WebLinkDialog", () => {
     Object.assign(document, { activeElement: invoker });
     const answer = dialog.ask(ADDRESS);
     for (const shiftKey of [false, true]) {
-      for (const [from, to] of [[cancel, openButton], [openButton, cancel]] as const) {
+      for (const [from, to] of [
+        [cancel, openButton],
+        [openButton, cancel],
+      ] as const) {
         const focus = vi.spyOn(to, "focus");
         const preventDefault = vi.fn();
         backdrop.dispatch("keydown", { key: "Tab", target: from, shiftKey, preventDefault });
@@ -74,8 +75,15 @@ describe("WebLinkDialog", () => {
         focus.mockRestore();
       }
     }
-    const stopPropagation = vi.fn(), preventDefault = vi.fn();
-    backdrop.dispatch("keydown", { key: "f", ctrlKey: true, target: cancel, stopPropagation, preventDefault });
+    const stopPropagation = vi.fn(),
+      preventDefault = vi.fn();
+    backdrop.dispatch("keydown", {
+      key: "f",
+      ctrlKey: true,
+      target: cancel,
+      stopPropagation,
+      preventDefault,
+    });
     expect(stopPropagation).toHaveBeenCalled();
     expect(preventDefault).toHaveBeenCalled();
     expect(dialog.isOpen).toBe(true);
@@ -96,8 +104,7 @@ describe("WebLinkDialog", () => {
     ["Cancel", (parts: ReturnType<typeof open>) => parts.cancel.dispatch("click", {})],
     [
       "Escape",
-      (parts: ReturnType<typeof open>) =>
-        parts.backdrop.dispatch("keydown", { key: "Escape" }),
+      (parts: ReturnType<typeof open>) => parts.backdrop.dispatch("keydown", { key: "Escape" }),
     ],
     [
       "a click on the backdrop",
@@ -250,9 +257,7 @@ describe("confirmAndOpen", () => {
 
   it("asks before it opens, and opens what was asked about", async () => {
     const d = deps();
-    await expect(confirmAndOpen(7, "links", webTarget({ token: 3 }), d)).resolves.toBe(
-      true,
-    );
+    await expect(confirmAndOpen(7, "links", webTarget({ token: 3 }), d)).resolves.toBe(true);
     expect(d.ask).toHaveBeenCalledWith(ADDRESS);
     expect(d.open).toHaveBeenCalledWith(7, "links", 3);
   });

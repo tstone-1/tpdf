@@ -204,7 +204,6 @@ export const NOTHING_OPEN: EditState = {
   dirty: false,
 };
 
-
 /**
  * The edit state of one open document, and the commands that change it.
  *
@@ -234,18 +233,29 @@ export class Edits {
   private current: EditState;
   private readonly markBatches = new Set<Promise<string | null>>();
 
-  get hasPendingMarks(): boolean { return this.markBatches.size > 0; }
+  get hasPendingMarks(): boolean {
+    return this.markBatches.size > 0;
+  }
 
   /** A save must wait for every batch started on this document, including clipboard reads. */
-  async trackMarkBatch(batch: Promise<EditState | null>, failure: string): Promise<EditState | null> {
-    const verdict = batch.then(state => state === null ? failure : null, () => failure);
+  async trackMarkBatch(
+    batch: Promise<EditState | null>,
+    failure: string,
+  ): Promise<EditState | null> {
+    const verdict = batch.then(
+      (state) => (state === null ? failure : null),
+      () => failure,
+    );
     this.markBatches.add(verdict);
-    try { return await batch; }
-    finally { this.markBatches.delete(verdict); }
+    try {
+      return await batch;
+    } finally {
+      this.markBatches.delete(verdict);
+    }
   }
 
   async markBatchFailure(): Promise<string | undefined> {
-    return (await Promise.all(this.markBatches)).find(reason => reason !== null);
+    return (await Promise.all(this.markBatches)).find((reason) => reason !== null);
   }
   /** The translation the last answer implies, rebuilt with it. */
   private pageMap: PageMap;
@@ -264,12 +274,14 @@ export class Edits {
    * The day a session carries edits, this stops being true for one frame and
    * `refresh` corrects it. That is why it is a seed rather than a rule.
    */
-  constructor(doc: number, pages = 0, private readonly beforeWrite: (merging?: boolean) => Promise<void> = async () => {}) {
+  constructor(
+    doc: number,
+    pages = 0,
+    private readonly beforeWrite: (merging?: boolean) => Promise<void> = async () => {},
+  ) {
     this.doc = doc;
     this.current =
-      pages > 0
-        ? { ...NOTHING_OPEN, pages: [...unedited(pages).pages] }
-        : NOTHING_OPEN;
+      pages > 0 ? { ...NOTHING_OPEN, pages: [...unedited(pages).pages] } : NOTHING_OPEN;
     this.pageMap = new PageMap(this.current.pages);
   }
 
@@ -342,9 +354,7 @@ export class Edits {
   async rotate(page: number, turns: number): Promise<EditState> {
     const id = this.current.pages[page]?.id;
     if (id === undefined) return this.current;
-    return this.adopt(
-      await call("page_rotate", { doc: this.doc, page: id, turns }),
-    );
+    return this.adopt(await call("page_rotate", { doc: this.doc, page: id, turns }));
   }
 
   /**
@@ -363,9 +373,7 @@ export class Edits {
   ): Promise<EditState> {
     const id = this.current.pages[page]?.id;
     if (id === undefined) return this.current;
-    return this.adopt(
-      await call("page_crop", { doc: this.doc, page: id, to }),
-    );
+    return this.adopt(await call("page_crop", { doc: this.doc, page: id, to }));
   }
 
   /** A matching blank has the source page's physical size, including its current crop. */
@@ -390,12 +398,8 @@ export class Edits {
   }
 
   /** Insert a blank of the specified physical size after the selected slot. */
-  async insertPage(
-    after: number | null,
-    size: readonly [number, number],
-  ): Promise<EditState> {
-    const anchor =
-      after === null ? null : (this.current.pages[after]?.id ?? undefined);
+  async insertPage(after: number | null, size: readonly [number, number]): Promise<EditState> {
+    const anchor = after === null ? null : (this.current.pages[after]?.id ?? undefined);
     // `undefined` means the slot is not in the document, which is a stale press;
     // `null` means the front, which is a real request. Collapsing the two would
     // put a page at the front whenever a press arrived late.
@@ -435,15 +439,12 @@ export class Edits {
    * onto the new pages.
    */
   async importPages(after: number | null, pending: number, pages: number[]): Promise<EditState> {
-    const anchor =
-      after === null ? null : (this.current.pages[after]?.id ?? undefined);
+    const anchor = after === null ? null : (this.current.pages[after]?.id ?? undefined);
     if (anchor === undefined) {
       await call("page_import_cancel", { doc: this.doc, pending });
       return this.current;
     }
-    return this.adopt(
-      await call("page_import", { doc: this.doc, pending, after: anchor, pages }),
-    );
+    return this.adopt(await call("page_import", { doc: this.doc, pending, after: anchor, pages }));
   }
 
   /**
@@ -458,9 +459,7 @@ export class Edits {
   async delete(page: number): Promise<EditState> {
     const id = this.current.pages[page]?.id;
     if (id === undefined) return this.current;
-    return this.adopt(
-      await call("page_delete", { doc: this.doc, page: id }),
-    );
+    return this.adopt(await call("page_delete", { doc: this.doc, page: id }));
   }
 
   /**
@@ -491,9 +490,7 @@ export class Edits {
     const landing = Math.max(0, Math.min(to, rest.length));
     if (landing === from) return this.current;
     const after = landing === 0 ? null : (rest[landing - 1]?.id ?? null);
-    return this.adopt(
-      await call("page_move", { doc: this.doc, page, after }),
-    );
+    return this.adopt(await call("page_move", { doc: this.doc, page, after }));
   }
 
   /**
@@ -563,7 +560,9 @@ export class Edits {
     return this.adopt(
       await call("annot_mark", {
         doc: this.doc,
-        ...((field || kind === "textbox" || hasStrokes(kind)) && { unit: await this.pageUnit(page) }),
+        ...((field || kind === "textbox" || hasStrokes(kind)) && {
+          unit: await this.pageUnit(page),
+        }),
         ...(sweep ? { sweep } : {}),
         mark: {
           kind,
@@ -601,12 +600,24 @@ export class Edits {
     );
   }
 
-  async pasteMarks(page: PageId, unit: number, sweep: number, placed: readonly CopiedMark[]): Promise<EditState> {
+  async pasteMarks(
+    page: PageId,
+    unit: number,
+    sweep: number,
+    placed: readonly CopiedMark[],
+  ): Promise<EditState> {
     const buffers: Uint8Array[] = [];
-    const marks = placed.map(item => {
+    const marks = placed.map((item) => {
       const mark: NewMark = {
-        page, kind: item.kind, ...shapeOf(item), stamp: item.stamp, reply_to: null,
-        color: item.color, width: item.width, author: "", note: commentBody(item.note, item.styles),
+        page,
+        kind: item.kind,
+        ...shapeOf(item),
+        stamp: item.stamp,
+        reply_to: null,
+        color: item.color,
+        width: item.width,
+        author: "",
+        note: commentBody(item.note, item.styles),
         ...(item.image && { image: item.image }),
       };
       if (!item.picture) return { mark };
@@ -614,7 +625,9 @@ export class Edits {
       buffers.push(rgba);
       return { mark, pixels: [width, height] };
     });
-    return this.adopt(await call("annot_paste", pixelsBody({ doc: this.doc, sweep, unit, marks }, buffers)));
+    return this.adopt(
+      await call("annot_paste", pixelsBody({ doc: this.doc, sweep, unit, marks }, buffers)),
+    );
   }
 
   async cutMarks(marks: number[], sweep: number): Promise<EditState> {
@@ -644,8 +657,16 @@ export class Edits {
       width: pixels.width,
       height: pixels.height,
       mark: {
-        kind: "picture", page, quads, strokes: [], stamp: null, reply_to: null,
-        color: colorFor("picture", null), width: INK_WIDTH, author: "", note,
+        kind: "picture",
+        page,
+        quads,
+        strokes: [],
+        stamp: null,
+        reply_to: null,
+        color: colorFor("picture", null),
+        width: INK_WIDTH,
+        author: "",
+        note,
       } satisfies Omit<import("./ipc").NewMark, "image">,
     };
     return this.adopt(await call("annot_picture", pictureBody(header, pixels)));
@@ -676,7 +697,7 @@ export class Edits {
 
   /** Changes the properties of a form field placed in this session. */
   async refit(mark: number, props: import("./savedfields").FieldProps): Promise<EditState> {
-    const field = this.current.marks.find(one => one.id === mark);
+    const field = this.current.marks.find((one) => one.id === mark);
     const slot = field && this.pageMap.slotOfId(field.page);
     const source = slot === undefined ? null : this.pageMap.addressOf(slot, this.doc);
     const hasDefault = props.default_value ?? field?.field?.default_value;
@@ -731,9 +752,7 @@ export class Edits {
    * comparison lives, next to the box it compares.
    */
   async renote(mark: number, note: CommentBody): Promise<EditState> {
-    return this.adopt(
-      await call("annot_note", { doc: this.doc, mark, note }),
-    );
+    return this.adopt(await call("annot_note", { doc: this.doc, mark, note }));
   }
 
   /**
@@ -786,13 +805,8 @@ export class Edits {
    * with a message telling them to remove the reply first. Refused there rather
    * than predicted here, which is what `rewrite` says about a deleted page.
    */
-  async discard(
-    object: readonly [number, number],
-    page: PageId,
-  ): Promise<EditState> {
-    return this.adopt(
-      await call("annot_discard", { doc: this.doc, object, page }),
-    );
+  async discard(object: readonly [number, number], page: PageId): Promise<EditState> {
+    return this.adopt(await call("annot_discard", { doc: this.doc, object, page }));
   }
 
   /**
@@ -819,9 +833,7 @@ export class Edits {
    * thing, and the window still calls it *Move* where a reader can see it.
    */
   async displace(mark: number, dx: number, dy: number): Promise<EditState> {
-    return this.adopt(
-      await call("annot_move", { doc: this.doc, mark, dx, dy }),
-    );
+    return this.adopt(await call("annot_move", { doc: this.doc, mark, dx, dy }));
   }
 
   /**
@@ -833,9 +845,7 @@ export class Edits {
    * to the swatch the reader pressed.
    */
   async recolor(mark: number, color: MarkColor): Promise<EditState> {
-    return this.adopt(
-      await call("annot_recolor", { doc: this.doc, mark, color }),
-    );
+    return this.adopt(await call("annot_recolor", { doc: this.doc, mark, color }));
   }
 
   /**
@@ -868,9 +878,7 @@ export class Edits {
    * that stands alone --- which is every caller but the eraser.
    */
   async unmark(mark: number, sweep = 0): Promise<EditState> {
-    return this.adopt(
-      await call("annot_remove", { doc: this.doc, mark, sweep }),
-    );
+    return this.adopt(await call("annot_remove", { doc: this.doc, mark, sweep }));
   }
 
   /**
@@ -889,20 +897,15 @@ export class Edits {
    * to be --- and a reader reviewing that list would certify a removal they
    * never looked at.
    */
-  async redact(
-    page: PageId,
-    area: [number, number, number, number],
-  ): Promise<EditState> {
+  async redact(page: PageId, area: [number, number, number, number]): Promise<EditState> {
     if (!this.current.pages.some((view) => view.id === page)) return this.current;
-    return this.adopt(
-      await call("redact_mark", { doc: this.doc, page, area }),
-    );
+    return this.adopt(await call("redact_mark", { doc: this.doc, page, area }));
   }
 
   /** Filter text runs in physical points, then journal them in their source page's coordinates. */
   async redactText(groups: readonly TextRedactionGroup[]): Promise<EditState> {
     const byDoc = new Map<number, { id: PageId; file: FilePage }[]>();
-    for (const page of new Set(groups.map(group => group.page))) {
+    for (const page of new Set(groups.map((group) => group.page))) {
       const slot = this.pageMap.slotOfId(page);
       const source = slot === undefined ? undefined : this.pageMap.addressOf(slot, this.doc);
       if (!source) throw new Error("The page is no longer available");
@@ -913,19 +916,22 @@ export class Edits {
     }
     const units = new Map<PageId, number>();
     for (const [doc, batch] of byDoc) {
-      const values = await physicalPageUnits(doc, batch.map(entry => entry.file));
+      const values = await physicalPageUnits(
+        doc,
+        batch.map((entry) => entry.file),
+      );
       batch.forEach((entry, index) => units.set(entry.id, values[index]!));
     }
     const marked = new Map<number, boolean>();
     const regions = groups.flatMap(({ page, quads, hit }) => {
       const areas = areasFrom(quads, units.get(page));
       if (hit) {
-        if (hit.centres.some(({ x, y }) => !areas.some(area => coversPoint(area, 0, x, y)))) {
+        if (hit.centres.some(({ x, y }) => !areas.some((area) => coversPoint(area, 0, x, y)))) {
           throw incompleteMatch();
         }
         marked.set(hit.index, areas.length > 0 || marked.get(hit.index) === true);
       }
-      return areas.map(area => [page, area] as const);
+      return areas.map((area) => [page, area] as const);
     });
     if ([...marked.values()].includes(false)) throw incompleteMatch();
     return this.adopt(await call("redact_marks", { doc: this.doc, regions }));
@@ -936,9 +942,7 @@ export class Edits {
    * it.
    */
   async unredact(redaction: number): Promise<EditState> {
-    return this.adopt(
-      await call("redact_remove", { doc: this.doc, redaction }),
-    );
+    return this.adopt(await call("redact_remove", { doc: this.doc, redaction }));
   }
 
   /** Steps the journal back one command. */
@@ -1000,7 +1004,11 @@ export class Edits {
    * watermark. {@link saveCopy} with the text added, so the open document and
    * {@link dirty} are untouched and a signed document is asked about first.
    */
-  async addTextCopy(source: string, path: string, added: import("./addtext").AddedText[]): Promise<Copied> {
+  async addTextCopy(
+    source: string,
+    path: string,
+    added: import("./addtext").AddedText[],
+  ): Promise<Copied> {
     await this.beforeWrite();
     return await call("add_text_copy", { doc: this.doc, source, path, added });
   }
@@ -1019,7 +1027,11 @@ export class Edits {
    * {@link saveCopy} with the copy made smaller, so the open document and
    * {@link dirty} are untouched and a signed document is asked about first.
    */
-  async compressCopy(source: string, path: string, pictures: Pictures | null): Promise<CompressionSize> {
+  async compressCopy(
+    source: string,
+    path: string,
+    pictures: Pictures | null,
+  ): Promise<CompressionSize> {
     await this.beforeWrite();
     return await call("compress_copy", { doc: this.doc, source, path, pictures });
   }
@@ -1110,11 +1122,7 @@ export class Edits {
    * normalising it. Normalising here and there would be two readers of one
    * rule; refusing means the one place that sorts is `parsePageRange`.
    */
-  async extractPages(
-    source: string,
-    path: string,
-    slots: number[],
-  ): Promise<Copied> {
+  async extractPages(source: string, path: string, slots: number[]): Promise<Copied> {
     await this.beforeWrite();
     return await call("extract_pages", {
       doc: this.doc,
@@ -1141,11 +1149,7 @@ export class Edits {
    * deduplicated, and the backend refuses anything else per group rather than
    * normalising it --- `parseSplitPoints` is the one place that orders them.
    */
-  async splitDocument(
-    source: string,
-    path: string,
-    groups: number[][],
-  ): Promise<Split> {
+  async splitDocument(source: string, path: string, groups: number[][]): Promise<Split> {
     await this.beforeWrite();
     return await call("split_document", {
       doc: this.doc,
@@ -1167,11 +1171,7 @@ export class Edits {
    * working document for them to have. `save::write_merged` holds that
    * asymmetry.
    */
-  async mergeDocuments(
-    source: string,
-    path: string,
-    others: string[],
-  ): Promise<Merged> {
+  async mergeDocuments(source: string, path: string, others: string[]): Promise<Merged> {
     await this.beforeWrite(true);
     return await call("merge_documents", {
       doc: this.doc,

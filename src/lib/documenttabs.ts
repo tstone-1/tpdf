@@ -18,11 +18,16 @@ export function tabForKey<T>(strip: readonly T[], current: T, key: string): T | 
   const index = strip.indexOf(current);
   if (index < 0) return undefined;
   switch (key) {
-    case "ArrowRight": return strip[(index + 1) % strip.length];
-    case "ArrowLeft": return strip[(index + strip.length - 1) % strip.length];
-    case "Home": return strip[0];
-    case "End": return strip.at(-1);
-    default: return undefined;
+    case "ArrowRight":
+      return strip[(index + 1) % strip.length];
+    case "ArrowLeft":
+      return strip[(index + strip.length - 1) % strip.length];
+    case "Home":
+      return strip[0];
+    case "End":
+      return strip.at(-1);
+    default:
+      return undefined;
   }
 }
 
@@ -156,10 +161,36 @@ export function keepState(tab: DocumentTab, state: TabState): void {
  */
 export function restoredState(tab: DocumentTab | undefined): FreshState {
   if (!tab) return freshState();
-  const { covered, query, findShown, searchOptions, searchScope, sidebarTab, error, messageTone, offers, notice,
-    redactedCopyPath, measures, interaction } = tab;
-  return { covered, query, findShown, searchOptions, searchScope, sidebarTab, error, messageTone, offers, notice,
-    redactedCopyPath, measures, interaction };
+  const {
+    covered,
+    query,
+    findShown,
+    searchOptions,
+    searchScope,
+    sidebarTab,
+    error,
+    messageTone,
+    offers,
+    notice,
+    redactedCopyPath,
+    measures,
+    interaction,
+  } = tab;
+  return {
+    covered,
+    query,
+    findShown,
+    searchOptions,
+    searchScope,
+    sidebarTab,
+    error,
+    messageTone,
+    offers,
+    notice,
+    redactedCopyPath,
+    measures,
+    interaction,
+  };
 }
 
 /**
@@ -239,7 +270,9 @@ export class DocumentTabs<T extends { view: number; path: string }> {
   private entries: T[] = [];
   active: T["view"] = -1;
 
-  get all(): readonly T[] { return this.entries; }
+  get all(): readonly T[] {
+    return this.entries;
+  }
 
   find(id: T["view"]): T | undefined {
     return this.entries.find((tab) => tab.view === id);
@@ -256,7 +289,9 @@ export class DocumentTabs<T extends { view: number; path: string }> {
   }
 
   async matchingPath(
-    path: string, resolve: (path: string, candidates: string[]) => Promise<string | null>, prefer?: T["view"],
+    path: string,
+    resolve: (path: string, candidates: string[]) => Promise<string | null>,
+    prefer?: T["view"],
   ): Promise<T | undefined> {
     const exact = this.forPath(path, prefer);
     if (exact || !this.entries.length) return exact;
@@ -347,7 +382,9 @@ export function twinsOf<T extends { edits: unknown }>(tabs: readonly T[], tab: T
 
 /** One tab for each document: a document shown twice is counted once. */
 export function oneEach<T extends { edits: unknown }>(tabs: readonly T[]): T[] {
-  return tabs.filter((tab, index) => tabs.findIndex((other) => other.edits === tab.edits) === index);
+  return tabs.filter(
+    (tab, index) => tabs.findIndex((other) => other.edits === tab.edits) === index,
+  );
 }
 
 /**
@@ -392,10 +429,12 @@ export class DocumentTasks {
     if (this.busy) return this.pending;
     this.running = true;
     this.changed(true);
-    this.pending = Promise.resolve().then(body).finally(() => {
-      this.running = false;
-      if (!this.busy) this.changed(false);
-    });
+    this.pending = Promise.resolve()
+      .then(body)
+      .finally(() => {
+        this.running = false;
+        if (!this.busy) this.changed(false);
+      });
     return this.pending;
   }
 

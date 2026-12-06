@@ -260,15 +260,21 @@ export const THUMB_MAX_HEIGHT = 4096;
 
 /** Fit the whole page at a scale representable by the tile protocol. */
 export function thumbnailSize(size: PageSize, heightLimit = THUMB_MAX_HEIGHT) {
-  const scale = Math.max(1, Math.min(
-    Math.round(1000 * TIER1_WIDTH / size.width_pt),
-    Math.floor(1000 * Math.min(heightLimit, THUMB_MAX_HEIGHT) / size.height_pt), 256_000,
-  )) / 1000;
+  const scale =
+    Math.max(
+      1,
+      Math.min(
+        Math.round((1000 * TIER1_WIDTH) / size.width_pt),
+        Math.floor((1000 * Math.min(heightLimit, THUMB_MAX_HEIGHT)) / size.height_pt),
+        256_000,
+      ),
+    ) / 1000;
   const width = Math.max(1, Math.round(size.width_pt * scale));
   const height = Math.max(1, Math.round(size.height_pt * scale));
   // At the minimum wire scale a page can still exceed a 16-bit side or the 16 MiB mapping.
   return width <= 65_535 && height <= 65_535 && width * height <= 4_194_304
-    ? { width, height, scale } : null;
+    ? { width, height, scale }
+    : null;
 }
 
 /** CSS pixels between pages, down the document and across a row. */
@@ -298,7 +304,12 @@ export interface Spread {
 }
 
 /** One page to a row: the layout every document had before 2026-10-15. */
-export const SINGLE: Spread = { columns: 1, coverAlone: false, rightToLeft: false, continuous: true };
+export const SINGLE: Spread = {
+  columns: 1,
+  coverAlone: false,
+  rightToLeft: false,
+  continuous: true,
+};
 
 /**
  * The pages of each row, in reading order, for `count` pages under `spread`.
@@ -463,10 +474,7 @@ function keyOf(k: TileKey): string {
  * permanent, and a grey hole where the reader inserted a sheet of paper reads as
  * a defect rather than as a blank page.
  */
-export function blankFill(
-  view: PageView | undefined,
-  invert: boolean,
-): string | null {
+export function blankFill(view: PageView | undefined, invert: boolean): string | null {
   if (!view || !madeSizeOf(view.source)) return null;
   // Black under inversion because that is what an inverted blank page is: the
   // tiles either side of it come back inverted from the worker, and a white
@@ -714,9 +722,7 @@ export class Scroller {
     this.opts = opts;
 
     this.order = opts.order ?? [...unedited(opts.pageCount).pages];
-    this.sizes = new Array<PageSize | null>(Math.max(0, opts.pageCount)).fill(
-      null,
-    );
+    this.sizes = new Array<PageSize | null>(Math.max(0, opts.pageCount)).fill(null);
     this.pageTurns = this.order.map((page) => page.turns % 4);
     this.pageCrops = this.order.map((page) => page.crop);
     for (let page = 0; page < this.sizes.length; page++) {
@@ -956,7 +962,8 @@ export class Scroller {
       // the right and a last unpaired page on the left, as in a bound book.
       const first = placed[0]!;
       const second = placed[1];
-      const cover = spread.columns === 2 && placed.length === 1 && first.page === 0 && spread.coverAlone;
+      const cover =
+        spread.columns === 2 && placed.length === 1 && first.page === 0 && spread.coverAlone;
       const lone = spread.columns === 2 && placed.length === 1;
       const firstColumn = first.widthCss;
       const secondColumn = second ? second.widthCss : lone ? first.widthCss : 0;
@@ -1040,11 +1047,7 @@ export class Scroller {
   private recordSize(page: number, size: PageSize): boolean {
     if (page < 0 || page >= this.boxes.length) return false;
     const known = this.sizes[page];
-    if (
-      known &&
-      known.width_pt === size.width_pt &&
-      known.height_pt === size.height_pt
-    ) {
+    if (known && known.width_pt === size.width_pt && known.height_pt === size.height_pt) {
       return false;
     }
     this.sizes[page] = size;
@@ -1074,7 +1077,12 @@ export class Scroller {
       if (was.widthDev !== now.widthDev || was.heightDev !== now.heightDev) {
         this.invalidatePage(page);
         changed = true;
-      } else if (was.top !== now.top || was.x !== now.x || was.rowWidth !== now.rowWidth || was.pitch !== now.pitch) {
+      } else if (
+        was.top !== now.top ||
+        was.x !== now.x ||
+        was.rowWidth !== now.rowWidth ||
+        was.pitch !== now.pitch
+      ) {
         changed = true;
       }
     }
@@ -1196,9 +1204,7 @@ export class Scroller {
    * screen would stay blank until the next scroll happened to restart the loop.
    */
   get pendingWork(): number {
-    return (
-      this.inFlight.size + this.arrived.length + this.arrivedPlaceholders.length
-    );
+    return this.inFlight.size + this.arrived.length + this.arrivedPlaceholders.length;
   }
 
   /**
@@ -1439,9 +1445,7 @@ export class Scroller {
       entry.canvas.style.left = `${
         this.pageLeftCss(entry.key.page) + entry.rect.x / this.opts.dpr
       }px`;
-      entry.canvas.style.top = `${
-        this.pageTop(entry.key.page) + entry.rect.y / this.opts.dpr
-      }px`;
+      entry.canvas.style.top = `${this.pageTop(entry.key.page) + entry.rect.y / this.opts.dpr}px`;
     }
   }
 
@@ -1573,16 +1577,8 @@ export class Scroller {
       this.adopt(arrival);
     }
 
-    for (const {
-      page,
-      bitmap,
-      generation,
-      epoch,
-    } of this.arrivedPlaceholders.splice(0)) {
-      if (
-        generation !== this.placeholderGeneration ||
-        epoch !== (this.epochs[page] ?? 0)
-      ) {
+    for (const { page, bitmap, generation, epoch } of this.arrivedPlaceholders.splice(0)) {
+      if (generation !== this.placeholderGeneration || epoch !== (this.epochs[page] ?? 0)) {
         bitmap.close();
         continue;
       }
@@ -1651,10 +1647,7 @@ export class Scroller {
 
   /** Pages any part of which is currently on screen. */
   visiblePages(): number[] {
-    return this.pagesIn(
-      this.scrollTop,
-      this.scrollTop + this.opts.viewport.height,
-    );
+    return this.pagesIn(this.scrollTop, this.scrollTop + this.opts.viewport.height);
   }
 
   /**
@@ -1927,10 +1920,12 @@ export class Scroller {
   }
 
   private updateGonePages(): void {
-    this.hasGonePages = this.goneSources.size > 0 && this.order.some((view) => {
-      const source = addressOf(view, this.opts.doc);
-      return source !== undefined && this.goneSources.has(source.doc);
-    });
+    this.hasGonePages =
+      this.goneSources.size > 0 &&
+      this.order.some((view) => {
+        const source = addressOf(view, this.opts.doc);
+        return source !== undefined && this.goneSources.has(source.doc);
+      });
   }
 
   /**
@@ -2015,9 +2010,7 @@ export class Scroller {
       rid,
       page: key.page,
       isWanted: () =>
-        this.generation === generation &&
-        this.epochs[key.page] === epoch &&
-        this.isWanted(key),
+        this.generation === generation && this.epochs[key.page] === epoch && this.isWanted(key),
       survivesClear: false,
       withdrawn: false,
     });
@@ -2070,7 +2063,12 @@ export class Scroller {
       )
       .catch((reason: unknown) => {
         this.inFlight.delete(id);
-        this.noteFailure(id, source.doc, reason, this.generation === generation && this.epochs[key.page] === epoch);
+        this.noteFailure(
+          id,
+          source.doc,
+          reason,
+          this.generation === generation && this.epochs[key.page] === epoch,
+        );
       });
   }
 
@@ -2228,7 +2226,12 @@ export class Scroller {
       )
       .catch((reason: unknown) => {
         this.inFlight.delete(id);
-        this.noteFailure(id, source.doc, reason, this.placeholderGeneration === generation && this.epochs[page] === epoch);
+        this.noteFailure(
+          id,
+          source.doc,
+          reason,
+          this.placeholderGeneration === generation && this.epochs[page] === epoch,
+        );
       });
   }
 
@@ -2273,10 +2276,7 @@ export class Scroller {
     ctx.fillStyle = this.surround;
     ctx.fillRect(0, 0, surface.width, surface.height);
 
-    for (const page of this.pagesIn(
-      this.scrollTop,
-      this.scrollTop + viewport.height,
-    )) {
+    for (const page of this.pagesIn(this.scrollTop, this.scrollTop + viewport.height)) {
       const box = this.boxes[page];
       if (!box) continue;
       const left = this.pageLeftCss(page);
@@ -2291,24 +2291,13 @@ export class Scroller {
       const blank = blankFill(this.order[page], this.opts.invert);
       if (blank) {
         ctx.fillStyle = blank;
-        ctx.fillRect(
-          left * dpr,
-          top * dpr,
-          box.widthCss * dpr,
-          box.heightCss * dpr,
-        );
+        ctx.fillRect(left * dpr, top * dpr, box.widthCss * dpr, box.heightCss * dpr);
         this.drawnThisFrame++;
       }
 
       const placeholder = this.placeholders.get(page);
       if (placeholder) {
-        ctx.drawImage(
-          placeholder,
-          left * dpr,
-          top * dpr,
-          box.widthCss * dpr,
-          box.heightCss * dpr,
-        );
+        ctx.drawImage(placeholder, left * dpr, top * dpr, box.widthCss * dpr, box.heightCss * dpr);
         this.drawnThisFrame++;
       }
 
@@ -2316,11 +2305,7 @@ export class Scroller {
         for (let col = 0; col < box.cols; col++) {
           const entry = this.tiles.get(keyOf({ page, col, row }));
           if (!entry?.bitmap) continue;
-          ctx.drawImage(
-            entry.bitmap,
-            left * dpr + entry.rect.x,
-            top * dpr + entry.rect.y,
-          );
+          ctx.drawImage(entry.bitmap, left * dpr + entry.rect.x, top * dpr + entry.rect.y);
           this.drawnThisFrame++;
         }
       }
@@ -2366,8 +2351,7 @@ export class Scroller {
           // Horizontal intersection too: at 400% half the page hangs off the
           // side of the viewport, and counting it would charge the scroller
           // for pixels nobody is looking at.
-          const across =
-            Math.min(viewport.width, tileRight) - Math.max(0, tileLeft);
+          const across = Math.min(viewport.width, tileRight) - Math.max(0, tileLeft);
           if (across <= 0) continue;
 
           const area = overlap * across;

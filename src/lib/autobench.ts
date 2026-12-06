@@ -143,7 +143,9 @@ export async function runAutobenchIfRequested(): Promise<boolean> {
       const decode = median(mine.map((r) => r.decodeMs));
       // Subtract server time within each request before aggregating.
       // Residual includes queuing, transport and client decode.
-      const ratios = mine.filter((r) => r.renderMs > 0).map((r) => 100 * residual(r) / r.renderMs);
+      const ratios = mine
+        .filter((r) => r.renderMs > 0)
+        .map((r) => (100 * residual(r)) / r.renderMs);
 
       log(
         [

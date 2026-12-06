@@ -8,7 +8,11 @@
  */
 
 /** Registered commands withheld with one document open and nothing else: no selection, no search, no history, no attachment. In registry order. */
-export function needsMoreThanADocument(linux: boolean, windows: boolean, pageCount: number): string[] {
+export function needsMoreThanADocument(
+  linux: boolean,
+  windows: boolean,
+  pageCount: number,
+): string[] {
   return [
     // One tab, so no other to close, and none closed earlier to reopen.
     "file.closeOtherTabs",

@@ -69,7 +69,9 @@ describe("the landing page", () => {
   const original = words(readme);
 
   test("describes the optional signing choices", () => {
-    expect(shown).toContain("You can sign invisibly or show a signature on the page. A timestamp is optional. Leave the document unlocked if someone else needs to countersign.");
+    expect(shown).toContain(
+      "You can sign invisibly or show a signature on the page. A timestamp is optional. Leave the document unlocked if someone else needs to countersign.",
+    );
   });
 
   test.each(SHARED)("says what the README says: %s", (sentence) => {
@@ -91,8 +93,12 @@ describe("the German landing page", () => {
   const original = words(readme);
 
   test("describes temporary recognition and the optional signing choices", () => {
-    expect(shown).toContain("Die Erkennung läuft auf Ihrem Computer und gilt nur vorübergehend: Das PDF bleibt unverändert, und eine Bearbeitung oder das Verlassen der Dokumentansicht verwirft sie.");
-    expect(shown).toContain("Sie können unsichtbar signieren oder eine Signatur auf der Seite anzeigen lassen. Ein Zeitstempel ist optional. Lassen Sie das Dokument entsperrt, wenn eine weitere Person gegenzeichnen soll.");
+    expect(shown).toContain(
+      "Die Erkennung läuft auf Ihrem Computer und gilt nur vorübergehend: Das PDF bleibt unverändert, und eine Bearbeitung oder das Verlassen der Dokumentansicht verwirft sie.",
+    );
+    expect(shown).toContain(
+      "Sie können unsichtbar signieren oder eine Signatur auf der Seite anzeigen lassen. Ein Zeitstempel ist optional. Lassen Sie das Dokument entsperrt, wenn eine weitere Person gegenzeichnen soll.",
+    );
   });
 
   test.each(SHARED_GERMAN)("says what the README says: %s", (sentence) => {
@@ -116,9 +122,14 @@ describe("the German landing page", () => {
 // certified (docs/build/release-records.md, 26.12.0). Both pages link to it, by
 // the Store id, and to no other Store page.
 const STORE_LISTING = "https://apps.microsoft.com/detail/XP89LWZPF8W69V";
-describe.each([["English", page], ["German", german]])("the %s page's shops", (_language, shown) => {
+describe.each([
+  ["English", page],
+  ["German", german],
+])("the %s page's shops", (_language, shown) => {
   test("links the Microsoft Store listing, and only that one", () => {
-    const links = [...shown.matchAll(/https:\/\/apps\.microsoft\.com\/[^"'\s<]*/g)].map((m) => m[0]);
+    const links = [...shown.matchAll(/https:\/\/apps\.microsoft\.com\/[^"'\s<]*/g)].map(
+      (m) => m[0],
+    );
     expect(links).toEqual([STORE_LISTING]);
   });
 });

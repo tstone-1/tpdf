@@ -410,7 +410,11 @@ function combining(code: number): boolean {
  * there is nothing before it, and it starts a fragment of its own with a
  * degenerate box; {@link blocksOf} then leaves it where it is.
  */
-function fragmentsOf(text: PageText, axes: Axes, gap: number): { fragments: Fragment[]; gaps: number[] } {
+function fragmentsOf(
+  text: PageText,
+  axes: Axes,
+  gap: number,
+): { fragments: Fragment[]; gaps: number[] } {
   const gaps = [gap, gap, gap, gap];
   if (!text.char_turns?.length) return { fragments: alignedFragments(text, axes, gap), gaps };
 
@@ -433,8 +437,10 @@ function fragmentsOf(text: PageText, axes: Axes, gap: number): { fragments: Frag
     const group: PageText = {
       codes: indices.map((index) => text.codes[index] ?? 0),
       boxes: indices.flatMap((index) => text.boxes.slice(index * 4, index * 4 + 4)),
-      width_pt: text.width_pt, height_pt: text.height_pt,
-      quarter_turns: turns, extract_ms: 0,
+      width_pt: text.width_pt,
+      height_pt: text.height_pt,
+      quarter_turns: turns,
+      extract_ms: 0,
     };
     const ownAxes = axesFor(turns);
     const groupGap = cutWidth(group, ownAxes);
@@ -781,7 +787,9 @@ export function readingBlocks(text: PageText, groupHeadings = false): ReadingBlo
     const blocks: ReadingBlock[] = [];
     for (let at = 0; at < tagged.length; at++) {
       const run = tagged[at]!;
-      const heading = groupHeadings ? [...run.path].reverse().find(tag => /^H[1-6]?$/.test(tag)) : undefined;
+      const heading = groupHeadings
+        ? [...run.path].reverse().find((tag) => /^H[1-6]?$/.test(tag))
+        : undefined;
       const group = parts[at]!;
       if (heading && run.heading !== undefined) {
         while (tagged[at + 1]?.heading === run.heading) {
@@ -797,7 +805,8 @@ export function readingBlocks(text: PageText, groupHeadings = false): ReadingBlo
       if (turns === OBLIQUE) return [{ tag: null, lines: obliqueLines(fragments) }];
       const ownAxes = axesFor(turns);
       return blocksOf(fragments, ownAxes, gaps[turns]!, 0, text).map((block) => ({
-        tag: null, lines: linesOf(text, block, ownAxes),
+        tag: null,
+        lines: linesOf(text, block, ownAxes),
       }));
     });
   }
@@ -810,7 +819,10 @@ export function readingBlocks(text: PageText, groupHeadings = false): ReadingBlo
 /** Keep a direction's paragraphs ordered in their own frame before placing
  * that region amongst the page's other directions. A page-frame XY-cut first
  * would reverse the paragraph order of upside-down text. */
-function directionGroups(block: readonly Fragment[], axes: Axes): { turns: number; fragments: Fragment[] }[] {
+function directionGroups(
+  block: readonly Fragment[],
+  axes: Axes,
+): { turns: number; fragments: Fragment[] }[] {
   const groups = new Map<number, Fragment[]>();
   for (const fragment of block) {
     const turns = fragment.turns ?? 0;
@@ -821,17 +833,19 @@ function directionGroups(block: readonly Fragment[], axes: Axes): { turns: numbe
   // A group is positioned in the page's frame; its own lines are ordered
   // separately. Comparing some pairs by page axes and others by text axes
   // would make the comparator non-transitive.
-  return [...groups].map(([turns, fragments]) => {
-    const box = { ...fragments[0]!.box };
-    for (const fragment of fragments) absorb(box, fragment.box);
-    return { turns, fragments, box };
-  }).sort((a, b) => {
-    // Oblique text last: its box crosses the page's lines, so where it starts
-    // says nothing about where it is read.
-    const oblique = Number(a.turns === OBLIQUE) - Number(b.turns === OBLIQUE);
-    const [ea, eb] = [extentsOf(a.box, axes), extentsOf(b.box, axes)];
-    return oblique || ea.crossStart - eb.crossStart || ea.alongStart - eb.alongStart;
-  });
+  return [...groups]
+    .map(([turns, fragments]) => {
+      const box = { ...fragments[0]!.box };
+      for (const fragment of fragments) absorb(box, fragment.box);
+      return { turns, fragments, box };
+    })
+    .sort((a, b) => {
+      // Oblique text last: its box crosses the page's lines, so where it starts
+      // says nothing about where it is read.
+      const oblique = Number(a.turns === OBLIQUE) - Number(b.turns === OBLIQUE);
+      const [ea, eb] = [extentsOf(a.box, axes), extentsOf(b.box, axes)];
+      return oblique || ea.crossStart - eb.crossStart || ea.alongStart - eb.alongStart;
+    });
 }
 
 /**
@@ -854,7 +868,8 @@ function directionGroups(block: readonly Fragment[], axes: Axes): { turns: numbe
 function linesOf(text: PageText, block: readonly Fragment[], axes: Axes): ReadingLine[] {
   if (block.some((fragment) => fragment.turns !== undefined)) {
     return directionGroups(block, axes).flatMap(({ turns, fragments }) =>
-      turns === OBLIQUE ? obliqueLines(fragments) : linesOf(text, fragments, axesFor(turns)));
+      turns === OBLIQUE ? obliqueLines(fragments) : linesOf(text, fragments, axesFor(turns)),
+    );
   }
   const ordered = [...block].sort((a, b) => {
     const [ea, eb] = [extentsOf(a.box, axes), extentsOf(b.box, axes)];
@@ -1271,7 +1286,9 @@ function inReadingOrder(text: PageText, indices: readonly number[]): string {
       last = Math.max(last, bounds.crossEnd);
     }
     const body = new Set(order);
-    const leading: number[] = [], middle: number[] = [], trailing: number[] = [];
+    const leading: number[] = [],
+      middle: number[] = [],
+      trailing: number[] = [];
     let next = 0;
     for (const i of readingOrder({ ...text, runs: [] })) {
       if (coveredArtifacts.has(i)) {

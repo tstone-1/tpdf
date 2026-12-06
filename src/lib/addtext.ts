@@ -31,7 +31,8 @@ const TEXT = catalog({
     control: "The text has a control character in it.",
     unclosed: "A field opened with { is not closed.",
     notField: (field: string) => `${field} is not a field. The fields are {page} and {pages}.`,
-    sizeRange: (min: number, max: number) => `The size is a number of points from ${min} to ${max}.`,
+    sizeRange: (min: number, max: number) =>
+      `The size is a number of points from ${min} to ${max}.`,
     softHyphen: "Remove the soft hyphen or use an ordinary hyphen.",
     firstNumber: "Enter a whole number from 0 to 1,000,000.",
     opacity: "The opacity is a percentage, more than 0 and at most 100.",
@@ -61,7 +62,8 @@ const TEXT = catalog({
     unclosed: "Ein mit { geöffnetes Feld ist nicht geschlossen.",
     notField: (field: string) => `${field} ist kein Feld. Die Felder sind {page} und {pages}.`,
     sizeRange: (min: number, max: number) => `Die Größe ist eine Zahl von ${min} bis ${max} Punkt.`,
-    softHyphen: "Der Text enthält einen bedingten Trennstrich. Bitte entfernen oder durch einen normalen Bindestrich ersetzen.",
+    softHyphen:
+      "Der Text enthält einen bedingten Trennstrich. Bitte entfernen oder durch einen normalen Bindestrich ersetzen.",
     firstNumber: "Die erste Zahl muss eine ganze Zahl zwischen 0 und 1.000.000 sein.",
     opacity: "Die Deckkraft ist ein Prozentwert, größer als 0 und höchstens 100.",
     numberedName: (stem: string) => `${stem} nummeriert.pdf`,
@@ -76,9 +78,15 @@ const TEXT = catalog({
 
 /** `Position` in `addedtext.rs`, in reading order. */
 export const POSITIONS = [
-  "top-left", "top-center", "top-right",
-  "middle-left", "center", "middle-right",
-  "bottom-left", "bottom-center", "bottom-right",
+  "top-left",
+  "top-center",
+  "top-right",
+  "middle-left",
+  "center",
+  "middle-right",
+  "bottom-left",
+  "bottom-center",
+  "bottom-right",
 ] as const;
 export type Position = (typeof POSITIONS)[number];
 
@@ -121,10 +129,28 @@ const WATERMARK_SHOWS = 0.3;
 /** `AddedText::page_numbers` and `AddedText::watermark`. */
 export function defaults(kind: Kind): AddedText {
   return kind === "numbers"
-    ? { text: "Page {page} of {pages}", position: "bottom-center", size: 10, color: [0, 0, 0],
-      opacity: 1, angle: 0, margin: 36, first_number: 1, pages: null }
-    : { text: "DRAFT", position: "center", size: 60, color: [0.5, 0.5, 0.5],
-      opacity: WATERMARK_SHOWS, angle: 45, margin: 36, first_number: 1, pages: null };
+    ? {
+        text: "Page {page} of {pages}",
+        position: "bottom-center",
+        size: 10,
+        color: [0, 0, 0],
+        opacity: 1,
+        angle: 0,
+        margin: 36,
+        first_number: 1,
+        pages: null,
+      }
+    : {
+        text: "DRAFT",
+        position: "center",
+        size: 60,
+        color: [0.5, 0.5, 0.5],
+        opacity: WATERMARK_SHOWS,
+        angle: 45,
+        margin: 36,
+        first_number: 1,
+        pages: null,
+      };
 }
 
 /** `MAX_CHARS` and `SIZES` in `addedtext.rs`. */
@@ -218,9 +244,10 @@ export function suggestedName(path: string, kind: Kind): string {
  * the document without the text, which is on the copy only.
  */
 export function afterAdding(copied: { changed?: boolean }, path: string, kind: Kind): string {
-  const said = kind === "numbers"
-    ? TEXT().savedNumbers(basename(path))
-    : TEXT().savedWatermark(basename(path));
+  const said =
+    kind === "numbers"
+      ? TEXT().savedNumbers(basename(path))
+      : TEXT().savedWatermark(basename(path));
   const changed = afterCopy(copied);
   return changed ? `${said} ${changed}` : said;
 }

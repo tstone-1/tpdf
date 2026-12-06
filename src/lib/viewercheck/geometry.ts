@@ -122,13 +122,28 @@ export async function geometryChecks(
       return;
     }
     manifest = JSON.parse(raw) as GeometryManifest;
-    if (!manifest?.first_page || !Number.isFinite(manifest.first_page.width_pt)
-      || !Array.isArray(manifest.pages) || manifest.pages.length !== doc.page_count
-      || !manifest.pages.length || !manifest.pages.every((page, index) =>
-        page?.page === index && Number.isFinite(page.width_pt) && page.width_pt > 0
-        && Number.isFinite(page.height_pt) && page.height_pt > 0 && Array.isArray(page.markers)
-        && page.markers.every(marker => Number.isFinite(marker?.x) && Number.isFinite(marker?.y)
-          && Number.isFinite(marker?.width_pt)))) {
+    if (
+      !manifest?.first_page ||
+      !Number.isFinite(manifest.first_page.width_pt) ||
+      !Array.isArray(manifest.pages) ||
+      manifest.pages.length !== doc.page_count ||
+      !manifest.pages.length ||
+      !manifest.pages.every(
+        (page, index) =>
+          page?.page === index &&
+          Number.isFinite(page.width_pt) &&
+          page.width_pt > 0 &&
+          Number.isFinite(page.height_pt) &&
+          page.height_pt > 0 &&
+          Array.isArray(page.markers) &&
+          page.markers.every(
+            (marker) =>
+              Number.isFinite(marker?.x) &&
+              Number.isFinite(marker?.y) &&
+              Number.isFinite(marker?.width_pt),
+          ),
+      )
+    ) {
       throw new Error("invalid page geometry");
     }
   } catch (e) {
@@ -265,19 +280,13 @@ async function drawnPastFirstPageCheck(
   const surface = viewer.compositedSurface;
   const ctx = surface?.getContext("2d", { willReadFrequently: true }) ?? null;
   if (!surface || !ctx) {
-    skip(
-      DRAWN,
-      "this layout composites per tile, so there is no single surface",
-    );
+    skip(DRAWN, "this layout composites per tile, so there is no single surface");
     return;
   }
 
   const dpr = window.devicePixelRatio || 1;
   /** Fractions of white and of ink in a box given in the page's own points. */
-  const sample = (
-    x: number,
-    width: number,
-  ): { white: number; ink: number } | null => {
+  const sample = (x: number, width: number): { white: number; ink: number } | null => {
     // The marker's `y` is a baseline measured up from the page's bottom edge, as
     // PDF coordinates are; the viewer works down from the page's top.
     const top = widest.height_pt - beyond.y - MARKER_BAND_PT + 4;
@@ -286,18 +295,13 @@ async function drawnPastFirstPageCheck(
     const left = Math.max(0, Math.round(Math.min(a.x, b.x) * dpr));
     const upper = Math.max(0, Math.round(Math.min(a.y, b.y) * dpr));
     const right = Math.min(surface.width, Math.round(Math.max(a.x, b.x) * dpr));
-    const lower = Math.min(
-      surface.height,
-      Math.round(Math.max(a.y, b.y) * dpr),
-    );
+    const lower = Math.min(surface.height, Math.round(Math.max(a.y, b.y) * dpr));
     if (right - left < 2 || lower - upper < 2) return null;
     const { data } = ctx.getImageData(left, upper, right - left, lower - upper);
     let white = 0;
     let ink = 0;
     for (let at = 0; at < data.length; at += 4) {
-      const lightness =
-        ((data[at] ?? 0) + (data[at + 1] ?? 0) + (data[at + 2] ?? 0)) /
-        (3 * 255);
+      const lightness = ((data[at] ?? 0) + (data[at + 1] ?? 0) + (data[at + 2] ?? 0)) / (3 * 255);
       if (lightness > 0.85) white++;
       if (lightness < 0.4) ink++;
     }
@@ -316,9 +320,7 @@ async function drawnPastFirstPageCheck(
 
   check(
     DRAWN,
-    marker.white > PAGE_WHITE &&
-      marker.ink > PAGE_INK &&
-      outside.white < PAGE_WHITE,
+    marker.white > PAGE_WHITE && marker.ink > PAGE_INK && outside.white < PAGE_WHITE,
     `"${beyond.text}" at ${beyond.x.toFixed(0)} pt: ` +
       `${(marker.white * 100).toFixed(0)}% page, ${(marker.ink * 100).toFixed(1)}% ink ` +
       `(off the page: ${(outside.white * 100).toFixed(0)}% page)`,

@@ -1,7 +1,10 @@
 /** Keep keyboard commands and sequential focus inside a password prompt. */
 export function passwordKeys(
-  dialog: HTMLDialogElement, fields: HTMLInputElement[], lastButton: HTMLButtonElement,
-  dismiss: () => void, submit: () => void,
+  dialog: HTMLDialogElement,
+  fields: HTMLInputElement[],
+  lastButton: HTMLButtonElement,
+  dismiss: () => void,
+  submit: () => void,
 ): void {
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();

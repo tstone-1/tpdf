@@ -2,7 +2,14 @@
   import { TextEditor } from "./lib/textedit";
   import { FormLayer } from "./lib/forms";
   import { onMount, tick } from "svelte";
-  import { catalog, message, UI_LOCALE, readLanguageChoice, writeLanguageChoice, type LanguageChoice } from "./lib/i18n";
+  import {
+    catalog,
+    message,
+    UI_LOCALE,
+    readLanguageChoice,
+    writeLanguageChoice,
+    type LanguageChoice,
+  } from "./lib/i18n";
 
   const LANGUAGE_TEXT = catalog({
     "en-US": {
@@ -21,14 +28,16 @@
       // Closing with unsaved work.
       discardChangesTo: (name: string) => `Discard unsaved changes to ${name}?`,
       discardChangesIn: (count: number) => `Discard unsaved changes in ${count} documents?`,
-      discardChangesOnQuit: (count: number) => `Discard unsaved changes in ${count} open document(s)?`,
+      discardChangesOnQuit: (count: number) =>
+        `Discard unsaved changes in ${count} open document(s)?`,
       closeTabs: "Close tabs",
       closeTab: "Close tab",
       closeAllTabs: "Close all tabs",
       closeTpdf: "Close tpdf",
       discardChanges: "Discard changes",
       keepOpen: "Keep open",
-      finishDrawingBeforeWrite: "Finish the drawing with Enter or cancel it with Esc before replacing this document.",
+      finishDrawingBeforeWrite:
+        "Finish the drawing with Enter or cancel it with Esc before replacing this document.",
       lastInFolder: "This is the last PDF in its folder.",
       firstInFolder: "This is the first PDF in its folder.",
       // What the status line calls an armed tool.
@@ -36,23 +45,31 @@
       armedSignature: "Signature — drag out where it appears; Esc cancels",
       armedRegion: "Picture — drag out the region to copy or save; Esc cancels",
       armedMeasure: "Measure — drag along a distance; hold Shift for a straight line; Esc stops",
-      measuredNoScale: (length: string) => `${length}. This page has no scale yet: Set the scale turns it into a real length.`,
-      armedRedact: "Redact — drag across words or blank paper to mark; Esc when done; nothing is removed yet",
-      armedCorners: (name: string) => `${name} — click each corner; Enter or a click on the last corner finishes`,
+      measuredNoScale: (length: string) =>
+        `${length}. This page has no scale yet: Set the scale turns it into a real length.`,
+      armedRedact:
+        "Redact — drag across words or blank paper to mark; Esc when done; nothing is removed yet",
+      armedCorners: (name: string) =>
+        `${name} — click each corner; Enter or a click on the last corner finishes`,
       armedEnds: (name: string) => `${name} — drag from one end to the other`,
       armedClick: (name: string) => `${name} — click to place`,
       armedDrag: (name: string) => `${name} — click and drag`,
       // Forms and marks.
-      formEditing: "The document's fields can be dragged, resized by a corner, renamed and removed. Finish from the Edit menu.",
+      formEditing:
+        "The document's fields can be dragged, resized by a corner, renamed and removed. Finish from the Edit menu.",
       tabOrderOnSave: "Saving will put the form's fields in reading order for the Tab key.",
       alreadyArranged: "They are already arranged that way.",
       fieldBorderOn: "Text fields placed from now on are drawn with a line round them.",
       fieldBorderOff: "Text fields placed from now on draw nothing until they are filled.",
       choiceNotKept: " The choice could not be saved and lasts until tpdf closes.",
-      markBatchFailed: "The annotation change could not be completed. Review the document before saving.",
-      pasteBatchFailed: "The copied marks could not all be pasted. Review the document before saving.",
-      matchBatchFailed: "The search results could not all be marked for redaction. Review the marked regions before saving.",
-      matchPagesUnread: "Some of the pages with matches on them could not be read, so nothing was marked. Nothing has been changed.",
+      markBatchFailed:
+        "The annotation change could not be completed. Review the document before saving.",
+      pasteBatchFailed:
+        "The copied marks could not all be pasted. Review the document before saving.",
+      matchBatchFailed:
+        "The search results could not all be marked for redaction. Review the marked regions before saving.",
+      matchPagesUnread:
+        "Some of the pages with matches on them could not be read, so nothing was marked. Nothing has been changed.",
       choosePicture: "Choose a picture to put on the page",
       pictures: "Pictures",
       pressPaste: "Press Ctrl+V on the page to paste the picture on the clipboard.",
@@ -66,10 +83,12 @@
       nothingCopied: "Nothing was copied",
       marksCut: (count: number) => `${count} mark${count === 1 ? "" : "s"} cut`,
       marksCopied: (count: number) => `${count} mark${count === 1 ? "" : "s"} copied`,
-      partlyCopied: (kept: string, count: number, first: string) => `${kept}; ${count} not copied: ${first}`,
+      partlyCopied: (kept: string, count: number, first: string) =>
+        `${kept}; ${count} not copied: ${first}`,
       // Pages and text.
       chooseInsertSource: "Choose a document to insert pages from",
-      resolveBeforeCrop: "Apply or remove the pending redactions on this page before cropping to its content.",
+      resolveBeforeCrop:
+        "Apply or remove the pending redactions on this page before cropping to its content.",
       saveBeforeCrop: "Save the changes on this page before cropping to its content.",
       blankNothingToCrop: "A blank page has nothing to crop to.",
       nothingToCrop: "There is nothing on this page to crop to.",
@@ -85,13 +104,15 @@
       copySuggested: (stem: string) => `${stem} copy.pdf`,
       redactSaveAs: "Redact and save as",
       redactedName: (stem: string) => `${stem} redacted.pdf`,
-      rasterWarning: "Creates an image-only PDF. Text will no longer be selectable; links, forms and signatures will not remain interactive/valid. Original unchanged.",
+      rasterWarning:
+        "Creates an image-only PDF. Text will no longer be selectable; links, forms and signatures will not remain interactive/valid. Original unchanged.",
       rasterTitle: "Redact to image-only copy",
       createRasterCopy: "Create image-only copy",
       cancel: "Cancel",
       rasterName: (stem: string) => `${stem} redacted image-only.pdf`,
       creatingRasterCopy: "Creating image-only copy...",
-      rasterFailed: (why: string) => `Image-only redaction failed. No verified copy was saved. ${why}`,
+      rasterFailed: (why: string) =>
+        `Image-only redaction failed. No verified copy was saved. ${why}`,
       saveSmaller: "Save a smaller copy",
       savingSmaller: "Saving the smaller copy...",
       saveWithPassword: "Save a copy with a password",
@@ -109,11 +130,13 @@
       choosePictures: "Choose pictures, one for each page",
       saveNewDocument: "Save the new document",
       favouritesNotSaved: "The change to favorites could not be saved.",
-      destinationUnknown: "The destination could not be checked against the open documents. Choose a new file name.",
+      destinationUnknown:
+        "The destination could not be checked against the open documents. Choose a new file name.",
       destinationOpen: "Close the open destination document before saving a copy there.",
       makingDocument: "Making the document...",
       saveSigned: "Save the signed document",
-      replaceSigned: (path: string) => `Replace the existing file with the signed document?\n${path}`,
+      replaceSigned: (path: string) =>
+        `Replace the existing file with the signed document?\n${path}`,
       saveWithValidation: "Save the document with long-term validation data",
       noDocumentToAsk: "This document is no longer open.",
       showInExplorer: "Show PDFs in Explorer",
@@ -137,9 +160,11 @@
       diskIgnore: "tpdf will not check whether the open file changed on disk.",
       recentsCleared: "Recent documents cleared.",
       updatesOn: "Automatic update checks enabled for future launches.",
-      updatesOff: "Automatic update checks disabled. You can still use Check for updates. A check already started may finish.",
+      updatesOff:
+        "Automatic update checks disabled. You can still use Check for updates. A check already started may finish.",
       updatesOnNotKept: "Could not save the update preference. Automatic checks remain disabled.",
-      updatesOffNotKept: "Automatic checks disabled for this launch, but the preference could not be saved for future launches.",
+      updatesOffNotKept:
+        "Automatic checks disabled for this launch, but the preference could not be saved for future launches.",
       restoreNotKept: "Could not save that choice. It holds until tpdf is closed.",
       forwardSearchFailed: (why: string) => `Forward search: ${why}`,
       waitForOther: "Wait for the other document to finish, then press the field again",
@@ -178,9 +203,11 @@
       nextMatch: "Next match",
       next: "Next",
       // The message banner.
-      redactedCopySaved: (name: string) => `Saved ${name}. You are still viewing the original with its pending redaction marks.`,
+      redactedCopySaved: (name: string) =>
+        `Saved ${name}. You are still viewing the original with its pending redaction marks.`,
       openSavedCopy: "Open saved copy",
-      rasterOffer: "Redaction not verified. Create an image-only copy to remove everything inside the marked regions.",
+      rasterOffer:
+        "Redaction not verified. Create an image-only copy to remove everything inside the marked regions.",
       technicalDetails: "Technical details",
       offerSaveCopy: "Save a copy…",
       offerReload: "Reload from disk",
@@ -208,7 +235,8 @@
     },
     "de-DE": {
       discardChangesTo: (name: string) => `Nicht gespeicherte Änderungen an ${name} verwerfen?`,
-      discardChangesIn: (count: number) => `Nicht gespeicherte Änderungen in ${count} Dokumenten verwerfen?`,
+      discardChangesIn: (count: number) =>
+        `Nicht gespeicherte Änderungen in ${count} Dokumenten verwerfen?`,
       discardChangesOnQuit: (count: number) =>
         `Nicht gespeicherte Änderungen in ${count} geöffneten ${count === 1 ? "Dokument" : "Dokumenten"} verwerfen?`,
       closeTabs: "Tabs schließen",
@@ -217,29 +245,43 @@
       closeTpdf: "tpdf schließen",
       discardChanges: "Änderungen verwerfen",
       keepOpen: "Geöffnet lassen",
-      finishDrawingBeforeWrite: "Schließe die Zeichnung mit Enter ab oder verwirf sie mit Esc, bevor du dieses Dokument ersetzt.",
+      finishDrawingBeforeWrite:
+        "Schließe die Zeichnung mit Enter ab oder verwirf sie mit Esc, bevor du dieses Dokument ersetzt.",
       lastInFolder: "Das ist das letzte PDF in diesem Ordner.",
       firstInFolder: "Das ist das erste PDF in diesem Ordner.",
       armedCrop: "Zuschneiden — zieh einen Rahmen um das, was bleiben soll",
-      armedSignature: "Signatur — zieh einen Rahmen dort auf, wo sie erscheinen soll; Esc bricht ab",
-      armedRegion: "Bild — zieh einen Rahmen um den Bereich, den du kopieren oder speichern willst; Esc bricht ab",
-      armedMeasure: "Messen — zieh entlang eines Abstands; mit Umschalt bleibt die Linie gerade; Esc beendet",
-      measuredNoScale: (length: string) => `${length}. Diese Seite hat noch keinen Maßstab: „Maßstab festlegen“ macht daraus eine echte Länge.`,
-      armedRedact: "Schwärzen — zieh über Wörter oder leere Stellen, um sie zu markieren; Esc, wenn du fertig bist; noch wird nichts entfernt",
-      armedCorners: (name: string) => `${name} — klicke auf jede Ecke; Eingabe oder ein Klick auf die letzte Ecke schließt ab`,
+      armedSignature:
+        "Signatur — zieh einen Rahmen dort auf, wo sie erscheinen soll; Esc bricht ab",
+      armedRegion:
+        "Bild — zieh einen Rahmen um den Bereich, den du kopieren oder speichern willst; Esc bricht ab",
+      armedMeasure:
+        "Messen — zieh entlang eines Abstands; mit Umschalt bleibt die Linie gerade; Esc beendet",
+      measuredNoScale: (length: string) =>
+        `${length}. Diese Seite hat noch keinen Maßstab: „Maßstab festlegen“ macht daraus eine echte Länge.`,
+      armedRedact:
+        "Schwärzen — zieh über Wörter oder leere Stellen, um sie zu markieren; Esc, wenn du fertig bist; noch wird nichts entfernt",
+      armedCorners: (name: string) =>
+        `${name} — klicke auf jede Ecke; Eingabe oder ein Klick auf die letzte Ecke schließt ab`,
       armedEnds: (name: string) => `${name} — zieh von einem Ende zum anderen`,
       armedClick: (name: string) => `${name} — zum Platzieren klicken`,
       armedDrag: (name: string) => `${name} — klicken und ziehen`,
-      formEditing: "Du kannst die Felder des Dokuments ziehen, an einer Ecke in der Größe ändern, umbenennen und entfernen. Beenden kannst du das im Menü „Bearbeiten“.",
-      tabOrderOnSave: "Beim Speichern werden die Formularfelder für die Tab-Taste in Lesereihenfolge gebracht.",
+      formEditing:
+        "Du kannst die Felder des Dokuments ziehen, an einer Ecke in der Größe ändern, umbenennen und entfernen. Beenden kannst du das im Menü „Bearbeiten“.",
+      tabOrderOnSave:
+        "Beim Speichern werden die Formularfelder für die Tab-Taste in Lesereihenfolge gebracht.",
       alreadyArranged: "Sie sind bereits so angeordnet.",
       fieldBorderOn: "Ab jetzt platzierte Textfelder erhalten einen Rahmen.",
       fieldBorderOff: "Ab jetzt platzierte Textfelder zeigen nichts an, bis sie ausgefüllt sind.",
-      choiceNotKept: " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis du tpdf schließt.",
-      markBatchFailed: "Die Anmerkungen konnten nicht geändert werden. Bitte das Dokument vor dem Speichern prüfen.",
-      pasteBatchFailed: "Es konnten nicht alle Anmerkungen eingefügt werden. Bitte das Dokument vor dem Speichern prüfen.",
-      matchBatchFailed: "Es konnten nicht alle Suchtreffer zum Schwärzen markiert werden. Bitte die markierten Bereiche vor dem Speichern prüfen.",
-      matchPagesUnread: "Einige Seiten mit Treffern konnten nicht gelesen werden, deshalb wurde nichts markiert. Es wurde nichts geändert.",
+      choiceNotKept:
+        " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis du tpdf schließt.",
+      markBatchFailed:
+        "Die Anmerkungen konnten nicht geändert werden. Bitte das Dokument vor dem Speichern prüfen.",
+      pasteBatchFailed:
+        "Es konnten nicht alle Anmerkungen eingefügt werden. Bitte das Dokument vor dem Speichern prüfen.",
+      matchBatchFailed:
+        "Es konnten nicht alle Suchtreffer zum Schwärzen markiert werden. Bitte die markierten Bereiche vor dem Speichern prüfen.",
+      matchPagesUnread:
+        "Einige Seiten mit Treffern konnten nicht gelesen werden, deshalb wurde nichts markiert. Es wurde nichts geändert.",
       choosePicture: "Bild für die Seite auswählen",
       pictures: "Bilder",
       pressPaste: "Drücke Strg+V auf der Seite, um das Bild aus der Zwischenablage einzufügen.",
@@ -251,17 +293,24 @@
       saveAttachment: "Anhang speichern",
       noPictureToPaste: "In der Zwischenablage ist kein Bild zum Einfügen.",
       nothingCopied: "Es wurde nichts kopiert",
-      marksCut: (count: number) => `${count} ${count === 1 ? "Markierung" : "Markierungen"} ausgeschnitten`,
-      marksCopied: (count: number) => `${count} ${count === 1 ? "Markierung" : "Markierungen"} kopiert`,
-      partlyCopied: (kept: string, count: number, first: string) => `${kept}; ${count} nicht kopiert: ${first}`,
+      marksCut: (count: number) =>
+        `${count} ${count === 1 ? "Markierung" : "Markierungen"} ausgeschnitten`,
+      marksCopied: (count: number) =>
+        `${count} ${count === 1 ? "Markierung" : "Markierungen"} kopiert`,
+      partlyCopied: (kept: string, count: number, first: string) =>
+        `${kept}; ${count} nicht kopiert: ${first}`,
       chooseInsertSource: "Dokument auswählen, aus dem Seiten eingefügt werden",
-      resolveBeforeCrop: "Vor dem Zuschneiden auf den Inhalt müssen die vorgemerkten Schwärzungen auf dieser Seite angewendet oder entfernt werden.",
-      saveBeforeCrop: "Vor dem Zuschneiden auf den Inhalt müssen die Änderungen auf dieser Seite gespeichert werden.",
-      blankNothingToCrop: "Auf einer leeren Seite gibt es nichts, worauf zugeschnitten werden kann.",
+      resolveBeforeCrop:
+        "Vor dem Zuschneiden auf den Inhalt müssen die vorgemerkten Schwärzungen auf dieser Seite angewendet oder entfernt werden.",
+      saveBeforeCrop:
+        "Vor dem Zuschneiden auf den Inhalt müssen die Änderungen auf dieser Seite gespeichert werden.",
+      blankNothingToCrop:
+        "Auf einer leeren Seite gibt es nichts, worauf zugeschnitten werden kann.",
       nothingToCrop: "Auf dieser Seite gibt es nichts, worauf zugeschnitten werden kann.",
       blankCannotCrop: "Eine leere Seite kann nicht zugeschnitten werden.",
       rectNotCrop: "Aus diesem Rechteck ließ sich kein Zuschnitt machen.",
-      redactionsBeforeTextEdit: "Wende ausstehende Schwärzungen an oder entferne sie, bevor du Text bearbeitest.",
+      redactionsBeforeTextEdit:
+        "Wende ausstehende Schwärzungen an oder entferne sie, bevor du Text bearbeitest.",
       noEditableText: "Diese Seite enthält keinen Text, der bearbeitet werden kann.",
       changedBeforeTextApplied: "Das Dokument hat sich geändert, bevor der Text übernommen wurde.",
       textEditUnavailable: "Die Textbearbeitung ist gerade nicht verfügbar.",
@@ -270,13 +319,15 @@
       copySuggested: (stem: string) => `${stem} Kopie.pdf`,
       redactSaveAs: "Schwärzen und speichern unter",
       redactedName: (stem: string) => `${stem} geschwärzt.pdf`,
-      rasterWarning: "Erstellt ein PDF nur aus Bildern. Text lässt sich danach nicht mehr auswählen; Links, Formulare und Signaturen funktionieren nicht mehr und sind nicht mehr gültig. Das Original bleibt unverändert.",
+      rasterWarning:
+        "Erstellt ein PDF nur aus Bildern. Text lässt sich danach nicht mehr auswählen; Links, Formulare und Signaturen funktionieren nicht mehr und sind nicht mehr gültig. Das Original bleibt unverändert.",
       rasterTitle: "Als Kopie nur aus Bildern schwärzen",
       createRasterCopy: "Kopie nur aus Bildern erstellen",
       cancel: "Abbrechen",
       rasterName: (stem: string) => `${stem} geschwärzt nur Bilder.pdf`,
       creatingRasterCopy: "Kopie nur aus Bildern wird erstellt...",
-      rasterFailed: (why: string) => `Das Schwärzen als Kopie nur aus Bildern ist fehlgeschlagen. Es wurde keine bestätigte Kopie gespeichert. ${why}`,
+      rasterFailed: (why: string) =>
+        `Das Schwärzen als Kopie nur aus Bildern ist fehlgeschlagen. Es wurde keine bestätigte Kopie gespeichert. ${why}`,
       saveSmaller: "Kleinere Kopie speichern",
       savingSmaller: "Kleinere Kopie wird gespeichert...",
       saveWithPassword: "Kopie mit Passwort speichern",
@@ -294,11 +345,14 @@
       choosePictures: "Bilder auswählen, eines pro Seite",
       saveNewDocument: "Neues Dokument speichern",
       favouritesNotSaved: "Die Änderung an den Favoriten konnte nicht gespeichert werden.",
-      destinationUnknown: "Die Zieldatei konnte nicht mit den geöffneten Dokumenten verglichen werden. Bitte einen neuen Dateinamen wählen.",
-      destinationOpen: "Schließen Sie das geöffnete Zieldokument, bevor Sie dort eine Kopie speichern.",
+      destinationUnknown:
+        "Die Zieldatei konnte nicht mit den geöffneten Dokumenten verglichen werden. Bitte einen neuen Dateinamen wählen.",
+      destinationOpen:
+        "Schließen Sie das geöffnete Zieldokument, bevor Sie dort eine Kopie speichern.",
       makingDocument: "Dokument wird erstellt...",
       saveSigned: "Signiertes Dokument speichern",
-      replaceSigned: (path: string) => `Vorhandene Datei durch das signierte Dokument ersetzen?\n${path}`,
+      replaceSigned: (path: string) =>
+        `Vorhandene Datei durch das signierte Dokument ersetzen?\n${path}`,
       saveWithValidation: "Dokument mit Langzeitvalidierungsdaten speichern",
       noDocumentToAsk: "Dieses Dokument ist nicht mehr geöffnet.",
       showInExplorer: "PDFs im Explorer anzeigen",
@@ -306,7 +360,8 @@
       keepIt: "Beibehalten",
       moveToStart: "An den Anfang verschieben",
       moveToEnd: "Ans Ende verschieben",
-      moveToSide: (side: "left" | "right") => `Auf die ${side === "right" ? "rechte" : "linke"} Seite verschieben`,
+      moveToSide: (side: "left" | "right") =>
+        `Auf die ${side === "right" ? "rechte" : "linke"} Seite verschieben`,
       copyPath: "Dateipfad kopieren",
       copyPathFailed: (why: string) => `Der Dateipfad konnte nicht kopiert werden: ${why}`,
       copyFileName: "Dateinamen kopieren",
@@ -316,16 +371,22 @@
       closeLeft: "Tabs links schließen",
       closeRight: "Tabs rechts schließen",
       diskAsk: "tpdf fragt nach, bevor eine auf dem Datenträger geänderte Datei neu geladen wird.",
-      diskReload: "tpdf lädt eine auf dem Datenträger geänderte Datei neu, außer sie hat nicht gespeicherte Änderungen.",
+      diskReload:
+        "tpdf lädt eine auf dem Datenträger geänderte Datei neu, außer sie hat nicht gespeicherte Änderungen.",
       diskIgnore: "tpdf prüft nicht, ob sich die geöffnete Datei auf dem Datenträger geändert hat.",
       recentsCleared: "Liste der zuletzt geöffneten Dokumente geleert.",
       updatesOn: "Die automatische Suche nach Updates ist ab dem nächsten Start eingeschaltet.",
-      updatesOff: "Die automatische Suche nach Updates ist ausgeschaltet. „Nach Updates suchen“ kannst du weiterhin verwenden. Eine bereits gestartete Suche kann noch zu Ende laufen.",
-      updatesOnNotKept: "Die Update-Einstellung konnte nicht gespeichert werden. Die automatische Suche bleibt ausgeschaltet.",
-      updatesOffNotKept: "Die automatische Suche ist für diesen Start ausgeschaltet, aber die Einstellung konnte nicht für künftige Starts gespeichert werden.",
-      restoreNotKept: "Die Auswahl konnte nicht gespeichert werden. Sie gilt, bis du tpdf schließt.",
+      updatesOff:
+        "Die automatische Suche nach Updates ist ausgeschaltet. „Nach Updates suchen“ kannst du weiterhin verwenden. Eine bereits gestartete Suche kann noch zu Ende laufen.",
+      updatesOnNotKept:
+        "Die Update-Einstellung konnte nicht gespeichert werden. Die automatische Suche bleibt ausgeschaltet.",
+      updatesOffNotKept:
+        "Die automatische Suche ist für diesen Start ausgeschaltet, aber die Einstellung konnte nicht für künftige Starts gespeichert werden.",
+      restoreNotKept:
+        "Die Auswahl konnte nicht gespeichert werden. Sie gilt, bis du tpdf schließt.",
       forwardSearchFailed: (why: string) => `Vorwärtssuche: ${why}`,
-      waitForOther: "Warte, bis das andere Dokument fertig ist, und klicke dann erneut auf das Feld",
+      waitForOther:
+        "Warte, bis das andere Dokument fertig ist, und klicke dann erneut auf das Feld",
       inSelection: " in der Auswahl",
       searching: "wird gesucht",
       noMatches: "keine Treffer",
@@ -337,7 +398,8 @@
       edited: "Bearbeitet",
       stop: "Stopp",
       stopHiddenText: "Vergleich des Texts mit den Seiten abbrechen",
-      stopPrinting: "Drucken abbrechen; Blätter, die schon beim Drucker sind, werden trotzdem gedruckt",
+      stopPrinting:
+        "Drucken abbrechen; Blätter, die schon beim Drucker sind, werden trotzdem gedruckt",
       pageNavigation: "Seitennavigation",
       previousPage: "Vorherige Seite",
       goToPage: "Zu Seite springen",
@@ -358,9 +420,11 @@
       previous: "Zurück",
       nextMatch: "Nächster Treffer",
       next: "Weiter",
-      redactedCopySaved: (name: string) => `${name} gespeichert. Du siehst weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
+      redactedCopySaved: (name: string) =>
+        `${name} gespeichert. Du siehst weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
       openSavedCopy: "Gespeicherte Kopie öffnen",
-      rasterOffer: "Schwärzung nicht bestätigt. Erstelle eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
+      rasterOffer:
+        "Schwärzung nicht bestätigt. Erstelle eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
       technicalDetails: "Technische Details",
       offerSaveCopy: "Kopie speichern…",
       offerReload: "Neu laden",
@@ -376,31 +440,48 @@
       rightDocuments: "Dokumente auf der rechten Seite",
       divider: "Trennlinie zwischen den beiden Seiten",
       dividerHint: "Ziehen, um die Größe zu ändern. Doppelklick für gleich große Hälften.",
-      syncScrollOn: "Die beiden Seiten scrollen gemeinsam. Halte Alt gedrückt, um nur eine Seite zu scrollen.",
+      syncScrollOn:
+        "Die beiden Seiten scrollen gemeinsam. Halte Alt gedrückt, um nur eine Seite zu scrollen.",
       syncScroll: "Beide Seiten gemeinsam scrollen",
       invite: "Öffne ein PDF oder zieh eines hierher.",
       openPdfEllipsis: "PDF öffnen…",
       recentlyOpened: "Zuletzt geöffnet",
     },
     "de-DE-formal": {
-      finishDrawingBeforeWrite: "Schließen Sie die Zeichnung mit Enter ab oder verwerfen Sie sie mit Esc, bevor Sie dieses Dokument ersetzen.",
+      finishDrawingBeforeWrite:
+        "Schließen Sie die Zeichnung mit Enter ab oder verwerfen Sie sie mit Esc, bevor Sie dieses Dokument ersetzen.",
       armedCrop: "Zuschneiden — ziehen Sie einen Rahmen um das, was bleiben soll",
-      armedSignature: "Signatur — ziehen Sie einen Rahmen dort auf, wo sie erscheinen soll; Esc bricht ab",
-      armedRegion: "Bild — ziehen Sie einen Rahmen um den Bereich, den Sie kopieren oder speichern möchten; Esc bricht ab",
-      armedMeasure: "Messen — ziehen Sie entlang eines Abstands; mit Umschalt bleibt die Linie gerade; Esc beendet",
-      armedRedact: "Schwärzen — ziehen Sie über Wörter oder leere Stellen, um sie zu markieren; Esc, wenn Sie fertig sind; noch wird nichts entfernt",
-      armedCorners: (name: string) => `${name} — klicken Sie auf jede Ecke; Eingabe oder ein Klick auf die letzte Ecke schließt ab`,
+      armedSignature:
+        "Signatur — ziehen Sie einen Rahmen dort auf, wo sie erscheinen soll; Esc bricht ab",
+      armedRegion:
+        "Bild — ziehen Sie einen Rahmen um den Bereich, den Sie kopieren oder speichern möchten; Esc bricht ab",
+      armedMeasure:
+        "Messen — ziehen Sie entlang eines Abstands; mit Umschalt bleibt die Linie gerade; Esc beendet",
+      armedRedact:
+        "Schwärzen — ziehen Sie über Wörter oder leere Stellen, um sie zu markieren; Esc, wenn Sie fertig sind; noch wird nichts entfernt",
+      armedCorners: (name: string) =>
+        `${name} — klicken Sie auf jede Ecke; Eingabe oder ein Klick auf die letzte Ecke schließt ab`,
       armedEnds: (name: string) => `${name} — ziehen Sie von einem Ende zum anderen`,
-      formEditing: "Sie können die Felder des Dokuments ziehen, an einer Ecke in der Größe ändern, umbenennen und entfernen. Beenden können Sie das im Menü „Bearbeiten“.",
-      choiceNotKept: " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis Sie tpdf schließen.",
-      pressPaste: "Drücken Sie Strg+V auf der Seite, um das Bild aus der Zwischenablage einzufügen.",
-      redactionsBeforeTextEdit: "Wenden Sie ausstehende Schwärzungen an oder entfernen Sie sie, bevor Sie Text bearbeiten.",
-      updatesOff: "Die automatische Suche nach Updates ist ausgeschaltet. „Nach Updates suchen“ können Sie weiterhin verwenden. Eine bereits gestartete Suche kann noch zu Ende laufen.",
-      restoreNotKept: "Die Auswahl konnte nicht gespeichert werden und gilt, bis Sie tpdf schließen.",
-      waitForOther: "Warten Sie, bis das andere Dokument fertig ist, und klicken Sie dann erneut auf das Feld",
-      redactedCopySaved: (name: string) => `${name} gespeichert. Sie sehen weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
-      rasterOffer: "Schwärzung nicht bestätigt. Erstellen Sie eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
-      syncScrollOn: "Die beiden Seiten scrollen gemeinsam. Halten Sie Alt gedrückt, um nur eine Seite zu scrollen.",
+      formEditing:
+        "Sie können die Felder des Dokuments ziehen, an einer Ecke in der Größe ändern, umbenennen und entfernen. Beenden können Sie das im Menü „Bearbeiten“.",
+      choiceNotKept:
+        " Die Auswahl konnte nicht gespeichert werden und gilt nur, bis Sie tpdf schließen.",
+      pressPaste:
+        "Drücken Sie Strg+V auf der Seite, um das Bild aus der Zwischenablage einzufügen.",
+      redactionsBeforeTextEdit:
+        "Wenden Sie ausstehende Schwärzungen an oder entfernen Sie sie, bevor Sie Text bearbeiten.",
+      updatesOff:
+        "Die automatische Suche nach Updates ist ausgeschaltet. „Nach Updates suchen“ können Sie weiterhin verwenden. Eine bereits gestartete Suche kann noch zu Ende laufen.",
+      restoreNotKept:
+        "Die Auswahl konnte nicht gespeichert werden und gilt, bis Sie tpdf schließen.",
+      waitForOther:
+        "Warten Sie, bis das andere Dokument fertig ist, und klicken Sie dann erneut auf das Feld",
+      redactedCopySaved: (name: string) =>
+        `${name} gespeichert. Sie sehen weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
+      rasterOffer:
+        "Schwärzung nicht bestätigt. Erstellen Sie eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
+      syncScrollOn:
+        "Die beiden Seiten scrollen gemeinsam. Halten Sie Alt gedrückt, um nur eine Seite zu scrollen.",
       invite: "Öffnen Sie ein PDF oder ziehen Sie eines hierher.",
     },
   });
@@ -414,9 +495,22 @@
   } from "./lib/diskwatch";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import {
-    DocumentTabs, DocumentTasks, tabForKey, freshState, keepScope, keepState, oneEach, partnersOf, restore, restoredState,
-    restoredWith, scopeToRestore, twinsOf,
-    type DocumentTab, type FreshState, type Restore,
+    DocumentTabs,
+    DocumentTasks,
+    tabForKey,
+    freshState,
+    keepScope,
+    keepState,
+    oneEach,
+    partnersOf,
+    restore,
+    restoredState,
+    restoredWith,
+    scopeToRestore,
+    twinsOf,
+    type DocumentTab,
+    type FreshState,
+    type Restore,
   } from "./lib/documenttabs";
   import { TabLabelSize } from "./lib/tablabels";
   import { sidewaysBy } from "./lib/tabwheel";
@@ -446,18 +540,10 @@
   } from "./lib/appcommands";
   import { CommandRegistry } from "./lib/commands";
   import { chooseTab, commentTarget, followStatus } from "./lib/documentmount";
-  import {
-    ContextMenu,
-    menuForSurface,
-    PAGE_MENU, thumbnailActions,
-  } from "./lib/contextmenu";
+  import { ContextMenu, menuForSurface, PAGE_MENU, thumbnailActions } from "./lib/contextmenu";
   import { contentBox, cropBox, hasPendingCropContent } from "./lib/crop";
   import { Edits, markMade, queuedPage, type EditState } from "./lib/edits";
-  import {
-    DEFAULT_SWATCH,
-    swatch,
-    type Swatch,
-  } from "./lib/markcolors";
+  import { DEFAULT_SWATCH, swatch, type Swatch } from "./lib/markcolors";
   import { DEFAULT_NIB, nib, type Nib } from "./lib/marknibs";
   import {
     afterRecognition,
@@ -478,8 +564,20 @@
     type Passage,
     type Progress as HiddenProgress,
   } from "./lib/hiddentext";
-  import { FAILURE_EVENT as PRINT_FAILURE_EVENT, PROGRESS_EVENT as PRINT_PROGRESS_EVENT, printFailure, printingLine, stoppable, type PrintFailure, type Printing } from "./lib/printing";
-  import { afterAdding, suggestedName as addedTextName, type Kind as AddTextKind } from "./lib/addtext";
+  import {
+    FAILURE_EVENT as PRINT_FAILURE_EVENT,
+    PROGRESS_EVENT as PRINT_PROGRESS_EVENT,
+    printFailure,
+    printingLine,
+    stoppable,
+    type PrintFailure,
+    type Printing,
+  } from "./lib/printing";
+  import {
+    afterAdding,
+    suggestedName as addedTextName,
+    type Kind as AddTextKind,
+  } from "./lib/addtext";
   import { AddTextDialog } from "./lib/addtextdialog";
   import {
     COMPARING,
@@ -494,14 +592,16 @@
   import { ExplorerIntegration } from "./lib/explorerstate";
   import {
     afterCopy,
-    afterRedactionCopy, afterRedactionReopen,
+    afterRedactionCopy,
+    afterRedactionReopen,
     afterRasterRedaction,
     afterExtract,
     afterSplit,
     afterMerge,
     afterRefusal,
     refusalOf,
-    beforeReload, reloadAsked,
+    beforeReload,
+    reloadAsked,
     beforeRedactingInPlace,
     type Offer,
     plainly,
@@ -509,7 +609,14 @@
   import { searchNotice } from "./lib/results";
   import { spoken, spokenError } from "./lib/said";
   import { printedLabel, printedRuns } from "./lib/pagelabels";
-  import { DETAIL_START, LABEL_END, announcement, messageLines, resultTone, type MessageTone } from "./lib/messagelines";
+  import {
+    DETAIL_START,
+    LABEL_END,
+    announcement,
+    messageLines,
+    resultTone,
+    type MessageTone,
+  } from "./lib/messagelines";
   import { whenHeard, windowClock } from "./lib/livetext";
   import { releaseOrphans } from "./lib/orphans";
   import type { DocumentInfo, PageSize, PrintSettings } from "./lib/ipc";
@@ -531,24 +638,44 @@
   import { PropertiesDialog } from "./lib/propertiesdialog";
   import { PasswordDialog } from "./lib/passworddialog";
   import { NewPasswordDialog } from "./lib/newpassworddialog";
-  import { FieldPropertiesDialog, changeProperties, pickedField, type PropertiesDeps } from "./lib/fieldprops";
+  import {
+    FieldPropertiesDialog,
+    changeProperties,
+    pickedField,
+    type PropertiesDeps,
+  } from "./lib/fieldprops";
   import { duplicate, type DuplicateDeps } from "./lib/duplicate";
   import { MarkClipboard, notCopied, withMarkDraft } from "./lib/markclipboard";
-  import { EXTENSIONS as PICTURE_EXTENSIONS, afterPictures, suggestedName as pictureName } from "./lib/pictures";
+  import {
+    EXTENSIONS as PICTURE_EXTENSIONS,
+    afterPictures,
+    suggestedName as pictureName,
+  } from "./lib/pictures";
   import { pastedBytes, pastedPicture, readPicture, type PicturePixels } from "./lib/picture";
   import { regionName, regionImageRequest, regionSaid } from "./lib/regionshot";
-  import { pick as pickAttachmentIn, saved as attachmentSaved, type Embedded } from "./lib/attachments";
+  import {
+    pick as pickAttachmentIn,
+    saved as attachmentSaved,
+    type Embedded,
+  } from "./lib/attachments";
   import { fetchTilePng, tileSpec, type TileRequest } from "./lib/tiles";
-  import { clickedBox, clickRequest, formatFor, graphicChoices, graphicName, graphicRequest, graphicSaid, saveGraphicTitle, wrongEnding, type GraphicRequest } from "./lib/graphicexport";
+  import {
+    clickedBox,
+    clickRequest,
+    formatFor,
+    graphicChoices,
+    graphicName,
+    graphicRequest,
+    graphicSaid,
+    saveGraphicTitle,
+    wrongEnding,
+    type GraphicRequest,
+  } from "./lib/graphicexport";
   import { afterProtect, suggestedName as protectedName } from "./lib/protect";
   import { afterCompress, suggestedName as smallerName } from "./lib/compress";
   import { CompressDialog } from "./lib/compressdialog";
   import { PrintPreviewDialog } from "./lib/printpreviewdialog";
-  import {
-    WebLinkDialog,
-    confirmAndOpen,
-    type WebLinkSource,
-  } from "./lib/weblinkdialog";
+  import { WebLinkDialog, confirmAndOpen, type WebLinkSource } from "./lib/weblinkdialog";
   import type { Properties } from "./lib/properties";
   import { basename } from "./lib/paths";
   import { Sidebar, type SidebarOptions, type Tab } from "./lib/sidebar";
@@ -578,14 +705,14 @@
   import { nameOf } from "./lib/markpopup";
   import { labelsFor, RECENT_PREFIX } from "./lib/recents";
   import {
-    behindWrites, focusAfterRemoval, recentCommands, StartPage, startMove, type StartRow,
+    behindWrites,
+    focusAfterRemoval,
+    recentCommands,
+    StartPage,
+    startMove,
+    type StartRow,
   } from "./lib/startpage";
-  import {
-    loadSession,
-    SessionWriter,
-    type Place,
-    type Session,
-  } from "./lib/session";
+  import { loadSession, SessionWriter, type Place, type Session } from "./lib/session";
   import { commentBody } from "./lib/commentformat";
   import { placeOfSpread, spreadOfPlace } from "./lib/spreads";
   import { ScreenMode, type Screen } from "./lib/fullscreen";
@@ -593,18 +720,29 @@
   import { neighbourIn } from "./lib/folderorder";
   import { favouriteCommands, Favourites, FAVOURITE_PREFIX } from "./lib/favourites";
   import type { Favourite } from "./lib/session";
-  import {
-    canOrderTabs, placing, readFieldBorder, writeFieldBorder,
-  } from "./lib/fieldnames";
+  import { canOrderTabs, placing, readFieldBorder, writeFieldBorder } from "./lib/fieldnames";
   import { noticeAfterPick } from "./lib/arrange";
   import { barCommand } from "./lib/arrangebar";
   import {
-    arrangeBoth, asMarks, isSaved, moved as fieldMoved, placed as fieldPlaced,
-    controlRect, removal, renamed as fieldRenamed,
+    arrangeBoth,
+    asMarks,
+    isSaved,
+    moved as fieldMoved,
+    placed as fieldPlaced,
+    controlRect,
+    removal,
+    renamed as fieldRenamed,
   } from "./lib/savedfields";
   import type { Form } from "./lib/forms";
   import {
-    TabRecorder, afterLaunch, afterReopen, launchPlan, openBehind, sidesToRestore, tabsToReopen, unopenedAtLaunch,
+    TabRecorder,
+    afterLaunch,
+    afterReopen,
+    launchPlan,
+    openBehind,
+    sidesToRestore,
+    tabsToReopen,
+    unopenedAtLaunch,
     type TabHost,
   } from "./lib/tabrestore";
   import { runMarkCheckIfRequested } from "./lib/harness";
@@ -614,14 +752,33 @@
   import { DegradedLabel } from "./lib/degraded";
   import { pageCopyNotice } from "./lib/pagecopynotice";
   import {
-    installFailure, pluginUpdater, stepEndsProcess, stepFor, Updates, updateLabel, updateNotice,
-    type FinishStep, type UpdateState,
+    installFailure,
+    pluginUpdater,
+    stepEndsProcess,
+    stepFor,
+    Updates,
+    updateLabel,
+    updateNotice,
+    type FinishStep,
+    type UpdateState,
   } from "./lib/update";
   import { Viewer, type PageClick, type ViewerOptions, type ViewerStatus } from "./lib/viewer";
   import { Stage, blankLive, scoped, type LiveDocument, type Slots } from "./lib/livedocument";
   import {
-    abandonedBy, documentsBusy, dropAbandoned, openFailure, pageTable, placeOnSide, placeToResume, retainedPlace, keepSavedPlaces, readerIsIn, repoint,
-    sharedByTwin, tabToKeep, toldAfterFallback,
+    abandonedBy,
+    documentsBusy,
+    dropAbandoned,
+    openFailure,
+    pageTable,
+    placeOnSide,
+    placeToResume,
+    retainedPlace,
+    keepSavedPlaces,
+    readerIsIn,
+    repoint,
+    sharedByTwin,
+    tabToKeep,
+    toldAfterFallback,
     type OpenFound,
   } from "./lib/documentopen";
   import { ranOr, typedNotTaken } from "./lib/edithold";
@@ -649,7 +806,11 @@
    * {@link refreshTabs}, which every change to the tabs already ends in.
    */
   let paneLayout = $state({
-    split: false, unused: [false, true], order: [0, 2], focused: 0, front: [NO_VIEW, NO_VIEW],
+    split: false,
+    unused: [false, true],
+    order: [0, 2],
+    focused: 0,
+    front: [NO_VIEW, NO_VIEW],
   });
   /**
    * Whether a document is mounted that the reader is not working in. The body
@@ -692,7 +853,10 @@
     const box = panesHost?.getBoundingClientRect();
     return {
       area: box ?? { left: 0, top: 0, width: 0, height: 0 },
-      split: panes.split, share: paneShare, from: panes.sideOf(id), tabs: tabs.all.length,
+      split: panes.split,
+      share: paneShare,
+      from: panes.sideOf(id),
+      tabs: tabs.all.length,
     };
   }
 
@@ -705,7 +869,9 @@
     if (event.button !== 0 || opening || documentBusy || tabDrag.pressed) return;
     tabDrag.press(id, event.clientX, event.clientY);
     followPress(window, event.pointerId, {
-      move: (x, y) => { tabCarried = tabDrag.move(x, y, dropLayout(id)); },
+      move: (x, y) => {
+        tabCarried = tabDrag.move(x, y, dropLayout(id));
+      },
       carrying: () => tabCarried !== null,
       end: (drop) => {
         const carried = drop ? tabDrag.release() : null;
@@ -713,7 +879,9 @@
         if (tabCarried) {
           // The release is followed by a click when it is over the tab pressed.
           tabDragEnded = true;
-          setTimeout(() => { tabDragEnded = false; });
+          setTimeout(() => {
+            tabDragEnded = false;
+          });
         }
         tabCarried = null;
         if (carried?.side) void dropTab(carried.id, carried.side);
@@ -726,8 +894,11 @@
    * the left half stays on the left and every other tab goes to the right.
    */
   async function dropTab(id: ViewId, side: Side): Promise<void> {
-    if (panes.split) { await moveTab(id, side); return; }
-    if (!await moveTab(id, "right")) return;
+    if (panes.split) {
+      await moveTab(id, side);
+      return;
+    }
+    if (!(await moveTab(id, "right"))) return;
     if (side === "left" && panes.split && panes.sideOf(id) === "right") switchSides();
   }
   let sidebarHost = $state<HTMLDivElement | null>(null);
@@ -748,9 +919,16 @@
    * (`messagelines.ts`). The text is the bar's own: the message, then the
    * raster offer when there is one, as the bar shows them.
    */
-  const heard = $derived(announcement(
-    error === null ? null : offers.includes("rasterCopy") ? `${plainly(error)}\n${TEXT().rasterOffer}` : plainly(error),
-    messageTone));
+  const heard = $derived(
+    announcement(
+      error === null
+        ? null
+        : offers.includes("rasterCopy")
+          ? `${plainly(error)}\n${TEXT().rasterOffer}`
+          : plainly(error),
+      messageTone,
+    ),
+  );
   /** The message bar's lines (`messagelines.ts`), the reasons of a redaction among them. */
   const errorLines = $derived(error === null ? [] : messageLines(plainly(error)));
   // What the two regions hold, written when VoiceOver will hear it: a report
@@ -758,8 +936,12 @@
   const focusClock = windowClock();
   let heardAlert = $state("");
   let heardStatus = $state("");
-  const sayAlert = whenHeard((text) => { heardAlert = text; }, focusClock);
-  const sayStatus = whenHeard((text) => { heardStatus = text; }, focusClock);
+  const sayAlert = whenHeard((text) => {
+    heardAlert = text;
+  }, focusClock);
+  const sayStatus = whenHeard((text) => {
+    heardStatus = text;
+  }, focusClock);
   $effect(() => {
     sayAlert(heard.alert);
     sayStatus(heard.status);
@@ -816,7 +998,9 @@
   const removeNamed = (id: number, sweep: number) => {
     const what = removal(scannedForm, edits?.state ?? null, id);
     if (!what) return;
-    void applyEdit((e) => "mark" in what ? e.unmark(what.mark, sweep) : e.refield([what.field], sweep));
+    void applyEdit((e) =>
+      "mark" in what ? e.unmark(what.mark, sweep) : e.refield([what.field], sweep),
+    );
   };
   /** What the field properties panel is given; the join is `fieldprops.ts`. */
   const propertiesDeps: PropertiesDeps = {
@@ -825,15 +1009,20 @@
     form: () => scannedForm,
     state: () => edits?.state ?? null,
     ask: (now) => fieldPropertiesDialog?.ask(now) ?? Promise.resolve(null),
-    refield: (targets) => void applyEdit((e) => e.refield(targets, targets.length > 1 ? e.nextGesture() : 0)),
+    refield: (targets) =>
+      void applyEdit((e) => e.refield(targets, targets.length > 1 ? e.nextGesture() : 0)),
     refit: (mark, props) => void applyEdit((e) => e.refit(mark, props)),
     say: (message) => say(message),
   };
   /** What duplicating the picked rectangles is given; the join is `duplicate.ts`. */
   function duplicatePicked(): void {
-    const source = viewer, model = edits, form = scannedForm, view = openView;
+    const source = viewer,
+      model = edits,
+      form = scannedForm,
+      view = openView;
     if (!source || !model) return;
-    const names = formNames, border = fieldBorder;
+    const names = formNames,
+      border = fieldBorder;
     const deps: DuplicateDeps = {
       draft: source.openMarkDraft,
       copies: () => source.copiesOfPicked(),
@@ -841,11 +1030,31 @@
       form: () => form,
       formNames: () => names,
       border: () => border,
-      make: async (copy, sweep) => (await markMade(
-        (run) => applyEdit(run, view, model),
-        (e) => e.mark(copy.kind, copy.page, copy.quads, [], commentBody(copy.note, copy.styles), copy.color, null, null, copy.width, undefined, copy.field, sweep),
-      ))?.id,
-      pick: (ids) => asDocument(view, () => { if (edits === model && viewer === source) source.pick(ids); }),
+      make: async (copy, sweep) =>
+        (
+          await markMade(
+            (run) => applyEdit(run, view, model),
+            (e) =>
+              e.mark(
+                copy.kind,
+                copy.page,
+                copy.quads,
+                [],
+                commentBody(copy.note, copy.styles),
+                copy.color,
+                null,
+                null,
+                copy.width,
+                undefined,
+                copy.field,
+                sweep,
+              ),
+          )
+        )?.id,
+      pick: (ids) =>
+        asDocument(view, () => {
+          if (edits === model && viewer === source) source.pick(ids);
+        }),
       say: (message) => asDocument(view, () => say(message)),
     };
     void duplicate(deps);
@@ -857,7 +1066,11 @@
   let textEditor = $state<TextEditor | null>(null);
   let textEditorGeneration = 0;
 
-  function commitPopups(waitForNotes = false, restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> | void {
+  function commitPopups(
+    waitForNotes = false,
+    restoreFocus = true,
+    beforeClose?: Promise<unknown>,
+  ): Promise<void> | void {
     committingPopup = true;
     try {
       formLayer?.commit();
@@ -865,7 +1078,9 @@
       if (waitForNotes) return viewer?.settleNotes(restoreFocus, beforeClose);
       viewer?.closeMark();
       viewer?.closeComment();
-    } finally { committingPopup = false; }
+    } finally {
+      committingPopup = false;
+    }
   }
 
   function refreshTabs(): void {
@@ -881,17 +1096,30 @@
     const changed = activeTab !== tabs.active;
     activeTab = tabs.active;
     tabRows = tabs.all.map((tab) => ({
-      id: tab.view, path: tab.path, dirty: tab.edits.state.dirty,
+      id: tab.view,
+      path: tab.path,
+      dirty: tab.edits.state.dirty,
       slot: panes.slotOf(panes.sideOf(tab.view)),
     }));
-    tabRecorder.note(tabs.all.map((tab) => tab.path), tabs.find(tabs.active)?.path ?? null, panes.split ? {
-      right: tabs.all.filter((tab) => panes.sideOf(tab.view) === "right").map((tab) => tab.path),
-      beside: tabs.find(panes.front(otherSide(panes.focused)))?.path ?? null,
-      share: Math.round(paneShare * 1000) / 1000,
-    } : null);
-    if (changed) void tick().then(() => {
-      document.getElementById(`document-tab-${activeTab}`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    });
+    tabRecorder.note(
+      tabs.all.map((tab) => tab.path),
+      tabs.find(tabs.active)?.path ?? null,
+      panes.split
+        ? {
+            right: tabs.all
+              .filter((tab) => panes.sideOf(tab.view) === "right")
+              .map((tab) => tab.path),
+            beside: tabs.find(panes.front(otherSide(panes.focused)))?.path ?? null,
+            share: Math.round(paneShare * 1000) / 1000,
+          }
+        : null,
+    );
+    if (changed)
+      void tick().then(() => {
+        document
+          .getElementById(`document-tab-${activeTab}`)
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
   }
 
   /**
@@ -926,7 +1154,13 @@
     // Closing a popup changes which mark Cut owns. Commit its draft now and
     // leave the selection in place until admitted mark operations finish.
     const notes = commitPopups(true, restoreFocus, marking);
-    const work = Promise.all([marking, notes, pendingEdit, formLayer?.settle(), textEditor?.settle()]);
+    const work = Promise.all([
+      marking,
+      notes,
+      pendingEdit,
+      formLayer?.settle(),
+      textEditor?.settle(),
+    ]);
     const [failure] = await work;
     if (failure) throw new Error(failure);
   }
@@ -941,10 +1175,20 @@
     const tab = tabs.find(openView);
     if (!tab || !viewer || !edits) return;
     keepState(tab, {
-      edits, place: currentPlace(false), covered: covered.copy(), query,
-      findShown, searchOptions: viewer.searchOptionsNow,
-      searchScope: keepScope(viewer.restorableSearchScope, edits.state.pages), sidebarTab: sidebar?.tab ?? "outline",
-      error, messageTone, offers, notice, redactedCopyPath, measures: viewer.measurements,
+      edits,
+      place: currentPlace(false),
+      covered: covered.copy(),
+      query,
+      findShown,
+      searchOptions: viewer.searchOptionsNow,
+      searchScope: keepScope(viewer.restorableSearchScope, edits.state.pages),
+      sidebarTab: sidebar?.tab ?? "outline",
+      error,
+      messageTone,
+      offers,
+      notice,
+      redactedCopyPath,
+      measures: viewer.measurements,
       interaction: viewer.interaction,
     });
     refreshTabs();
@@ -956,14 +1200,22 @@
    * and that none is left out; an entry missing here does not compile.
    */
   const restoring: Restore = {
-    query: (value) => { query = value; },
-    findShown: (value) => { findShown = value; },
+    query: (value) => {
+      query = value;
+    },
+    findShown: (value) => {
+      findShown = value;
+    },
     // The message and its buttons are one fact, shown by one call.
     error: (value, kept) => say(value, kept.offers, kept.messageTone),
     messageTone: restoredWith("error"),
     offers: restoredWith("error"),
-    notice: (value) => { notice = value; },
-    redactedCopyPath: (value) => { redactedCopyPath = value; },
+    notice: (value) => {
+      notice = value;
+    },
+    redactedCopyPath: (value) => {
+      redactedCopyPath = value;
+    },
     // Mark ids start again with the model, so an entry kept from the last
     // document would put its words on this one's first highlight.
     covered: (value) => covered.restore(value),
@@ -973,16 +1225,22 @@
     // document's other view may have deleted or moved one since.
     measures: (value) => viewer?.restoreMeasures(value),
     interaction: (value) => viewer?.restoreInteraction(value),
-    searchOptions: (value, kept) => viewer?.restoreSearch(kept.query, value,
-      scopeToRestore(kept.searchScope, edits?.state.pages ?? [])),
+    searchOptions: (value, kept) =>
+      viewer?.restoreSearch(
+        kept.query,
+        value,
+        scopeToRestore(kept.searchScope, edits?.state.pages ?? []),
+      ),
     searchScope: restoredWith("searchOptions"),
     sidebarTab: (value) => sidebar?.selectTab(value),
   };
 
   function activateTab(id: ViewId): Promise<void> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      await showTabNow(id);
-    }));
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        await showTabNow(id);
+      }),
+    );
   }
 
   /**
@@ -1053,7 +1311,11 @@
   async function showPanes(failed: string | null = null): Promise<void> {
     const plan = panes.plan();
     for (const { id } of plan.unmount) {
-      asDocument(id, () => { void commitPopups(); keepActiveTab(); unmountDocument(); });
+      asDocument(id, () => {
+        void commitPopups();
+        keepActiveTab();
+        unmountDocument();
+      });
     }
     let refused: string | null = null;
     // The page area a document is about to be mounted in is hidden until the
@@ -1110,19 +1372,30 @@
 
   /** Moves a tab to `to`, which starts the split when nothing is on the right. */
   function moveTab(id: ViewId, to: Side): Promise<boolean> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      if (!tabs.find(id) || tabs.all.length < 2) return false;
-      opening = true;
-      try {
-        await settleDocument();
-        const before = panes.split ? null : readingsNow();
-        panes.move(id, to, tabs.all.map((entry) => entry.view));
-        await showPanes();
-        if (before) fitNewSplit(before);
-        return panes.front(to) === id && stage.holds(id);
-      } catch (e) { say(String(e)); return false; }
-      finally { opening = false; refreshMenu(); }
-    }));
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        if (!tabs.find(id) || tabs.all.length < 2) return false;
+        opening = true;
+        try {
+          await settleDocument();
+          const before = panes.split ? null : readingsNow();
+          panes.move(
+            id,
+            to,
+            tabs.all.map((entry) => entry.view),
+          );
+          await showPanes();
+          if (before) fitNewSplit(before);
+          return panes.front(to) === id && stage.holds(id);
+        } catch (e) {
+          say(String(e));
+          return false;
+        } finally {
+          opening = false;
+          refreshMenu();
+        }
+      }),
+    );
   }
 
   /** Where each mounted document's view begins, by view. */
@@ -1168,26 +1441,41 @@
    * of its own, and the reader is left in it.
    */
   function showOnBothSides(): Promise<void> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      const tab = tabs.find(openView);
-      if (!tab || !viewer) return;
-      opening = true;
-      try {
-        await settleDocument();
-        keepActiveTab();
-        const across = otherSide(panes.focused);
-        const before = panes.split ? null : readingsNow();
-        let twin = twinsOf(tabs.all, tab)[0];
-        if (!twin) {
-          twin = { ...tab, ...freshState(), view: furtherViews.another(), sidebarTab: tab.sidebarTab };
-          tabs.addAfter(twin, tab.view);
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        const tab = tabs.find(openView);
+        if (!tab || !viewer) return;
+        opening = true;
+        try {
+          await settleDocument();
+          keepActiveTab();
+          const across = otherSide(panes.focused);
+          const before = panes.split ? null : readingsNow();
+          let twin = twinsOf(tabs.all, tab)[0];
+          if (!twin) {
+            twin = {
+              ...tab,
+              ...freshState(),
+              view: furtherViews.another(),
+              sidebarTab: tab.sidebarTab,
+            };
+            tabs.addAfter(twin, tab.view);
+          }
+          panes.move(
+            twin.view,
+            across,
+            tabs.all.map((entry) => entry.view),
+          );
+          await showPanes();
+          if (before) fitNewSplit(before);
+        } catch (e) {
+          say(String(e));
+        } finally {
+          opening = false;
+          refreshMenu();
         }
-        panes.move(twin.view, across, tabs.all.map((entry) => entry.view));
-        await showPanes();
-        if (before) fitNewSplit(before);
-      } catch (e) { say(String(e)); }
-      finally { opening = false; refreshMenu(); }
-    }));
+      }),
+    );
   }
 
   /**
@@ -1196,19 +1484,35 @@
    * against the tabs that did open (`sidesToRestore`).
    */
   function restoreSides(recorded: Parameters<typeof sidesToRestore>[0]): Promise<void> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      const sides = sidesToRestore(recorded, tabs.all.map((tab) => tab.path), tabs.find(openView)?.path ?? null);
-      if (!sides || panes.split) return;
-      const idOf = (path: string | null) => (path === null ? NO_VIEW : tabs.forPath(path)?.view ?? NO_VIEW);
-      opening = true;
-      try {
-        await settleDocument();
-        paneShare = sides.share;
-        panes.arrange(sides.right.map(idOf), idOf(sides.beside), openView, tabs.all.map((entry) => entry.view));
-        await showPanes();
-      } catch (e) { say(String(e)); }
-      finally { opening = false; refreshMenu(); }
-    }));
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        const sides = sidesToRestore(
+          recorded,
+          tabs.all.map((tab) => tab.path),
+          tabs.find(openView)?.path ?? null,
+        );
+        if (!sides || panes.split) return;
+        const idOf = (path: string | null) =>
+          path === null ? NO_VIEW : (tabs.forPath(path)?.view ?? NO_VIEW);
+        opening = true;
+        try {
+          await settleDocument();
+          paneShare = sides.share;
+          panes.arrange(
+            sides.right.map(idOf),
+            idOf(sides.beside),
+            openView,
+            tabs.all.map((entry) => entry.view),
+          );
+          await showPanes();
+        } catch (e) {
+          say(String(e));
+        } finally {
+          opening = false;
+          refreshMenu();
+        }
+      }),
+    );
   }
 
   /**
@@ -1267,7 +1571,12 @@
 
   /** The tabs `which` closes, counted from the tab `id`. See `tabclose.ts`. */
   function tabsClosedBy(id: ViewId, which: CloseWhich): ViewId[] {
-    return tabsToClose(tabs.all.map((tab) => tab.view), stripOf(id), id, which);
+    return tabsToClose(
+      tabs.all.map((tab) => tab.view),
+      stripOf(id),
+      id,
+      which,
+    );
   }
 
   function hasDrawing(tab: DocumentTab): boolean {
@@ -1291,25 +1600,41 @@
   async function closeTabs(ids: ViewId[]): Promise<void> {
     if (!ids.length) return;
     const approved = new Set<EditState>();
-    const go = await documentTasks.idle().then(() => opens.run(async () => {
-      // A draft that cannot be committed is said, as `closeTab` says it, and
-      // nothing closes: its words are not in the document yet.
-      const closing = new Set(ids);
-      const selected = tabs.all.filter((tab) => closing.has(tab.view));
-      try {
-        for (const tab of oneEach(selected)) await settleDocument(tab.edits);
-      } catch (e) { say(String(e)); return false; }
-      const unsaved = oneEach(selected.filter((tab) => hasDrawing(tab) ||
-        (tab.edits.state.dirty && twinsOf(tabs.all, tab).every((twin) => closing.has(twin.view)))));
-      for (const tab of unsaved) approved.add(tab.edits.state);
-      if (!unsaved.length) return true;
-      return confirmDialog(
-        unsaved.length === 1
-          ? TEXT().discardChangesTo(basename(unsaved[0]!.path))
-          : TEXT().discardChangesIn(unsaved.length),
-        { title: TEXT().closeTabs, kind: "warning", okLabel: TEXT().discardChanges, cancelLabel: TEXT().keepOpen },
-      );
-    }));
+    const go = await documentTasks.idle().then(() =>
+      opens.run(async () => {
+        // A draft that cannot be committed is said, as `closeTab` says it, and
+        // nothing closes: its words are not in the document yet.
+        const closing = new Set(ids);
+        const selected = tabs.all.filter((tab) => closing.has(tab.view));
+        try {
+          for (const tab of oneEach(selected)) await settleDocument(tab.edits);
+        } catch (e) {
+          say(String(e));
+          return false;
+        }
+        const unsaved = oneEach(
+          selected.filter(
+            (tab) =>
+              hasDrawing(tab) ||
+              (tab.edits.state.dirty &&
+                twinsOf(tabs.all, tab).every((twin) => closing.has(twin.view))),
+          ),
+        );
+        for (const tab of unsaved) approved.add(tab.edits.state);
+        if (!unsaved.length) return true;
+        return confirmDialog(
+          unsaved.length === 1
+            ? TEXT().discardChangesTo(basename(unsaved[0]!.path))
+            : TEXT().discardChangesIn(unsaved.length),
+          {
+            title: TEXT().closeTabs,
+            kind: "warning",
+            okLabel: TEXT().discardChanges,
+            cancelLabel: TEXT().keepOpen,
+          },
+        );
+      }),
+    );
     if (!go) return;
     for (const id of ids) await closeTab(id, approved);
   }
@@ -1341,21 +1666,33 @@
   async function rebaseAfterSave(path: string, model: Edits): Promise<void> {
     keepSavedPlaces(tabs.all, model);
     try {
-      if (await favourites.rebaseAliases(path, (source) => model.map.slotOf(source),
-        (candidates) => call("matching_open_path", { path, candidates }))) saveFavourites();
-    } catch { say(TEXT().favouritesNotSaved); }
+      if (
+        await favourites.rebaseAliases(
+          path,
+          (source) => model.map.slotOf(source),
+          (candidates) => call("matching_open_path", { path, candidates }),
+        )
+      )
+        saveFavourites();
+    } catch {
+      say(TEXT().favouritesNotSaved);
+    }
   }
 
   /** Offers each favourite in the palette, and writes the list down. */
   function saveFavourites(): void {
     offerFavourites();
     const list = [...favourites.all];
-    void sessionWrites.run(() => call("session_set_favourites", { favourites: list }))
+    void sessionWrites
+      .run(() => call("session_set_favourites", { favourites: list }))
       .catch(() => say(TEXT().favouritesNotSaved));
   }
 
   function offerFavourites(): void {
-    commands.replace(FAVOURITE_PREFIX, favouriteCommands(favourites.all, (favourite) => void goToFavourite(favourite)));
+    commands.replace(
+      FAVOURITE_PREFIX,
+      favouriteCommands(favourites.all, (favourite) => void goToFavourite(favourite)),
+    );
   }
 
   /**
@@ -1383,8 +1720,12 @@
     let next: string | null;
     try {
       const paths = await call("folder_pdfs", { path: tab.path });
-      next = await neighbourIn(paths, tab.path, step, async (path) =>
-        (await matchingTab(path, from))?.edits === tab.edits);
+      next = await neighbourIn(
+        paths,
+        tab.path,
+        step,
+        async (path) => (await matchingTab(path, from))?.edits === tab.edits,
+      );
     } catch (error) {
       say(String(error));
       return;
@@ -1407,46 +1748,78 @@
   /**
    * Closes one tab. A batch approval covers only the edit states shown in its prompt.
    */
-  function closeTab(id: ViewId, approved?: ReadonlySet<EditState>, folderDestination?: ViewId): Promise<void> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      const tab = tabs.find(id);
-      if (!tab) return;
-      if (folderDestination !== undefined) {
-        try { await settleDocument(tab.edits); } catch (e) { say(String(e)); return; }
-        if (openView !== folderDestination || hasDrawing(tab) || tab.edits.state.dirty || twinsOf(tabs.all, tab).length) return;
-      }
-      opening = true;
-      try {
-        if (folderDestination === undefined) await settleDocument(tab.edits);
-        // One of two views of a document closes without a question and without
-        // releasing anything: the document, and its unsaved work, stay open in
-        // the other.
-        const lastView = twinsOf(tabs.all, tab).length === 0;
-        const discard = (lastView && needsDiscardApproval(tab.edits.state, approved)) ||
-          (hasDrawing(tab) && !approved?.has(tab.edits.state));
-        if (discard && !await confirmDialog(
-          TEXT().discardChangesTo(basename(tab.path)),
-          { title: TEXT().closeTab, kind: "warning", okLabel: TEXT().discardChanges, cancelLabel: TEXT().keepOpen },
-        )) return;
-        endComparison(id);
-        // A visible tab can close in its own pane without committing a draft
-        // in the focused pane. A hidden tab has no surface to tear down.
-        asDocument(id, clearActiveDocument);
-        panes.closed(id, tabs.all.map((entry) => entry.view));
-        tabs.remove(id);
-        if (lastView) closedTabs.closed(tab.path);
-        refreshTabs();
-        // A teardown refusal must not prevent the next document from mounting.
-        if (lastView) await call("close_document", { doc: tab.doc.id }).catch((e) => {
-          console.warn(`could not release document ${tab.doc.id}: ${e}`);
-        });
-        // The side's next tab comes to the front, or the split ends and the
-        // other side's document is the one the reader is in.
-        if (tabs.all.length) await showPanes();
-        else void refreshStartPage();
-      } catch (e) { say(String(e)); }
-      finally { opening = false; refreshMenu(); }
-    }));
+  function closeTab(
+    id: ViewId,
+    approved?: ReadonlySet<EditState>,
+    folderDestination?: ViewId,
+  ): Promise<void> {
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        const tab = tabs.find(id);
+        if (!tab) return;
+        if (folderDestination !== undefined) {
+          try {
+            await settleDocument(tab.edits);
+          } catch (e) {
+            say(String(e));
+            return;
+          }
+          if (
+            openView !== folderDestination ||
+            hasDrawing(tab) ||
+            tab.edits.state.dirty ||
+            twinsOf(tabs.all, tab).length
+          )
+            return;
+        }
+        opening = true;
+        try {
+          if (folderDestination === undefined) await settleDocument(tab.edits);
+          // One of two views of a document closes without a question and without
+          // releasing anything: the document, and its unsaved work, stay open in
+          // the other.
+          const lastView = twinsOf(tabs.all, tab).length === 0;
+          const discard =
+            (lastView && needsDiscardApproval(tab.edits.state, approved)) ||
+            (hasDrawing(tab) && !approved?.has(tab.edits.state));
+          if (
+            discard &&
+            !(await confirmDialog(TEXT().discardChangesTo(basename(tab.path)), {
+              title: TEXT().closeTab,
+              kind: "warning",
+              okLabel: TEXT().discardChanges,
+              cancelLabel: TEXT().keepOpen,
+            }))
+          )
+            return;
+          endComparison(id);
+          // A visible tab can close in its own pane without committing a draft
+          // in the focused pane. A hidden tab has no surface to tear down.
+          asDocument(id, clearActiveDocument);
+          panes.closed(
+            id,
+            tabs.all.map((entry) => entry.view),
+          );
+          tabs.remove(id);
+          if (lastView) closedTabs.closed(tab.path);
+          refreshTabs();
+          // A teardown refusal must not prevent the next document from mounting.
+          if (lastView)
+            await call("close_document", { doc: tab.doc.id }).catch((e) => {
+              console.warn(`could not release document ${tab.doc.id}: ${e}`);
+            });
+          // The side's next tab comes to the front, or the split ends and the
+          // other side's document is the one the reader is in.
+          if (tabs.all.length) await showPanes();
+          else void refreshStartPage();
+        } catch (e) {
+          say(String(e));
+        } finally {
+          opening = false;
+          refreshMenu();
+        }
+      }),
+    );
   }
 
   /**
@@ -1455,39 +1828,54 @@
    * `dirty` before a pending edit lands reports work as saved.
    */
   function closeAllTabs(): Promise<void> {
-    return documentTasks.idle().then(() => opens.run(async () => {
-      if (!tabs.all.length) return;
-      opening = true;
-      try {
-        await settleDocument();
-        const unsaved = unsavedTabs().map((tab) => basename(tab.path));
-        if (unsaved.length && !await confirmDialog(
-          unsaved.length === 1
-            ? TEXT().discardChangesTo(unsaved[0]!)
-            : TEXT().discardChangesIn(unsaved.length),
-          { title: TEXT().closeAllTabs, kind: "warning", okLabel: TEXT().discardChanges, cancelLabel: TEXT().keepOpen },
-        )) return;
-        const ids = tabs.all.map((tab) => tab.view);
-        const handles = oneEach(tabs.all).map((tab) => tab.doc.id);
-        for (const tab of oneEach(tabs.all)) closedTabs.closed(tab.path);
-        for (const beside of stage.parked) asDocument(beside, () => unmountDocument());
-        bodyHeld = false;
-        setSyncScroll(false);
-        clearActiveDocument();
-        for (const id of ids) comparisons.end(id);
-        for (const id of ids) tabs.remove(id);
-        panes.cleared();
-        refreshTabs();
-        for (const id of handles) {
-          // A teardown refusal must not keep the other handles open.
-          await call("close_document", { doc: id }).catch((e) => {
-            console.warn(`could not release document ${id}: ${e}`);
-          });
+    return documentTasks.idle().then(() =>
+      opens.run(async () => {
+        if (!tabs.all.length) return;
+        opening = true;
+        try {
+          await settleDocument();
+          const unsaved = unsavedTabs().map((tab) => basename(tab.path));
+          if (
+            unsaved.length &&
+            !(await confirmDialog(
+              unsaved.length === 1
+                ? TEXT().discardChangesTo(unsaved[0]!)
+                : TEXT().discardChangesIn(unsaved.length),
+              {
+                title: TEXT().closeAllTabs,
+                kind: "warning",
+                okLabel: TEXT().discardChanges,
+                cancelLabel: TEXT().keepOpen,
+              },
+            ))
+          )
+            return;
+          const ids = tabs.all.map((tab) => tab.view);
+          const handles = oneEach(tabs.all).map((tab) => tab.doc.id);
+          for (const tab of oneEach(tabs.all)) closedTabs.closed(tab.path);
+          for (const beside of stage.parked) asDocument(beside, () => unmountDocument());
+          bodyHeld = false;
+          setSyncScroll(false);
+          clearActiveDocument();
+          for (const id of ids) comparisons.end(id);
+          for (const id of ids) tabs.remove(id);
+          panes.cleared();
+          refreshTabs();
+          for (const id of handles) {
+            // A teardown refusal must not keep the other handles open.
+            await call("close_document", { doc: id }).catch((e) => {
+              console.warn(`could not release document ${id}: ${e}`);
+            });
+          }
+          void refreshStartPage();
+        } catch (e) {
+          say(String(e));
+        } finally {
+          opening = false;
+          refreshMenu();
         }
-        void refreshStartPage();
-      } catch (e) { say(String(e)); }
-      finally { opening = false; refreshMenu(); }
-    }));
+      }),
+    );
   }
 
   /** Middle-click on a tab closes it, as in a browser. */
@@ -1514,7 +1902,9 @@
    * Whether nothing may be started on a document now (`documentsBusy`): what
    * the menu greys by, and the message bar's buttons and the tab row with it.
    */
-  const busyNow = $derived(discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy }));
+  const busyNow = $derived(
+    discardingModel !== null || documentsBusy({ opening, documentBusy, copyTaskBusy }),
+  );
   let redactedCopyPath = $state<string | null>(null);
   let blockingTask = $state<string | null>(null);
   // Whether the blocking task is a text recognition, which is the one of them
@@ -1597,14 +1987,10 @@
     // they armed. "Nothing is removed yet" is the other half: marking is
     // reversible and applying is not, and a reader who thinks the first line
     // has already destroyed something will not review the list.
-    if (kind === "redact")
-      return TEXT().armedRedact;
-    if (kind === "polygon" || kind === "polyline")
-      return TEXT().armedCorners(nameOf(kind));
+    if (kind === "redact") return TEXT().armedRedact;
+    if (kind === "polygon" || kind === "polyline") return TEXT().armedCorners(nameOf(kind));
     if (kind === "line" || kind === "arrow") return TEXT().armedEnds(nameOf(kind));
-    return kind === "note"
-      ? TEXT().armedClick(nameOf(kind))
-      : TEXT().armedDrag(nameOf(kind));
+    return kind === "note" ? TEXT().armedClick(nameOf(kind)) : TEXT().armedDrag(nameOf(kind));
   }
   /**
    * The degraded-state words currently on screen, or `null` for none.
@@ -1633,14 +2019,24 @@
   }
 
   function modalOwnsCommands(): boolean {
-    return Boolean(webLinkDialog?.isOpen || propertiesDialog?.isOpen || printPreviewDialog?.isOpen
-      || compressDialog?.isOpen || document.querySelector("dialog[open]"));
+    return Boolean(
+      webLinkDialog?.isOpen ||
+      propertiesDialog?.isOpen ||
+      printPreviewDialog?.isOpen ||
+      compressDialog?.isOpen ||
+      document.querySelector("dialog[open]"),
+    );
   }
 
   function onKeyCapture(event: KeyboardEvent): void {
     // WKWebView needs AppKit's paste action even inside a dialog which stops
     // keydown propagation. Keep the field focused for that action.
-    if (!event.isComposing && inTextField(event) && matches("edit.pastePicture", event) && appActions.pasteKey()) {
+    if (
+      !event.isComposing &&
+      inTextField(event) &&
+      matches("edit.pastePicture", event) &&
+      appActions.pasteKey()
+    ) {
       event.preventDefault();
       event.stopPropagation();
       return;
@@ -1677,7 +2073,13 @@
    * list, so an answer given after a tab changed still saves from the
    * document the question was about.
    */
-  type AttachmentQuestion = { doc: number; source: string; files: Embedded[]; view: ViewId; model: Edits | null };
+  type AttachmentQuestion = {
+    doc: number;
+    source: string;
+    files: Embedded[];
+    view: ViewId;
+    model: Edits | null;
+  };
   let attachmentQuestion: AttachmentQuestion | null = null;
   let propertiesDialog: PropertiesDialog | null = null;
   let passwordDialog: PasswordDialog | null = null;
@@ -1703,17 +2105,13 @@
    * link is somehow activated before `onMount`, opening an address nobody was
    * shown.
    */
-  async function followWebLink(
-    source: WebLinkSource,
-    target: WebTarget,
-  ): Promise<void> {
+  async function followWebLink(source: WebLinkSource, target: WebTarget): Promise<void> {
     const dialog = webLinkDialog;
     const doc = openDoc;
     if (!dialog || doc < 0) return;
     await confirmAndOpen(doc, source, target, {
       ask: (address) => dialog.ask(address),
-      open: (id, from, token) =>
-        call("open_web_link", { doc: id, source: from, token }),
+      open: (id, from, token) => call("open_web_link", { doc: id, source: from, token }),
       onError: (message) => say(message),
     });
   }
@@ -1796,7 +2194,12 @@
    * looked up through the page map.
    */
   function printedOf(slot: number, exact = false): string | null {
-    return printedLabel(rawOutline?.page_labels ?? [], edits?.map.sourceOf(slot), slot + 1, exact ? clippedLabels : undefined);
+    return printedLabel(
+      rawOutline?.page_labels ?? [],
+      edits?.map.sourceOf(slot),
+      slot + 1,
+      exact ? clippedLabels : undefined,
+    );
   }
 
   /** Path of the open document, which is what a remembered place is keyed on. */
@@ -1811,7 +2214,9 @@
   let session: Session = { places: [] };
   /** The rows of the blank page. The state behind them is `startpage.ts`'s. */
   let startRows = $state<StartRow[]>([]);
-  const startPage = new StartPage((rows) => { startRows = rows; });
+  const startPage = new StartPage((rows) => {
+    startRows = rows;
+  });
   let startHost = $state<HTMLDivElement | null>(null);
   /**
    * Whether pages are shown inverted.
@@ -1837,41 +2242,216 @@
    * about the window (a tool the reader armed, a colour they picked) does not.
    */
   const liveSlots: Slots<LiveDocument> = {
-    openView: { get: () => openView, set: (value) => { openView = value; } },
-    openDoc: { get: () => openDoc, set: (value) => { openDoc = value; } },
-    openPathName: { get: () => openPathName, set: (value) => { openPathName = value; } },
-    openPageCount: { get: () => openPageCount, set: (value) => { openPageCount = value; } },
-    title: { get: () => title, set: (value) => { title = value; } },
-    surface: { get: () => surface, set: (value) => { surface = value; } },
-    viewer: { get: () => viewer, set: (value) => { viewer = value; } },
-    sidebar: { get: () => sidebar, set: (value) => { sidebar = value; } },
-    textEditor: { get: () => textEditor, set: (value) => { textEditor = value; } },
-    formLayer: { get: () => formLayer, set: (value) => { formLayer = value; } },
-    edits: { get: () => edits, set: (value) => { edits = value; } },
-    pendingEdit: { get: () => pendingEdit, set: (value) => { pendingEdit = value; } },
-    status: { get: () => status, set: (value) => { status = value; } },
-    dirty: { get: () => dirty, set: (value) => { dirty = value; } },
-    degraded: { get: () => degraded, set: (value) => { degraded = value; } },
-    degradedGate: { get: () => degradedGate, set: (value) => { degradedGate = value; } },
-    query: { get: () => query, set: (value) => { query = value; } },
-    findShown: { get: () => findShown, set: (value) => { findShown = value; } },
-    findTimer: { get: () => findTimer, set: (value) => { findTimer = value; } },
-    error: { get: () => error, set: (value) => { error = value; } },
-    messageTone: { get: () => messageTone, set: (value) => { messageTone = value; } },
-    offers: { get: () => offers, set: (value) => { offers = value; } },
-    notice: { get: () => notice, set: (value) => { notice = value; } },
-    redactedCopyPath: { get: () => redactedCopyPath, set: (value) => { redactedCopyPath = value; } },
-    properties: { get: () => properties, set: (value) => { properties = value; } },
-    rawLinks: { get: () => rawLinks, set: (value) => { rawLinks = value; } },
-    importedLinks: { get: () => importedLinks, set: (value) => { importedLinks = value; } },
-    rawComments: { get: () => rawComments, set: (value) => { rawComments = value; } },
-    rawOutline: { get: () => rawOutline, set: (value) => { rawOutline = value; } },
-    formNames: { get: () => formNames, set: (value) => { formNames = value; } },
-    scannedForm: { get: () => scannedForm, set: (value) => { scannedForm = value; } },
-    formEditing: { get: () => formEditing, set: (value) => { formEditing = value; } },
-    covered: { get: () => covered, set: (value) => { covered = value; } },
-    commentWords: { get: () => commentWords, set: (value) => { commentWords = value; } },
-    redactionWords: { get: () => redactionWords, set: (value) => { redactionWords = value; } },
+    openView: {
+      get: () => openView,
+      set: (value) => {
+        openView = value;
+      },
+    },
+    openDoc: {
+      get: () => openDoc,
+      set: (value) => {
+        openDoc = value;
+      },
+    },
+    openPathName: {
+      get: () => openPathName,
+      set: (value) => {
+        openPathName = value;
+      },
+    },
+    openPageCount: {
+      get: () => openPageCount,
+      set: (value) => {
+        openPageCount = value;
+      },
+    },
+    title: {
+      get: () => title,
+      set: (value) => {
+        title = value;
+      },
+    },
+    surface: {
+      get: () => surface,
+      set: (value) => {
+        surface = value;
+      },
+    },
+    viewer: {
+      get: () => viewer,
+      set: (value) => {
+        viewer = value;
+      },
+    },
+    sidebar: {
+      get: () => sidebar,
+      set: (value) => {
+        sidebar = value;
+      },
+    },
+    textEditor: {
+      get: () => textEditor,
+      set: (value) => {
+        textEditor = value;
+      },
+    },
+    formLayer: {
+      get: () => formLayer,
+      set: (value) => {
+        formLayer = value;
+      },
+    },
+    edits: {
+      get: () => edits,
+      set: (value) => {
+        edits = value;
+      },
+    },
+    pendingEdit: {
+      get: () => pendingEdit,
+      set: (value) => {
+        pendingEdit = value;
+      },
+    },
+    status: {
+      get: () => status,
+      set: (value) => {
+        status = value;
+      },
+    },
+    dirty: {
+      get: () => dirty,
+      set: (value) => {
+        dirty = value;
+      },
+    },
+    degraded: {
+      get: () => degraded,
+      set: (value) => {
+        degraded = value;
+      },
+    },
+    degradedGate: {
+      get: () => degradedGate,
+      set: (value) => {
+        degradedGate = value;
+      },
+    },
+    query: {
+      get: () => query,
+      set: (value) => {
+        query = value;
+      },
+    },
+    findShown: {
+      get: () => findShown,
+      set: (value) => {
+        findShown = value;
+      },
+    },
+    findTimer: {
+      get: () => findTimer,
+      set: (value) => {
+        findTimer = value;
+      },
+    },
+    error: {
+      get: () => error,
+      set: (value) => {
+        error = value;
+      },
+    },
+    messageTone: {
+      get: () => messageTone,
+      set: (value) => {
+        messageTone = value;
+      },
+    },
+    offers: {
+      get: () => offers,
+      set: (value) => {
+        offers = value;
+      },
+    },
+    notice: {
+      get: () => notice,
+      set: (value) => {
+        notice = value;
+      },
+    },
+    redactedCopyPath: {
+      get: () => redactedCopyPath,
+      set: (value) => {
+        redactedCopyPath = value;
+      },
+    },
+    properties: {
+      get: () => properties,
+      set: (value) => {
+        properties = value;
+      },
+    },
+    rawLinks: {
+      get: () => rawLinks,
+      set: (value) => {
+        rawLinks = value;
+      },
+    },
+    importedLinks: {
+      get: () => importedLinks,
+      set: (value) => {
+        importedLinks = value;
+      },
+    },
+    rawComments: {
+      get: () => rawComments,
+      set: (value) => {
+        rawComments = value;
+      },
+    },
+    rawOutline: {
+      get: () => rawOutline,
+      set: (value) => {
+        rawOutline = value;
+      },
+    },
+    formNames: {
+      get: () => formNames,
+      set: (value) => {
+        formNames = value;
+      },
+    },
+    scannedForm: {
+      get: () => scannedForm,
+      set: (value) => {
+        scannedForm = value;
+      },
+    },
+    formEditing: {
+      get: () => formEditing,
+      set: (value) => {
+        formEditing = value;
+      },
+    },
+    covered: {
+      get: () => covered,
+      set: (value) => {
+        covered = value;
+      },
+    },
+    commentWords: {
+      get: () => commentWords,
+      set: (value) => {
+        commentWords = value;
+      },
+    },
+    redactionWords: {
+      get: () => redactionWords,
+      set: (value) => {
+        redactionWords = value;
+      },
+    },
   };
   const stage = new Stage<LiveDocument, ViewId>(liveSlots, blankLive, () => openView);
 
@@ -1902,8 +2482,12 @@
    * compared the handle, which two views of a document share.
    */
   function stillIn(view: ViewId, model: Edits | null, mounted?: Viewer | null): boolean {
-    return view !== NO_VIEW && openView === view && edits === model
-      && (mounted === undefined || viewer === mounted);
+    return (
+      view !== NO_VIEW &&
+      openView === view &&
+      edits === model &&
+      (mounted === undefined || viewer === mounted)
+    );
   }
 
   /**
@@ -1992,9 +2576,13 @@
     closeAllDocuments: () => void closeAllTabs(),
     // `NO_VIEW` and not null, which a view never is: "Close other tabs" with
     // no view in front counted every tab as another.
-    canCloseTabs: (which: CloseWhich) => openView !== NO_VIEW && tabsClosedBy(openView, which).length > 0,
-    closeTabs: (which: CloseWhich) => { if (openView !== NO_VIEW) void closeTabs(tabsClosedBy(openView, which)); },
-    canReopenClosedTab: () => closedTabs.latest((path) => tabs.forPath(path) !== undefined) !== null,
+    canCloseTabs: (which: CloseWhich) =>
+      openView !== NO_VIEW && tabsClosedBy(openView, which).length > 0,
+    closeTabs: (which: CloseWhich) => {
+      if (openView !== NO_VIEW) void closeTabs(tabsClosedBy(openView, which));
+    },
+    canReopenClosedTab: () =>
+      closedTabs.latest((path) => tabs.forPath(path) !== undefined) !== null,
     reopenClosedTab: () => void reopenClosedTab(),
     openInFolder: (step: 1 | -1) => void openInFolder(step),
     canAddFavourite: () => favouriteSource() !== undefined,
@@ -2035,7 +2623,9 @@
     showOnBothSides: () => void showOnBothSides(),
     syncScrolling: () => syncScroll,
     toggleSyncScrolling: () => setSyncScroll(!syncScroll),
-    focusOtherSide: () => { if (focusSide(otherSide(panes.focused))) viewer?.focus(); },
+    focusOtherSide: () => {
+      if (focusSide(otherSide(panes.focused))) viewer?.focus();
+    },
     restoreTabs: () => restoreTabs,
     setRestoreTabs: (restore) => setRestoreTabs(restore),
     languageChoice: () => languageChoice,
@@ -2045,8 +2635,14 @@
     recentDocuments: () => startRows.length,
     clearRecentDocuments: () => void clearRecents(),
     tabLabels: () => tabLabelSize,
-    resizeTabLabels: (direction) => { tabLabelPx = tabLabelSize.step(direction); refreshMenu(); },
-    nextDocument: (delta) => { const next = tabs.neighbour(delta); if (next) void activateTab(next.view); },
+    resizeTabLabels: (direction) => {
+      tabLabelPx = tabLabelSize.step(direction);
+      refreshMenu();
+    },
+    nextDocument: (delta) => {
+      const next = tabs.neighbour(delta);
+      if (next) void activateTab(next.view);
+    },
     documentCount: () => tabRows.length,
     busyOpening: () => opening || copyTaskBusy || documentBusy,
     busyDocument: () => busyNow,
@@ -2127,9 +2723,7 @@
       formEditing = on;
       if (edits) viewer?.setMarks(shownMarks(edits.state));
       formLayer?.layout();
-      notice = on
-        ? TEXT().formEditing
-        : "";
+      notice = on ? TEXT().formEditing : "";
       refreshMenu();
     },
     fieldPicked: () => pickedField(propertiesDeps) !== null,
@@ -2138,7 +2732,9 @@
     orderTabs: () => {
       const view = openView;
       void applyEdit((e) => e.orderTabs()).then(() => {
-        asDocument(view, () => { notice = TEXT().tabOrderOnSave; });
+        asDocument(view, () => {
+          notice = TEXT().tabOrderOnSave;
+        });
         refreshMenu();
       });
     },
@@ -2153,10 +2749,9 @@
     setFieldBorder: (border) => {
       fieldBorder = border;
       const kept = writeFieldBorder(border);
-      notice = (border
-        ? TEXT().fieldBorderOn
-        : TEXT().fieldBorderOff)
-        + (kept ? "" : TEXT().choiceNotKept);
+      notice =
+        (border ? TEXT().fieldBorderOn : TEXT().fieldBorderOff) +
+        (kept ? "" : TEXT().choiceNotKept);
       refreshMenu();
     },
     signature: () => void addSignature(),
@@ -2170,7 +2765,9 @@
     saveAttachment: () => void saveAttachment(),
     attachmentsAsked: () => attachmentQuestion?.files ?? null,
     pickAttachment: (raw) => void pickAttachment(raw),
-    dropAttachments: () => { attachmentQuestion = null; },
+    dropAttachments: () => {
+      attachmentQuestion = null;
+    },
     pasteKey: () => {
       if (!isMac()) return false;
       call("paste").catch((e: unknown) => say(String(e)));
@@ -2182,7 +2779,7 @@
     hasSelection: () => (status?.selected ?? 0) > 0,
     removeMark: () => removeMark(),
     hasOpenMark: () => viewer?.canRemoveMark ?? false,
-    copyMarks: (cut) => void markClipboard.prepare(current => copyMarks(cut, current)),
+    copyMarks: (cut) => void markClipboard.prepare((current) => copyMarks(cut, current)),
     pasteMarks: () => void pasteMarks(),
     canPasteMarks: () => markClipboard.canPaste,
     removeRedaction: () => removeRedaction(),
@@ -2197,7 +2794,15 @@
     setNib: (id) => chooseNib(id),
     markColor: () => markColor.id,
     saveDocument: () => void saveDocument(),
-    isDirty: () => dirty || !!edits?.hasPendingMarks || !!(formLayer?.hasDraft || textEditor?.hasDraft || viewer?.hasNoteDraft || viewer?.hasDrawingDraft),
+    isDirty: () =>
+      dirty ||
+      !!edits?.hasPendingMarks ||
+      !!(
+        formLayer?.hasDraft ||
+        textEditor?.hasDraft ||
+        viewer?.hasNoteDraft ||
+        viewer?.hasDrawingDraft
+      ),
     saveCopy: () => void saveCopy(),
     redactCopy: () => void redactCopy(),
     redactRasterCopy: () => void redactRasterCopy(),
@@ -2206,7 +2811,9 @@
     findHiddenText: () => void findHiddenText(),
     compareWith: (index) => void compareWith(index),
     changeCount: () => comparisons.count,
-    stepChange: (direction) => { if (comparisons.step(direction) >= 0) void goToChange(); },
+    stepChange: (direction) => {
+      if (comparisons.step(direction) >= 0) void goToChange();
+    },
     chooseRecognitionLanguage: () => void chooseRecognitionLanguage(),
     recognitionLanguages: () => {
       const offered = recognitionLanguage.question();
@@ -2268,18 +2875,31 @@
    * the subtype the writer puts in the file differs.
    */
   async function markSelection(kind: MarkKind): Promise<void> {
-    const view = openView, model = edits, mounted = viewer, color = markColor.rgb;
+    const view = openView,
+      model = edits,
+      mounted = viewer,
+      color = markColor.rgb;
     if (!model || !mounted) return;
     const selected = mounted.selectionQuadsByPage();
-    await markBatch(model, applyEdit(async (owner) => {
-      const marks = await selected;
-      if (!marks) throw new Error(TEXT().markBatchFailed);
-      for (const { page, quads, text } of marks) {
-        const made = await markMade(run => run(owner), e => e.mark(kind, page, quads, [], "", color));
-        if (made) asDocument(view, () => covered.note(made.id, text));
-      }
-      return owner.state;
-    }, view, model));
+    await markBatch(
+      model,
+      applyEdit(
+        async (owner) => {
+          const marks = await selected;
+          if (!marks) throw new Error(TEXT().markBatchFailed);
+          for (const { page, quads, text } of marks) {
+            const made = await markMade(
+              (run) => run(owner),
+              (e) => e.mark(kind, page, quads, [], "", color),
+            );
+            if (made) asDocument(view, () => covered.note(made.id, text));
+          }
+          return owner.state;
+        },
+        view,
+        model,
+      ),
+    );
   }
 
   /**
@@ -2307,7 +2927,7 @@
     const view = openView;
     const model = edits;
     await viewer?.redactSelected(async (selected) => {
-      return !!await applyEdit(e => e.redactText(selected), view, model);
+      return !!(await applyEdit((e) => e.redactText(selected), view, model));
     }, keepArmed);
   }
 
@@ -2331,7 +2951,9 @@
    * reader is then told is clean, which is the one thing §6 forbids.
    */
   async function redactMatches(): Promise<void> {
-    const view = openView, searched = viewer, model = edits;
+    const view = openView,
+      searched = viewer,
+      model = edits;
     if (!searched || !model) return;
     const refusal = searched.searchMarkRefusal;
     if (refusal) {
@@ -2339,11 +2961,19 @@
       return;
     }
     const matches = searched.searchMatches;
-    await markBatch(model, applyEdit(async (owner) => {
-      const found = await searched.matchQuadsByPage(matches);
-      if (found === null) throw new Error(TEXT().matchPagesUnread);
-      return owner.redactText(found);
-    }, view, model), TEXT().matchBatchFailed);
+    await markBatch(
+      model,
+      applyEdit(
+        async (owner) => {
+          const found = await searched.matchQuadsByPage(matches);
+          if (found === null) throw new Error(TEXT().matchPagesUnread);
+          return owner.redactText(found);
+        },
+        view,
+        model,
+      ),
+      TEXT().matchBatchFailed,
+    );
   }
 
   /**
@@ -2413,7 +3043,10 @@
    * document's.
    */
   async function addSignature(): Promise<void> {
-    const target = viewer, doc = openDoc, view = openView, model = edits;
+    const target = viewer,
+      doc = openDoc,
+      view = openView,
+      model = edits;
     if (!target || doc < 0 || !signatureDialog || documentBusy || opening || copyTaskBusy) return;
     const image = await signatureDialog.ask();
     if (image && stillIn(view, model, target)) target.armSignature(image);
@@ -2426,20 +3059,28 @@
    * *New document from pictures*' are.
    */
   async function addPicture(): Promise<void> {
-    const target = viewer, doc = openDoc, view = openView, model = edits;
+    const target = viewer,
+      doc = openDoc,
+      view = openView,
+      model = edits;
     if (!target || doc < 0 || documentBusy || opening || copyTaskBusy) return;
     const queued = __TPDF_CHECKS__ ? queuedPictures : null;
     queuedPictures = null;
-    await target.requestPicture(async () => {
-      const picked = queued?.[0] ?? await openDialog({
-        multiple: false,
-        directory: false,
-        title: TEXT().choosePicture,
-        filters: [{ name: TEXT().pictures, extensions: PICTURE_EXTENSIONS }],
-      });
-      if (typeof picked !== "string") return null;
-      return readPicture(await call("picture_open", { path: picked }));
-    }, () => stillIn(view, model, target));
+    await target.requestPicture(
+      async () => {
+        const picked =
+          queued?.[0] ??
+          (await openDialog({
+            multiple: false,
+            directory: false,
+            title: TEXT().choosePicture,
+            filters: [{ name: TEXT().pictures, extensions: PICTURE_EXTENSIONS }],
+          }));
+        if (typeof picked !== "string") return null;
+        return readPicture(await call("picture_open", { path: picked }));
+      },
+      () => stillIn(view, model, target),
+    );
   }
 
   /**
@@ -2480,7 +3121,10 @@
       const ready = regionImageRequest(region.source, region.quad, region.screenScale);
       // Start the Windows clipboard write while the drag still grants access.
       if (isMac() || isLinux()) await call("region_copy", { tile: tileSpec(await ready) });
-      else await navigator.clipboard.write([new ClipboardItem({ "image/png": ready.then(fetchTilePng) })]);
+      else
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": ready.then(fetchTilePng) }),
+        ]);
       const request = await ready;
       if (__TPDF_CHECKS__) lastRegion = request;
       tell(regionSaid(request));
@@ -2499,7 +3143,9 @@
    * a click on paper, not a command.
    */
   async function pickGraphic(click: PageClick): Promise<void> {
-    const target = viewer, model = edits, view = openView;
+    const target = viewer,
+      model = edits,
+      view = openView;
     if (!target) return;
     const asked = ++graphicClicks;
     // Taken with the click: an edit or a turn of the view before the answer
@@ -2513,11 +3159,16 @@
       if (asked !== graphicClicks || !stillIn(view, model, target)) return;
       const box = clickedBox(request, found);
       if (!box || found.object === null) return;
-      target.showGraphic(click.slot, box, {
-        doc,
-        request: { ...request, object: found.object },
-        pageNumber: click.pageNumber,
-      }, ticket);
+      target.showGraphic(
+        click.slot,
+        box,
+        {
+          doc,
+          request: { ...request, object: found.object },
+          pageNumber: click.pageNumber,
+        },
+        ticket,
+      );
     } catch {
       // See above: nothing was asked for.
     }
@@ -2529,10 +3180,18 @@
     format: GraphicRequest["format"],
   ): Promise<{ doc: number; request: GraphicRequest; pageNumber: number } | null> {
     const picked = target.selectedGraphic();
-    if (picked) return { doc: picked.doc, request: { ...picked.request, format }, pageNumber: picked.pageNumber };
+    if (picked)
+      return {
+        doc: picked.doc,
+        request: { ...picked.request, format },
+        pageNumber: picked.pageNumber,
+      };
     const region = await target.armRegion();
     if (!region) return null;
-    return { ...graphicRequest(region.source, region.quad, region.screenScale, format), pageNumber: region.pageNumber };
+    return {
+      ...graphicRequest(region.source, region.quad, region.screenScale, format),
+      pageNumber: region.pageNumber,
+    };
   }
 
   /**
@@ -2554,7 +3213,9 @@
         tell(graphicSaid(await call("graphic_copy", { doc, request })));
         return;
       }
-      const png = call("graphic_png", { doc, request }).then((bytes) => new Blob([bytes], { type: "image/png" }));
+      const png = call("graphic_png", { doc, request }).then(
+        (bytes) => new Blob([bytes], { type: "image/png" }),
+      );
       const written = navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
       const [found] = await Promise.all([call("graphic_find", { doc, request }), written]);
       tell(graphicSaid(found));
@@ -2570,7 +3231,8 @@
    * backend writes the worker's bytes.
    */
   async function saveGraphic(): Promise<void> {
-    const target = viewer, name = openPathName;
+    const target = viewer,
+      name = openPathName;
     if (!target || openDoc < 0 || !name) return;
     const chosenGraphic = await graphicTarget(target, "describe");
     if (!chosenGraphic) return;
@@ -2590,7 +3252,11 @@
         say(wrongEnding(basename(chosen), choices));
         return;
       }
-      const saved = await call("graphic_save", { doc, request: { ...request, format }, path: chosen });
+      const saved = await call("graphic_save", {
+        doc,
+        request: { ...request, format },
+        path: chosen,
+      });
       tell(graphicSaid(saved, basename(chosen)));
     } catch (e) {
       say(spokenError(e));
@@ -2603,7 +3269,9 @@
    * (`page_copy_powerpoint`, `pagecopy.rs`). Windows only.
    */
   async function copyPageForPowerPoint(): Promise<void> {
-    const view = openView, model = edits, target = viewer;
+    const view = openView,
+      model = edits,
+      target = viewer;
     if (!model || !target || opening || copyTaskBusy) return;
     await documentTasks.run(async () => {
       try {
@@ -2614,7 +3282,12 @@
         const { number, turns, crop } = shown;
         // Check the displayed document's journal, including when a slot draws
         // an imported page from a different worker. Only saved slots may copy.
-        const leftOut = await call("page_copy_powerpoint", { doc: model.doc, page: number - 1, turns, crop });
+        const leftOut = await call("page_copy_powerpoint", {
+          doc: model.doc,
+          page: number - 1,
+          turns,
+          crop,
+        });
         if (stillIn(view, model, target)) tell(pageCopyNotice(number, leftOut));
       } catch (e) {
         if (stillIn(view, model, target)) say(spokenError(e));
@@ -2628,7 +3301,8 @@
    * The web view names the region and the file, never the bytes.
    */
   async function saveRegion(): Promise<void> {
-    const target = viewer, name = openPathName;
+    const target = viewer,
+      name = openPathName;
     if (!target || openDoc < 0 || !name) return;
     const region = await target.armRegion();
     if (!region) return;
@@ -2655,7 +3329,10 @@
    * comes with the document's properties, read in a worker.
    */
   async function saveAttachment(): Promise<void> {
-    const doc = openDoc, source = openPathName, view = openView, model = edits;
+    const doc = openDoc,
+      source = openPathName,
+      view = openView,
+      model = edits;
     if (doc < 0 || !source) return;
     try {
       const properties = await call("document_properties", { doc });
@@ -2672,7 +3349,9 @@
         await saveAttachmentAt(asked, 0);
         return;
       }
-      palette?.askFor("file.saveAttachment.choice", () => { attachmentQuestion = asked; });
+      palette?.askFor("file.saveAttachment.choice", () => {
+        attachmentQuestion = asked;
+      });
     } catch (e) {
       if (stillIn(view, model)) say(String(e));
     }
@@ -2698,7 +3377,12 @@
     try {
       const chosen = await saveDialog({ title: TEXT().saveAttachment, defaultPath: file.name });
       if (!chosen) return;
-      const bytes = await call("attachment_save", { doc: asked.doc, source: asked.source, index, path: chosen });
+      const bytes = await call("attachment_save", {
+        doc: asked.doc,
+        source: asked.source,
+        index,
+        path: chosen,
+      });
       asDocument(asked.view, () => {
         if (edits === asked.model) tell(attachmentSaved(file, bytes, basename(chosen)));
       });
@@ -2717,15 +3401,20 @@
    */
   function onPaste(event: ClipboardEvent): void {
     if (inTextField(event)) return;
-    const view = openView, model = edits, into = viewer;
+    const view = openView,
+      model = edits,
+      into = viewer;
     if (!into || openDoc < 0 || documentBusy || opening || copyTaskBusy) return;
     event.preventDefault();
     const file = pastedPicture(event.clipboardData);
-    void into.requestPicture(async () => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error)
-      if (!file) throw TEXT().noPictureToPaste;
-      return readPicture(await call("picture_decode", await pastedBytes(file)));
-    }, () => stillIn(view, model, into));
+    void into.requestPicture(
+      async () => {
+        // eslint-disable-next-line @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error)
+        if (!file) throw TEXT().noPictureToPaste;
+        return readPicture(await call("picture_decode", await pastedBytes(file)));
+      },
+      () => stillIn(view, model, into),
+    );
   }
 
   async function drawn(
@@ -2737,34 +3426,42 @@
     // Called by the viewer the shape was drawn in, as its document.
     const view = openView;
     const armed = shape.field;
-    const border = fieldBorder, color = markColor.rgb;
+    const border = fieldBorder,
+      color = markColor.rgb;
     const picture = shape.picture;
-    const made = await markMade((run) => applyEdit(run, view), (e) => {
-      // Allocate after prior placements in this document have reached the model.
-      const placed = armed ? asDocument(view, () =>
-        placing(armed, border, formNames, e.state.marks, scannedForm, e.state.fields),
-      ) : undefined;
-      return kind === "picture" && picture ? e.placePicture(page, shape.quads, picture) : e.mark(
-        kind,
-        page,
-        shape.quads,
-        shape.strokes,
-        placed?.name ?? "",
-        color,
-        stamp,
-        // Never a reply: this is a mark a reader dragged out, and a reply is
-        // made from the panel beside the comment it answers.
-        null,
-        // **From the shape, not from `markNib`.** The viewer holds the armed nib
-        // and painted the preview with it, so taking it from here is what makes
-        // the line a reader watched and the line they get one number --- see
-        // `Drawn.width`. Reading the state below instead would work today and
-        // would be a second copy of it.
-        shape.width,
-        shape.image,
-        placed?.field,
-      );
-    });
+    const made = await markMade(
+      (run) => applyEdit(run, view),
+      (e) => {
+        // Allocate after prior placements in this document have reached the model.
+        const placed = armed
+          ? asDocument(view, () =>
+              placing(armed, border, formNames, e.state.marks, scannedForm, e.state.fields),
+            )
+          : undefined;
+        return kind === "picture" && picture
+          ? e.placePicture(page, shape.quads, picture)
+          : e.mark(
+              kind,
+              page,
+              shape.quads,
+              shape.strokes,
+              placed?.name ?? "",
+              color,
+              stamp,
+              // Never a reply: this is a mark a reader dragged out, and a reply is
+              // made from the panel beside the comment it answers.
+              null,
+              // **From the shape, not from `markNib`.** The viewer holds the armed nib
+              // and painted the preview with it, so taking it from here is what makes
+              // the line a reader watched and the line they get one number --- see
+              // `Drawn.width`. Reading the state below instead would work today and
+              // would be a second copy of it.
+              shape.width,
+              shape.image,
+              placed?.field,
+            );
+      },
+    );
     // A group is several buttons, so the tool stays armed for the next one
     // and no name box opens over the place it would go; Escape puts it down.
     asDocument(view, () => {
@@ -2794,19 +3491,31 @@
    * of them cannot be copied, so that nothing is removed that is not held.
    */
   async function copyMarks(cut: boolean, currentRequest: () => boolean): Promise<boolean> {
-    const view = openView, model = edits, mounted = viewer;
-    if (!mounted || !model || (cut && (copyTaskBusy || documentBusy || discardingModel === model))) return false;
-    const named = [...mounted.namedMarks()], ids = new Set(named);
-    const selected = () => shownMarks(model.state).filter(mark => ids.has(mark.id));
-    const marks = selected(), page = marks[0]?.page;
+    const view = openView,
+      model = edits,
+      mounted = viewer;
+    if (!mounted || !model || (cut && (copyTaskBusy || documentBusy || discardingModel === model)))
+      return false;
+    const named = [...mounted.namedMarks()],
+      ids = new Set(named);
+    const selected = () => shownMarks(model.state).filter((mark) => ids.has(mark.id));
+    const marks = selected(),
+      page = marks[0]?.page;
     if (page === undefined) return false;
-    const frame = mounted.clipboardFrame(page), pages = model.map;
+    const frame = mounted.clipboardFrame(page),
+      pages = model.map;
     if (!frame) return false;
-    if (cut && marks.length !== named.length) { say(TEXT().nothingCopied); return false; }
-    const refused = marks.flatMap(mark => notCopied(mark.kind, mark.is_reply) ?? []);
-    if (cut && refused.length) { say(refused[0]!); return false; }
+    if (cut && marks.length !== named.length) {
+      say(TEXT().nothingCopied);
+      return false;
+    }
+    const refused = marks.flatMap((mark) => notCopied(mark.kind, mark.is_reply) ?? []);
+    if (cut && refused.length) {
+      say(refused[0]!);
+      return false;
+    }
     const draft = mounted.openMarkDraft;
-    const copiedMarks = marks.map(mark => withMarkDraft(mark, draft));
+    const copiedMarks = marks.map((mark) => withMarkDraft(mark, draft));
     // Submit the popup before reserving Cut: its note edit uses the same serial queue.
     const savingDraft = cut && mounted.markOpen !== -1 ? mounted.saveOpenMarkDraft() : undefined;
     const prepare = async () => {
@@ -2815,36 +3524,67 @@
       const pixels = new Map<number, PicturePixels>();
       for (const mark of marks) {
         if (mark.kind !== "picture" || !mark.picture) continue;
-        try { pixels.set(mark.id, { ...mark.picture, rgba: await model.picturePixels(mark.id) }); }
-        catch { /* A missing picture is reported by the clipboard. */ }
+        try {
+          pixels.set(mark.id, { ...mark.picture, rgba: await model.picturePixels(mark.id) });
+        } catch {
+          /* A missing picture is reported by the clipboard. */
+        }
       }
       if (!currentRequest()) return false;
-      if (cut && (!stillIn(view, model, mounted) || !markClipboard.sameSelection(named, mounted.namedMarks()))) return false;
+      if (
+        cut &&
+        (!stillIn(view, model, mounted) ||
+          !markClipboard.sameSelection(named, mounted.namedMarks()))
+      )
+        return false;
       const current = cut ? selected() : copiedMarks;
       if (cut && current.length !== named.length) return false;
       const prepared = new MarkClipboard();
-      const { copied, refused: unread } = prepared.copy(current, { doc: model.doc, page, unit, frame }, pixels, cut, cut ? model.map : pages);
+      const { copied, refused: unread } = prepared.copy(
+        current,
+        { doc: model.doc, page, unit, frame },
+        pixels,
+        cut,
+        cut ? model.map : pages,
+      );
       if (!copied) throw new Error(unread[0] ?? TEXT().nothingCopied);
       if (cut) await model.cutMarks(named, named.length > 1 ? mounted.gesture() : 0);
       if (currentRequest()) markClipboard.accept(prepared);
       const kept = cut ? TEXT().marksCut(copied) : TEXT().marksCopied(copied);
-      asDocument(view, () => { notice = unread.length ? TEXT().partlyCopied(kept, unread.length, unread[0]!) : kept; });
+      asDocument(view, () => {
+        notice = unread.length ? TEXT().partlyCopied(kept, unread.length, unread[0]!) : kept;
+      });
       refreshMenu();
       return true;
     };
     if (!cut) {
-      try { return await prepare(); }
-      catch (error) { asDocument(view, () => say(spokenError(error))); return false; }
+      try {
+        return await prepare();
+      } catch (error) {
+        asDocument(view, () => say(spokenError(error)));
+        return false;
+      }
     }
     let completed = false;
-    await markBatch(model, applyEdit(async owner => {
-      completed = await prepare();
-      return owner.state;
-    }, view, model));
+    await markBatch(
+      model,
+      applyEdit(
+        async (owner) => {
+          completed = await prepare();
+          return owner.state;
+        },
+        view,
+        model,
+      ),
+    );
     return completed;
   }
 
-  function markBatch(model: Edits, work: Promise<EditState | null>, failure = TEXT().markBatchFailed) {
+  function markBatch(
+    model: Edits,
+    work: Promise<EditState | null>,
+    failure = TEXT().markBatchFailed,
+  ) {
     const result = model.trackMarkBatch(work, failure);
     refreshMenu();
     return result.finally(refreshMenu);
@@ -2856,30 +3596,56 @@
    * a step down and to the right, as a duplicate is.
    */
   async function pasteMarks(): Promise<void> {
-    const view = openView, model = edits, mounted = viewer;
+    const view = openView,
+      model = edits,
+      mounted = viewer;
     const page = mounted?.frontPageId;
-    if (!mounted || !model || page === undefined || copyTaskBusy || documentBusy || discardingModel === model) return;
+    if (
+      !mounted ||
+      !model ||
+      page === undefined ||
+      copyTaskBusy ||
+      documentBusy ||
+      discardingModel === model
+    )
+      return;
 
     const picked: number[] = [];
     const ready = markClipboard.readyMarks();
-    const paste = applyEdit(async (e) => {
-      const marks = await ready;
-      if (!marks.length || !stillIn(view, e, mounted) || mounted.frontPageId !== page) return e.state;
-      const unit = await e.pageUnit(page);
-      if (!stillIn(view, e, mounted) || mounted.frontPageId !== page || markClipboard.marks !== marks) return e.state;
-      const frame = mounted.clipboardFrame(page);
-      if (!frame) return e.state;
-      const held = markClipboard.forPaste(unit, frame.turns, e);
-      const landed = mounted.placePasted(held, markClipboard.onItsOwnPage(e.doc, page));
-      if (!landed) return e.state;
-      const before = new Set(e.state.marks.map((mark) => mark.id));
-      await e.pasteMarks(landed.page, unit, landed.sweep, held.map((mark, at) => ({ ...mark, ...landed.placed[at]! })));
-      picked.push(...e.state.marks.filter((mark) => !before.has(mark.id)).map((mark) => mark.id));
-      return e.state;
-    }, view, model);
-    if (await markBatch(model, paste, TEXT().pasteBatchFailed) && picked.length) asDocument(view, () => {
-      if (viewer === mounted && edits === model) mounted.pick(picked);
-    });
+    const paste = applyEdit(
+      async (e) => {
+        const marks = await ready;
+        if (!marks.length || !stillIn(view, e, mounted) || mounted.frontPageId !== page)
+          return e.state;
+        const unit = await e.pageUnit(page);
+        if (
+          !stillIn(view, e, mounted) ||
+          mounted.frontPageId !== page ||
+          markClipboard.marks !== marks
+        )
+          return e.state;
+        const frame = mounted.clipboardFrame(page);
+        if (!frame) return e.state;
+        const held = markClipboard.forPaste(unit, frame.turns, e);
+        const landed = mounted.placePasted(held, markClipboard.onItsOwnPage(e.doc, page));
+        if (!landed) return e.state;
+        const before = new Set(e.state.marks.map((mark) => mark.id));
+        await e.pasteMarks(
+          landed.page,
+          unit,
+          landed.sweep,
+          held.map((mark, at) => ({ ...mark, ...landed.placed[at]! })),
+        );
+        picked.push(...e.state.marks.filter((mark) => !before.has(mark.id)).map((mark) => mark.id));
+        return e.state;
+      },
+      view,
+      model,
+    );
+    if ((await markBatch(model, paste, TEXT().pasteBatchFailed)) && picked.length)
+      asDocument(view, () => {
+        if (viewer === mounted && edits === model) mounted.pick(picked);
+      });
   }
 
   /**
@@ -3005,7 +3771,8 @@
    */
   async function importPages(): Promise<void> {
     if (opening || !edits) return;
-    const model = edits, view = openView;
+    const model = edits,
+      view = openView;
     palette?.close();
     const picked = await openDialog({
       multiple: false,
@@ -3027,14 +3794,21 @@
    * before the question is asked, in the backend's own sentence.
    */
   async function importPagesFrom(path: string): Promise<void> {
-    const model = edits, view = openView;
+    const model = edits,
+      view = openView;
     if (!model) return;
     try {
-      await pendingImports.prepare(model.doc, () => model.prepareImport(path),
-        () => !!palette && stillIn(view, model), () => palette?.close(),
-        () => palette?.askFor("edit.insertPages.range"));
+      await pendingImports.prepare(
+        model.doc,
+        () => model.prepareImport(path),
+        () => !!palette && stillIn(view, model),
+        () => palette?.close(),
+        () => palette?.askFor("edit.insertPages.range"),
+      );
     } catch (error) {
-      asDocument(view, () => { if (edits === model) say(String(error)); });
+      asDocument(view, () => {
+        if (edits === model) say(String(error));
+      });
     }
   }
 
@@ -3049,22 +3823,28 @@
     const waiting = pendingImports.take(model.doc);
     if (!waiting) return;
     const release = () =>
-      void call("page_import_cancel", { doc: waiting.doc, pending: waiting.pending }).catch(() => {});
+      void call("page_import_cancel", { doc: waiting.doc, pending: waiting.pending }).catch(
+        () => {},
+      );
     const at = displayedPageSlot();
     const anchor = at === undefined ? undefined : model.map.idOf(at);
     if (anchor === undefined) return release();
     // Released too when the edit never ran: refused while a task runs, which
     // answers without calling this, the answer having already been taken.
-    await ranOr(applyEdit, (e) => {
-      // The queue runs this later, against whichever document is open then.
-      // The file was prepared for `model`, so another one releases it.
-      const slot = e.map.slotOfId(anchor);
-      if (e !== model || slot === undefined) {
-        release();
-        return Promise.resolve(e.state);
-      }
-      return e.importPages(slot, waiting.pending, pages);
-    }, release);
+    await ranOr(
+      applyEdit,
+      (e) => {
+        // The queue runs this later, against whichever document is open then.
+        // The file was prepared for `model`, so another one releases it.
+        const slot = e.map.slotOfId(anchor);
+        if (e !== model || slot === undefined) {
+          release();
+          return Promise.resolve(e.state);
+        }
+        return e.importPages(slot, waiting.pending, pages);
+      },
+      release,
+    );
   }
 
   /**
@@ -3098,7 +3878,8 @@
     // The model and the view are named once, here. The measurement below is a
     // wait, and an edit sent after it as "the document in the variables" would
     // crop a page of the other side that happens to have the same id.
-    const model = edits, view = openView;
+    const model = edits,
+      view = openView;
     if (at === undefined || !model) return;
     if (to === "drag") {
       // Arms and returns: the rest of this gesture happens when the reader
@@ -3125,22 +3906,30 @@
     const page = model.state.pages[at]?.id;
     if (page === undefined) return;
     // Measure and apply in the same edit queue, after any pending gesture.
-    await applyEdit(async (e) => {
-      const state = e.state;
-      const slot = slotOfIdIn(state.pages, page);
-      const shown = slot === undefined ? undefined : state.pages[slot];
-      if (!shown || slot === undefined) return state;
-      const form = asDocument(view, () => scannedForm) ?? null;
-      if (hasPendingCropContent(shown, state, form)) {
-        throw new Error(state.redactions.some(mark => mark.page === page) ? TEXT().resolveBeforeCrop : TEXT().saveBeforeCrop);
-      }
-      const source = addressOf(shown, e.doc);
-      if (!source) throw new Error(TEXT().blankNothingToCrop);
-      const box = await contentBox(source.doc, source.page, shown.crop ?? null);
-      if (e.state !== state || asDocument(view, () => edits) !== e) return e.state;
-      if (!box) throw new Error(TEXT().nothingToCrop);
-      return e.crop(slot, box);
-    }, view, model);
+    await applyEdit(
+      async (e) => {
+        const state = e.state;
+        const slot = slotOfIdIn(state.pages, page);
+        const shown = slot === undefined ? undefined : state.pages[slot];
+        if (!shown || slot === undefined) return state;
+        const form = asDocument(view, () => scannedForm) ?? null;
+        if (hasPendingCropContent(shown, state, form)) {
+          throw new Error(
+            state.redactions.some((mark) => mark.page === page)
+              ? TEXT().resolveBeforeCrop
+              : TEXT().saveBeforeCrop,
+          );
+        }
+        const source = addressOf(shown, e.doc);
+        if (!source) throw new Error(TEXT().blankNothingToCrop);
+        const box = await contentBox(source.doc, source.page, shown.crop ?? null);
+        if (e.state !== state || asDocument(view, () => edits) !== e) return e.state;
+        if (!box) throw new Error(TEXT().nothingToCrop);
+        return e.crop(slot, box);
+      },
+      view,
+      model,
+    );
   }
 
   /**
@@ -3171,13 +3960,11 @@
    * fail *after* the reader has finished dragging --- silence would read as a
    * crop that did nothing.
    */
-  async function cropTo(
-    id: number,
-    rect: [number, number, number, number],
-  ): Promise<void> {
+  async function cropTo(id: number, rect: [number, number, number, number]): Promise<void> {
     // Called by the viewer the rectangle was dragged in, as its document, and
     // named here for the edit that follows the wait below.
-    const model = edits, view = openView;
+    const model = edits,
+      view = openView;
     if (!model) return;
     // What the viewer hands over is an id, spelt as a plain `number` because
     // that is what the callback's type says; named as one here so that the
@@ -3235,7 +4022,10 @@
     if (order) return applyEdit((model) => model.move(from, to, order));
   }
 
-  function applyToPage(slot: number, edit: (model: Edits, currentSlot: number) => Promise<EditState>) {
+  function applyToPage(
+    slot: number,
+    edit: (model: Edits, currentSlot: number) => Promise<EditState>,
+  ) {
     if (edits) return applyEdit(queuedPage(edits.map, slot, edit));
   }
 
@@ -3280,7 +4070,11 @@
     return queueEdit(run, view, owner);
   }
 
-  function queueEdit(run: (edits: Edits) => Promise<EditState>, view: ViewId, owner: Edits | null | undefined) {
+  function queueEdit(
+    run: (edits: Edits) => Promise<EditState>,
+    view: ViewId,
+    owner: Edits | null | undefined,
+  ) {
     // Queued rather than started, so a reply can never be adopted after a
     // later one. See {@link editing}.
     //
@@ -3289,7 +4083,10 @@
     const done = editing.run(() => runEdit(view, owner, run));
     // What a save waits for is the edit of its own document.
     if (view === openView) pendingEdit = done;
-    else asDocument(view, () => { pendingEdit = done; });
+    else
+      asDocument(view, () => {
+        pendingEdit = done;
+      });
     return done;
   }
 
@@ -3300,21 +4097,35 @@
    * than dropping them (`edithold.ts`): the box can be typed in while an
    * update downloads, which refuses every edit.
    */
-  async function typedEdit(run: (edits: Edits) => Promise<EditState>, words: string): Promise<EditState | string> {
+  async function typedEdit(
+    run: (edits: Edits) => Promise<EditState>,
+    words: string,
+  ): Promise<EditState | string> {
     const view = openView;
     let refusal: string | undefined;
     const write = async (model: Edits) => {
-      try { return await run(model); }
-      catch (error) { refusal = spokenError(error); throw error; }
+      try {
+        return await run(model);
+      } catch (error) {
+        refusal = spokenError(error);
+        throw error;
+      }
     };
-    const state = await ranOr((edit) => applyEdit(edit, view), write, () => {
-      asDocument(view, () => say(typedNotTaken(words)));
-    });
+    const state = await ranOr(
+      (edit) => applyEdit(edit, view),
+      write,
+      () => {
+        asDocument(view, () => say(typedNotTaken(words)));
+      },
+    );
     return state ?? refusal ?? typedNotTaken(words);
   }
 
   async function editExistingText(): Promise<void> {
-    const model = edits, mounted = viewer, host = surface, view = openView;
+    const model = edits,
+      mounted = viewer,
+      host = surface,
+      view = openView;
     if (!model || !mounted || !host || documentBusy) return;
     const generation = ++textEditorGeneration;
     // Asked again after each wait. A reader who has gone to the other side has
@@ -3328,11 +4139,22 @@
       if (!wanted()) return;
       if (model.state.redactions.length) throw new Error(TEXT().redactionsBeforeTextEdit);
       if (currentPage()?.id !== page.id) return;
-      const [runs, unit] = await Promise.all([call("document_text_runs", { doc: model.doc, page: page.id }), model.pageUnit(page.id)]);
-      if (!wanted() || currentPage()?.id !== page.id || asDocument(view, () => textEditor?.hasDraft)) return;
+      const [runs, unit] = await Promise.all([
+        call("document_text_runs", { doc: model.doc, page: page.id }),
+        model.pageUnit(page.id),
+      ]);
+      if (
+        !wanted() ||
+        currentPage()?.id !== page.id ||
+        asDocument(view, () => textEditor?.hasDraft)
+      )
+        return;
       if (!runs.runs.length) throw new Error(TEXT().noEditableText);
       asDocument(view, () => textEditor?.destroy());
-      const editor: TextEditor = new TextEditor(host, page.id, runs,
+      const editor: TextEditor = new TextEditor(
+        host,
+        page.id,
+        runs,
         // By the page's identity, not by `runs.page`: that number is a page
         // number of whichever document this page is drawn from, and for an
         // inserted page it names a different page of the opened file.
@@ -3342,22 +4164,39 @@
           let failure: unknown;
           await applyEdit(async (current) => {
             if (current !== model) throw new Error(TEXT().changedBeforeTextApplied);
-            try { result = await current.replaceText(page.id, change); return result; }
-            catch (error) { failure = error; throw error; }
+            try {
+              result = await current.replaceText(page.id, change);
+              return result;
+            } catch (error) {
+              failure = error;
+              throw error;
+            }
           }, view);
           // eslint-disable-next-line @typescript-eslint/only-throw-error -- rethrows what replaceText threw, unchanged
           if (!result) throw failure ?? new Error(TEXT().textEditUnavailable);
           return result;
-        }, () => { editor.destroy(); asDocument(view, () => { if (textEditor === editor) textEditor = null; }); },
+        },
+        () => {
+          editor.destroy();
+          asDocument(view, () => {
+            if (textEditor === editor) textEditor = null;
+          });
+        },
         (change) => call("document_text_runs", { doc: model.doc, page: page.id, change }),
         // No draft: the runs as the pending edits leave them, for the outlines.
-        () => call("document_text_runs", { doc: model.doc, page: page.id }), unit);
-      asDocument(view, () => { textEditor = editor; });
-      editor.update(model.state); editor.setBusy(documentBusy);
-    } catch (error) {
-      if (generation === textEditorGeneration) asDocument(view, () => {
-        if (edits === model) say(TEXT().cannotEditText(spokenError(error)));
+        () => call("document_text_runs", { doc: model.doc, page: page.id }),
+        unit,
+      );
+      asDocument(view, () => {
+        textEditor = editor;
       });
+      editor.update(model.state);
+      editor.setBusy(documentBusy);
+    } catch (error) {
+      if (generation === textEditorGeneration)
+        asDocument(view, () => {
+          if (edits === model) say(TEXT().cannotEditText(spokenError(error)));
+        });
     }
   }
 
@@ -3372,15 +4211,17 @@
     try {
       const before = model.state;
       const after = await run(model);
-      const commentsChanged = JSON.stringify(before.notes) !== JSON.stringify(after.notes)
-        || JSON.stringify(before.discards) !== JSON.stringify(after.discards);
+      const commentsChanged =
+        JSON.stringify(before.notes) !== JSON.stringify(after.notes) ||
+        JSON.stringify(before.discards) !== JSON.stringify(after.discards);
       // Everything below reads and writes the variables of the document the
       // edit was made in, so it runs as that document.
       const adopted = asDocument(id, () => adoptEdit(model, after, commentsChanged)) === true;
       // A second view of the document draws the same state. An edit is the
       // document's, whichever view it was made in.
       for (const twin of tabs.all) {
-        if (twin.edits === model && twin.view !== id) asDocument(twin.view, () => adoptEdit(model, after, commentsChanged));
+        if (twin.edits === model && twin.view !== id)
+          asDocument(twin.view, () => adoptEdit(model, after, commentsChanged));
       }
       // A comparison names characters an edit can have moved, in any view of
       // the document. See `ComparisonState`.
@@ -3426,16 +4267,20 @@
     formLayer?.update(after);
     formLayer?.layout();
     const mounted = viewer;
-    if (mounted?.setTextEdits(after.text_edits ?? [], (changed) => {
-      const pages = importedLinks.invalidate(changed, openDoc, after.sources ?? []);
-      if (pages) {
-        rawLinks = rawLinks.filter(link => !pages.has(link.page));
-        readLinks(openView, openDoc, mounted);
-      }
-      mounted.setLinks(allLinksIn(rawLinks, importedLinks.all, model.map));
-    })) sidebar?.thumbnails?.setPages(after.pages.length);
+    if (
+      mounted?.setTextEdits(after.text_edits ?? [], (changed) => {
+        const pages = importedLinks.invalidate(changed, openDoc, after.sources ?? []);
+        if (pages) {
+          rawLinks = rawLinks.filter((link) => !pages.has(link.page));
+          readLinks(openView, openDoc, mounted);
+        }
+        mounted.setLinks(allLinksIn(rawLinks, importedLinks.all, model.map));
+      })
+    )
+      sidebar?.thumbnails?.setPages(after.pages.length);
     void fetchImportedLinks(model);
-    if (viewer?.setFieldEdits(scannedForm?.widgets ?? [], after.fields ?? [])) sidebar?.thumbnails?.setPages(after.pages.length);
+    if (viewer?.setFieldEdits(scannedForm?.widgets ?? [], after.fields ?? []))
+      sidebar?.thumbnails?.setPages(after.pages.length);
     textEditor?.update(after);
     // The pending redactions arrive on the same reply and are pushed the same
     // way. Not through `setMarks`: they are a separate list for the reason
@@ -3473,7 +4318,8 @@
   async function fetchImportedLinks(model: Edits): Promise<void> {
     // The list is this document's own, held while the scans are in flight:
     // the variable is another document's when the reader changes sides.
-    const mine = importedLinks, view = openView;
+    const mine = importedLinks,
+      view = openView;
     for (const doc of mine.wanted(model.map)) {
       const revision = mine.revision(doc);
       try {
@@ -3511,10 +4357,13 @@
     viewer?.setLinks(allLinksIn(rawLinks, importedLinks.all, pages));
     refreshFileComments();
     if (rawOutline) {
-      sidebar?.setOutline({
-        ...rawOutline,
-        items: outlineIn(rawOutline.items, pages),
-      }, rawOutline);
+      sidebar?.setOutline(
+        {
+          ...rawOutline,
+          items: outlineIn(rawOutline.items, pages),
+        },
+        rawOutline,
+      );
     }
   }
 
@@ -3525,12 +4374,7 @@
     // be read", which is a different thing to tell a reader than "not yet". The
     // failing path still says it, from the `catch` that knows.
     if (rawComments) {
-      const items = commentsIn(
-        rawComments.items,
-        pages,
-        edits?.state.notes,
-        edits?.state.discards,
-      );
+      const items = commentsIn(rawComments.items, pages, edits?.state.notes, edits?.state.discards);
       viewer?.setComments(items);
       sidebar?.setComments({ ...rawComments, items });
       // After, because `setComments` is a rebuild and drops what the panel knew.
@@ -3563,20 +4407,31 @@
     // state are held for the walk, as `fillRedactionWords` holds its own: the
     // variables are another document's once the reader changes sides, and a
     // second file opened mid-walk replaces `rawComments`.
-    const id = openView, reader = viewer, walk = commentWords;
+    const id = openView,
+      reader = viewer,
+      walk = commentWords;
     // The walk and what it keeps are `commentwalk.ts`, where a test can reach
     // them; what stays here is the wiring. The comments are slotted again
     // every round, as the document they are in is now.
     await walk.fill({
-      comments: () => asDocument(id, () => rawComments === source && sidebar?.shown && sidebar.tab === "comments"
-        ? commentsIn(source.items, edits?.map ?? NO_PAGES, edits?.state.notes, edits?.state.discards)
-        : null) ?? null,
-      text: (slot) => reader ? reader.unturnedText(slot) : Promise.resolve(null),
-      found: (words) => asDocument(id, () => {
-        if (rawComments !== source) return false;
-        if (words.size > 0) sidebar?.setCommentWords(words);
-        return true;
-      }) === true,
+      comments: () =>
+        asDocument(id, () =>
+          rawComments === source && sidebar?.shown && sidebar.tab === "comments"
+            ? commentsIn(
+                source.items,
+                edits?.map ?? NO_PAGES,
+                edits?.state.notes,
+                edits?.state.discards,
+              )
+            : null,
+        ) ?? null,
+      text: (slot) => (reader ? reader.unturnedText(slot) : Promise.resolve(null)),
+      found: (words) =>
+        asDocument(id, () => {
+          if (rawComments !== source) return false;
+          if (words.size > 0) sidebar?.setCommentWords(words);
+          return true;
+        }) === true,
     });
   }
 
@@ -3617,7 +4472,10 @@
     if (!model || !viewer) return;
     // Held for the walk, as `fillCommentWords` holds its own: the variables
     // are another document's once the reader changes sides.
-    const id = openView, reader = viewer, panel = sidebar, walk = redactionWords;
+    const id = openView,
+      reader = viewer,
+      panel = sidebar,
+      walk = redactionWords;
     // The walk and what it keeps are `redactlist.ts`, where a test can reach
     // them; what stays here is the wiring. Every lookup reads `model.map` at
     // the moment it is asked, because an edit replaces the page order in place
@@ -3651,12 +4509,19 @@
    * to release one the backend already released. One function, because the
    * two lines were written out at each of the four places that reopen.
    */
-  async function reopenAfterWrite(path: string, place: Place | null, saved?: Edits): Promise<ViewId | null> {
-    openDoc = -1; openView = NO_VIEW;
+  async function reopenAfterWrite(
+    path: string,
+    place: Place | null,
+    saved?: Edits,
+  ): Promise<ViewId | null> {
+    openDoc = -1;
+    openView = NO_VIEW;
     const view = await openPath(path, false, place, true);
     if (saved && view !== null) {
       await markClipboard.readyMarks();
-      asDocument(view, () => { if (edits) markClipboard.rebase(saved, edits); });
+      asDocument(view, () => {
+        if (edits) markClipboard.rebase(saved, edits);
+      });
     }
     return view;
   }
@@ -3689,8 +4554,12 @@
     if (opening) return;
     return documentTasks.run(async () => {
       if (!edits || !openPathName || !viewer) return;
-      try { await settleDrafts(edits); }
-      catch (error) { say(spokenError(error)); return; }
+      try {
+        await settleDrafts(edits);
+      } catch (error) {
+        say(spokenError(error));
+        return;
+      }
       if (!canReplaceDocument(edits) || !edits.dirty) return;
       const path = openPathName;
       const place = currentPlace(false);
@@ -3757,24 +4626,24 @@
           defaultPath: TEXT().copySuggested(suggested),
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      // Cancelled. Deliberately not an error and deliberately not a message:
-      // the reader closed the panel, which is an answer.
-      if (!chosen) return;
-      // Success is silent, which is deliberate and is the same answer Preview
-      // gives: the panel closing and the file appearing where the reader put it
-      // is the acknowledgement, and a banner over the page they are reading is
-      // not. A failure is not silent --- `save.rs` refuses an encrypted
-      // document, a file that changed under the open one and a write over the
-      // source, and each of those is something the reader has to act on.
-      // Not silent when the source had changed. The file is written and is the
-      // best tpdf can produce, and which document it was built from is the one
-      // thing a reader cannot be left to discover for themselves.
-      const said = afterCopy(await edits.saveCopy(openPathName, chosen));
-      if (said) say(said);
-    } catch (e) {
+        // Cancelled. Deliberately not an error and deliberately not a message:
+        // the reader closed the panel, which is an answer.
+        if (!chosen) return;
+        // Success is silent, which is deliberate and is the same answer Preview
+        // gives: the panel closing and the file appearing where the reader put it
+        // is the acknowledgement, and a banner over the page they are reading is
+        // not. A failure is not silent --- `save.rs` refuses an encrypted
+        // document, a file that changed under the open one and a write over the
+        // source, and each of those is something the reader has to act on.
+        // Not silent when the source had changed. The file is written and is the
+        // best tpdf can produce, and which document it was built from is the one
+        // thing a reader cannot be left to discover for themselves.
+        const said = afterCopy(await edits.saveCopy(openPathName, chosen));
+        if (said) say(said);
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      say(String(e));
-    }
+        say(String(e));
+      }
     });
   }
 
@@ -3802,18 +4671,20 @@
           defaultPath: TEXT().redactedName(suggested),
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      // Cancelled, which is an answer rather than an error.
-      if (!chosen) return;
-      const result = afterRedactionCopy(await edits.redactCopy(openPathName, chosen, $redactionFill));
-      say(result.message, result.offers, resultTone(result.success));
-      redactedCopyPath = chosen;
-    } catch (e) {
+        // Cancelled, which is an answer rather than an error.
+        if (!chosen) return;
+        const result = afterRedactionCopy(
+          await edits.redactCopy(openPathName, chosen, $redactionFill),
+        );
+        say(result.message, result.offers, resultTone(result.success));
+        redactedCopyPath = chosen;
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      // Every refusal reaches here, and the one worth the room is the region
-      // that covers something a removal cannot take: `lib.rs` refuses before
-      // writing anything and names what and where.
-      say(String(e));
-    }
+        // Every refusal reaches here, and the one worth the room is the region
+        // that covers something a removal cannot take: `lib.rs` refuses before
+        // writing anything and names what and where.
+        say(String(e));
+      }
     });
   }
 
@@ -3837,15 +4708,12 @@
       refreshMenu();
       try {
         await settled;
-        const proceed = await confirmDialog(
-          TEXT().rasterWarning,
-          {
-            title: TEXT().rasterTitle,
-            kind: "warning",
-            okLabel: TEXT().createRasterCopy,
-            cancelLabel: TEXT().cancel,
-          },
-        );
+        const proceed = await confirmDialog(TEXT().rasterWarning, {
+          title: TEXT().rasterTitle,
+          kind: "warning",
+          okLabel: TEXT().createRasterCopy,
+          cancelLabel: TEXT().cancel,
+        });
         if (!proceed || !edits || !openPathName) return;
         const source = openPathName;
         const suggested = basename(source).replace(/\.pdf$/i, "");
@@ -3854,26 +4722,26 @@
           defaultPath: TEXT().rasterName(suggested),
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      if (!chosen) return;
+        if (!chosen) return;
 
-      blockingTask = TEXT().creatingRasterCopy;
-      // Give the progress line one render before the long native call occupies
-      // this command. Without the tick, a fast state change followed by IPC can
-      // leave the only visible acknowledgement until after the file exists.
-      await tick();
-      const made = afterRasterRedaction(
-        await edits.redactRasterCopy(source, chosen, $redactionFill),
-        basename(chosen),
-      );
-      say(made.message, [], resultTone(made.success));
-    } catch (e) {
+        blockingTask = TEXT().creatingRasterCopy;
+        // Give the progress line one render before the long native call occupies
+        // this command. Without the tick, a fast state change followed by IPC can
+        // leave the only visible acknowledgement until after the file exists.
+        await tick();
+        const made = afterRasterRedaction(
+          await edits.redactRasterCopy(source, chosen, $redactionFill),
+          basename(chosen),
+        );
+        say(made.message, [], resultTone(made.success));
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      say(TEXT().rasterFailed(spokenError(e)));
-    } finally {
-      blockingTask = null;
-      copyTaskBusy = false;
-      refreshMenu();
-    }
+        say(TEXT().rasterFailed(spokenError(e)));
+      } finally {
+        blockingTask = null;
+        copyTaskBusy = false;
+        refreshMenu();
+      }
     });
   }
 
@@ -3899,9 +4767,10 @@
         const working = edits;
         // The choices are shown with what each comes to, so the dialog is
         // handed the question and asks it itself.
-        const chosen = await compressDialog?.ask(basename(source), (pictures) =>
-          working.compressEstimate(source, pictures),
-        ) ?? null;
+        const chosen =
+          (await compressDialog?.ask(basename(source), (pictures) =>
+            working.compressEstimate(source, pictures),
+          )) ?? null;
         if (!chosen || !edits) return;
         const suggested = smallerName(source);
         const path = await saveDialog({
@@ -3912,10 +4781,7 @@
         if (!path || !edits) return;
         blockingTask = TEXT().savingSmaller;
         await tick();
-        say(afterCompress(
-          await working.compressCopy(source, path, chosen.pictures),
-          path,
-        ));
+        say(afterCompress(await working.compressCopy(source, path, chosen.pictures), path));
       } catch (e) {
         if (e instanceof SaveCancelled) return;
         say(String(e));
@@ -3947,9 +4813,7 @@
         await settled;
         if (!edits || !openPathName) return;
         const source = openPathName;
-        const password = set
-          ? await newPasswordDialog?.ask(basename(source)) ?? null
-          : null;
+        const password = set ? ((await newPasswordDialog?.ask(basename(source))) ?? null) : null;
         if (set && password === null) return;
         const suggested = protectedName(source, set);
         const chosen = await saveDialog({
@@ -3990,7 +4854,7 @@
         await settled;
         if (!edits || !openPathName) return;
         const source = openPathName;
-        const added = await addTextDialog?.ask(kind, viewer?.slotCount ?? openPageCount) ?? null;
+        const added = (await addTextDialog?.ask(kind, viewer?.slotCount ?? openPageCount)) ?? null;
         if (added === null) return;
         const suggested = addedTextName(source, kind);
         const chosen = await saveDialog({
@@ -4016,11 +4880,15 @@
   async function recogniseCurrentPage(): Promise<void> {
     if (opening) return;
     await documentTasks.run(async () => {
-      const shown = viewer, view = openView;
+      const shown = viewer,
+        view = openView;
       if (!shown || !edits || copyTaskBusy) return;
       await settleDrafts(edits);
       if (viewer !== shown || openView !== view) return;
-      if (edits.dirty) { say(SAVE_FIRST); return; }
+      if (edits.dirty) {
+        say(SAVE_FIRST);
+        return;
+      }
       const slot = Math.max(0, (status?.page ?? 1) - 1);
       copyTaskBusy = true;
       blockingTask = message("recognisingPage");
@@ -4181,14 +5049,16 @@
   async function compareWith(index: number): Promise<void> {
     const partner = besidePartners()[index];
     if (!partner || opening) return;
-    const older = openView, newer = partner.tab.view;
-    if (!await moveTab(newer, otherSide(panes.focused))) return;
+    const older = openView,
+      newer = partner.tab.view;
+    if (!(await moveTab(newer, otherSide(panes.focused)))) return;
     // Moving a tab takes the reader with it; they asked to compare from the
     // document they were in, so they are put back there.
     const home = panes.sideOf(older);
     if (home !== panes.focused) focusSide(home);
     await documentTasks.run(async () => {
-      const left = asDocument(older, () => viewer), right = asDocument(newer, () => viewer);
+      const left = asDocument(older, () => viewer),
+        right = asDocument(newer, () => viewer);
       const names = { left: tabLabelOf.get(older) ?? "", right: tabLabelOf.get(newer) ?? "" };
       if (!left || !right || copyTaskBusy) return;
       copyTaskBusy = true;
@@ -4196,7 +5066,10 @@
       refreshMenu();
       try {
         await settleDrafts();
-        const pages = { left: left.pageOrder.map(p => p.id), right: right.pageOrder.map(p => p.id) };
+        const pages = {
+          left: left.pageOrder.map((p) => p.id),
+          right: right.pageOrder.map((p) => p.id),
+        };
         const a = await gather(names.left, left.slotCount, left.comparisonText());
         const b = await gather(names.right, right.slotCount, right.comparisonText());
         blockingTask = COMPARING;
@@ -4207,7 +5080,8 @@
           return;
         }
         // Either side may have been closed or replaced inside the wait.
-        if (asDocument(older, () => viewer) !== left || asDocument(newer, () => viewer) !== right) return;
+        if (asDocument(older, () => viewer) !== left || asDocument(newer, () => viewer) !== right)
+          return;
         // A comparison already on screen is replaced; the documents it was
         // about and this one is not are cleared of it.
         const before = comparisons.views;
@@ -4271,7 +5145,8 @@
    * on, the two are locked again where they land.
    */
   async function goToChange(): Promise<void> {
-    const views = comparisons.views, current = comparisons.current;
+    const views = comparisons.views,
+      current = comparisons.current;
     const change = comparisons.compared?.result.changes[current];
     if (!views || !change) return;
     const moves: Promise<void>[] = [];
@@ -4300,7 +5175,8 @@
    * place on it to ring, so its page is what is shown.
    */
   function showHidden(passage: Passage): void {
-    const model = edits, shown = viewer;
+    const model = edits,
+      shown = viewer;
     if (!model || !shown) return;
     showPassage(passage, (page) => model.map.slotOf(page), {
       clearRing: () => shown.clearRegion(),
@@ -4337,9 +5213,7 @@
     // A notice and not `say`: that line is the failure's, and is set in red.
     notice = said;
     const language = recognitionLanguage.language;
-    void sessionWrites.run(() => call("session_set_ocr_language", { language })).catch(
-      () => {},
-    );
+    void sessionWrites.run(() => call("session_set_ocr_language", { language })).catch(() => {});
   }
 
   /**
@@ -4385,8 +5259,12 @@
     if (opening) return;
     return documentTasks.run(async () => {
       if (!edits || !openPathName || !viewer) return;
-      try { await settleDrafts(edits); }
-      catch (error) { say(spokenError(error)); return; }
+      try {
+        await settleDrafts(edits);
+      } catch (error) {
+        say(spokenError(error));
+        return;
+      }
       if (!canReplaceDocument(edits)) return;
       const path = openPathName;
       const place = currentPlace(false);
@@ -4419,11 +5297,19 @@
       saved = model;
       const verdict = afterRedactionCopy(result);
       let checked: Edits | null | undefined;
-      const report = await afterRedactionReopen(verdict.message, verdict.success, reopen, async () => {
-        if (reopened === null) return null;
-        checked = asDocument(reopened, () => edits);
-        return !!checked && call("redaction_output_matches", { doc: checked.doc, digest: result.digest });
-      });
+      const report = await afterRedactionReopen(
+        verdict.message,
+        verdict.success,
+        reopen,
+        async () => {
+          if (reopened === null) return null;
+          checked = asDocument(reopened, () => edits);
+          return (
+            !!checked &&
+            call("redaction_output_matches", { doc: checked.doc, digest: result.digest })
+          );
+        },
+      );
       const show = () => {
         if (!checked || checked === edits) say(report.message, [], resultTone(report.success));
       };
@@ -4457,19 +5343,19 @@
           defaultPath: `${suggested} ${namePages(slots)}.pdf`,
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      if (!chosen) return;
-      // The same report `saveCopy` gives, and it was missing until 2026-08-24
-      // while `lib.rs`'s comment on `extract_pages` said "the reader is told the
-      // same way". An extract from a file that changed underneath is built from
-      // the newer version exactly as a copy is; saying nothing left that to be
-      // discovered.
-      // Said, and green unless the source changed: `afterExtract`.
-      const extracted = await edits.extractPages(openPathName, chosen, slots);
-      say(afterExtract(extracted, chosen, slots.length), [], resultTone(!extracted.changed));
-    } catch (e) {
+        if (!chosen) return;
+        // The same report `saveCopy` gives, and it was missing until 2026-08-24
+        // while `lib.rs`'s comment on `extract_pages` said "the reader is told the
+        // same way". An extract from a file that changed underneath is built from
+        // the newer version exactly as a copy is; saying nothing left that to be
+        // discovered.
+        // Said, and green unless the source changed: `afterExtract`.
+        const extracted = await edits.extractPages(openPathName, chosen, slots);
+        say(afterExtract(extracted, chosen, slots.length), [], resultTone(!extracted.changed));
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      say(String(e));
-    }
+        say(String(e));
+      }
     });
   }
 
@@ -4500,15 +5386,15 @@
           defaultPath: `${suggested}.pdf`,
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      if (!chosen) return;
-      // A result, not a problem: until 2026-11-15 it was drawn red and read
-      // out through the alert region as an interruption.
-      const split = await edits.splitDocument(openPathName, chosen, groups);
-      say(afterSplit(split), [], resultTone(!split.changed && split.paths.length > 0));
-    } catch (e) {
+        if (!chosen) return;
+        // A result, not a problem: until 2026-11-15 it was drawn red and read
+        // out through the alert region as an interruption.
+        const split = await edits.splitDocument(openPathName, chosen, groups);
+        say(afterSplit(split), [], resultTone(!split.changed && split.paths.length > 0));
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      say(String(e));
-    }
+        say(String(e));
+      }
     });
   }
 
@@ -4561,22 +5447,21 @@
           title: TEXT().chooseMerge,
           filters: [{ name: "PDF", extensions: ["pdf"] }],
         });
-      const others =
-        typeof picked === "string" ? [picked] : (picked ?? []);
-      if (others.length === 0) return;
-      const suggested = basename(openPathName).replace(/\.pdf$/i, "");
-      const chosen = await saveDialog({
-        title: TEXT().saveMerged,
-        defaultPath: TEXT().mergedName(suggested),
-        filters: [{ name: "PDF", extensions: ["pdf"] }],
-      });
-      if (!chosen) return;
-      const merged = await edits.mergeDocuments(openPathName, chosen, others);
-      say(afterMerge(merged), [], resultTone(!merged.changed));
-    } catch (e) {
+        const others = typeof picked === "string" ? [picked] : (picked ?? []);
+        if (others.length === 0) return;
+        const suggested = basename(openPathName).replace(/\.pdf$/i, "");
+        const chosen = await saveDialog({
+          title: TEXT().saveMerged,
+          defaultPath: TEXT().mergedName(suggested),
+          filters: [{ name: "PDF", extensions: ["pdf"] }],
+        });
+        if (!chosen) return;
+        const merged = await edits.mergeDocuments(openPathName, chosen, others);
+        say(afterMerge(merged), [], resultTone(!merged.changed));
+      } catch (e) {
         if (e instanceof SaveCancelled) return;
-      say(String(e));
-    }
+        say(String(e));
+      }
     });
   }
 
@@ -4598,12 +5483,14 @@
       try {
         const queued = __TPDF_CHECKS__ ? queuedPictures : null;
         queuedPictures = null;
-        const picked = queued ?? await openDialog({
-          multiple: true,
-          directory: false,
-          title: TEXT().choosePictures,
-          filters: [{ name: TEXT().pictures, extensions: PICTURE_EXTENSIONS }],
-        });
+        const picked =
+          queued ??
+          (await openDialog({
+            multiple: true,
+            directory: false,
+            title: TEXT().choosePictures,
+            filters: [{ name: TEXT().pictures, extensions: PICTURE_EXTENSIONS }],
+          }));
         const images = typeof picked === "string" ? [picked] : (picked ?? []);
         const first = images[0];
         if (first === undefined) return;
@@ -4643,52 +5530,70 @@
       const source = openPathName;
       try {
         let signingSuccess = false;
-        const said = await signing.signDocument({
-          // Inside the task and before anything of this flow's own is raised,
-          // which is where the six other flows that write call it and where
-          // `applyEdit` still takes what it commits.
-          settle: settleDrafts,
-          dirty: () => dirty,
-          openPath: source,
-          list: () => call("sign_identities"),
-          choose: (choices, into) => signing.askIdentity(choices, undefined, into, field?.hidden ?? false),
-          savedImage: () => loadSignature(),
-          // The preview is drawn in this document's worker by the signing's
-          // own code; the drawing dialog is Phase 4's, named for this use.
-          appearance: (identity, saved) =>
-            askAppearance({
-              saved,
-              fieldSize: field ? fieldSize(field) : null,
-              preview: (image, options, size) =>
-                call("sign_preview", { doc, identity, size, image, options }),
-              draw: (savedChanged) => signatureDialog?.ask(APPEARANCE_WORDS, savedChanged) ?? Promise.resolve(null),
-            }),
-          // The viewer that is showing the document now: a tab switch while
-          // this waits destroys it, which answers `null` and ends the signing.
-          place: async () => {
-            if (!viewer) return null;
-            // Amber: an instruction to act on now, not a failure.
-            say(signing.PLACE, [], "attention");
-            const placed = await viewer.armPlacement();
-            // Dragged or cancelled, the instruction is done. Left standing, it
-            // stayed on screen after Esc ended the signing, since a cancelled
-            // signing says nothing more.
-            if (error === spoken(signing.PLACE)) say(null);
-            return placed;
+        const said = await signing.signDocument(
+          {
+            // Inside the task and before anything of this flow's own is raised,
+            // which is where the six other flows that write call it and where
+            // `applyEdit` still takes what it commits.
+            settle: settleDrafts,
+            dirty: () => dirty,
+            openPath: source,
+            list: () => call("sign_identities"),
+            choose: (choices, into) =>
+              signing.askIdentity(choices, undefined, into, field?.hidden ?? false),
+            savedImage: () => loadSignature(),
+            // The preview is drawn in this document's worker by the signing's
+            // own code; the drawing dialog is Phase 4's, named for this use.
+            appearance: (identity, saved) =>
+              askAppearance({
+                saved,
+                fieldSize: field ? fieldSize(field) : null,
+                preview: (image, options, size) =>
+                  call("sign_preview", { doc, identity, size, image, options }),
+                draw: (savedChanged) =>
+                  signatureDialog?.ask(APPEARANCE_WORDS, savedChanged) ?? Promise.resolve(null),
+              }),
+            // The viewer that is showing the document now: a tab switch while
+            // this waits destroys it, which answers `null` and ends the signing.
+            place: async () => {
+              if (!viewer) return null;
+              // Amber: an instruction to act on now, not a failure.
+              say(signing.PLACE, [], "attention");
+              const placed = await viewer.armPlacement();
+              // Dragged or cancelled, the instruction is done. Left standing, it
+              // stayed on screen after Esc ended the signing, since a cancelled
+              // signing says nothing more.
+              if (error === spoken(signing.PLACE)) say(null);
+              return placed;
+            },
+            saveAs: (suggested) => signedDestination(suggested, TEXT().saveSigned),
+            sign: (identity, path, placement, timestamp, longTerm, into, lock, replace) =>
+              call("sign_document", {
+                doc,
+                source,
+                identity,
+                path,
+                placement,
+                timestamp,
+                longTerm,
+                field: into,
+                lock,
+                replace,
+              }),
+            // A timestamp or long-term data that did not come: the question, then
+            // the signature the backend is holding written or dropped. The OS is
+            // not asked again.
+            stampFailed: (why) => signing.askAfterStampFailed(why),
+            longTermFailed: (why) => signing.askAfterLongTermFailed(why),
+            resume: (pending, timestamp, longTerm) =>
+              call("sign_resume", { pending, timestamp, longTerm }),
+            discard: (pending) => call("sign_discard", { pending }),
+            completed: (signed) => {
+              signingSuccess = signing.succeeded(signed);
+            },
           },
-          saveAs: (suggested) => signedDestination(suggested, TEXT().saveSigned),
-          sign: (identity, path, placement, timestamp, longTerm, into, lock, replace) =>
-            call("sign_document", { doc, source, identity, path, placement, timestamp, longTerm, field: into, lock, replace }),
-          // A timestamp or long-term data that did not come: the question, then
-          // the signature the backend is holding written or dropped. The OS is
-          // not asked again.
-          stampFailed: (why) => signing.askAfterStampFailed(why),
-          longTermFailed: (why) => signing.askAfterLongTermFailed(why),
-          resume: (pending, timestamp, longTerm) =>
-            call("sign_resume", { pending, timestamp, longTerm }),
-          discard: (pending) => call("sign_discard", { pending }),
-          completed: (signed) => { signingSuccess = signing.succeeded(signed); },
-        }, field);
+          field,
+        );
         if (said) say(said, [], resultTone(signingSuccess));
       } catch (e) {
         say(String(e));
@@ -4741,11 +5646,17 @@
    * document's properties. The guard is `showProperties`'s.
    */
   async function askWindowsForRoot(): Promise<Properties> {
-    const wanted = openDoc, view = openView, model = edits, source = openPathName;
+    const wanted = openDoc,
+      view = openView,
+      model = edits,
+      source = openPathName;
     // eslint-disable-next-line @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error)
     if (wanted < 0 || !source) throw TEXT().noDocumentToAsk;
     const answer = await call("fetch_signature_roots", { doc: wanted, source });
-    if (stillIn(view, model)) asDocument(view, () => { properties = answer; });
+    if (stillIn(view, model))
+      asDocument(view, () => {
+        properties = answer;
+      });
     return answer;
   }
 
@@ -4770,12 +5681,16 @@
       return;
     }
 
-    const wanted = openDoc, view = openView, model = edits;
+    const wanted = openDoc,
+      view = openView,
+      model = edits;
     const display = propertiesDialog.show(null, "");
     try {
       const answer = await call("document_properties", { doc: wanted });
       if (!stillIn(view, model) || !propertiesDialog.isShowing(display)) return;
-      asDocument(view, () => { properties = answer; });
+      asDocument(view, () => {
+        properties = answer;
+      });
       propertiesDialog.show(answer, "");
     } catch (e) {
       if (!stillIn(view, model) || !propertiesDialog.isShowing(display)) return;
@@ -4867,7 +5782,12 @@
     read: () => call("explorer_state"),
     apply: (on, replace) => call("explorer_set", { on, replace }),
     confirm: (question) =>
-      confirmDialog(question, { title: TEXT().showInExplorer, kind: "info", okLabel: TEXT().replace, cancelLabel: TEXT().keepIt }),
+      confirmDialog(question, {
+        title: TEXT().showInExplorer,
+        kind: "info",
+        okLabel: TEXT().replace,
+        cancelLabel: TEXT().keepIt,
+      }),
     say: (text) => (notice = text),
     changed: () => refreshMenu(),
   });
@@ -4903,7 +5823,10 @@
   function cancelToolbarTool(): void {
     // Done, or Select, while text is being edited: the editor applies its
     // draft, closes and gives the PDF the keyboard itself.
-    if (textEditor) { textEditor.finish(); return; }
+    if (textEditor) {
+      textEditor.finish();
+      return;
+    }
     viewer?.cancelDraw();
     viewer?.focus();
   }
@@ -4935,51 +5858,107 @@
     const tab = tabs.find(id);
     if (!tab) return;
     const across = otherSide(panes.sideOf(id));
-    contextMenu?.show(["tab.reveal", "tab.copyPath", "tab.copyName", "---", "tab.moveStart", "tab.moveEnd", "tab.moveSide", "---", "tab.close", "tab.closeOthers", "tab.closeLeft", "tab.closeRight", "file.closeAll"], { x: event.clientX, y: event.clientY }, [{
-      id: "tab.moveStart", title: TEXT().moveToStart,
-      enabled: () => tabs.find(id) === tab && tabs.all.length > 1,
-      run: () => { tabs.moveTo(id, "start"); refreshTabs(); },
-    }, {
-      id: "tab.moveEnd", title: TEXT().moveToEnd,
-      enabled: () => tabs.find(id) === tab && tabs.all.length > 1,
-      run: () => { tabs.moveTo(id, "end"); refreshTabs(); },
-    }, {
-      // Named for where the tab goes. With one side, the right one is made.
-      id: "tab.moveSide", title: TEXT().moveToSide(across),
-      enabled: () => tabs.find(id) === tab && tabs.all.length > 1 && !opening && !documentBusy,
-      run: async () => { await moveTab(id, across); },
-    }, {
-      id: "tab.reveal",
-      title: revealTitle(),
-      enabled: () => tabs.find(id) === tab,
-      run: async () => {
-        try { await call("reveal_file", { path: tab.path }); }
-        catch (error) { say(String(error)); }
-      },
-    }, {
-      id: "tab.copyPath", title: TEXT().copyPath,
-      enabled: () => tabs.find(id) === tab,
-      run: async () => {
-        try { await navigator.clipboard.writeText(tab.path); }
-        catch (error) { say(TEXT().copyPathFailed(spokenError(error))); }
-      },
-    }, {
-      id: "tab.copyName", title: TEXT().copyFileName,
-      enabled: () => tabs.find(id) === tab,
-      run: async () => {
-        try { await navigator.clipboard.writeText(basename(tab.path)); }
-        catch (error) { say(TEXT().copyNameFailed(spokenError(error))); }
-      },
-    }, {
-      id: "tab.close", title: TEXT().close,
-      enabled: () => tabs.find(id) === tab && !opening && !documentBusy,
-      run: () => closeTab(id),
-    }, ...(["others", "left", "right"] as const).map((which) => ({
-      id: { others: "tab.closeOthers", left: "tab.closeLeft", right: "tab.closeRight" }[which],
-      title: { others: TEXT().closeOthers, left: TEXT().closeLeft, right: TEXT().closeRight }[which],
-      enabled: () => tabs.find(id) === tab && !opening && !documentBusy && tabsClosedBy(id, which).length > 0,
-      run: () => closeTabs(tabsClosedBy(id, which)),
-    }))]);
+    contextMenu?.show(
+      [
+        "tab.reveal",
+        "tab.copyPath",
+        "tab.copyName",
+        "---",
+        "tab.moveStart",
+        "tab.moveEnd",
+        "tab.moveSide",
+        "---",
+        "tab.close",
+        "tab.closeOthers",
+        "tab.closeLeft",
+        "tab.closeRight",
+        "file.closeAll",
+      ],
+      { x: event.clientX, y: event.clientY },
+      [
+        {
+          id: "tab.moveStart",
+          title: TEXT().moveToStart,
+          enabled: () => tabs.find(id) === tab && tabs.all.length > 1,
+          run: () => {
+            tabs.moveTo(id, "start");
+            refreshTabs();
+          },
+        },
+        {
+          id: "tab.moveEnd",
+          title: TEXT().moveToEnd,
+          enabled: () => tabs.find(id) === tab && tabs.all.length > 1,
+          run: () => {
+            tabs.moveTo(id, "end");
+            refreshTabs();
+          },
+        },
+        {
+          // Named for where the tab goes. With one side, the right one is made.
+          id: "tab.moveSide",
+          title: TEXT().moveToSide(across),
+          enabled: () => tabs.find(id) === tab && tabs.all.length > 1 && !opening && !documentBusy,
+          run: async () => {
+            await moveTab(id, across);
+          },
+        },
+        {
+          id: "tab.reveal",
+          title: revealTitle(),
+          enabled: () => tabs.find(id) === tab,
+          run: async () => {
+            try {
+              await call("reveal_file", { path: tab.path });
+            } catch (error) {
+              say(String(error));
+            }
+          },
+        },
+        {
+          id: "tab.copyPath",
+          title: TEXT().copyPath,
+          enabled: () => tabs.find(id) === tab,
+          run: async () => {
+            try {
+              await navigator.clipboard.writeText(tab.path);
+            } catch (error) {
+              say(TEXT().copyPathFailed(spokenError(error)));
+            }
+          },
+        },
+        {
+          id: "tab.copyName",
+          title: TEXT().copyFileName,
+          enabled: () => tabs.find(id) === tab,
+          run: async () => {
+            try {
+              await navigator.clipboard.writeText(basename(tab.path));
+            } catch (error) {
+              say(TEXT().copyNameFailed(spokenError(error)));
+            }
+          },
+        },
+        {
+          id: "tab.close",
+          title: TEXT().close,
+          enabled: () => tabs.find(id) === tab && !opening && !documentBusy,
+          run: () => closeTab(id),
+        },
+        ...(["others", "left", "right"] as const).map((which) => ({
+          id: { others: "tab.closeOthers", left: "tab.closeLeft", right: "tab.closeRight" }[which],
+          title: { others: TEXT().closeOthers, left: TEXT().closeLeft, right: TEXT().closeRight }[
+            which
+          ],
+          enabled: () =>
+            tabs.find(id) === tab &&
+            !opening &&
+            !documentBusy &&
+            tabsClosedBy(id, which).length > 0,
+          run: () => closeTabs(tabsClosedBy(id, which)),
+        })),
+      ],
+    );
   }
 
   /**
@@ -5091,14 +6070,18 @@
   const screenChanges = new Serial();
 
   function changeScreen(change: () => void | Promise<void>): void {
-    void screenChanges.run(async () => {
-      await change();
-      showScreen();
-    }).catch((error: unknown) => say(String(error)));
+    void screenChanges
+      .run(async () => {
+        await change();
+        showScreen();
+      })
+      .catch((error: unknown) => say(String(error)));
   }
 
   function toggleFullScreen() {
-    changeScreen(() => screen.mode === "window" ? screen.full(getCurrentWindow()) : screen.leave(getCurrentWindow()));
+    changeScreen(() =>
+      screen.mode === "window" ? screen.full(getCurrentWindow()) : screen.leave(getCurrentWindow()),
+    );
   }
 
   function togglePresentation() {
@@ -5117,12 +6100,13 @@
     screenBlank = screen.blank;
     const presenting = screen.mode === "presenting";
     document.documentElement.classList.toggle("presenting", presenting);
-    for (const id of [openView, ...stage.parked]) asDocument(id, () => {
-      if (!viewer) return;
-      screen.show(viewer);
-      viewer.setPresenting(presenting);
-      viewer.rereadSurround();
-    });
+    for (const id of [openView, ...stage.parked])
+      asDocument(id, () => {
+        if (!viewer) return;
+        screen.show(viewer);
+        viewer.setPresenting(presenting);
+        viewer.rereadSurround();
+      });
   }
 
   /**
@@ -5147,10 +6131,12 @@
     // nothing --- so routed that way, a reader who inverts and quits without
     // scrolling would find the preference forgotten.
     const invert = invertPages;
-    void sessionWrites.run(() => call("session_set_invert_pages", { invert })).catch(() => {
-      // Same posture as a failed place write: losing the preference is worth
-      // less than a dialog saying so.
-    });
+    void sessionWrites
+      .run(() => call("session_set_invert_pages", { invert }))
+      .catch(() => {
+        // Same posture as a failed place write: losing the preference is worth
+        // less than a dialog saying so.
+      });
   }
 
   /**
@@ -5197,39 +6183,43 @@
           ? null
           : {
               printers: () => call("print_printers", {}),
-              setup: (settings: PrintSettings) => call("print_setup", { job: preview.job, settings }),
-              driver: (settings: PrintSettings) => call("print_printer_settings", { job: preview.job, settings }),
+              setup: (settings: PrintSettings) =>
+                call("print_setup", { job: preview.job, settings }),
+              driver: (settings: PrintSettings) =>
+                call("print_printer_settings", { job: preview.job, settings }),
             };
         const answer = await printPreviewDialog.ask(
           basename(openPathName),
           preview.pages,
-          (index, width, marks) => call("print_preview_page", { job: preview.job, index, width, marks }),
+          (index, width, marks) =>
+            call("print_preview_page", { job: preview.job, index, width, marks }),
           chooser,
           // The job's pages are the document's, in order: the page shown is
           // the job's page of the same number.
           status ? status.page - 1 : -1,
         );
-        if (answer.print) await call("print_confirm", { job: preview.job, settings: answer.settings });
+        if (answer.print)
+          await call("print_confirm", { job: preview.job, settings: answer.settings });
         else await call("print_discard", { job: preview.job });
-    } catch (e) {
-      // Shown, unlike a failed place write. This one the reader is standing
-      // there waiting for: a print command that silently does nothing reads as
-      // a broken application, and there are several ways for this one to
-      // refuse -- an encrypted document, a job PDFKit will not read back, a
-      // page count that does not match what was asked for, and a file that has
-      // changed on disk since it was opened.
-      //
-      // The last of those is the reason this goes through the rules rather than
-      // straight to `say`. It said `String(e)` until the refusal grew fields,
-      // and a sentence naming a fallback has to arrive with the fallback beside
-      // it: the reader's unsaved edits are what the job would have been built
-      // from, so Save a copy keeps them and Reload starts again from the file
-      // underneath. A print closes nothing, so `reopen` never arrives here and
-      // the window has nothing to reopen; `afterRefusal` reads that from the
-      // flags rather than from which command it was called by.
-      const prompt = afterRefusal(refusalOf(e));
-      say(prompt.message, prompt.offers);
-    }
+      } catch (e) {
+        // Shown, unlike a failed place write. This one the reader is standing
+        // there waiting for: a print command that silently does nothing reads as
+        // a broken application, and there are several ways for this one to
+        // refuse -- an encrypted document, a job PDFKit will not read back, a
+        // page count that does not match what was asked for, and a file that has
+        // changed on disk since it was opened.
+        //
+        // The last of those is the reason this goes through the rules rather than
+        // straight to `say`. It said `String(e)` until the refusal grew fields,
+        // and a sentence naming a fallback has to arrive with the fallback beside
+        // it: the reader's unsaved edits are what the job would have been built
+        // from, so Save a copy keeps them and Reload starts again from the file
+        // underneath. A print closes nothing, so `reopen` never arrives here and
+        // the window has nothing to reopen; `afterRefusal` reads that from the
+        // flags rather than from which command it was called by.
+        const prompt = afterRefusal(refusalOf(e));
+        say(prompt.message, prompt.offers);
+      }
     });
   }
 
@@ -5271,9 +6261,7 @@
       // with a page of the *file* and a reader can be looking at a page tpdf
       // made --- which is in no file and cannot be restored. The page before it
       // is where they would have been had they not inserted one.
-      page: inFile
-        ? (edits?.map.nearestSourceAt(where.page) ?? where.page)
-        : where.page,
+      page: inFile ? (edits?.map.nearestSourceAt(where.page) ?? where.page) : where.page,
       top_pt: where.top,
       zoom: layout.zoom,
       fit: layout.fit,
@@ -5343,7 +6331,9 @@
    * does what it says.
    */
   async function reloadDocument(): Promise<void> {
-    const path = openPathName, view = openView, model = edits;
+    const path = openPathName,
+      view = openView,
+      model = edits;
     if (!path) return;
     // Reload reopens the file, which closes the document and spends the journal.
     // On an unedited document that costs nothing; on an edited one it is the
@@ -5410,11 +6400,12 @@
   function setDiskChangeMode(mode: DiskChangeMode): void {
     diskChangeMode = mode;
     const kept = writeDiskChangeMode(mode);
-    notice = {
-      ask: TEXT().diskAsk,
-      reload: TEXT().diskReload,
-      ignore: TEXT().diskIgnore,
-    }[mode] + (kept ? "" : TEXT().choiceNotKept);
+    notice =
+      {
+        ask: TEXT().diskAsk,
+        reload: TEXT().diskReload,
+        ignore: TEXT().diskIgnore,
+      }[mode] + (kept ? "" : TEXT().choiceNotKept);
     refreshMenu();
   }
 
@@ -5550,9 +6541,10 @@
 
   /** Puts the focus on a row of the blank page, or on its button for -1. */
   function focusStartRow(index: number) {
-    const target = index < 0
-      ? startHost?.querySelector<HTMLElement>(".start-open")
-      : startHost?.querySelectorAll<HTMLElement>(".recent-open")[index];
+    const target =
+      index < 0
+        ? startHost?.querySelector<HTMLElement>(".start-open")
+        : startHost?.querySelectorAll<HTMLElement>(".recent-open")[index];
     target?.focus();
   }
 
@@ -5668,9 +6660,14 @@
 
   function onFindInput() {
     clearTimeout(findTimer);
-    const wanted = query, view = openView;
+    const wanted = query,
+      view = openView;
     findTimer = setTimeout(
-      () => asDocument(view, () => { findTimer = 0; viewer?.search(wanted); }),
+      () =>
+        asDocument(view, () => {
+          findTimer = 0;
+          viewer?.search(wanted);
+        }),
       FIND_DEBOUNCE_MS,
     );
   }
@@ -5734,7 +6731,8 @@
       return;
     }
     const focused = document.activeElement;
-    if (!title && (focused === null || focused === document.body) && startPageKey(event, -1)) return;
+    if (!title && (focused === null || focused === document.body) && startPageKey(event, -1))
+      return;
     handleWindowKey(event, {
       onError: say,
       actions: appActions,
@@ -5834,9 +6832,7 @@
       // the click arrives.
       window.addEventListener("pointerdown", (event) => {
         if (!contextMenu?.isOpen) return;
-        const inside = (event.target as HTMLElement | null)?.closest?.(
-          ".context-menu",
-        );
+        const inside = (event.target as HTMLElement | null)?.closest?.(".context-menu");
         if (inside) return;
         contextMenu.close();
         // The pick goes with the menu it was made for. It is not a selection a
@@ -5854,9 +6850,7 @@
         // On the document surface, offer what a selection can do. Elsewhere --
         // the toolbar, the panel's chrome -- nothing is offered, and nothing is
         // the right answer rather than a menu of commands about somewhere else.
-        const onSurface = (event.target as HTMLElement | null)?.closest?.(
-          ".surface",
-        );
+        const onSurface = (event.target as HTMLElement | null)?.closest?.(".surface");
         if (onSurface) {
           const at = { x: event.clientX, y: event.clientY };
           // A mark under the pointer wins, because a right-click on a highlight
@@ -5927,17 +6921,26 @@
           try {
             await settled;
             const unsaved = unsavedTabs();
-            if (unsaved.length && !await confirmDialog(
-              TEXT().discardChangesOnQuit(unsaved.length),
-              { title: TEXT().closeTpdf, kind: "warning", okLabel: TEXT().discardChanges, cancelLabel: TEXT().keepOpen },
-            )) return;
+            if (
+              unsaved.length &&
+              !(await confirmDialog(TEXT().discardChangesOnQuit(unsaved.length), {
+                title: TEXT().closeTpdf,
+                kind: "warning",
+                okLabel: TEXT().discardChanges,
+                cancelLabel: TEXT().keepOpen,
+              }))
+            )
+              return;
             await Promise.all([places.settled(), tabRecorder.settled(), sessionWrites.settled()]);
             await getCurrentWindow().destroy();
           } catch (e) {
             // As `closeTab`: a draft that cannot be committed is said, and the
             // window stays, since its words are not in the document yet.
             say(String(e));
-          } finally { opening = false; release(); }
+          } finally {
+            opening = false;
+            release();
+          }
         });
       });
 
@@ -5995,7 +6998,9 @@
       });
       // The same guard, kept in `hiddentext.ts`.
       await listen<HiddenProgress>(HIDDEN_PROGRESS_EVENT, (event) => {
-        hiddenRuns.report(event.payload, (line) => { blockingTask = line; });
+        hiddenRuns.report(event.payload, (line) => {
+          blockingTask = line;
+        });
       });
       await listen<PrintFailure>(PRINT_FAILURE_EVENT, ({ payload }) => {
         const reason = printFailure(payload);
@@ -6007,7 +7012,9 @@
         clearTimeout(printMessageTimer);
         printProgress = event.payload;
         if (!stoppable(event.payload)) {
-          printMessageTimer = setTimeout(() => { printProgress = null; }, 5000);
+          printMessageTimer = setTimeout(() => {
+            printProgress = null;
+          }, 5000);
         }
       });
       // Together rather than one after the other. Neither answer feeds the
@@ -6015,10 +7022,7 @@
       // disk from last time --- and both are round trips on the path between the
       // window appearing and the first page being asked for, which is the part
       // of startup a reader is watching.
-      const [handed, restored] = await Promise.all([
-        call("pending_launch_paths"),
-        loadSession(),
-      ]);
+      const [handed, restored] = await Promise.all([call("pending_launch_paths"), loadSession()]);
       session = restored;
       // From the session already in hand, so opening the palette on the first
       // keystroke costs nothing. Refreshed from disk after that -- see
@@ -6038,7 +7042,7 @@
       const refusedFront: string[] = [];
       for (const [index, given] of plan.show.entries()) {
         const path = given.path;
-        if (await openPath(path, plan.resuming) === null) refusedFront.push(path);
+        if ((await openPath(path, plan.resuming)) === null) refusedFront.push(path);
         await placeOpened(given);
         const request = handed[index]?.request;
         if (request !== undefined) await call("acknowledge_launch_path", { request });
@@ -6046,12 +7050,15 @@
       // Acknowledge each request after handling it. The initial drain also
       // collects arrivals between the startup snapshot and listener registration.
       const launchNotifications = new Serial();
-      const drainLaunches = () => launchNotifications.run(async () => {
-        for (const given of await call("pending_launch_paths")) {
-          await openFromOutside(given);
-          await call("acknowledge_launch_path", { request: given.request });
-        }
-      }).catch((error) => say(spokenError(error)));
+      const drainLaunches = () =>
+        launchNotifications
+          .run(async () => {
+            for (const given of await call("pending_launch_paths")) {
+              await openFromOutside(given);
+              await call("acknowledge_launch_path", { request: given.request });
+            }
+          })
+          .catch((error) => say(spokenError(error)));
       const openEvent = await call("launch_open_event");
       await listen(openEvent, () => void drainLaunches());
       void drainLaunches();
@@ -6078,8 +7085,15 @@
           .then(() => openBehind(plan.behind, plan.order, tabHost(false)))
           // Before the recorder is released: a quit between the two would
           // otherwise record the tabs that came back as one side.
-          .then(async (refused) => { await restoreSides(plan.sides); unopenedTabs(refused); })
-          .finally(() => { tabRecorder.release(); refreshTabs(); refreshMenu(); });
+          .then(async (refused) => {
+            await restoreSides(plan.sides);
+            unopenedTabs(refused);
+          })
+          .finally(() => {
+            tabRecorder.release();
+            refreshTabs();
+            refreshMenu();
+          });
       } else if (unopenedTabs([])) {
         // The open that failed may already have written the shorter list.
         refreshTabs();
@@ -6095,24 +7109,36 @@
           // Through `openPath`, never `openDocument`: the chain is the thing
           // the `race` phase exists to exercise, and a check that went around
           // it would be testing a second implementation of the open.
-          open: async (path) => { await openPath(path); },
+          open: async (path) => {
+            await openPath(path);
+          },
           hasViewer: () => viewer !== null,
           tabs: () => tabRows,
           status: () => status,
           beside: () => asDocument(panes.front(otherSide(panes.focused)), () => viewer) ?? null,
           viewer: () => viewer,
           edits: () => edits,
-          apply: async (run) => { await applyEdit(run); },
+          apply: async (run) => {
+            await applyEdit(run);
+          },
           // The check names a tab by the id `tabs` below gave it.
           activate: (id) => activateTab(id as ViewId),
           close: (id) => closeTab(id as ViewId),
           run: (id, argument) => commands.run(id, argument),
           importPages: (path) => importPagesFrom(path),
           answerSave: (path) => signSaves?.queue(path),
-          answerPictures: (paths) => { queuedPictures = paths; },
+          answerPictures: (paths) => {
+            queuedPictures = paths;
+          },
           saveSuggestions: () => signSaves?.asked ?? [],
           pendingImport: () => pendingImports.current(edits?.doc ?? null),
-          idle: async () => { await pendingEdit; await formLayer?.settle(); await textEditor?.settle(); await documentTasks.idle(); await tick(); },
+          idle: async () => {
+            await pendingEdit;
+            await formLayer?.settle();
+            await textEditor?.settle();
+            await documentTasks.idle();
+            await tick();
+          },
           openings: () => opens.run(async () => {}),
         })
       )
@@ -6142,8 +7168,11 @@
           marks: () => edits?.state.marks ?? [],
           pages: () => edits?.state.pages ?? [],
           path: () => openPathName,
-          answerPictures: (paths) => { queuedPictures = paths; },
-          picturePixels: (id) => edits ? edits.picturePixels(id) : Promise.reject(new Error("no document")),
+          answerPictures: (paths) => {
+            queuedPictures = paths;
+          },
+          picturePixels: (id) =>
+            edits ? edits.picturePixels(id) : Promise.reject(new Error("no document")),
           held: () => markClipboard.marks.map((mark) => mark.kind),
           said: () => error,
           lastRegion: () => lastRegion,
@@ -6151,14 +7180,16 @@
           told: () => notice,
           attachments: async () => {
             const doc = openDoc;
-            return doc < 0 ? [] : (await call("document_properties", { doc })).embedded ?? [];
+            return doc < 0 ? [] : ((await call("document_properties", { doc })).embedded ?? []);
           },
         })
       )
         return;
 
       await runSessionCheckIfRequested({
-        open: async (path) => { await openPath(path); },
+        open: async (path) => {
+          await openPath(path);
+        },
         viewer: () => viewer,
         root: () => surface,
         path: () => openPathName,
@@ -6169,8 +7200,12 @@
         tabs: () => tabs.all.map((tab) => tab.path),
         setRestoreTabs,
         reopenLastTabs,
-        writesSettled: async () => { await Promise.all([places.settled(), tabRecorder.settled(), sessionWrites.settled()]); },
-        moveToOtherSide: async () => { await moveTab(openView, otherSide(panes.focused)); },
+        writesSettled: async () => {
+          await Promise.all([places.settled(), tabRecorder.settled(), sessionWrites.settled()]);
+        },
+        moveToOtherSide: async () => {
+          await moveTab(openView, otherSide(panes.focused));
+        },
         recentCommands: () =>
           commands
             .all()
@@ -6186,8 +7221,7 @@
       directory: false,
       filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
-    for (const path of typeof chosen === "string" ? [chosen] : chosen ?? [])
-      await openPath(path);
+    for (const path of typeof chosen === "string" ? [chosen] : (chosen ?? [])) await openPath(path);
   }
 
   /**
@@ -6231,15 +7265,15 @@
         await documentTasks.idle();
         await settleDocument();
         // One name for each document: one on both sides is two tabs.
-        return unsavedTabs()
-          .map((tab) => basename(tab.path));
+        return unsavedTabs().map((tab) => basename(tab.path));
       },
-      confirm: (prompt) => confirmDialog(prompt.message, {
-        title: prompt.title,
-        kind: "warning",
-        okLabel: prompt.okLabel,
-        cancelLabel: prompt.cancelLabel,
-      }),
+      confirm: (prompt) =>
+        confirmDialog(prompt.message, {
+          title: prompt.title,
+          kind: "warning",
+          okLabel: prompt.okLabel,
+          cancelLabel: prompt.cancelLabel,
+        }),
       settled: async () => {
         await places.settled();
         await tabRecorder.settled();
@@ -6260,7 +7294,9 @@
       say: (message) => say(message),
       // The busy state every edit already obeys: `applyEdit` refuses, and the
       // edit commands grey.
-      setSurfaceInert: (inert) => { updateExitHeld = inert; },
+      setSurfaceInert: (inert) => {
+        updateExitHeld = inert;
+      },
       hold: () => documentTasks.hold(),
     });
     refreshMenu();
@@ -6269,13 +7305,9 @@
   function setAutomaticUpdates(enabled: boolean): void {
     try {
       updates.setAutomatic(enabled);
-      notice = enabled
-        ? TEXT().updatesOn
-        : TEXT().updatesOff;
+      notice = enabled ? TEXT().updatesOn : TEXT().updatesOff;
     } catch {
-      notice = enabled
-        ? TEXT().updatesOnNotKept
-        : TEXT().updatesOffNotKept;
+      notice = enabled ? TEXT().updatesOnNotKept : TEXT().updatesOffNotKept;
     }
     refreshMenu();
   }
@@ -6285,7 +7317,11 @@
   }
 
   function matchingTab(path: string, prefer?: ViewId, forOutput = false) {
-    return tabs.matchingPath(path, (name, candidates) => matchingFile(name, candidates, forOutput), prefer);
+    return tabs.matchingPath(
+      path,
+      (name, candidates) => matchingFile(name, candidates, forOutput),
+      prefer,
+    );
   }
 
   /**
@@ -6322,27 +7358,34 @@
     // place it tore the document down under a task still running on it.
     const reloadView = resume && !afterWrite ? openView : null;
     const ready = afterWrite ? Promise.resolve() : documentTasks.idle();
-    return ready.then(() => opens.run(async () => {
-      if ((reloadView !== null && openView !== reloadView) || (discard && edits !== discard)) return null;
-      const existing = resume ? undefined : await matchingTab(path, tabs.active);
-      // A document already open is shown where it is, on its own side.
-      if (existing) {
-        await showTabNow(existing.view);
-        viewer?.focus();
-        return openView === existing.view ? openView : null;
-      }
-      const failed = await openDocument(path, resuming, resume, undefined, afterWrite, discard);
-      // A second view of a document that was saved or reloaded went with the
-      // old handle. It is mounted again on the new one, where it was. So is
-      // the tab of a reload that failed, on the handle it had, and the reader
-      // is then told why in the document that is shown.
-      if (resume && panes.plan().mount.length) {
-        opening = true;
-        try { await showPanes(failed); }
-        finally { opening = false; refreshMenu(); }
-      }
-      return failed === null && openPathName === path && openView !== NO_VIEW ? openView : null;
-    }));
+    return ready.then(() =>
+      opens.run(async () => {
+        if ((reloadView !== null && openView !== reloadView) || (discard && edits !== discard))
+          return null;
+        const existing = resume ? undefined : await matchingTab(path, tabs.active);
+        // A document already open is shown where it is, on its own side.
+        if (existing) {
+          await showTabNow(existing.view);
+          viewer?.focus();
+          return openView === existing.view ? openView : null;
+        }
+        const failed = await openDocument(path, resuming, resume, undefined, afterWrite, discard);
+        // A second view of a document that was saved or reloaded went with the
+        // old handle. It is mounted again on the new one, where it was. So is
+        // the tab of a reload that failed, on the handle it had, and the reader
+        // is then told why in the document that is shown.
+        if (resume && panes.plan().mount.length) {
+          opening = true;
+          try {
+            await showPanes(failed);
+          } finally {
+            opening = false;
+            refreshMenu();
+          }
+        }
+        return failed === null && openPathName === path && openView !== NO_VIEW ? openView : null;
+      }),
+    );
   }
 
   /**
@@ -6380,10 +7423,14 @@
    * another document by the time the answer comes.
    */
   async function searchForward(shown: Viewer, pdf: string, raw: string): Promise<void> {
-    const view = openView, model = edits;
+    const view = openView,
+      model = edits;
     const current = forwardRequests.start(shown, () => stillIn(view, model, shown));
     const asked = parseForward(raw);
-    if ("problem" in asked) { say(asked.problem); return; }
+    if ("problem" in asked) {
+      say(asked.problem);
+      return;
+    }
     try {
       const found = await call("synctex_forward", { pdf, source: asked.source, line: asked.line });
       if (!current()) return;
@@ -6400,19 +7447,29 @@
   function editsFor(doc: DocumentInfo): Edits {
     const model: Edits = new Edits(doc.id, doc.page_count, async (merging = false) => {
       await settleDrafts(model);
-      await confirmSignatureSave(() => call("document_properties", { doc: doc.id }),
-        askSignatureSave, merging);
+      await confirmSignatureSave(
+        () => call("document_properties", { doc: doc.id }),
+        askSignatureSave,
+        merging,
+      );
     });
     return model;
   }
 
   /** Select a single-file output. Opening and overwriting must agree on file identity. */
-  async function saveDialog(options: SaveDialogOptions & { defaultPath: string }): Promise<string | null> {
+  async function saveDialog(
+    options: SaveDialogOptions & { defaultPath: string },
+  ): Promise<string | null> {
     const panel = () => nativeSaveDialog(options);
-    const path = __TPDF_CHECKS__ && signSaves ? await signSaves.ask(options.defaultPath, panel) : await panel();
+    const path =
+      __TPDF_CHECKS__ && signSaves
+        ? await signSaves.ask(options.defaultPath, panel)
+        : await panel();
     if (!path) return null;
     /* eslint-disable @typescript-eslint/only-throw-error -- a refusal is thrown as its sentence, like the backend's own rejections; catch sites print String(error) */
-    const open = await matchingTab(path, undefined, true).catch(() => { throw TEXT().destinationUnknown; });
+    const open = await matchingTab(path, undefined, true).catch(() => {
+      throw TEXT().destinationUnknown;
+    });
     if (open) throw TEXT().destinationOpen;
     /* eslint-enable @typescript-eslint/only-throw-error */
     return path;
@@ -6420,13 +7477,22 @@
 
   async function signedDestination(suggested: string, title: string) {
     const path = await saveDialog({
-      title, defaultPath: suggested, filters: [{ name: "PDF", extensions: ["pdf"] }],
+      title,
+      defaultPath: suggested,
+      filters: [{ name: "PDF", extensions: ["pdf"] }],
     });
     if (!path) return null;
     const replace = (await matchingFile(path, [path], true)) !== null;
-    if (replace && !await confirmDialog(TEXT().replaceSigned(path), {
-      title, kind: "warning", okLabel: TEXT().replace, cancelLabel: TEXT().keepIt,
-    })) return null;
+    if (
+      replace &&
+      !(await confirmDialog(TEXT().replaceSigned(path), {
+        title,
+        kind: "warning",
+        okLabel: TEXT().replace,
+        cancelLabel: TEXT().keepIt,
+      }))
+    )
+      return null;
     return { path, replace };
   }
 
@@ -6442,19 +7508,30 @@
    */
   function tabHost(asking: boolean): TabHost {
     return {
-      openBehind: (path) => opens.run(async () => {
-        if (await matchingTab(path, tabs.active)) return;
-        const doc = await openOrAsk(path, asking);
-        if (!doc.pages[0]) {
-          await call("close_document", { doc: doc.id }).catch(console.warn);
-          throw new Error("document reports no pages");
-        }
-        await tabRecorder.opened(path, matchingFile);
-        tabs.add({ view: viewOf(doc.id), doc, path, edits: editsFor(doc), place: null, ...freshState() });
-        panes.joined(viewOf(doc.id));
+      openBehind: (path) =>
+        opens.run(async () => {
+          if (await matchingTab(path, tabs.active)) return;
+          const doc = await openOrAsk(path, asking);
+          if (!doc.pages[0]) {
+            await call("close_document", { doc: doc.id }).catch(console.warn);
+            throw new Error("document reports no pages");
+          }
+          await tabRecorder.opened(path, matchingFile);
+          tabs.add({
+            view: viewOf(doc.id),
+            doc,
+            path,
+            edits: editsFor(doc),
+            place: null,
+            ...freshState(),
+          });
+          panes.joined(viewOf(doc.id));
+          refreshTabs();
+        }),
+      arrange: (order) => {
+        tabs.arrange(order);
         refreshTabs();
-      }),
-      arrange: (order) => { tabs.arrange(order); refreshTabs(); },
+      },
       showing: () => openDoc >= 0,
       showFirst: async () => {
         const first = tabs.all[0];
@@ -6487,9 +7564,11 @@
   function setRestoreTabs(restore: boolean): void {
     restoreTabs = restore;
     refreshMenu();
-    void sessionWrites.run(() => call("session_set_restore_tabs", { restore })).catch(() => {
-      tell(TEXT().restoreNotKept);
-    });
+    void sessionWrites
+      .run(() => call("session_set_restore_tabs", { restore }))
+      .catch(() => {
+        tell(TEXT().restoreNotKept);
+      });
   }
 
   /**
@@ -6546,118 +7625,141 @@
    * One options literal, and kept as one: the `wiring` gate reads the `pages`
    * block of it as text.
    */
-  function buildSidebar(host: HTMLElement, view: ViewId, doc: DocumentInfo, page: PageSize): Sidebar {
-    return new Sidebar(host, scoped<SidebarOptions>({
-      destinationTop: (page, top, edges) => viewer ? viewer.fileDestinationTop(page, top, edges) : top,
-      onNavigate: (target, top, edges) => {
-        viewer?.goToFileDestination(target, top, edges);
-        viewer?.focus();
-      },
-      // `outline`, not `links`: the two scans number their tokens
-      // independently, so the wrong word here opens a different address
-      // rather than failing. See `webopen::Source`.
-      onWebLink: (target) => void followWebLink("outline", target),
-      results: {
-        // Focus stays where it was, unlike an outline row. A reader picking
-        // hits off this list is comparing them, and taking focus to the page
-        // after each one means clicking back into the panel to try the next.
-        onPick: (index) => viewer?.showMatch(index),
-      },
-      comments: {
-        // Focus moves into the note, which is the opposite of the results
-        // list above and for the reason that distinguishes them: a hit is
-        // something to look at on the page, and a comment is something to
-        // *read* in the note that opens --- so the keyboard belongs there.
-        onPick: (id) => viewer?.showComment(id),
-      },
-      marks: {
-        // The comments row's reasoning, one step stronger: a reader who picks
-        // one of their own marks out of a list is reaching for the box that
-        // edits it, so the keyboard goes into the field. The keyboard walk is
-        // the route that deliberately does not --- there the reader is
-        // stepping rather than writing, and taking focus would strand them.
-        onPick: (id) => viewer?.showMark(id),
-        // The mark named by id, which nothing else in this file does --- see
-        // `removeMark` above for the rule this breaks and `marklist.ts` for
-        // why it has to. A mark the model could not place is listed here and
-        // nowhere else, so the open note cannot name it and this is its only
-        // way off. `applyEdit` is the same path every other edit takes, so it
-        // journals, undoes and refreshes the panel exactly as they do.
-        onRemove: (id) => void applyEdit((e) => e.unmark(id)),
-        // What the selection said when the mark was made, or "" --- see
-        // `covered` above for why this is held here and not in the model.
-        coveredFor: (id) => covered.of(id),
-      },
-      redactions: {
-        fill: redactionFill,
-        // Focus stays in the panel, which is the results list's arrangement
-        // rather than the marks list's, and for the results list's reason: a
-        // reader working down this list is *comparing* regions --- is that
-        // the right box, is that one too wide --- and taking the keyboard to
-        // the page after each row means clicking back to reach the next.
-        onPick: (id) => showRedaction(id),
-        // The only route off a pending region other than undo, and undo is
-        // chronological --- a reader who dragged six and wants the second one
-        // back cannot get there by undoing. `applyEdit` is the path every
-        // other edit takes, so this journals and undoes like the rest.
-        onRemove: (id) => void applyEdit((e) => e.unredact(id)),
-        // Four answers, and the map deliberately holds no entry for a region
-        // nobody has looked at yet: `Map.get` answering `undefined` is what
-        // separates *not read* from a page read and found to hold nothing.
-        wordsFor: (id) => redactionWords.words.get(id),
-        // Absent until a worker has answered for the region's page, which is
-        // why the row draws nothing rather than "no objects": a warning that
-        // has not arrived and a region with nothing to warn about must not
-        // look alike, and the way they are told apart here is that only one
-        // of them ever produces a line.
-        planFor: (id) => redactionWords.plans.get(id),
-      },
-      hidden: { onPick: (passage) => showHidden(passage) },
-      changes: { onPick: (index) => { if (comparisons.pick(index)) void goToChange(); } },
-      pages: {
-        doc: doc.id,
-        pageCount: doc.page_count,
-        // The first page sets the uniform row pitch. Tiles use geometryOf below.
-        page,
-        // The viewer is created below, so the strip reaches it lazily rather
-        // than being handed a reference that does not exist yet.
-        tier1: { placeholderFor: (at) => viewer?.placeholderFor(at) ?? null },
-        // A row is a slot and a tile request names a page of a document --- this
-        // one's, or another file's for a page inserted from it; see `pages.ts`.
-        addressOf: (slot) => edits?.map.addressOf(slot, doc.id),
-        geometryOf: (slot) => viewer?.thumbnailGeometry(slot),
-        onNavigate: (at) => {
-          viewer?.goToPage(at);
-          viewer?.focus();
+  function buildSidebar(
+    host: HTMLElement,
+    view: ViewId,
+    doc: DocumentInfo,
+    page: PageSize,
+  ): Sidebar {
+    return new Sidebar(
+      host,
+      scoped<SidebarOptions>(
+        {
+          destinationTop: (page, top, edges) =>
+            viewer ? viewer.fileDestinationTop(page, top, edges) : top,
+          onNavigate: (target, top, edges) => {
+            viewer?.goToFileDestination(target, top, edges);
+            viewer?.focus();
+          },
+          // `outline`, not `links`: the two scans number their tokens
+          // independently, so the wrong word here opens a different address
+          // rather than failing. See `webopen::Source`.
+          onWebLink: (target) => void followWebLink("outline", target),
+          results: {
+            // Focus stays where it was, unlike an outline row. A reader picking
+            // hits off this list is comparing them, and taking focus to the page
+            // after each one means clicking back into the panel to try the next.
+            onPick: (index) => viewer?.showMatch(index),
+          },
+          comments: {
+            // Focus moves into the note, which is the opposite of the results
+            // list above and for the reason that distinguishes them: a hit is
+            // something to look at on the page, and a comment is something to
+            // *read* in the note that opens --- so the keyboard belongs there.
+            onPick: (id) => viewer?.showComment(id),
+          },
+          marks: {
+            // The comments row's reasoning, one step stronger: a reader who picks
+            // one of their own marks out of a list is reaching for the box that
+            // edits it, so the keyboard goes into the field. The keyboard walk is
+            // the route that deliberately does not --- there the reader is
+            // stepping rather than writing, and taking focus would strand them.
+            onPick: (id) => viewer?.showMark(id),
+            // The mark named by id, which nothing else in this file does --- see
+            // `removeMark` above for the rule this breaks and `marklist.ts` for
+            // why it has to. A mark the model could not place is listed here and
+            // nowhere else, so the open note cannot name it and this is its only
+            // way off. `applyEdit` is the same path every other edit takes, so it
+            // journals, undoes and refreshes the panel exactly as they do.
+            onRemove: (id) => void applyEdit((e) => e.unmark(id)),
+            // What the selection said when the mark was made, or "" --- see
+            // `covered` above for why this is held here and not in the model.
+            coveredFor: (id) => covered.of(id),
+          },
+          redactions: {
+            fill: redactionFill,
+            // Focus stays in the panel, which is the results list's arrangement
+            // rather than the marks list's, and for the results list's reason: a
+            // reader working down this list is *comparing* regions --- is that
+            // the right box, is that one too wide --- and taking the keyboard to
+            // the page after each row means clicking back to reach the next.
+            onPick: (id) => showRedaction(id),
+            // The only route off a pending region other than undo, and undo is
+            // chronological --- a reader who dragged six and wants the second one
+            // back cannot get there by undoing. `applyEdit` is the path every
+            // other edit takes, so this journals and undoes like the rest.
+            onRemove: (id) => void applyEdit((e) => e.unredact(id)),
+            // Four answers, and the map deliberately holds no entry for a region
+            // nobody has looked at yet: `Map.get` answering `undefined` is what
+            // separates *not read* from a page read and found to hold nothing.
+            wordsFor: (id) => redactionWords.words.get(id),
+            // Absent until a worker has answered for the region's page, which is
+            // why the row draws nothing rather than "no objects": a warning that
+            // has not arrived and a region with nothing to warn about must not
+            // look alike, and the way they are told apart here is that only one
+            // of them ever produces a line.
+            planFor: (id) => redactionWords.plans.get(id),
+          },
+          hidden: { onPick: (passage) => showHidden(passage) },
+          changes: {
+            onPick: (index) => {
+              if (comparisons.pick(index)) void goToChange();
+            },
+          },
+          pages: {
+            doc: doc.id,
+            pageCount: doc.page_count,
+            // The first page sets the uniform row pitch. Tiles use geometryOf below.
+            page,
+            // The viewer is created below, so the strip reaches it lazily rather
+            // than being handed a reference that does not exist yet.
+            tier1: { placeholderFor: (at) => viewer?.placeholderFor(at) ?? null },
+            // A row is a slot and a tile request names a page of a document --- this
+            // one's, or another file's for a page inserted from it; see `pages.ts`.
+            addressOf: (slot) => edits?.map.addressOf(slot, doc.id),
+            geometryOf: (slot) => viewer?.thumbnailGeometry(slot),
+            onNavigate: (at) => {
+              viewer?.goToPage(at);
+              viewer?.focus();
+            },
+            // The same call `movePage` makes, and deliberately so: a drag and the
+            // two palette commands are one operation reached two ways, and the
+            // slot arithmetic that turns a drop into a destination is the strip's
+            // because the strip is what knows where the pointer was.
+            onReorder: (from, to) => {
+              void movePageTo(from, to);
+            },
+            onContextMenu: (slot, at) => {
+              const owner = edits;
+              if (!owner || !viewer) return;
+              viewer.goToPage(slot);
+              const actions = thumbnailActions(
+                commands,
+                owner,
+                slot,
+                (available) => asDocument(view, () => edits === owner && available()) === true,
+                (edit) => {
+                  void applyEdit(edit, view, owner);
+                },
+              );
+              contextMenu?.show(PAGE_MENU, at, actions);
+            },
+          },
+          // The comments panel lists a bare highlight by the words it covers, and
+          // finding those words is one text extraction per page carrying one. So
+          // it is paid for by a reader who opens that tab, and by nobody else ---
+          // a document opened, read and closed on the outline costs none of it.
+          onCommentsShown: () => void fillCommentWords(),
+          onTab: (tab) =>
+            chooseTab(tab, {
+              commentWords: () => void fillCommentWords(),
+              redactionWords: () => void fillRedactionWords(),
+              clearRegion: () => viewer?.clearRegion(),
+            }),
         },
-        // The same call `movePage` makes, and deliberately so: a drag and the
-        // two palette commands are one operation reached two ways, and the
-        // slot arithmetic that turns a drop into a destination is the strip's
-        // because the strip is what knows where the pointer was.
-        onReorder: (from, to) => {
-          void movePageTo(from, to);
-        },
-        onContextMenu: (slot, at) => {
-          const owner = edits;
-          if (!owner || !viewer) return;
-          viewer.goToPage(slot);
-          const actions = thumbnailActions(commands, owner, slot,
-            (available) => asDocument(view, () => edits === owner && available()) === true,
-            (edit) => { void applyEdit(edit, view, owner); });
-          contextMenu?.show(PAGE_MENU, at, actions);
-        },
-      },
-      // The comments panel lists a bare highlight by the words it covers, and
-      // finding those words is one text extraction per page carrying one. So
-      // it is paid for by a reader who opens that tab, and by nobody else ---
-      // a document opened, read and closed on the outline costs none of it.
-      onCommentsShown: () => void fillCommentWords(),
-      onTab: (tab) => chooseTab(tab, {
-        commentWords: () => void fillCommentWords(),
-        redactionWords: () => void fillRedactionWords(),
-        clearRegion: () => viewer?.clearRegion(),
-      }),
-    }, runningAs(view)));
+        runningAs(view),
+      ),
+    );
   }
 
   /**
@@ -6666,21 +7768,22 @@
    */
   function readEditState(view: ViewId, model: Edits): void {
     void model.refresh().then(
-      (state) => asDocument(view, () => {
-        // The model this reply belongs to, not whichever one is open when it
-        // lands. A second document opened inside the round trip replaces
-        // `edits` and the panels with it, and this would then translate one
-        // document's marks through another's page order and list the result.
-        // `dirty` had the same hazard and the same one-line fix.
-        if (edits !== model) return;
-        dirty = state.dirty;
-        refreshTabs();
-        // A document opened with edits already on it --- which is the model's
-        // to answer, not this file's to assume. Every later change comes
-        // through `runEdit` above.
-        sidebar?.setMarks(markRows(state.marks, model.map));
-        sidebar?.setRedactions(redactionRows(state.redactions, model.map));
-      }),
+      (state) =>
+        asDocument(view, () => {
+          // The model this reply belongs to, not whichever one is open when it
+          // lands. A second document opened inside the round trip replaces
+          // `edits` and the panels with it, and this would then translate one
+          // document's marks through another's page order and list the result.
+          // `dirty` had the same hazard and the same one-line fix.
+          if (edits !== model) return;
+          dirty = state.dirty;
+          refreshTabs();
+          // A document opened with edits already on it --- which is the model's
+          // to answer, not this file's to assume. Every later change comes
+          // through `runEdit` above.
+          sidebar?.setMarks(markRows(state.marks, model.map));
+          sidebar?.setRedactions(redactionRows(state.redactions, model.map));
+        }),
       (e) => {
         // Not raised to the reader. Nothing is wrong with their document ---
         // the edit commands will refuse until this succeeds, which is the
@@ -6713,7 +7816,9 @@
     tabs.keep(tabToKeep(view, doc, path, model, from), replacing?.view);
     repoint(twins, doc, model);
     // Two views of one document read one list of what its marks cover.
-    const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) => asDocument(twin.view, () => covered));
+    const shared = sharedByTwin(tabs.all, tabs.find(view), (twin) =>
+      asDocument(twin.view, () => covered),
+    );
     if (shared) covered = shared;
     placeOnSide(panes, view, replacing?.view, retained !== undefined);
     refreshTabs();
@@ -6737,194 +7842,215 @@
     pages: [PageSize, ...PageSize[]],
     model: Edits,
   ): Viewer {
-    return new Viewer(area, scoped<ViewerOptions>({
-      doc: doc.id,
-      pageCount: doc.page_count,
-      pages,
-      // Run as this document by `scoped`, so each side names its own pages.
-      printedOf: (slot) => printedOf(slot),
-      focusClock,
-      nextGesture: () => model.nextGesture(),
-      // The panel's selection follows the page, so a note opened by clicking
-      // a mark highlights its row --- and the two can never disagree about
-      // which comment is being read, which is the whole reason this is a
-      // callback rather than each side tracking its own idea of it.
-      onComment: (id) => sidebar?.comments.select(id),
-      // The same arrangement for the reader's own marks: pressing one on the
-      // page selects its row, so the panel and the box can never disagree
-      // about which mark is being read. `markpopup.ts` fires it, because the
-      // box is closed by five different things.
-      onMark: (id) => sidebar?.marks.select(id),
-      // The note the reader typed on one of their own marks, committed when
-      // its box closed. A command like any other: it lands in the journal, so
-      // undo steps over it and the document is dirty until it is saved.
-      //
-      // The edit's promise is handed back, in both branches: the page keeps
-      // drawing what was typed until it settles, which is after `setMarks`
-      // has the model's answer. See `markdraft.ts`.
-      onMarkNote: (mark, note, styles) => {
-        if (!isSaved(mark)) return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);
-        const to = scannedForm && edits ? fieldRenamed(scannedForm, edits.state, mark, note) : null;
-        if (typeof to === "string") { say(to); return to; }
-        return to ? typedEdit((e) => e.refield([to]), note) : undefined;
-      },
-      // The lines for a text box's words while they are being typed, from
-      // the function the model wraps with. Nothing is stored by it.
-      onMarkDraft: (note, left, right) => call("annot_draft_lines", { note, left, right }),
-      // Somebody else's comment, rewritten. The one edit command addressed by
-      // the **object** the file gave the annotation rather than by an id this
-      // application issued --- `Comment.id` is a position in one scan, and a
-      // save crosses a process boundary.
-      //
-      onCommentEdit: (comment, body, styles) => {
-        const to = commentTarget(comment, edits?.map);
-        return to ? typedEdit((e) => e.rewrite(to.object, to.page, commentBody(body, styles)), body) : typedNotTaken(body);
-      },
-      onCommentDelete: (comment) => {
-        const to = commentTarget(comment, edits?.map);
-        if (to) void applyEdit((e) => e.discard(to.object, to.page));
-      },
-      onCommentReply: (comment, body, styles) => {
-        const to = commentTarget(comment, edits?.map);
-        return to ? typedEdit((e) => e.reply(to.page, to.object, comment.rect, commentBody(body, styles)), body) : typedNotTaken(body);
-      },
-      onMarkRemove: (mark, sweep) => removeNamed(mark, sweep),
-      // A colour picked in the swatch row, or by a `Colour:` command with a
-      // note open. A command like the note above it, and undone the same way.
-      // Not for a saved field, which is drawn in one colour to say what it
-      // is and has none of its own to change: its id is not a mark's.
-      onMarkRecolor: (mark, color) => {
-        if (!isSaved(mark)) void applyEdit((e) => e.recolor(mark, color));
-      },
-      // A box or a drawing the reader finished. The page id and the shape are
-      // already in the file's space --- `Viewer.fileRectOn` does that, because
-      // the crop and both rotations are the viewer's and nothing here could
-      // undo them --- so this is the same one-line journal entry a highlight
-      // is, and undo steps over it identically. The shape is handed straight
-      // through: which of its two halves is filled is the viewer's answer and
-      // the model's rule, and restating it here would be a third copy.
-      onDrawn: (kind, page, shape, stamp) =>
-        void drawn(kind, page, shape, stamp),
-      // The rectangle a reader dragged out to crop to. It arrives in the
-      // file's *display* space, like every other gesture's, and the crop the
-      // model holds is one turn further in --- so unlike the three callbacks
-      // around it this one cannot go straight to an edit. See `cropTo`.
-      onCropped: (page, rect) => void cropTo(page, rect),
-      // Straight through, where a crop goes via `cropTo` and an IPC round
-      // trip: a crop box is in the page's own unrotated space and the
-      // rectangle a drag produces is not, so that one has to be converted.
-      // A pending redaction is held in exactly the space handed here.
-      onRedacted: (page, area) => void applyEdit((e) => e.redact(page, area)),
-      onMeasured: (label, scaled) => tell(scaled ? label : TEXT().measuredNoScale(label)),
-      onPageClick: (click) => void pickGraphic(click),
-      onCopyGraphic: () => void copyGraphic(),
-      onRedactSelection: () => void redactSelection(),
-      onMarkMoved: (id, dx, dy) =>
-        isSaved(id)
-          ? changeField(scannedForm && edits ? fieldMoved(scannedForm, edits.state, id, dx, dy) : null)
-          : void applyEdit((e) => e.displace(id, dx, dy)),
-      onSignatureResize: (id, width) => void applyEdit((e) => e.resizeSignature(id, width)),
-      onPicturePixels: (id) => edits ? edits.picturePixels(id) : Promise.reject(new Error("no document")),
-      onMarkResized: (id, rect) =>
-        isSaved(id)
-          ? changeField(scannedForm && edits ? fieldPlaced(scannedForm, edits.state, id, rect) : null)
-          : void applyEdit((e) => e.resize(id, rect)),
-      onMarksArranged: (moves, sweep) => {
-        const form = scannedForm;
-        void applyEdit((e) => arrangeBoth(form, e.state, e, moves, sweep));
-      },
-      // The Arrange commands are offered by how many are picked, and a menu
-      // item's enablement is pushed, so every change is pushed too.
-      onPicked: (count, more) => {
-        notice = noticeAfterPick(count, more, notice);
-        refreshMenu();
-      },
-      // The bar beside several picked marks asks the registry for each of
-      // its buttons, so a button and its menu item are one command.
-      onArrangeCommand: (id) => barCommand(commands, id),
-      onErased: (mark, remove, sweep) =>
-        void applyEdit((e) => e.erase(mark, remove, sweep)),
-      // The same sweep's other half: a mark with no parts to lose goes whole.
-      // `unmark` is what the mark panel's own Remove already calls, so a mark
-      // taken by the nib and one taken from the list are one command and one
-      // undo, however the reader asked. The same function as `onMarkRemove`
-      // for that reason, and because a saved field under the nib is removed
-      // as a field there and has to be here.
-      onUnmarked: (mark, sweep) => removeNamed(mark, sweep),
-      // **Back and Forward grey when there is nowhere to go, and this is what
-      // keeps that honest.** A menu item's enablement is a *pushed* map, so a
-      // guard reading state that moves outside the push sites is wrong
-      // between them --- which is the trap `refreshMenu` already carries. The
-      // history moves on a jump, on a step back and on a new document, and
-      // none of those is an edit; the frame loop's push covers the ones that
-      // also move the page, and this covers the ones that do not, including a
-      // link to somewhere on the page the reader is already looking at.
-      onNavigate: () => refreshMenu(),
-      onPageGeometryChanged: (slot) => sidebar?.thumbnails?.invalidatePage(slot),
-      onStatus: (next) => {
-        status = next;
-        formLayer?.layout();
-        textEditor?.layout();
-        // Here rather than in a `$derived`, because this is the only moment
-        // the coverage actually changes, and the gate wants one reading of
-        // the clock per change rather than one per render.
-        degraded = degradedGate.update(next, performance.now());
-        followStatus(sidebar, next);
-        // Through the status for `followStatus`'s reason, and it is the whole wiring for the results
-        // tab: the panel follows the scan through the status, so it is fed
-        // whether the search came from the find field, the palette, or a
-        // toggle rescanning what was already there.
-        if (viewer) {
-          sidebar?.results.update(
-            viewer.searchMatches,
-            viewer.matchIndex,
-            next.search.query,
-            next.search.running,
-            next.search.unsearchablePages,
-            next.search.unread,
-            searchNotice(next.search),
-          );
-        }
-        notePlace();
-        // Every frame, and almost always a no-op: the guards that move
-        // without an edit --- a selection appearing, a mark's note opening ---
-        // have no event of their own, and `refreshMenu` pushes nothing when
-        // the answers have not changed. Without this the menu bar's Highlight
-        // selection is greyed at exactly the moment there is a selection,
-        // because the last thing to refresh it was an edit.
-        refreshMenu();
-      },
-      onPosition: (at, top, geometry) => {
-        sidebar?.setPosition(at, top, geometry);
-        // A form's controls and the text editor sit over the page, and
-        // `onStatus` does not fire for a scroll within a page that brings no
-        // new tile: the status has no place in it. Laid out there alone, a
-        // control stayed where it was while its field moved under it.
-        formLayer?.layout();
-        textEditor?.layout();
-        notePlace();
-        keepInStep();
-      },
-      // Shown, for the same reason a failed print is: this fires only for a
-      // command the reader typed and is waiting on --- a copy that could not
-      // read every page it spans, or a clipboard that refused the write.
-      onError: (message) => {
-        say(message);
-      },
-      // `links`, not `outline`: a target from a page rectangle is numbered by
-      // the links scan, and the two scans number independently --- the wrong
-      // word here opens a different address rather than failing.
-      onWebLink: (target) => void followWebLink("links", target),
-      // The one message here nobody asked for. It fires while someone is
-      // reading, because a process outside the application shortened the file
-      // underneath them --- so it goes to the bar the errors they did ask for
-      // go to, unless that holds a message already, which it does not take.
-      // The pages already painted stay painted; what this adds is the reason
-      // the rest never arrive.
-      onGone: (message) => {
-        sayUnasked(message);
-      },
-    }, runningAs(view)));
+    return new Viewer(
+      area,
+      scoped<ViewerOptions>(
+        {
+          doc: doc.id,
+          pageCount: doc.page_count,
+          pages,
+          // Run as this document by `scoped`, so each side names its own pages.
+          printedOf: (slot) => printedOf(slot),
+          focusClock,
+          nextGesture: () => model.nextGesture(),
+          // The panel's selection follows the page, so a note opened by clicking
+          // a mark highlights its row --- and the two can never disagree about
+          // which comment is being read, which is the whole reason this is a
+          // callback rather than each side tracking its own idea of it.
+          onComment: (id) => sidebar?.comments.select(id),
+          // The same arrangement for the reader's own marks: pressing one on the
+          // page selects its row, so the panel and the box can never disagree
+          // about which mark is being read. `markpopup.ts` fires it, because the
+          // box is closed by five different things.
+          onMark: (id) => sidebar?.marks.select(id),
+          // The note the reader typed on one of their own marks, committed when
+          // its box closed. A command like any other: it lands in the journal, so
+          // undo steps over it and the document is dirty until it is saved.
+          //
+          // The edit's promise is handed back, in both branches: the page keeps
+          // drawing what was typed until it settles, which is after `setMarks`
+          // has the model's answer. See `markdraft.ts`.
+          onMarkNote: (mark, note, styles) => {
+            if (!isSaved(mark))
+              return typedEdit((e) => e.renote(mark, commentBody(note, styles)), note);
+            const to =
+              scannedForm && edits ? fieldRenamed(scannedForm, edits.state, mark, note) : null;
+            if (typeof to === "string") {
+              say(to);
+              return to;
+            }
+            return to ? typedEdit((e) => e.refield([to]), note) : undefined;
+          },
+          // The lines for a text box's words while they are being typed, from
+          // the function the model wraps with. Nothing is stored by it.
+          onMarkDraft: (note, left, right) => call("annot_draft_lines", { note, left, right }),
+          // Somebody else's comment, rewritten. The one edit command addressed by
+          // the **object** the file gave the annotation rather than by an id this
+          // application issued --- `Comment.id` is a position in one scan, and a
+          // save crosses a process boundary.
+          //
+          onCommentEdit: (comment, body, styles) => {
+            const to = commentTarget(comment, edits?.map);
+            return to
+              ? typedEdit((e) => e.rewrite(to.object, to.page, commentBody(body, styles)), body)
+              : typedNotTaken(body);
+          },
+          onCommentDelete: (comment) => {
+            const to = commentTarget(comment, edits?.map);
+            if (to) void applyEdit((e) => e.discard(to.object, to.page));
+          },
+          onCommentReply: (comment, body, styles) => {
+            const to = commentTarget(comment, edits?.map);
+            return to
+              ? typedEdit(
+                  (e) => e.reply(to.page, to.object, comment.rect, commentBody(body, styles)),
+                  body,
+                )
+              : typedNotTaken(body);
+          },
+          onMarkRemove: (mark, sweep) => removeNamed(mark, sweep),
+          // A colour picked in the swatch row, or by a `Colour:` command with a
+          // note open. A command like the note above it, and undone the same way.
+          // Not for a saved field, which is drawn in one colour to say what it
+          // is and has none of its own to change: its id is not a mark's.
+          onMarkRecolor: (mark, color) => {
+            if (!isSaved(mark)) void applyEdit((e) => e.recolor(mark, color));
+          },
+          // A box or a drawing the reader finished. The page id and the shape are
+          // already in the file's space --- `Viewer.fileRectOn` does that, because
+          // the crop and both rotations are the viewer's and nothing here could
+          // undo them --- so this is the same one-line journal entry a highlight
+          // is, and undo steps over it identically. The shape is handed straight
+          // through: which of its two halves is filled is the viewer's answer and
+          // the model's rule, and restating it here would be a third copy.
+          onDrawn: (kind, page, shape, stamp) => void drawn(kind, page, shape, stamp),
+          // The rectangle a reader dragged out to crop to. It arrives in the
+          // file's *display* space, like every other gesture's, and the crop the
+          // model holds is one turn further in --- so unlike the three callbacks
+          // around it this one cannot go straight to an edit. See `cropTo`.
+          onCropped: (page, rect) => void cropTo(page, rect),
+          // Straight through, where a crop goes via `cropTo` and an IPC round
+          // trip: a crop box is in the page's own unrotated space and the
+          // rectangle a drag produces is not, so that one has to be converted.
+          // A pending redaction is held in exactly the space handed here.
+          onRedacted: (page, area) => void applyEdit((e) => e.redact(page, area)),
+          onMeasured: (label, scaled) => tell(scaled ? label : TEXT().measuredNoScale(label)),
+          onPageClick: (click) => void pickGraphic(click),
+          onCopyGraphic: () => void copyGraphic(),
+          onRedactSelection: () => void redactSelection(),
+          onMarkMoved: (id, dx, dy) =>
+            isSaved(id)
+              ? changeField(
+                  scannedForm && edits ? fieldMoved(scannedForm, edits.state, id, dx, dy) : null,
+                )
+              : void applyEdit((e) => e.displace(id, dx, dy)),
+          onSignatureResize: (id, width) => void applyEdit((e) => e.resizeSignature(id, width)),
+          onPicturePixels: (id) =>
+            edits ? edits.picturePixels(id) : Promise.reject(new Error("no document")),
+          onMarkResized: (id, rect) =>
+            isSaved(id)
+              ? changeField(
+                  scannedForm && edits ? fieldPlaced(scannedForm, edits.state, id, rect) : null,
+                )
+              : void applyEdit((e) => e.resize(id, rect)),
+          onMarksArranged: (moves, sweep) => {
+            const form = scannedForm;
+            void applyEdit((e) => arrangeBoth(form, e.state, e, moves, sweep));
+          },
+          // The Arrange commands are offered by how many are picked, and a menu
+          // item's enablement is pushed, so every change is pushed too.
+          onPicked: (count, more) => {
+            notice = noticeAfterPick(count, more, notice);
+            refreshMenu();
+          },
+          // The bar beside several picked marks asks the registry for each of
+          // its buttons, so a button and its menu item are one command.
+          onArrangeCommand: (id) => barCommand(commands, id),
+          onErased: (mark, remove, sweep) => void applyEdit((e) => e.erase(mark, remove, sweep)),
+          // The same sweep's other half: a mark with no parts to lose goes whole.
+          // `unmark` is what the mark panel's own Remove already calls, so a mark
+          // taken by the nib and one taken from the list are one command and one
+          // undo, however the reader asked. The same function as `onMarkRemove`
+          // for that reason, and because a saved field under the nib is removed
+          // as a field there and has to be here.
+          onUnmarked: (mark, sweep) => removeNamed(mark, sweep),
+          // **Back and Forward grey when there is nowhere to go, and this is what
+          // keeps that honest.** A menu item's enablement is a *pushed* map, so a
+          // guard reading state that moves outside the push sites is wrong
+          // between them --- which is the trap `refreshMenu` already carries. The
+          // history moves on a jump, on a step back and on a new document, and
+          // none of those is an edit; the frame loop's push covers the ones that
+          // also move the page, and this covers the ones that do not, including a
+          // link to somewhere on the page the reader is already looking at.
+          onNavigate: () => refreshMenu(),
+          onPageGeometryChanged: (slot) => sidebar?.thumbnails?.invalidatePage(slot),
+          onStatus: (next) => {
+            status = next;
+            formLayer?.layout();
+            textEditor?.layout();
+            // Here rather than in a `$derived`, because this is the only moment
+            // the coverage actually changes, and the gate wants one reading of
+            // the clock per change rather than one per render.
+            degraded = degradedGate.update(next, performance.now());
+            followStatus(sidebar, next);
+            // Through the status for `followStatus`'s reason, and it is the whole wiring for the results
+            // tab: the panel follows the scan through the status, so it is fed
+            // whether the search came from the find field, the palette, or a
+            // toggle rescanning what was already there.
+            if (viewer) {
+              sidebar?.results.update(
+                viewer.searchMatches,
+                viewer.matchIndex,
+                next.search.query,
+                next.search.running,
+                next.search.unsearchablePages,
+                next.search.unread,
+                searchNotice(next.search),
+              );
+            }
+            notePlace();
+            // Every frame, and almost always a no-op: the guards that move
+            // without an edit --- a selection appearing, a mark's note opening ---
+            // have no event of their own, and `refreshMenu` pushes nothing when
+            // the answers have not changed. Without this the menu bar's Highlight
+            // selection is greyed at exactly the moment there is a selection,
+            // because the last thing to refresh it was an edit.
+            refreshMenu();
+          },
+          onPosition: (at, top, geometry) => {
+            sidebar?.setPosition(at, top, geometry);
+            // A form's controls and the text editor sit over the page, and
+            // `onStatus` does not fire for a scroll within a page that brings no
+            // new tile: the status has no place in it. Laid out there alone, a
+            // control stayed where it was while its field moved under it.
+            formLayer?.layout();
+            textEditor?.layout();
+            notePlace();
+            keepInStep();
+          },
+          // Shown, for the same reason a failed print is: this fires only for a
+          // command the reader typed and is waiting on --- a copy that could not
+          // read every page it spans, or a clipboard that refused the write.
+          onError: (message) => {
+            say(message);
+          },
+          // `links`, not `outline`: a target from a page rectangle is numbered by
+          // the links scan, and the two scans number independently --- the wrong
+          // word here opens a different address rather than failing.
+          onWebLink: (target) => void followWebLink("links", target),
+          // The one message here nobody asked for. It fires while someone is
+          // reading, because a process outside the application shortened the file
+          // underneath them --- so it goes to the bar the errors they did ask for
+          // go to, unless that holds a message already, which it does not take.
+          // The pages already painted stay painted; what this adds is the reason
+          // the rest never arrive.
+          onGone: (message) => {
+            sayUnasked(message);
+          },
+        },
+        runningAs(view),
+      ),
+    );
   }
 
   /**
@@ -6975,7 +8101,12 @@
    * The controls over a form's fields, for the document mounted as `view` in
    * the viewer `mounted`.
    */
-  function buildFormLayer(host: HTMLDivElement, view: ViewId, form: Form, mounted: Viewer): FormLayer {
+  function buildFormLayer(
+    host: HTMLDivElement,
+    view: ViewId,
+    form: Form,
+    mounted: Viewer,
+  ): FormLayer {
     // A control sits where its field now is, and nowhere while the fields
     // are being changed: a press on one then picks it and does not type.
     //
@@ -6984,23 +8115,31 @@
     // handler does not: the reader may be in the other side then, and the
     // variables are that document's.
     const effective = (widget: Form["widgets"][number]) => {
-      const rect = asDocument(view, () => controlRect(widget, formEditing, edits?.state ?? null)) ?? null;
+      const rect =
+        asDocument(view, () => controlRect(widget, formEditing, edits?.state ?? null)) ?? null;
       return rect ? { page: widget.page, display_rect: rect } : null;
     };
-    return new FormLayer(host, form, (widget) => {
-      const at = effective(widget);
-      return at && mounted.formAnchor(at);
-    },
+    return new FormLayer(
+      host,
+      form,
+      (widget) => {
+        const at = effective(widget);
+        return at && mounted.formAnchor(at);
+      },
       // For this document by name: a control commits when it loses the
       // keyboard, and the press that took it may have been in the other side.
-      async (object, value) => { await applyEdit((model) => model.fill(object, value), view); },
+      async (object, value) => {
+        await applyEdit((model) => model.fill(object, value), view);
+      },
       (widget) => {
         const at = effective(widget);
         if (at) mounted.showForm(at);
       },
       // What a control has to say, and a press on a place for a signature,
       // are this document's for the same reason.
-      (message) => { asDocument(view, () => say(message)); },
+      (message) => {
+        asDocument(view, () => say(message));
+      },
       (widget) => {
         // Signing reads the focused document, and it starts a moment after
         // it is asked for. So the reader is taken to this document first,
@@ -7011,7 +8150,8 @@
         }
         const target = edits && signTarget(widget, edits.state.pages);
         if (target) void signDocument(target);
-      });
+      },
+    );
   }
 
   /**
@@ -7027,17 +8167,26 @@
    * document on screen, and it does not wait for the reader in a tab they left.
    */
   function readForm(view: ViewId, wanted: number, mounted: Viewer): void {
-    void firstPaint(view).then(() => {
-      if (!stillMounted(view, mounted)) return null;
-      return call("document_form", { doc: wanted });
-    }).then((form) => asDocument(view, () => {
-      if (!form || !surface || viewer !== mounted) return;
-      formNames = form.widgets.map((widget) => widget.name);
-      scannedForm = form;
-      formLayer = buildFormLayer(surface, view, form, mounted);
-      if (edits) formLayer.update(edits.state);
-      formLayer.setBusy(documentBusy);
-    })).catch((error) => asDocument(view, () => { if (viewer === mounted) sayUnasked(String(error)); }));
+    void firstPaint(view)
+      .then(() => {
+        if (!stillMounted(view, mounted)) return null;
+        return call("document_form", { doc: wanted });
+      })
+      .then((form) =>
+        asDocument(view, () => {
+          if (!form || !surface || viewer !== mounted) return;
+          formNames = form.widgets.map((widget) => widget.name);
+          scannedForm = form;
+          formLayer = buildFormLayer(surface, view, form, mounted);
+          if (edits) formLayer.update(edits.state);
+          formLayer.setBusy(documentBusy);
+        }),
+      )
+      .catch((error) =>
+        asDocument(view, () => {
+          if (viewer === mounted) sayUnasked(String(error));
+        }),
+      );
   }
 
   /** Reads the document's outline once its first screen is up. */
@@ -7052,16 +8201,20 @@
         if (!stillMounted(view, mounted)) return null;
         return call("document_outline", { doc: wanted });
       })
-      .then((result) => asDocument(view, () => {
-        // And again, because another document may have been opened while the
-        // walk itself was in flight.
-        if (!result || viewer !== mounted) return;
-        rawOutline = result;
-        applyPageOrder();
-      }))
-      .catch(() => asDocument(view, () => {
-        if (viewer === mounted) sidebar?.setOutline(null);
-      }));
+      .then((result) =>
+        asDocument(view, () => {
+          // And again, because another document may have been opened while the
+          // walk itself was in flight.
+          if (!result || viewer !== mounted) return;
+          rawOutline = result;
+          applyPageOrder();
+        }),
+      )
+      .catch(() =>
+        asDocument(view, () => {
+          if (viewer === mounted) sidebar?.setOutline(null);
+        }),
+      );
   }
 
   /** Reads the comments in the document once its first screen is up. */
@@ -7078,23 +8231,27 @@
         if (!stillMounted(view, mounted)) return null;
         return call("document_comments", { doc: wanted });
       })
-      .then((result) => asDocument(view, () => {
-        if (!result || viewer !== mounted) return;
-        // Both the panel that lists them and the viewer that makes the mark on
-        // the page openable, and both through the translation --- see
-        // `applyPageOrder`, which is also what re-runs this if a page is
-        // deleted later.
-        rawComments = result;
-        applyPageOrder();
-        // A reader already on the comments tab when the scan lands would
-        // otherwise sit looking at rows reading "Highlight, no comment": the
-        // tab callback fired before there was anything to fill in, and it does
-        // not fire again for a tab that is already showing.
-        if (sidebar?.tab === "comments") void fillCommentWords();
-      }))
-      .catch(() => asDocument(view, () => {
-        if (viewer === mounted) sidebar?.setComments(null);
-      }));
+      .then((result) =>
+        asDocument(view, () => {
+          if (!result || viewer !== mounted) return;
+          // Both the panel that lists them and the viewer that makes the mark on
+          // the page openable, and both through the translation --- see
+          // `applyPageOrder`, which is also what re-runs this if a page is
+          // deleted later.
+          rawComments = result;
+          applyPageOrder();
+          // A reader already on the comments tab when the scan lands would
+          // otherwise sit looking at rows reading "Highlight, no comment": the
+          // tab callback fired before there was anything to fill in, and it does
+          // not fire again for a tab that is already showing.
+          if (sidebar?.tab === "comments") void fillCommentWords();
+        }),
+      )
+      .catch(() =>
+        asDocument(view, () => {
+          if (viewer === mounted) sidebar?.setComments(null);
+        }),
+      );
   }
 
   /** Reads the document's links once its first screen is up. */
@@ -7113,19 +8270,21 @@
         if (!stillMounted(view, mounted) || scans.revision(wanted) !== revision) return null;
         return call("document_links", { doc: wanted });
       })
-      .then((result) => asDocument(view, () => {
-        if (!result || viewer !== mounted || scans.revision(wanted) !== revision) return;
-        rawLinks = result.items;
-        applyPageOrder();
-        // A cut list is worth saying out loud, for the reason every bound in
-        // this application reports itself: a document whose cross-references
-        // half work is worse to use than one whose links are all dead, and
-        // silence makes the two indistinguishable. It arrives about a second
-        // after the document opened, and by then the bar can hold a redaction's
-        // verdict or a tab's message with its buttons, which it must not take.
-        const said = linkNotice(result.limits);
-        if (said) sayUnasked(said);
-      }))
+      .then((result) =>
+        asDocument(view, () => {
+          if (!result || viewer !== mounted || scans.revision(wanted) !== revision) return;
+          rawLinks = result.items;
+          applyPageOrder();
+          // A cut list is worth saying out loud, for the reason every bound in
+          // this application reports itself: a document whose cross-references
+          // half work is worse to use than one whose links are all dead, and
+          // silence makes the two indistinguishable. It arrives about a second
+          // after the document opened, and by then the bar can hold a redaction's
+          // verdict or a tab's message with its buttons, which it must not take.
+          const said = linkNotice(result.limits);
+          if (said) sayUnasked(said);
+        }),
+      )
       .catch(() => {
         // Deliberately quiet. A document with no readable links is the common
         // case --- most PDFs have none --- and there is nothing the reader
@@ -7195,8 +8354,13 @@
     // Which views go, and that the row is drawn after the last of them has
     // gone, is `dropAbandoned`'s. On every path, the ones that drop nothing
     // included: a row drawn once too often is the same row.
-    dropAbandoned(panes, tabs,
-      { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins }, refreshTabs, endComparison);
+    dropAbandoned(
+      panes,
+      tabs,
+      { own: acquired >= 0 ? viewOf(acquired) : undefined, replaced, twins },
+      refreshTabs,
+      endComparison,
+    );
     if (acquired >= 0) void call("close_document", { doc: acquired }).catch(console.warn);
     if (replaced) {
       // Whatever half-built state got as far as existing. A viewer left alive
@@ -7259,9 +8423,10 @@
     // write already closed: an open that fails takes it down (`abandonedBy`).
     const written = afterWrite ? tabs.forPath(path, tabs.active) : undefined;
     try {
-      const names = favourites.fileNames(path,
-        candidates => call("matching_open_path", { path, candidates })).catch((): [string] => [path]);
-      const doc = retained?.doc ?? await openOrAsk(path, !resuming);
+      const names = favourites
+        .fileNames(path, (candidates) => call("matching_open_path", { path, candidates }))
+        .catch((): [string] => [path]);
+      const doc = retained?.doc ?? (await openOrAsk(path, !resuming));
       acquired = retained ? -1 : doc.id;
       const favouriteNames = await names;
       // Whatever the outgoing document was owed, before its path is replaced.
@@ -7286,8 +8451,14 @@
       if (replacing && !afterWrite && !discard) {
         // A slow open leaves the original controls live. Another draft may
         // also have appeared while the previous edits were settling.
-        const hasDraft = [openView, ...stage.parked].some((id) => asDocument(id, () =>
-          edits === replacing.edits && (formLayer?.hasDraft || textEditor?.hasDraft || viewer?.hasNoteDraft)));
+        const hasDraft = [openView, ...stage.parked].some((id) =>
+          asDocument(
+            id,
+            () =>
+              edits === replacing.edits &&
+              (formLayer?.hasDraft || textEditor?.hasDraft || viewer?.hasNoteDraft),
+          ),
+        );
         const drawing = tabs.all.some((tab) => tab.edits === replacing.edits && hasDrawing(tab));
         const prompt = beforeReload(replacing.edits.state.dirty || hasDraft || drawing);
         if (prompt) {
@@ -7307,7 +8478,11 @@
       await tabRecorder.opened(path, matchingFile);
 
       for (const twin of twins) {
-        asDocument(twin.view, () => { if (!discard) void commitPopups(); keepActiveTab(); unmountDocument(); });
+        asDocument(twin.view, () => {
+          if (!discard) void commitPopups();
+          keepActiveTab();
+          unmountDocument();
+        });
       }
       replaced = true;
       // Everything about the outgoing document goes here, the answers about
@@ -7322,8 +8497,13 @@
       openPageCount = doc.page_count;
       startPage.opened(path);
 
-      const resume = placeToResume(retainedPlace(retained), override, remembered, path,
-        retained?.edits.state.pages.length ?? doc.page_count);
+      const resume = placeToResume(
+        retainedPlace(retained),
+        override,
+        remembered,
+        path,
+        retained?.edits.state.pages.length ?? doc.page_count,
+      );
       sidebarShown = resume ? resume.sidebar : sidebarShown;
 
       // The host element does not exist until the viewer section is in the
@@ -7342,7 +8522,14 @@
       sidebar = buildSidebar(sidebarHost, view, doc, pages[0]);
       sidebar.setVisible(sidebarShown);
 
-      const model = adoptModel(view, doc, path, { retained, replacing, replaceId, twins, resume, kept });
+      const model = adoptModel(view, doc, path, {
+        retained,
+        replacing,
+        replaceId,
+        twins,
+        resume,
+        kept,
+      });
       favourites.rememberFile(model, favouriteNames);
       viewer = buildViewer(area, view, doc, pages, model);
       panes.mounted(view, slot);
@@ -7350,7 +8537,8 @@
       readAfterFirstPaint(view, doc.id, viewer);
       // A save or a reload read the file again under a new view: the
       // comparison follows it and is out of date on both sides.
-      if (replacing && comparisons.reopened(reopenedViews(replacing.view, view, twins))) refreshComparison();
+      if (replacing && comparisons.reopened(reopenedViews(replacing.view, view, twins)))
+        refreshComparison();
       // A document compared before it was last unmounted shows it again.
       showComparisonHere();
     } catch (e) {
@@ -7373,80 +8561,169 @@
     }
     return failed;
   }
-
 </script>
 
-<svelte:window onkeydown={onWindowKey} onpaste={onPaste} onkeydowncapture={onKeyCapture} onpointerdown={closeZoomOutside} />
+<svelte:window
+  onkeydown={onWindowKey}
+  onpaste={onPaste}
+  onkeydowncapture={onKeyCapture}
+  onpointerdown={closeZoomOutside}
+/>
 
 <main class:full-screen={screenMode !== "window"}>
   <header>
-    <button title={TEXT().openPdf} aria-label={TEXT().openPdf} onclick={pickAndOpen} disabled={opening || copyTaskBusy || documentBusy}><span class="icon" use:icon={"open"}></span></button>
+    <button
+      title={TEXT().openPdf}
+      aria-label={TEXT().openPdf}
+      onclick={pickAndOpen}
+      disabled={opening || copyTaskBusy || documentBusy}
+    >
+      <span class="icon" use:icon={"open"}></span>
+    </button>
     {#if title}
-      <button class="sidebar-toggle" aria-pressed={sidebarShown} title={TEXT().toggleSidebar} aria-label={TEXT().toggleSidebar} onclick={toggleSidebar}><span class="icon" use:icon={"sidebar"}></span></button>
-      <button title={toolState['file.save']?.title} aria-label={TEXT().save} disabled={!toolState['file.save']?.enabled}
-        onclick={() => runToolbarCommand('file.save')}><span class="icon" use:icon={"save"}></span></button>
+      <button
+        class="sidebar-toggle"
+        aria-pressed={sidebarShown}
+        title={TEXT().toggleSidebar}
+        aria-label={TEXT().toggleSidebar}
+        onclick={toggleSidebar}
+      >
+        <span class="icon" use:icon={"sidebar"}></span>
+      </button>
+      <button
+        title={toolState["file.save"]?.title}
+        aria-label={TEXT().save}
+        disabled={!toolState["file.save"]?.enabled}
+        onclick={() => runToolbarCommand("file.save")}
+      >
+        <span class="icon" use:icon={"save"}></span>
+      </button>
       <!-- Save a copy is in the Document menu, one row down, and no longer here too. -->
-      <button class="secondary-file" title={toolState['file.print']?.title} aria-label={TEXT().print}
-        disabled={!toolState['file.print']?.enabled}
-        onclick={() => runToolbarCommand('file.print')}><span class="icon" use:icon={"print"}></span></button>
+      <button
+        class="secondary-file"
+        title={toolState["file.print"]?.title}
+        aria-label={TEXT().print}
+        disabled={!toolState["file.print"]?.enabled}
+        onclick={() => runToolbarCommand("file.print")}
+      >
+        <span class="icon" use:icon={"print"}></span>
+      </button>
     {/if}
     <span class="document-name">
       {#if !title}<span class="title">tpdf</span>{/if}
       {#if dirty}<span class="edited">{TEXT().edited}</span>{/if}
       {#if degraded && status}<span class="degraded">{degraded}</span>{/if}
       {#if blockingTask}<span class="notice" data-testid="blocking-task">{blockingTask}</span>
-        {#if recognising}<button data-testid="stop-recognition" title={message("stopRecognising")}
-          onclick={() => void call("ocr_cancel", { run: recognitionRun })}>{TEXT().stop}</button>{/if}
-        {#if findingHidden}<button data-testid="stop-hidden-text" title={TEXT().stopHiddenText}
-          onclick={() => hiddenRuns.stop((run) => void call("hidden_text_cancel", { run }))}>{TEXT().stop}</button>{/if}
+        {#if recognising}<button
+            data-testid="stop-recognition"
+            title={message("stopRecognising")}
+            onclick={() => void call("ocr_cancel", { run: recognitionRun })}
+          >
+            {TEXT().stop}
+          </button>{/if}
+        {#if findingHidden}<button
+            data-testid="stop-hidden-text"
+            title={TEXT().stopHiddenText}
+            onclick={() => hiddenRuns.stop((run) => void call("hidden_text_cancel", { run }))}
+          >
+            {TEXT().stop}
+          </button>{/if}
       {/if}
       {#if printProgress && printingLine(printProgress)}
         <span class="notice" data-testid="print-progress">{printingLine(printProgress)}</span>
-        {#if stoppable(printProgress)}<button data-testid="stop-printing" title={TEXT().stopPrinting}
-          onclick={() => void call("print_cancel")}>{TEXT().stop}</button>{/if}
-      {:else if !blockingTask && notice}<span class="notice" data-testid="notice">{notice}</span>{/if}
+        {#if stoppable(printProgress)}<button
+            data-testid="stop-printing"
+            title={TEXT().stopPrinting}
+            onclick={() => void call("print_cancel")}
+          >
+            {TEXT().stop}
+          </button>{/if}
+      {:else if !blockingTask && notice}<span class="notice" data-testid="notice">
+          {notice}
+        </span>{/if}
     </span>
     {#if status}
       {@const printed = printedOf(status.page - 1)}
       <div class="navigation" aria-label={TEXT().pageNavigation}>
-        <button aria-label={TEXT().previousPage} title={toolState['nav.previousPage']?.title} disabled={!toolState['nav.previousPage']?.enabled}
-          onclick={() => runToolbarCommand('nav.previousPage')}><span class="icon" use:icon={"previous"}></span></button>
+        <button
+          aria-label={TEXT().previousPage}
+          title={toolState["nav.previousPage"]?.title}
+          disabled={!toolState["nav.previousPage"]?.enabled}
+          onclick={() => runToolbarCommand("nav.previousPage")}
+        >
+          <span class="icon" use:icon={"previous"}></span>
+        </button>
         <!-- The printed number after the position, so `5 /` still leads. Its
              space is inside the expression: Svelte drops one written as
              literal text at the start of the span, and the counter read
              `1 / 8(i)` (open check, `printed`). -->
-        <button title={TEXT().goToPage} onclick={() => runToolbarCommand('nav.goToPage')}>
-          {status.page} / {status.pageCount}{#if printed !== null}<span class="printed-page"
-            title={printedRuns([[status.page - 1]], printedOf)}>{` (${printed})`}</span>{/if}</button>
-        <button aria-label={TEXT().nextPage} title={toolState['nav.nextPage']?.title} disabled={!toolState['nav.nextPage']?.enabled}
-          onclick={() => runToolbarCommand('nav.nextPage')}><span class="icon" use:icon={"next"}></span></button>
+        <button title={TEXT().goToPage} onclick={() => runToolbarCommand("nav.goToPage")}>
+          {status.page} / {status.pageCount}{#if printed !== null}<span
+              class="printed-page"
+              title={printedRuns([[status.page - 1]], printedOf)}
+            >
+              {` (${printed})`}
+            </span>{/if}
+        </button>
+        <button
+          aria-label={TEXT().nextPage}
+          title={toolState["nav.nextPage"]?.title}
+          disabled={!toolState["nav.nextPage"]?.enabled}
+          onclick={() => runToolbarCommand("nav.nextPage")}
+        >
+          <span class="icon" use:icon={"next"}></span>
+        </button>
       </div>
       <details class="zoom-menu" bind:this={zoomMenu}>
-        <summary title={describeFit(status.fit)}>{percentOf(status.zoom)}%<span class="chevron" aria-hidden="true"></span></summary>
+        <summary title={describeFit(status.fit)}>
+          {percentOf(status.zoom)}%<span class="chevron" aria-hidden="true"></span>
+        </summary>
         <div class="zoom-options">
-          {#each ['view.fitWidth', 'view.fitPage', 'view.fitHeight', 'view.fitContent', 'view.actualSize', 'view.zoomIn', 'view.zoomOut', 'view.zoomTo'] as id (id)}
-            <button disabled={!toolState[id]?.enabled} onclick={(event) => {
-              event.currentTarget.closest('details')?.removeAttribute('open');
-              runToolbarCommand(id);
-            }}>{commands.find(id)?.title}</button>
+          {#each ["view.fitWidth", "view.fitPage", "view.fitHeight", "view.fitContent", "view.actualSize", "view.zoomIn", "view.zoomOut", "view.zoomTo"] as id (id)}
+            <button
+              disabled={!toolState[id]?.enabled}
+              onclick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                runToolbarCommand(id);
+              }}
+            >
+              {commands.find(id)?.title}
+            </button>
           {/each}
         </div>
       </details>
-      <button data-testid="find-open" aria-pressed={findShown} title={TEXT().findInDocument} aria-label={TEXT().findInDocument} onclick={focusFind}><span class="icon" use:icon={"find"}></span></button>
+      <button
+        data-testid="find-open"
+        aria-pressed={findShown}
+        title={TEXT().findInDocument}
+        aria-label={TEXT().findInDocument}
+        onclick={focusFind}
+      >
+        <span class="icon" use:icon={"find"}></span>
+      </button>
     {/if}
-    <button title={TEXT().allCommands(label('app.palette'))} onclick={openPaletteFromToolbar}>{TEXT().commands}</button>
+    <button title={TEXT().allCommands(label("app.palette"))} onclick={openPaletteFromToolbar}>
+      {TEXT().commands}
+    </button>
     {#if !isMac()}
       <!-- Windows has no menu bar: this carries what the tool row's menus do not. -->
       <details class="zoom-menu" bind:this={windowMenu}>
-        <summary title={TEXT().menuHint}>{TEXT().menu}<span class="chevron" aria-hidden="true"></span></summary>
+        <summary title={TEXT().menuHint}>
+          {TEXT().menu}<span class="chevron" aria-hidden="true"></span>
+        </summary>
         <div class="zoom-options window-options">
           {#each WINDOW_MENU as section (section.label)}
             <p class="menu-heading">{section.label}</p>
             {#each section.items as id (id)}
-              <button disabled={!toolState[id]?.enabled} onclick={(event) => {
-                event.currentTarget.closest('details')?.removeAttribute('open');
-                runToolbarCommand(id);
-              }}>{toolState[id]?.title}</button>
+              <button
+                disabled={!toolState[id]?.enabled}
+                onclick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  runToolbarCommand(id);
+                }}
+              >
+                {toolState[id]?.title}
+              </button>
             {/each}
           {/each}
         </div>
@@ -7457,23 +8734,32 @@
         class="update"
         class:ready={updateState.kind === "ready"}
         disabled={updates.busy}
-        title={updateState.kind === "ready"
-          ? TEXT().restartToUpdate
-          : TEXT().applyUpdate}
-        onclick={() => void finishUpdateStep(stepFor(updateState))}>{updateLabel(updateState)}</button
+        title={updateState.kind === "ready" ? TEXT().restartToUpdate : TEXT().applyUpdate}
+        onclick={() => void finishUpdateStep(stepFor(updateState))}
       >
+        {updateLabel(updateState)}
+      </button>
     {/if}
   </header>
   {#if title && screenMode === "window"}
-    <Toolbar state={toolState}
-      active={status?.armed ? armedLabel(status.armed) : null} armed={status?.armed ?? null}
-      drawing={status?.drawing ?? null} corners={status?.corners ?? null} erasing={status?.erasing != null} editing={textEditor !== null}
-      colorId={markColor.id} widthLabel={markNib.name}
-      selected={status?.selected ?? 0} run={runToolbarCommand}
-      finish={finishToolbarDrawing} cancel={cancelToolbarTool} />
+    <Toolbar
+      state={toolState}
+      active={status?.armed ? armedLabel(status.armed) : null}
+      armed={status?.armed ?? null}
+      drawing={status?.drawing ?? null}
+      corners={status?.corners ?? null}
+      erasing={status?.erasing != null}
+      editing={textEditor !== null}
+      colorId={markColor.id}
+      widthLabel={markNib.name}
+      selected={status?.selected ?? 0}
+      run={runToolbarCommand}
+      finish={finishToolbarDrawing}
+      cancel={cancelToolbarTool}
+    />
   {/if}
-    {#if title && findShown && screenMode === "window"}
-      <section class="find-panel" aria-label={TEXT().findInDocument}>
+  {#if title && findShown && screenMode === "window"}
+    <section class="find-panel" aria-label={TEXT().findInDocument}>
       <input
         aria-label={TEXT().findInDocument}
         class="find"
@@ -7488,67 +8774,104 @@
         class="toggle"
         class:on={status?.search.options.matchCase}
         aria-pressed={status?.search.options.matchCase ?? false}
-        title={TEXT().matchCase(label('find.matchCase'))}
-        onclick={() => toggleSearchOptionFromToolbar("matchCase")}>Aa</button
+        title={TEXT().matchCase(label("find.matchCase"))}
+        onclick={() => toggleSearchOptionFromToolbar("matchCase")}
       >
+        Aa
+      </button>
       <button
         class="toggle"
         class:on={status?.search.options.wholeWord}
         aria-pressed={status?.search.options.wholeWord ?? false}
-        title={TEXT().wholeWords(label('find.wholeWord'))}
-        onclick={() => toggleSearchOptionFromToolbar("wholeWord")}>|ab|</button
+        title={TEXT().wholeWords(label("find.wholeWord"))}
+        onclick={() => toggleSearchOptionFromToolbar("wholeWord")}
       >
+        |ab|
+      </button>
       <button
         class="toggle"
         class:on={status?.search.options.regex}
         aria-pressed={status?.search.options.regex ?? false}
-        title={TEXT().regex(label('find.regex'))}
-        onclick={() => toggleSearchOptionFromToolbar("regex")}>.*</button
+        title={TEXT().regex(label("find.regex"))}
+        onclick={() => toggleSearchOptionFromToolbar("regex")}
       >
+        .*
+      </button>
       <button
         class="toggle"
         class:on={status?.search.scoped}
         aria-pressed={status?.search.scoped ?? false}
         disabled={!status?.search.scoped && (status?.selected ?? 0) === 0}
-        title={TEXT().searchSelection(label('find.inSelection'))}
+        title={TEXT().searchSelection(label("find.inSelection"))}
         onclick={() => {
           toggleSearchScope();
           findField?.focus();
-        }}>[ab]</button
+        }}
       >
-      {#if findLabel}<span class="stat" class:problem={status?.search.problem}
-          >{findLabel}</span
-        >{/if}
+        [ab]
+      </button>
+      {#if findLabel}<span class="stat" class:problem={status?.search.problem}>
+          {findLabel}
+        </span>{/if}
       <!--
         Both guarded by their commands, as the header's buttons are. The page
         button used to test `opening !== null`, and `opening` is a boolean, so
         it was disabled on every document from the day it shipped.
       -->
       {#if status?.search.textless && !status.search.running}
-        <button data-testid="recognise-text" disabled={!toolState['file.recogniseText']?.enabled}
+        <button
+          data-testid="recognise-text"
+          disabled={!toolState["file.recogniseText"]?.enabled}
           title={message("recogniseScanHint")}
-          onclick={() => runToolbarCommand('file.recogniseText')}>{message("recogniseText")}</button>
+          onclick={() => runToolbarCommand("file.recogniseText")}
+        >
+          {message("recogniseText")}
+        </button>
       {/if}
-      <button data-testid="recognise-page" disabled={!toolState['file.recognisePage']?.enabled}
+      <button
+        data-testid="recognise-page"
+        disabled={!toolState["file.recognisePage"]?.enabled}
         title={message("recognisePageHint")}
-        onclick={() => runToolbarCommand('file.recognisePage')}>{message("recognisePageButton")}</button>
-      <button title={TEXT().previousMatch} onclick={() => viewer?.prevMatch()}>{TEXT().previous}</button>
+        onclick={() => runToolbarCommand("file.recognisePage")}
+      >
+        {message("recognisePageButton")}
+      </button>
+      <button title={TEXT().previousMatch} onclick={() => viewer?.prevMatch()}>
+        {TEXT().previous}
+      </button>
       <button title={TEXT().nextMatch} onclick={() => viewer?.nextMatch()}>{TEXT().next}</button>
-      <button onclick={() => { findShown = false; viewer?.focus(); }}>{TEXT().close}</button>
-      </section>
-    {/if}
-
+      <button
+        onclick={() => {
+          findShown = false;
+          viewer?.focus();
+        }}
+      >
+        {TEXT().close}
+      </button>
+    </section>
+  {/if}
 
   <!-- Always in the page, and only their text changes: `announcement`. -->
   <div class="live-message" role="alert">{heardAlert}</div>
   <div class="live-message" role="status">{heardStatus}</div>
   {#if error}
-    <div class="problem-bar" class:success={messageTone === "success"}
-      class:attention={messageTone === "attention"} data-testid="problem">
+    <div
+      class="problem-bar"
+      class:success={messageTone === "success"}
+      class:attention={messageTone === "attention"}
+      data-testid="problem"
+    >
       {#if redactedCopyPath}
         <p>{TEXT().redactedCopySaved(basename(redactedCopyPath))}</p>
-        <button data-testid="open-redacted-copy" disabled={busyNow}
-          onclick={() => { if (redactedCopyPath) void openPath(redactedCopyPath); }}>{TEXT().openSavedCopy}</button>
+        <button
+          data-testid="open-redacted-copy"
+          disabled={busyNow}
+          onclick={() => {
+            if (redactedCopyPath) void openPath(redactedCopyPath);
+          }}
+        >
+          {TEXT().openSavedCopy}
+        </button>
       {/if}
       <!--
         The message, and after it the raster offer when there is one. Since
@@ -7566,11 +8889,28 @@
           break as a text node of its own, so the element's text is the message
           character for character: the window checks read it.
         -->
-        <p class="error message-lines">{#each errorLines as line, at (at)}{#if at > 0}{"\n"}{/if}{#if line.label === null}<span class="message-line">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{:else}<span class="message-label">{line.label}{LABEL_END}</span><span class="message-value">{line.value}{#if line.detail !== null}<span class="message-detail">{DETAIL_START}{line.detail}</span>{/if}</span>{/if}{/each}</p>
+        <p class="error message-lines">
+          {#each errorLines as line, at (at)}{#if at > 0}{"\n"}{/if}{#if line.label === null}<span
+                class="message-line"
+              >
+                {line.value}{#if line.detail !== null}<span class="message-detail">
+                    {DETAIL_START}{line.detail}
+                  </span>{/if}
+              </span>{:else}<span class="message-label">{line.label}{LABEL_END}</span><span
+                class="message-value"
+              >
+                {line.value}{#if line.detail !== null}<span class="message-detail">
+                    {DETAIL_START}{line.detail}
+                  </span>{/if}
+              </span>{/if}{/each}
+        </p>
       {/if}
       {#if offers.includes("rasterCopy")}
         <p class="error">{TEXT().rasterOffer}</p>
-        <details><summary>{TEXT().technicalDetails}</summary><p class="error">{error}</p></details>
+        <details>
+          <summary>{TEXT().technicalDetails}</summary>
+          <p class="error">{error}</p>
+        </details>
       {/if}
       <!--
         The buttons a message carries, and never more than the message earns:
@@ -7595,79 +8935,142 @@
         <div class="offers">
           {#each offers as offer (offer)}
             {#if offer === "saveCopy"}
-              <button data-testid="offer-saveCopy" disabled={busyNow}
+              <button
+                data-testid="offer-saveCopy"
+                disabled={busyNow}
                 onclick={() => void saveCopy()}
-                >{TEXT().offerSaveCopy}</button
               >
+                {TEXT().offerSaveCopy}
+              </button>
             {:else if offer === "requestReload"}
-              <button data-testid="offer-requestReload" disabled={busyNow}
+              <button
+                data-testid="offer-requestReload"
+                disabled={busyNow}
                 onclick={() => void reloadDocument()}
-                >{TEXT().offerReload}</button
               >
+                {TEXT().offerReload}
+              </button>
             {:else if offer === "reload"}
-              <button data-testid="offer-reload" disabled={busyNow}
+              <button
+                data-testid="offer-reload"
+                disabled={busyNow}
                 onclick={() => reloadAnyway(true)}
-                >{TEXT().offerReload}</button
               >
+                {TEXT().offerReload}
+              </button>
             {:else if offer === "rasterCopy"}
-              <button data-testid="offer-rasterCopy" disabled={busyNow}
+              <button
+                data-testid="offer-rasterCopy"
+                disabled={busyNow}
                 onclick={() => void redactRasterCopy()}
-                >{TEXT().offerRasterCopy}</button>
-            {:else if offer === "redact"}
-              <button data-testid="offer-redact" disabled={busyNow}
-                onclick={() => void redactAnyway()}
-                >{TEXT().offerRedact}</button
               >
+                {TEXT().offerRasterCopy}
+              </button>
+            {:else if offer === "redact"}
+              <button
+                data-testid="offer-redact"
+                disabled={busyNow}
+                onclick={() => void redactAnyway()}
+              >
+                {TEXT().offerRedact}
+              </button>
             {/if}
           {/each}
         </div>
       {/if}
       <!-- Takes the message away and decides nothing: it runs no offer, and
            Reload from disk stays in the Document menu and the palette. -->
-      <button class="dismiss" data-testid="problem-dismiss" title={TEXT().dismiss}
+      <button
+        class="dismiss"
+        data-testid="problem-dismiss"
+        title={TEXT().dismiss}
         aria-label={TEXT().dismissMessage}
-        onclick={() => { say(null); viewer?.focus(); }}
-        ><span class="icon" use:icon={"close"}></span></button>
+        onclick={() => {
+          say(null);
+          viewer?.focus();
+        }}
+      >
+        <span class="icon" use:icon={"close"}></span>
+      </button>
     </div>
   {/if}
 
   <!-- One row of tabs. With one side it is every tab; with two, each side
        draws its own above its pages. `front` is the tab that row shows. -->
   {#snippet tabStrip(rows: typeof tabRows, front: number, label: string)}
-    <div class="document-tabs" role="tablist" aria-label={label}
+    <div
+      class="document-tabs"
+      role="tablist"
+      aria-label={label}
       style:--tab-label-size={`${tabLabelPx}px`}
-      onwheel={(event) => { event.currentTarget.scrollLeft += sidewaysBy(event, event.currentTarget.clientWidth); }}>
+      onwheel={(event) => {
+        event.currentTarget.scrollLeft += sidewaysBy(event, event.currentTarget.clientWidth);
+      }}
+    >
       {#each rows as tab (tab.id)}
         <!-- The middle button's mousedown would start autoscroll on Windows. -->
-        <div class="document-tab" class:active={tab.id === front} class:carried={tabCarried?.id === tab.id}
+        <div
+          class="document-tab"
+          class:active={tab.id === front}
+          class:carried={tabCarried?.id === tab.id}
           role="presentation"
-          onmousedown={(event) => { if (event.button === 1) event.preventDefault(); }}
-          onauxclick={(event) => tabAuxClick(event, tab.id)}>
-          <button id={`document-tab-${tab.id}`} role="tab"
-            aria-selected={tab.id === front} aria-controls="document-panel"
+          onmousedown={(event) => {
+            if (event.button === 1) event.preventDefault();
+          }}
+          onauxclick={(event) => tabAuxClick(event, tab.id)}
+        >
+          <button
+            id={`document-tab-${tab.id}`}
+            role="tab"
+            aria-selected={tab.id === front}
+            aria-controls="document-panel"
             tabindex={tab.id === front ? 0 : -1}
-            title={tab.path} disabled={opening || documentBusy}
+            title={tab.path}
+            disabled={opening || documentBusy}
             oncontextmenu={(event) => tabContextMenu(event, tab.id)}
             onpointerdown={(event) => tabPress(event, tab.id)}
-            onclick={() => { if (!tabDragEnded) void activateTab(tab.id); }} onkeydown={(event) => tabKey(event, tab.id)}>
+            onclick={() => {
+              if (!tabDragEnded) void activateTab(tab.id);
+            }}
+            onkeydown={(event) => tabKey(event, tab.id)}
+          >
             <span class="tab-name">{tabLabelOf.get(tab.id)}</span>
-            {#if tab.id === activeTab ? dirty : tab.dirty}<span aria-label={TEXT().unsavedChanges}>*</span>{/if}
+            {#if tab.id === activeTab ? dirty : tab.dirty}<span aria-label={TEXT().unsavedChanges}>
+                *
+              </span>{/if}
           </button>
-          <button class="tab-close" title={TEXT().closeNamed(tabLabelOf.get(tab.id) ?? "")}
-            aria-label={TEXT().closeNamed(tabLabelOf.get(tab.id) ?? "")} disabled={opening || documentBusy}
-            onclick={() => void closeTab(tab.id)}><span class="icon" use:icon={"close"}></span></button>
+          <button
+            class="tab-close"
+            title={TEXT().closeNamed(tabLabelOf.get(tab.id) ?? "")}
+            aria-label={TEXT().closeNamed(tabLabelOf.get(tab.id) ?? "")}
+            disabled={opening || documentBusy}
+            onclick={() => void closeTab(tab.id)}
+          >
+            <span class="icon" use:icon={"close"}></span>
+          </button>
         </div>
       {/each}
-      <button class="tab-open" title={TEXT().openInTabs} aria-label={TEXT().openInTabs}
-        disabled={opening || documentBusy} onclick={pickAndOpen}><span class="icon" use:icon={"add"}></span></button>
+      <button
+        class="tab-open"
+        title={TEXT().openInTabs}
+        aria-label={TEXT().openInTabs}
+        disabled={opening || documentBusy}
+        onclick={pickAndOpen}
+      >
+        <span class="icon" use:icon={"add"}></span>
+      </button>
     </div>
   {/snippet}
   {#if tabRows.length && !paneLayout.split}
     {@render tabStrip(tabRows, activeTab, TEXT().openDocuments)}
   {/if}
   {#if title || bodyHeld}
-    <div class="body" id="document-panel" role="tabpanel" aria-labelledby={`document-tab-${activeTab}`}>
-
+    <div
+      class="body"
+      id="document-panel"
+      role="tabpanel"
+      aria-labelledby={`document-tab-${activeTab}`}
+    >
       <div class="panel" bind:this={sidebarHost}></div>
       <!-- Both page areas exist for as long as any document is open, used
            or not: a viewer is mounted into one and stays there, so an area
@@ -7676,49 +9079,92 @@
         {#each [0, 1] as slot (slot)}
           <!-- A press or the keyboard arriving in a side makes it the one the
                reader works in, before anything inside it handles the event. -->
-          <div class="pane" class:unused={paneLayout.unused[slot]}
+          <div
+            class="pane"
+            class:unused={paneLayout.unused[slot]}
             class:focused={paneLayout.split && paneLayout.focused === slot}
             data-side={paneLayout.order[slot] === 0 ? "left" : "right"}
             style:order={paneLayout.order[slot]}
-            style:flex-grow={paneLayout.split ? (paneLayout.order[slot] === 0 ? paneShare : 1 - paneShare) : 1}
+            style:flex-grow={paneLayout.split
+              ? paneLayout.order[slot] === 0
+                ? paneShare
+                : 1 - paneShare
+              : 1}
             role="presentation"
-            oninput={refreshMenu} onchange={refreshMenu}
-            onwheelcapture={(event) => { if (event.altKey) syncFollow.aloneFor(); }}
-            onpointerdowncapture={() => { focusSide(panes.sideIn(slot as Slot)); }}
-            onfocusin={() => { focusSide(panes.sideIn(slot as Slot)); }}>
+            oninput={refreshMenu}
+            onchange={refreshMenu}
+            onwheelcapture={(event) => {
+              if (event.altKey) syncFollow.aloneFor();
+            }}
+            onpointerdowncapture={() => {
+              focusSide(panes.sideIn(slot as Slot));
+            }}
+            onfocusin={() => {
+              focusSide(panes.sideIn(slot as Slot));
+            }}
+          >
             {#if paneLayout.split}
-              {@render tabStrip(tabRows.filter((tab) => tab.slot === slot), paneLayout.front[slot] ?? -1,
-                paneLayout.order[slot] === 0 ? TEXT().leftDocuments : TEXT().rightDocuments)}
+              {@render tabStrip(
+                tabRows.filter((tab) => tab.slot === slot),
+                paneLayout.front[slot] ?? -1,
+                paneLayout.order[slot] === 0 ? TEXT().leftDocuments : TEXT().rightDocuments,
+              )}
             {/if}
-            <div class="surface" inert={settlingOpen || updateExitHeld ||
-              (discardingModel !== null && tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel)} bind:this={areaHosts[slot]}></div>
+            <div
+              class="surface"
+              inert={settlingOpen ||
+                updateExitHeld ||
+                (discardingModel !== null &&
+                  tabs.find(paneLayout.front[slot] ?? NO_VIEW)?.edits === discardingModel)}
+              bind:this={areaHosts[slot]}
+            ></div>
           </div>
         {/each}
         {#if paneLayout.split}
-          <div class="pane-divider" role="separator" aria-orientation="vertical"
-            aria-label={TEXT().divider} title={TEXT().dividerHint}
-            aria-valuemin="20" aria-valuemax="80" aria-valuenow={Math.round(paneShare * 100)}
-            onpointerdown={dividerDown} onpointermove={dividerMove}
-            onpointerup={refreshTabs} onpointercancel={refreshTabs}
-            ondblclick={() => { paneShare = 0.5; refreshTabs(); }}>
+          <div
+            class="pane-divider"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={TEXT().divider}
+            title={TEXT().dividerHint}
+            aria-valuemin="20"
+            aria-valuemax="80"
+            aria-valuenow={Math.round(paneShare * 100)}
+            onpointerdown={dividerDown}
+            onpointermove={dividerMove}
+            onpointerup={refreshTabs}
+            onpointercancel={refreshTabs}
+            ondblclick={() => {
+              paneShare = 0.5;
+              refreshTabs();
+            }}
+          >
             <!-- On the divider because it is about both sides and belongs to
                  neither. A press on it is not the start of a resize. -->
-            <button class="sync-scroll" class:on={syncScroll} aria-pressed={syncScroll}
+            <button
+              class="sync-scroll"
+              class:on={syncScroll}
+              aria-pressed={syncScroll}
               data-testid="sync-scroll"
-              title={syncScroll
-                ? TEXT().syncScrollOn
-                : TEXT().syncScroll}
+              title={syncScroll ? TEXT().syncScrollOn : TEXT().syncScroll}
               aria-label={TEXT().syncScroll}
               onpointerdown={(event) => event.stopPropagation()}
               ondblclick={(event) => event.stopPropagation()}
-              onclick={() => setSyncScroll(!syncScroll)}><span></span><span></span></button>
+              onclick={() => setSyncScroll(!syncScroll)}
+            >
+              <span></span><span></span>
+            </button>
           </div>
         {/if}
         {#if tabCarried?.side}
           {@const edge = (paneLayout.split ? paneShare : 0.5) * 100}
-          <div class="drop-side" data-testid="drop-side" data-side={tabCarried.side}
+          <div
+            class="drop-side"
+            data-testid="drop-side"
+            data-side={tabCarried.side}
             style:left={tabCarried.side === "left" ? "0" : `${edge}%`}
-            style:width={`${tabCarried.side === "left" ? edge : 100 - edge}%`}></div>
+            style:width={`${tabCarried.side === "left" ? edge : 100 - edge}%`}
+          ></div>
         {/if}
       </div>
     </div>
@@ -7730,27 +9176,52 @@
       What the rows are and what each control runs is `startpage.ts`'s.
     -->
     <div class="empty">
-      <div class="start" role="presentation" bind:this={startHost}
-        onkeydown={(event) => startPageKey(event, startRowOf(event))}>
-      <p class="invite">{TEXT().invite}</p>
-      <button class="start-open" disabled={opening || copyTaskBusy || documentBusy}
-        onclick={() => runStartCommand("file.open")}
-        >{TEXT().openPdfEllipsis} <span class="start-keys">{label("file.open")}</span></button>
-      {#if startRows.length}
-        <ul class="recent" aria-label={TEXT().recentlyOpened}>
-          {#each startRows as row, index (row.path)}
-            <li class:unopened={row.trouble !== ""} data-start-row={index}>
-              <button class="recent-open" title={row.path}
-                onclick={() => runStartCommand(row.command)}>
-                <span class="recent-name">{row.label}</span>
-                <span class="recent-where"><span class="recent-folder">{row.folder}</span>{#if row.page}<span class="recent-page">{row.page}</span>{/if}{#if row.trouble}<span class="recent-trouble">{row.trouble}</span>{/if}</span>
-              </button>
-              <button class="recent-remove" title={row.removing} aria-label={row.removing}
-                onclick={() => void forgetRecent(row, index)}><span class="icon" use:icon={"close"}></span></button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
+      <div
+        class="start"
+        role="presentation"
+        bind:this={startHost}
+        onkeydown={(event) => startPageKey(event, startRowOf(event))}
+      >
+        <p class="invite">{TEXT().invite}</p>
+        <button
+          class="start-open"
+          disabled={opening || copyTaskBusy || documentBusy}
+          onclick={() => runStartCommand("file.open")}
+        >
+          {TEXT().openPdfEllipsis} <span class="start-keys">{label("file.open")}</span>
+        </button>
+        {#if startRows.length}
+          <ul class="recent" aria-label={TEXT().recentlyOpened}>
+            {#each startRows as row, index (row.path)}
+              <li class:unopened={row.trouble !== ""} data-start-row={index}>
+                <button
+                  class="recent-open"
+                  title={row.path}
+                  onclick={() => runStartCommand(row.command)}
+                >
+                  <span class="recent-name">{row.label}</span>
+                  <span class="recent-where">
+                    <span class="recent-folder">{row.folder}</span>{#if row.page}<span
+                        class="recent-page"
+                      >
+                        {row.page}
+                      </span>{/if}{#if row.trouble}<span class="recent-trouble">
+                        {row.trouble}
+                      </span>{/if}
+                  </span>
+                </button>
+                <button
+                  class="recent-remove"
+                  title={row.removing}
+                  aria-label={row.removing}
+                  onclick={() => void forgetRecent(row, index)}
+                >
+                  <span class="icon" use:icon={"close"}></span>
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
       <!--
         The version, where there is room for it and nothing to cover. A reader
@@ -7764,26 +9235,87 @@
   {/if}
   {#if screenBlank}
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="blank-screen" style:background={screenBlank} data-testid="blank-screen"
-      onclick={() => { screen.blank = null; screenBlank = null; }}></div>
+    <div
+      class="blank-screen"
+      style:background={screenBlank}
+      data-testid="blank-screen"
+      onclick={() => {
+        screen.blank = null;
+        screenBlank = null;
+      }}
+    ></div>
   {/if}
 </main>
 
 <style>
-  .document-tabs { display:flex; flex-shrink:0; overflow-x:auto; gap:3px; padding:4px 8px 0; border-bottom:1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+  .document-tabs {
+    display: flex;
+    flex-shrink: 0;
+    overflow-x: auto;
+    gap: 3px;
+    padding: 4px 8px 0;
+    border-bottom: 1px solid color-mix(in srgb, CanvasText 20%, transparent);
+  }
   /* No bar under the tabs: `tabwheel.ts` says why, and what a mouse wheel does instead. */
-  .document-tabs { scrollbar-width:none; }
-  .document-tabs::-webkit-scrollbar { display:none; }
-  .document-tab { display:flex; min-width:100px; max-width:240px; flex-shrink:0; border:1px solid transparent; border-radius:6px 6px 0 0; font-size:var(--tab-label-size); }
-  .document-tab button { min-height:0; }
-  .document-tab.active { background:color-mix(in srgb, Highlight 12%, Canvas); border-color:color-mix(in srgb, Highlight 50%, Canvas); border-bottom:2px solid Highlight; }
-  .document-tab button { border:0; background:transparent; color:inherit; border-radius:4px; }
-  .document-tab [role="tab"] { display:flex; flex:1 1 auto; align-items:center; gap:6px; min-width:0; padding:0.4em 0.8em; }
-  .tab-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .document-tab [aria-label="Unsaved changes"] { flex:none; }
-  .document-tab .tab-close { display:flex; align-items:center; padding:0.25em 0.4em; margin:3px; }
-  .document-tab .tab-close:hover { background:color-mix(in srgb, CanvasText 14%, transparent); }
-  .tab-open { align-self:center; flex-shrink:0; }
+  .document-tabs {
+    scrollbar-width: none;
+  }
+  .document-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .document-tab {
+    display: flex;
+    min-width: 100px;
+    max-width: 240px;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+    border-radius: 6px 6px 0 0;
+    font-size: var(--tab-label-size);
+  }
+  .document-tab button {
+    min-height: 0;
+  }
+  .document-tab.active {
+    background: color-mix(in srgb, Highlight 12%, Canvas);
+    border-color: color-mix(in srgb, Highlight 50%, Canvas);
+    border-bottom: 2px solid Highlight;
+  }
+  .document-tab button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    border-radius: 4px;
+  }
+  .document-tab [role="tab"] {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0.4em 0.8em;
+  }
+  .tab-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .document-tab [aria-label="Unsaved changes"] {
+    flex: none;
+  }
+  .document-tab .tab-close {
+    display: flex;
+    align-items: center;
+    padding: 0.25em 0.4em;
+    margin: 3px;
+  }
+  .document-tab .tab-close:hover {
+    background: color-mix(in srgb, CanvasText 14%, transparent);
+  }
+  .tab-open {
+    align-self: center;
+    flex-shrink: 0;
+  }
 
   :global(body) {
     margin: 0;
@@ -7828,7 +9360,10 @@
     display: flex;
     flex-direction: column;
     height: 100vh;
-    font: 13px/1.5 system-ui, -apple-system, sans-serif;
+    font:
+      13px/1.5 system-ui,
+      -apple-system,
+      sans-serif;
   }
   header {
     display: flex;
@@ -7886,11 +9421,15 @@
     justify-content: center;
     gap: 6px;
   }
-  button:hover:not(:disabled), summary:hover {
+  button:hover:not(:disabled),
+  summary:hover {
     background: color-mix(in srgb, CanvasText 8%, Canvas);
   }
-  button:disabled { opacity: 0.4; }
-  button:focus-visible, summary:focus-visible {
+  button:disabled {
+    opacity: 0.4;
+  }
+  button:focus-visible,
+  summary:focus-visible {
     outline: 2px solid Highlight;
     outline-offset: 1px;
   }
@@ -7907,15 +9446,41 @@
     overflow: hidden;
     white-space: nowrap;
   }
-  .navigation { display: flex; align-items: center; flex: none; }
-  .zoom-menu { position: relative; flex: none; }
-  summary { cursor: pointer; padding: 0.3rem 0.5rem; border-radius: 5px; }
+  .navigation {
+    display: flex;
+    align-items: center;
+    flex: none;
+  }
+  .zoom-menu {
+    position: relative;
+    flex: none;
+  }
+  summary {
+    cursor: pointer;
+    padding: 0.3rem 0.5rem;
+    border-radius: 5px;
+  }
   /* A chevron, as the tool row's menus have. The browser's own marker for a
      collapsible element is a triangle pointing right, which beside a number
      read as a play button in front of the percentage. */
-  .zoom-menu > summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; }
-  .zoom-menu > summary::-webkit-details-marker { display: none; }
-  .chevron { display: inline-block; width: 5px; height: 5px; border-bottom: 1px solid; border-right: 1px solid; transform: rotate(45deg); margin: 0 2px 3px 2px; }
+  .zoom-menu > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .zoom-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .chevron {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+    transform: rotate(45deg);
+    margin: 0 2px 3px 2px;
+  }
   .zoom-options {
     position: absolute;
     right: 0;
@@ -7933,10 +9498,25 @@
      it holds, and `text-align` moves nothing inside one. The zoom menu's six
      short items hid that; the header's menu on Windows, seen in a picture on
      2026-10-13, had every item in the middle of a wide panel. */
-  .zoom-options button { text-align: left; justify-content: flex-start; }
-  .window-options { max-height: min(75vh, 560px); overflow-y: auto; scrollbar-width: thin; width: max-content; max-width: min(340px, calc(100vw - 24px)); }
-  .window-options button { white-space: normal; }
-  .menu-heading { font-size: 12px; margin: 6px 9px 3px; opacity: .7; }
+  .zoom-options button {
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .window-options {
+    max-height: min(75vh, 560px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    width: max-content;
+    max-width: min(340px, calc(100vw - 24px));
+  }
+  .window-options button {
+    white-space: normal;
+  }
+  .menu-heading {
+    font-size: 12px;
+    margin: 6px 9px 3px;
+    opacity: 0.7;
+  }
   .find-panel {
     display: flex;
     align-items: center;
@@ -7947,13 +9527,25 @@
     flex: none;
   }
   @media (max-width: 900px) {
-    .secondary-file { display: none; }
+    .secondary-file {
+      display: none;
+    }
   }
   @media (max-width: 600px) {
-    .sidebar-toggle, .navigation { display: none; }
-    .document-name { padding-inline: 0.15rem; }
-    header { padding-inline: 0.3rem; gap: 0; }
-    header button { padding-inline: 0.4rem; }
+    .sidebar-toggle,
+    .navigation {
+      display: none;
+    }
+    .document-name {
+      padding-inline: 0.15rem;
+    }
+    header {
+      padding-inline: 0.3rem;
+      gap: 0;
+    }
+    header button {
+      padding-inline: 0.4rem;
+    }
   }
   /* Flex items shrink by default, so without a shrink discipline here the
      header has no fixed shape: whichever element appears last steals width from
@@ -8059,10 +9651,14 @@
     display: flex;
     flex-direction: column;
   }
-  .pane.unused { display: none; }
+  .pane.unused {
+    display: none;
+  }
   /* Where a dragged tab lands if it is let go now. Over the pages and under
      the pointer, which it does not take: the drag is followed on the window. */
-  .panes { position: relative; }
+  .panes {
+    position: relative;
+  }
   .drop-side {
     position: absolute;
     top: 0;
@@ -8073,10 +9669,14 @@
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  .document-tab.carried { opacity: 0.55; }
+  .document-tab.carried {
+    opacity: 0.55;
+  }
   /* The side the reader is working in, said on its row of tabs: the toolbar
      and the sidebar act on it, and nothing else on screen says which it is. */
-  .pane.focused :global(.document-tabs) { box-shadow: inset 0 2px 0 Highlight; }
+  .pane.focused :global(.document-tabs) {
+    box-shadow: inset 0 2px 0 Highlight;
+  }
   .pane-divider {
     order: 1;
     flex: none;
@@ -8085,8 +9685,12 @@
     background: color-mix(in srgb, currentColor 15%, transparent);
     touch-action: none;
   }
-  .pane-divider:hover { background: color-mix(in srgb, currentColor 35%, transparent); }
-  .pane-divider { position: relative; }
+  .pane-divider:hover {
+    background: color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .pane-divider {
+    position: relative;
+  }
   /* Two bars, apart when the sides scroll separately and joined when they
      scroll together. Wider than the divider it sits on, so it can be pressed. */
   .sync-scroll {
@@ -8108,9 +9712,21 @@
     color: CanvasText;
     cursor: pointer;
   }
-  .sync-scroll span { width: 2px; height: 14px; border-radius: 1px; background: currentColor; }
-  .sync-scroll.on { gap: 0; background: Highlight; color: HighlightText; border-color: Highlight; }
-  .sync-scroll.on span { width: 3px; }
+  .sync-scroll span {
+    width: 2px;
+    height: 14px;
+    border-radius: 1px;
+    background: currentColor;
+  }
+  .sync-scroll.on {
+    gap: 0;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .sync-scroll.on span {
+    width: 3px;
+  }
   .surface {
     flex: 1;
     min-width: 0;
@@ -8127,7 +9743,10 @@
   /* A quarter of the way down, which is where the sentence sat when it was one
      of two centred lines; from the top, so nothing above the rows moves when
      they arrive. */
-  .empty::before { content: ""; flex: 0 1 22%; }
+  .empty::before {
+    content: "";
+    flex: 0 1 22%;
+  }
   .start {
     display: flex;
     flex-direction: column;
@@ -8135,22 +9754,41 @@
     width: min(520px, calc(100% - 2rem));
     flex: none;
   }
-  .invite, .version { margin: 0; opacity: 0.6; }
-  .version { margin-top: auto; padding: 1.2rem 0 0.9rem; flex: none; }
+  .invite,
+  .version {
+    margin: 0;
+    opacity: 0.6;
+  }
+  .version {
+    margin-top: auto;
+    padding: 1.2rem 0 0.9rem;
+    flex: none;
+  }
   .start-open {
     margin-top: 0.9rem;
     padding: 0.4rem 0.9rem;
     border-color: color-mix(in srgb, CanvasText 25%, transparent);
   }
-  .start-keys, .recent-where { opacity: 0.6; }
+  .start-keys,
+  .recent-where {
+    opacity: 0.6;
+  }
   .recent {
     list-style: none;
     margin: 1.4rem 0 0;
     padding: 0;
     align-self: stretch;
   }
-  .recent li { display: flex; align-items: center; gap: 2px; border-radius: 6px; }
-  .recent li:hover, .recent li:focus-within { background: color-mix(in srgb, CanvasText 6%, Canvas); }
+  .recent li {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border-radius: 6px;
+  }
+  .recent li:hover,
+  .recent li:focus-within {
+    background: color-mix(in srgb, CanvasText 6%, Canvas);
+  }
   .recent-open {
     flex: 1 1 auto;
     min-width: 0;
@@ -8162,8 +9800,11 @@
     gap: 0;
     text-align: left;
   }
-  .recent-open:hover:not(:disabled) { background: transparent; }
-  .recent-name, .recent-folder {
+  .recent-open:hover:not(:disabled) {
+    background: transparent;
+  }
+  .recent-name,
+  .recent-folder {
     display: block;
     min-width: 0;
     overflow: hidden;
@@ -8173,30 +9814,71 @@
   /* The folder gives way and the page and the trouble beside it do not: in one
      clipped line a long folder took "page 5" out with it. `startpage.ts` cuts
      a long folder at its start, so this clips only in a narrow window. */
-  .recent-where { display: flex; min-width: 0; white-space: nowrap; }
-  .recent-folder { flex: 0 1 auto; }
-  .recent-page, .recent-trouble { flex: none; }
-  .recent-name { font-weight: 600; }
-  .recent-where { font-size: 0.92em; }
-  .recent-page::before, .recent-trouble::before { content: " · "; }
-  .unopened .recent-name { font-weight: 400; opacity: 0.6; }
-  .recent-trouble { color: var(--tpdf-problem); }
+  .recent-where {
+    display: flex;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .recent-folder {
+    flex: 0 1 auto;
+  }
+  .recent-page,
+  .recent-trouble {
+    flex: none;
+  }
+  .recent-name {
+    font-weight: 600;
+  }
+  .recent-where {
+    font-size: 0.92em;
+  }
+  .recent-page::before,
+  .recent-trouble::before {
+    content: " · ";
+  }
+  .unopened .recent-name {
+    font-weight: 400;
+    opacity: 0.6;
+  }
+  .recent-trouble {
+    color: var(--tpdf-problem);
+  }
   /* There for a pointer over the row and for the keyboard inside it, and
      otherwise out of the way. Hidden by opacity rather than `display`, so it
      keeps its place in the tab order and the row does not change width. */
-  .recent-remove { opacity: 0; margin-right: 4px; padding: 0.25rem 0.4rem; }
-  .recent li:hover .recent-remove, .recent li:focus-within .recent-remove { opacity: 0.75; }
-  .recent li .recent-remove:hover, .recent li .recent-remove:focus-visible { opacity: 1; }
+  .recent-remove {
+    opacity: 0;
+    margin-right: 4px;
+    padding: 0.25rem 0.4rem;
+  }
+  .recent li:hover .recent-remove,
+  .recent li:focus-within .recent-remove {
+    opacity: 0.75;
+  }
+  .recent li .recent-remove:hover,
+  .recent li .recent-remove:focus-visible {
+    opacity: 1;
+  }
   /* The bar a message and its buttons share, laid out as the find bar is: one
      row, the buttons straight after the message they answer, wrapping under
      it in a narrow window. The tint and the edge say it is a message;
      the text is the window's own colour and face, because most of what appears
      here is a sentence to read and not a failure to decode. */
-  .printed-page { opacity: 0.7; }
+  .printed-page {
+    opacity: 0.7;
+  }
   /* Heard and not seen: the bar beside them is what the eye reads. */
   .live-message {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: normal; border: 0;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: normal;
+    border: 0;
   }
   .problem-bar {
     display: flex;
@@ -8219,9 +9901,14 @@
     border-left-color: #c98a00;
     background: color-mix(in srgb, #e0a100 18%, Canvas);
   }
-  .problem-bar p { margin: 0; }
+  .problem-bar p {
+    margin: 0;
+  }
   /* Opens on a row of its own, under the message and the buttons. */
-  .problem-bar details { flex: 1 1 100%; order: 1; }
+  .problem-bar details {
+    flex: 1 1 100%;
+    order: 1;
+  }
   /* A button here is the answer to a question, so it is drawn as one. The
      chrome's buttons have no edge because a toolbar gives them their place;
      alone under a sentence, a borderless one read as a second line of text. */
@@ -8229,7 +9916,11 @@
     background: Canvas;
     border-color: color-mix(in srgb, CanvasText 30%, Canvas);
   }
-  .offers { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .offers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
   /* At the far end and without an edge, as a tab's close is: it is not one of
      the answers, and drawn like them it would read as one. */
   .problem-bar .dismiss {
@@ -8255,12 +9946,23 @@
     gap: 0.2rem 0.8rem;
     white-space: normal;
   }
-  .message-lines > span { white-space: pre-wrap; }
-  .message-lines > .message-line { grid-column: 1 / -1; }
-  .message-lines > .message-line:first-child { margin-bottom: 0.2rem; }
-  .message-label { font-weight: 600; }
-  .message-detail { opacity: 0.72; }
-  .error, :global([role="alert"]) {
+  .message-lines > span {
+    white-space: pre-wrap;
+  }
+  .message-lines > .message-line {
+    grid-column: 1 / -1;
+  }
+  .message-lines > .message-line:first-child {
+    margin-bottom: 0.2rem;
+  }
+  .message-label {
+    font-weight: 600;
+  }
+  .message-detail {
+    opacity: 0.72;
+  }
+  .error,
+  :global([role="alert"]) {
     -webkit-user-select: text;
     user-select: text;
     cursor: text;

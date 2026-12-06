@@ -96,19 +96,40 @@ export function followPress(
     events.end(drop);
   };
   const listeners: [string, (event: Event) => void][] = [
-    ["pointermove", (event) => {
-      const moved = event as PointerEvent;
-      if (moved.pointerId === pointerId) events.move(moved.clientX, moved.clientY);
-    }],
-    ["pointerup", (event) => { if ((event as PointerEvent).pointerId === pointerId) end(true); }],
-    ["pointercancel", (event) => { if ((event as PointerEvent).pointerId === pointerId) end(false); }],
-    ["blur", (event) => { if (event.target === event.currentTarget) end(false); }],
-    ["keydown", (key) => {
-      if ((key as KeyboardEvent).key !== "Escape" || !events.carrying()) return;
-      key.preventDefault();
-      key.stopPropagation();
-      end(false);
-    }],
+    [
+      "pointermove",
+      (event) => {
+        const moved = event as PointerEvent;
+        if (moved.pointerId === pointerId) events.move(moved.clientX, moved.clientY);
+      },
+    ],
+    [
+      "pointerup",
+      (event) => {
+        if ((event as PointerEvent).pointerId === pointerId) end(true);
+      },
+    ],
+    [
+      "pointercancel",
+      (event) => {
+        if ((event as PointerEvent).pointerId === pointerId) end(false);
+      },
+    ],
+    [
+      "blur",
+      (event) => {
+        if (event.target === event.currentTarget) end(false);
+      },
+    ],
+    [
+      "keydown",
+      (key) => {
+        if ((key as KeyboardEvent).key !== "Escape" || !events.carrying()) return;
+        key.preventDefault();
+        key.stopPropagation();
+        end(false);
+      },
+    ],
   ];
   for (const [name, listener] of listeners) target.addEventListener(name, listener, true);
 }

@@ -98,10 +98,12 @@ export default {
   "there is no revocation data to add": "es gibt keine Widerrufsdaten zum Hinzufügen",
   "the validation data is {bytes} bytes, more than the {MAX_BYTES} tpdf adds":
     "die Validierungsdaten sind {bytes} Bytes groß, mehr als die {MAX_BYTES}, die tpdf hinzufügt",
-  "the signed document could not be parsed: {e}": "das signierte Dokument konnte nicht gelesen werden: {e}",
+  "the signed document could not be parsed: {e}":
+    "das signierte Dokument konnte nicht gelesen werden: {e}",
   "an encrypted document is not signed by tpdf, and gets no /DSS":
     "ein verschlüsseltes Dokument wird nicht von tpdf signiert und bekommt kein /DSS",
-  "the document's catalog is not an object of its own": "der Katalog des Dokuments ist kein eigenes Objekt",
+  "the document's catalog is not an object of its own":
+    "der Katalog des Dokuments ist kein eigenes Objekt",
   "the document's catalog is not a dictionary": "der Katalog des Dokuments ist kein Dictionary",
   "could not build the validation data's revision: {e}":
     "die Revision mit den Validierungsdaten konnte nicht erstellt werden: {e}",
@@ -115,14 +117,16 @@ export default {
     "Diese Zertifikatsdatei hat keinen privaten Schlüssel zu ihrem Zertifikat und kann deshalb nicht signieren.",
   "This certificate file uses {what}, which tpdf does not read.":
     "Diese Zertifikatsdatei verwendet etwas, das tpdf nicht liest: {what}.",
-  "This is not a certificate file tpdf can read: {why}.": "Das ist keine Zertifikatsdatei, die tpdf lesen kann: {why}.",
+  "This is not a certificate file tpdf can read: {why}.":
+    "Das ist keine Zertifikatsdatei, die tpdf lesen kann: {why}.",
   "the key did not sign: {e}": "der Schlüssel hat nicht signiert: {e}",
   "encrypted contents with no content": "verschlüsselte Inhalte ohne Inhalt",
   "contents of type {other}": "Inhalte vom Typ {other}",
   "outer contents of type {kind}": "äußere Inhalte vom Typ {kind}",
   "a password with characters outside the Basic Multilingual Plane":
     "ein Passwort mit Zeichen außerhalb der Basic Multilingual Plane",
-  "This certificate file holds several private keys. Export the signing identity in its own file.": "Diese Zertifikatsdatei enthält mehrere private Schlüssel. Die gewünschte Signaturidentität muss separat exportiert werden.",
+  "This certificate file holds several private keys. Export the signing identity in its own file.":
+    "Diese Zertifikatsdatei enthält mehrere private Schlüssel. Die gewünschte Signaturidentität muss separat exportiert werden.",
   "a MAC key of no length": "ein MAC-Schlüssel ohne Länge",
   "a PBMAC1 integrity check": "eine PBMAC1-Integritätsprüfung",
   "an integrity check with the hash {other}": "eine Integritätsprüfung mit dem Hash {other}",
@@ -133,7 +137,8 @@ export default {
   "RC4 encryption": "RC4-Verschlüsselung",
   "the encryption scheme {other}": "das Verschlüsselungsverfahren {other}",
   "a key of type {other}": "ein Schlüssel vom Typ {other}",
-  "an EC private key that is not a valid scalar": "ein privater EC-Schlüssel, der kein gültiger Skalar ist",
+  "an EC private key that is not a valid scalar":
+    "ein privater EC-Schlüssel, der kein gültiger Skalar ist",
   "the curve {other}": "die Kurve {other}",
   "an EC private key that names no curve": "ein privater EC-Schlüssel, der keine Kurve nennt",
 
@@ -144,7 +149,8 @@ export default {
     "das Token {token} ist nach zu vielen falschen PINs gesperrt, und es wurde nichts signiert. Sein Entsperrcode (PUK) oder sein Herausgeber kann es entsperren.",
   "the PIN has the wrong number of characters for the token {token:?}, and nothing was signed":
     "die PIN hat für das Token {token} die falsche Anzahl Zeichen, und es wurde nichts signiert",
-  "the token {token:?} did not accept the PIN: {other}": "das Token {token} hat die PIN nicht angenommen: {other}",
+  "the token {token:?} did not accept the PIN: {other}":
+    "das Token {token} hat die PIN nicht angenommen: {other}",
   "the token {token:?} needs its PIN, and nothing here can ask for it":
     "das Token {token} braucht seine PIN, und hier kann nichts danach fragen",
   "the certificate file {file:?} needs its password, and nothing here can ask for it":
@@ -166,14 +172,18 @@ export default {
   "the timestamp authority": "der Zeitstempeldienst",
   "the timestamp authority at {host}": "der Zeitstempeldienst unter {host}",
   "tpdf does not ask {why}": "tpdf fragt hier nicht an: {why}",
-  "tpdf could not reach {at}: {why}": (a) => `tpdf konnte ${accusative(a.at!)} nicht erreichen: ${a.why}`,
-  "{at} did not answer within {secs} seconds": "{at} hat nicht innerhalb von {secs} Sekunden geantwortet",
+  "tpdf could not reach {at}: {why}": (a) =>
+    `tpdf konnte ${accusative(a.at!)} nicht erreichen: ${a.why}`,
+  "{at} did not answer within {secs} seconds":
+    "{at} hat nicht innerhalb von {secs} Sekunden geantwortet",
   "{at} answered with HTTP status {code}": "{at} hat mit HTTP-Status {code} geantwortet",
   "{at} answered with more than {kib} KiB, which no timestamp needs":
     "{at} hat mit mehr als {kib} KiB geantwortet, die kein Zeitstempel braucht",
-  "{at} answered with something that is not a timestamp": "{at} hat mit etwas geantwortet, das kein Zeitstempel ist",
+  "{at} answered with something that is not a timestamp":
+    "{at} hat mit etwas geantwortet, das kein Zeitstempel ist",
   "{at} declined: {why}": "{at} hat abgelehnt: {why}",
-  "{at} said it granted a timestamp and sent none": "{at} hat einen Zeitstempel zugesagt und keinen geschickt",
+  "{at} said it granted a timestamp and sent none":
+    "{at} hat einen Zeitstempel zugesagt und keinen geschickt",
   "{at} sent a timestamp that does not check out ({why})":
     "{at} hat einen Zeitstempel geschickt, der der Prüfung nicht standhält ({why})",
   "{at} sent a timestamp that is not of this signature as it was asked for (SHA-256)":
@@ -192,7 +202,8 @@ export default {
     "„{text}“ als Zeitstempeldienst: das ist keine URL und keiner von {servers}",
   "a timestamp authority over `{scheme}:` --- only http and https":
     "ein Zeitstempeldienst über „{scheme}:“ - nur http und https sind möglich",
-  "`{text}` for a timestamp: it names no server": "„{text}“ als Zeitstempeldienst: das nennt keinen Server",
+  "`{text}` for a timestamp: it names no server":
+    "„{text}“ als Zeitstempeldienst: das nennt keinen Server",
   "a timestamp authority with a user name or password in its address":
     "ein Zeitstempeldienst mit Benutzername oder Passwort in seiner Adresse",
   "the system's random source failed": "die Zufallsquelle des Systems hat versagt",
@@ -200,11 +211,13 @@ export default {
   // keystore.rs, certfiles.rs, signature_store.rs
   "that certificate is no longer in your keychain or certificate store":
     "dieses Zertifikat ist nicht mehr in deinem Schlüsselbund oder Zertifikatspeicher",
-  "the keychain could not be searched: {error}": "der Schlüsselbund konnte nicht durchsucht werden: {error}",
+  "the keychain could not be searched: {error}":
+    "der Schlüsselbund konnte nicht durchsucht werden: {error}",
   "the keychain would not give access to this key: {e}":
     "der Schlüsselbund hat keinen Zugriff auf diesen Schlüssel gegeben: {e}",
   "macOS did not sign: {e}": "macOS hat nicht signiert: {e}",
-  "the certificate store could not be opened: {e}": "der Zertifikatspeicher konnte nicht geöffnet werden: {e}",
+  "the certificate store could not be opened: {e}":
+    "der Zertifikatspeicher konnte nicht geöffnet werden: {e}",
   "Windows would not give access to this certificate's key (only keys held through CNG can sign): {e}":
     "Windows hat keinen Zugriff auf den Schlüssel dieses Zertifikats gegeben (nur über CNG gehaltene Schlüssel können signieren): {e}",
   "this certificate's key is held by a provider tpdf does not use":
@@ -214,13 +227,16 @@ export default {
     "die Zertifikatsdatei enthält einen {held}-Schlüssel, und die Signatur hat {asked} verlangt",
   "The list of certificate files {path} could not be read: {e}.":
     "Die Liste der Zertifikatsdateien {path} konnte nicht gelesen werden: {e}.",
-  "The list of certificate files {path} is damaged ({e}).": "Die Liste der Zertifikatsdateien {path} ist beschädigt ({e}).",
+  "The list of certificate files {path} is damaged ({e}).":
+    "Die Liste der Zertifikatsdateien {path} ist beschädigt ({e}).",
   "{why} Nothing was added; move it aside to start a new list.":
     "{why} Es wurde nichts hinzugefügt; verschiebe sie, um eine neue Liste zu beginnen.",
-  "The certificate file could not be read: {e}.": "Die Zertifikatsdatei konnte nicht gelesen werden: {e}.",
+  "The certificate file could not be read: {e}.":
+    "Die Zertifikatsdatei konnte nicht gelesen werden: {e}.",
   "The list of certificate files could not be saved: {e}.":
     "Die Liste der Zertifikatsdateien konnte nicht gespeichert werden: {e}.",
-  "The certificate file {path} could not be read: {e}.": "Die Zertifikatsdatei {path} konnte nicht gelesen werden: {e}.",
+  "The certificate file {path} could not be read: {e}.":
+    "Die Zertifikatsdatei {path} konnte nicht gelesen werden: {e}.",
   "The certificate file {path} now holds a different certificate from the one added; add it again.":
     "Die Zertifikatsdatei {path} enthält jetzt ein anderes Zertifikat als das hinzugefügte; füge sie erneut hinzu.",
   "invalid signature pixels": "ungültige Pixel der Unterschrift",
@@ -228,19 +244,24 @@ export default {
   "invalid saved signature pixels": "ungültige Pixel der gespeicherten Unterschrift",
   "Keychain could not read the saved signature: {error}":
     "Der Schlüsselbund konnte die gespeicherte Unterschrift nicht lesen: {error}",
-  "Keychain could not save the signature: {e}": "Der Schlüsselbund konnte die Unterschrift nicht speichern: {e}",
-  "Keychain could not remove the signature: {error}": "Der Schlüsselbund konnte die Unterschrift nicht entfernen: {error}",
+  "Keychain could not save the signature: {e}":
+    "Der Schlüsselbund konnte die Unterschrift nicht speichern: {e}",
+  "Keychain could not remove the signature: {error}":
+    "Der Schlüsselbund konnte die Unterschrift nicht entfernen: {error}",
   "Windows could not protect or unlock the signature: {e}":
     "Windows konnte die Unterschrift nicht schützen oder entsperren: {e}",
   "invalid protected signature size": "ungültige Größe der geschützten Unterschrift",
-  "saved signature exceeds its size limit": "die gespeicherte Unterschrift überschreitet ihre Größengrenze",
+  "saved signature exceeds its size limit":
+    "die gespeicherte Unterschrift überschreitet ihre Größengrenze",
   "missing signature directory": "der Ordner für die Unterschrift fehlt",
   "tpdf does not keep a signature on Linux yet; draw it or import it each time":
     "tpdf speichert unter Linux noch keine Unterschrift; zeichne oder importiere sie jedes Mal",
 
   // docinfo.rs
-  "An earlier signature has a field lock that tpdf cannot read.": "Eine frühere Signatur enthält eine Feldsperre, die tpdf nicht lesen kann.",
-  "An earlier signature locked the field {name}.": "Eine frühere Signatur hat das Feld {name} gesperrt.",
+  "An earlier signature has a field lock that tpdf cannot read.":
+    "Eine frühere Signatur enthält eine Feldsperre, die tpdf nicht lesen kann.",
+  "An earlier signature locked the field {name}.":
+    "Eine frühere Signatur hat das Feld {name} gesperrt.",
   "this form has more fields, or groups nested deeper, than tpdf reads, so it cannot tell whether a signature locked the document":
     "dieses Formular hat mehr Felder oder tiefer verschachtelte Gruppen, als tpdf liest, daher kann es nicht sagen, ob eine Signatur das Dokument gesperrt hat",
 
@@ -249,15 +270,18 @@ export default {
     `der ${note(a.what!)} ist länger als die ${a.MAX_NOTE_CHARS} Zeichen, die eine Signatur trägt`,
   "the {what} has a control character in it, which a signature does not carry": (a) =>
     `der ${note(a.what!)} enthält ein Steuerzeichen, das eine Signatur nicht trägt`,
-  "this document's form could not be read: {why}": "das Formular dieses Dokuments konnte nicht gelesen werden: {why}",
+  "this document's form could not be read: {why}":
+    "das Formular dieses Dokuments konnte nicht gelesen werden: {why}",
   "The selected signature field has no name.": "Das ausgewählte Signaturfeld hat keinen Namen.",
-  "The signature would be outside the form fields tpdf can verify.": "Die Signatur läge außerhalb der Formularfelder, die tpdf prüfen kann.",
+  "The signature would be outside the form fields tpdf can verify.":
+    "Die Signatur läge außerhalb der Formularfelder, die tpdf prüfen kann.",
   "this document has no field called `{name}`": "dieses Dokument hat kein Feld namens „{name}“",
   "`{name}` is shown in {count} places, and a signature goes in one":
     "„{name}“ wird an {count} Stellen angezeigt, und eine Signatur kommt an eine",
   "`{name}` already holds a signature": "„{name}“ enthält schon eine Signatur",
   "`{name}` is not a signature field": "„{name}“ ist kein Signaturfeld",
-  "`{name}` is read-only, so it cannot be signed": "„{name}“ ist schreibgeschützt und kann deshalb nicht signiert werden",
+  "`{name}` is read-only, so it cannot be signed":
+    "„{name}“ ist schreibgeschützt und kann deshalb nicht signiert werden",
   "the page the signature field is on is not in this document":
     "die Seite, auf der das Signaturfeld liegt, ist nicht in diesem Dokument",
   "`{name}` asks its signer to lock fields of the form in a way tpdf cannot read, so it does not sign this field":
@@ -268,7 +292,8 @@ export default {
     "„{name}“ stellt Anforderungen an seine Signatur, die tpdf nicht prüft, daher signiert es dieses Feld nicht",
   "a signature preview is between {least} and {PREVIEW_MAX_SIDE} points a side":
     "eine Signaturvorschau hat eine Seitenlänge zwischen {least} und {PREVIEW_MAX_SIDE} Punkt",
-  "could not build the preview's page: {e}": "die Seite der Vorschau konnte nicht erstellt werden: {e}",
+  "could not build the preview's page: {e}":
+    "die Seite der Vorschau konnte nicht erstellt werden: {e}",
   "tpdf cannot sign an encrypted document yet: the signature's value would be encrypted with the document, and no reader could check it.":
     "tpdf kann ein verschlüsseltes Dokument noch nicht signieren: Der Wert der Signatur würde mit dem Dokument verschlüsselt, und kein Programm könnte ihn prüfen.",
   "This document is certified with no changes permitted, so a further signature would break its certification.":
@@ -281,31 +306,40 @@ export default {
     "Dieses Dokument ist zertifiziert, und tpdf zeichnet keine sichtbare Signatur auf ein zertifiziertes Dokument: Eine als neues Feld hinzugefügte liest mindestens ein verbreitetes Prüfprogramm als Änderung, die die Zertifizierung nicht erlaubt, und ob eine in ein vorhandenes Feld gezeichnete genauso gelesen wird, ist nicht gemessen. Signiere das Feld ohne sichtbares Erscheinungsbild.",
   "This document is certified, and a visible signature added after a certification is read by at least one widely used validator as a change the certification does not permit. Sign it without a visible appearance --- an invisible signature is accepted.":
     "Dieses Dokument ist zertifiziert, und eine nach einer Zertifizierung hinzugefügte sichtbare Signatur liest mindestens ein verbreitetes Prüfprogramm als Änderung, die die Zertifizierung nicht erlaubt. Signiere es ohne sichtbares Erscheinungsbild - eine unsichtbare Signatur wird akzeptiert.",
-  "this document has no page to put a signature on": "dieses Dokument hat keine Seite, auf die eine Signatur kommen könnte",
+  "this document has no page to put a signature on":
+    "dieses Dokument hat keine Seite, auf die eine Signatur kommen könnte",
   "the field is {width} by {height} points, smaller than the {least} a side a visible signature is drawn in --- sign it without an appearance":
     "das Feld ist {width} mal {height} Punkt groß, kleiner als die {least} Punkt Seitenlänge, in denen eine sichtbare Signatur gezeichnet wird - signiere es ohne Erscheinungsbild",
-  "the signature page has an invalid physical scale": "Die Seite für die Signatur hat einen ungültigen Maßstab.",
+  "the signature page has an invalid physical scale":
+    "Die Seite für die Signatur hat einen ungültigen Maßstab.",
   "the page chosen for the signature is not in this document":
     "die für die Signatur gewählte Seite ist nicht in diesem Dokument",
-  "this document's catalog is not an object of its own": "der Katalog dieses Dokuments ist kein eigenes Objekt",
-  "could not bring the signature field across: {e}": "das Signaturfeld konnte nicht übernommen werden: {e}",
-  "could not build the signature's revision: {e}": "die Revision der Signatur konnte nicht erstellt werden: {e}",
+  "this document's catalog is not an object of its own":
+    "der Katalog dieses Dokuments ist kein eigenes Objekt",
+  "could not bring the signature field across: {e}":
+    "das Signaturfeld konnte nicht übernommen werden: {e}",
+  "could not build the signature's revision: {e}":
+    "die Revision der Signatur konnte nicht erstellt werden: {e}",
   "{why}, and a new signature field needs a name none has":
     "{why}, und ein neues Signaturfeld braucht einen Namen, den noch keines hat",
-  "the page the signature goes on is not a dictionary": "die Seite, auf die die Signatur kommt, ist kein Dictionary",
-  "the annotation list of the page the signature goes on": "die Annotationsliste der Seite, auf die die Signatur kommt",
+  "the page the signature goes on is not a dictionary":
+    "die Seite, auf die die Signatur kommt, ist kein Dictionary",
+  "the annotation list of the page the signature goes on":
+    "die Annotationsliste der Seite, auf die die Signatur kommt",
   "this document's catalog is not a dictionary": "der Katalog dieses Dokuments ist kein Dictionary",
   "this document's form is not a dictionary": "das Formular dieses Dokuments ist kein Dictionary",
   "this document's list of form fields": "die Liste der Formularfelder dieses Dokuments",
   "{what} is not an array": "{what} ist kein Array",
-  "could not bring the signature's page across: {e}": "die Seite der Signatur konnte nicht übernommen werden: {e}",
+  "could not bring the signature's page across: {e}":
+    "die Seite der Signatur konnte nicht übernommen werden: {e}",
   "could not bring the field list across: {e}": "die Feldliste konnte nicht übernommen werden: {e}",
   "could not bring the form across: {e}": "das Formular konnte nicht übernommen werden: {e}",
   "tpdf could not find the signature's {what} exactly once in the revision it built, so it will not guess where to sign":
     (a) =>
       `tpdf hat ${a.what === "byte range" ? "den Bytebereich" : a.what === "value" ? "den Wert" : a.what} der ` +
       "Signatur nicht genau einmal in der erstellten Revision gefunden und rät deshalb nicht, wo signiert wird",
-  "this document is too large for tpdf to sign": "dieses Dokument ist zu groß, als dass tpdf es signieren könnte",
+  "this document is too large for tpdf to sign":
+    "dieses Dokument ist zu groß, als dass tpdf es signieren könnte",
 
   // sign_prepare/appearance.rs
   "the text has a `}}` that closes nothing in `{line}` --- write `}}}}` for a brace":
@@ -328,7 +362,8 @@ export default {
     "eine Zeile des Textes ist länger als die {MAX_NOTE_CHARS} Zeichen, die eine sichtbare Signatur zeichnet",
   "the text, {line}, has characters tpdf cannot draw in a visible signature yet (it draws Latin-1 only), and drawing others would put different words on the page --- change the text":
     "der Text, {line}, hat Zeichen, die tpdf in einer sichtbaren Signatur noch nicht zeichnen kann (es zeichnet nur Latin-1), und andere zu zeichnen würde andere Wörter auf die Seite setzen - ändere den Text",
-  "the text has no words in it, so there is nothing to draw": "der Text enthält keine Wörter, daher gibt es nichts zu zeichnen",
+  "the text has no words in it, so there is nothing to draw":
+    "der Text enthält keine Wörter, daher gibt es nichts zu zeichnen",
   "a visible signature has to show something --- choose an image or at least one line of text":
     "eine sichtbare Signatur muss etwas zeigen - wähle ein Bild oder mindestens eine Textzeile",
   "the certificate names nobody, so there is no name to draw":
@@ -365,27 +400,38 @@ export default {
       .purposes!.split(" and ")
       .map((p) => PURPOSE[p] ?? p)
       .join(" und ")} ausgestellt, nicht zum Signieren von Dokumenten`,
-  "its extended key usage could not be read": "seine erweiterte Schlüsselverwendung konnte nicht gelesen werden",
+  "its extended key usage could not be read":
+    "seine erweiterte Schlüsselverwendung konnte nicht gelesen werden",
   "its key usage could not be read": "seine Schlüsselverwendung konnte nicht gelesen werden",
-  "the signing certificate could not be read: {e}": "das Signaturzertifikat konnte nicht gelesen werden: {e}",
+  "the signing certificate could not be read: {e}":
+    "das Signaturzertifikat konnte nicht gelesen werden: {e}",
   "this certificate cannot sign: {why}": "dieses Zertifikat kann nicht signieren: {why}",
-  "the signer could not be described: {e}": "der Unterzeichner konnte nicht beschrieben werden: {e}",
-  "the signing certificate could not be named: {e}": "das Signaturzertifikat konnte nicht benannt werden: {e}",
+  "the signer could not be described: {e}":
+    "der Unterzeichner konnte nicht beschrieben werden: {e}",
+  "the signing certificate could not be named: {e}":
+    "das Signaturzertifikat konnte nicht benannt werden: {e}",
   "the digest could not be named: {e}": "der Digest konnte nicht benannt werden: {e}",
-  "the certificate could not be included: {e}": "das Zertifikat konnte nicht aufgenommen werden: {e}",
+  "the certificate could not be included: {e}":
+    "das Zertifikat konnte nicht aufgenommen werden: {e}",
   "certificate {number} of the chain could not be read: {e}":
     "Zertifikat {number} der Kette konnte nicht gelesen werden: {e}",
   "the chain could not be included: {e}": "die Kette konnte nicht aufgenommen werden: {e}",
   "the signature could not be made: {e}": "die Signatur konnte nicht erstellt werden: {e}",
-  "the signature could not be assembled: {e}": "die Signatur konnte nicht zusammengesetzt werden: {e}",
+  "the signature could not be assembled: {e}":
+    "die Signatur konnte nicht zusammengesetzt werden: {e}",
   "the signature could not be encoded: {e}": "die Signatur konnte nicht kodiert werden: {e}",
-  "an ECDSA signature of {bytes} bytes has no halves": "eine ECDSA-Signatur aus {bytes} Bytes hat keine zwei Hälften",
+  "an ECDSA signature of {bytes} bytes has no halves":
+    "eine ECDSA-Signatur aus {bytes} Bytes hat keine zwei Hälften",
   "the prepared signature {what}, so it was not built for the file on disk --- reopen the document and sign again":
     "die vorbereitete Signatur {what}, daher wurde sie nicht für die Datei auf dem Datenträger erstellt - öffne das Dokument erneut und signiere noch einmal",
-  "was built against {built} bytes and the file has {was}": "wurde gegen {built} Bytes erstellt, und die Datei hat {was}",
-  "covers a range that does not frame its own value": "deckt einen Bereich ab, der ihren eigenen Wert nicht einrahmt",
-  "has something other than an empty value in its hole": "hat in ihrer Lücke etwas anderes als einen leeren Wert",
-  "states a digest that is not the one of its own bytes": "nennt einen Digest, der nicht der ihrer eigenen Bytes ist",
+  "was built against {built} bytes and the file has {was}":
+    "wurde gegen {built} Bytes erstellt, und die Datei hat {was}",
+  "covers a range that does not frame its own value":
+    "deckt einen Bereich ab, der ihren eigenen Wert nicht einrahmt",
+  "has something other than an empty value in its hole":
+    "hat in ihrer Lücke etwas anderes als einen leeren Wert",
+  "states a digest that is not the one of its own bytes":
+    "nennt einen Digest, der nicht der ihrer eigenen Bytes ist",
   "the signature and its certificates take {bytes} bytes, and tpdf keeps signatures to {STEP_TWO_LIMIT} so a timestamp can be added later":
     "die Signatur und ihre Zertifikate brauchen {bytes} Bytes, und tpdf begrenzt Signaturen auf {STEP_TWO_LIMIT}, damit später ein Zeitstempel hinzugefügt werden kann",
   "the document timestamp's revision was built against {built_against} bytes, and the document is {len}":
@@ -396,10 +442,13 @@ export default {
     "der Dokumentzeitstempel braucht {bytes} Bytes, und der dafür reservierte Platz fasst {RESERVED}",
   "tpdf's own check of the document timestamp it wrote did not call it intact ({verdict:?})":
     "tpdfs eigene Prüfung des geschriebenen Dokumentzeitstempels hat ihn nicht als intakt bewertet ({verdict})",
-  "tpdf will not sign with this certificate: {why}": "tpdf signiert nicht mit diesem Zertifikat: {why}",
-  "the signature just made does not have one signer": "die gerade erstellte Signatur hat nicht genau einen Unterzeichner",
+  "tpdf will not sign with this certificate: {why}":
+    "tpdf signiert nicht mit diesem Zertifikat: {why}",
+  "the signature just made does not have one signer":
+    "die gerade erstellte Signatur hat nicht genau einen Unterzeichner",
   "the timestamp is not one DER value: {e}": "der Zeitstempel ist kein einzelner DER-Wert: {e}",
-  "the timestamped signature could not be encoded: {e}": "die Signatur mit Zeitstempel konnte nicht kodiert werden: {e}",
+  "the timestamped signature could not be encoded: {e}":
+    "die Signatur mit Zeitstempel konnte nicht kodiert werden: {e}",
   "the signature with its timestamp takes {bytes} bytes, and the space this document set aside for it holds {RESERVED}":
     "die Signatur mit ihrem Zeitstempel braucht {bytes} Bytes, und der Platz, den dieses Dokument dafür reserviert hat, fasst {RESERVED}",
   "tpdf's own check of the signature it just made did not find it intact ({verdict:?}, {why:?}), so nothing was written":
@@ -410,13 +459,15 @@ export default {
     "tpdfs eigene Prüfung des Zeitstempels in der gerade erstellten Signatur hat ihn nicht als intakt befunden ({verdict}, {why}), daher wurde nichts geschrieben",
   "tpdf's own check of the timestamp in the signature it just made did not find it intact ({verdict:?}), so nothing was written":
     "tpdfs eigene Prüfung des Zeitstempels in der gerade erstellten Signatur hat ihn nicht als intakt befunden ({verdict}), daher wurde nichts geschrieben",
-  "the signature just made does not decode: {e}": "die gerade erstellte Signatur lässt sich nicht dekodieren: {e}",
+  "the signature just made does not decode: {e}":
+    "die gerade erstellte Signatur lässt sich nicht dekodieren: {e}",
 
   // longterm.rs
   "the signer's certificate ({cn})": "das Zertifikat des Unterzeichners ({cn})",
   "the certificate above the signer's ({cn})": "das Zertifikat über dem des Unterzeichners ({cn})",
   "the timestamp authority's certificate ({cn})": "das Zertifikat des Zeitstempeldienstes ({cn})",
-  "the certificate above the timestamp authority's ({cn})": "das Zertifikat über dem des Zeitstempeldienstes ({cn})",
+  "the certificate above the timestamp authority's ({cn})":
+    "das Zertifikat über dem des Zeitstempeldienstes ({cn})",
   "the signer's certificate": "das Zertifikat des Unterzeichners",
   "the timestamp authority's certificate": "das Zertifikat des Zeitstempeldienstes",
   "the signature just made could not be read to gather its data: {why}":
@@ -435,14 +486,16 @@ export default {
     "tpdf konnte keine Widerrufsdaten für {name} bekommen: {attempts}",
   "the OCSP responder at {host} says it does not know {name}, so there is no revocation data to keep for it":
     "der OCSP-Responder unter {host} sagt, dass er {name} nicht kennt, daher gibt es keine Widerrufsdaten, die dafür aufbewahrt werden könnten",
-  "{name} has been revoked according to {by}. tpdf will not write a signature made with a revoked certificate": (a) =>
-    `${a.name} ist laut ${dative(a.by!)} widerrufen. tpdf schreibt keine Signatur, die mit einem widerrufenen ` +
-    "Zertifikat erstellt wurde",
+  "{name} has been revoked according to {by}. tpdf will not write a signature made with a revoked certificate":
+    (a) =>
+      `${a.name} ist laut ${dative(a.by!)} widerrufen. tpdf schreibt keine Signatur, die mit einem widerrufenen ` +
+      "Zertifikat erstellt wurde",
   "{name} has been revoked since {at} according to {by}. tpdf will not write a signature made with a revoked certificate":
     (a) =>
       `${a.name} ist laut ${dative(a.by!)} seit ${a.at} widerrufen. tpdf schreibt keine Signatur, die mit einem ` +
       "widerrufenen Zertifikat erstellt wurde",
-  "{by} about {name} does not check out: {why}": "{by} zu {name} hält der Prüfung nicht stand: {why}",
+  "{by} about {name} does not check out: {why}":
+    "{by} zu {name} hält der Prüfung nicht stand: {why}",
   "the long-term validation data {why}": "die Langzeitvalidierungsdaten {why}",
   "tpdf's own check of the signed document with its long-term validation data did not pass: {why}":
     "tpdfs eigene Prüfung des signierten Dokuments mit seinen Langzeitvalidierungsdaten ist fehlgeschlagen: {why}",
@@ -451,7 +504,8 @@ export default {
   "its certificate is not in force now": "sein Zertifikat ist jetzt nicht in Kraft",
   "whose certificate is not identified": "mit nicht bestimmtem Zertifikat",
   "its certificate is not identified": "ihr Zertifikat ist nicht bestimmt",
-  "the timestamp's certificate is not identified": "das Zertifikat des Zeitstempels ist nicht bestimmt",
+  "the timestamp's certificate is not identified":
+    "das Zertifikat des Zeitstempels ist nicht bestimmt",
   "the certificate chain exceeded the hashing budget":
     "Die Prüfung der Zertifikatskette hat das Rechenlimit erreicht.",
   "would follow a chain of certificates that loops back on itself, which no verifier can end at a root":
@@ -474,11 +528,14 @@ export default {
     "der OCSP-Responder unter {host} hat mit mehr als {kib} KiB geantwortet",
   "the revocation list at {host} answered with more than {kib} KiB":
     "die Widerrufsliste unter {host} war größer als {kib} KiB",
-  "would take more than {MAX_REQUESTS} requests": "würden mehr als {MAX_REQUESTS} Anfragen brauchen",
-  "took longer than {secs} seconds to gather": "haben zum Sammeln länger als {secs} Sekunden gebraucht",
+  "would take more than {MAX_REQUESTS} requests":
+    "würden mehr als {MAX_REQUESTS} Anfragen brauchen",
+  "took longer than {secs} seconds to gather":
+    "haben zum Sammeln länger als {secs} Sekunden gebraucht",
   "would be more than {mib} MiB, more than tpdf adds to a document":
     "wären größer als {mib} MiB, mehr als tpdf einem Dokument hinzufügt",
-  "the OCSP responder at {host} answered {status}": "der OCSP-Responder unter {host} hat mit {status} geantwortet",
+  "the OCSP responder at {host} answered {status}":
+    "der OCSP-Responder unter {host} hat mit {status} geantwortet",
   "the OCSP responder at {host} answered with something that is not an OCSP response":
     "der OCSP-Responder unter {host} hat mit etwas geantwortet, das keine OCSP-Antwort ist",
   "the OCSP response from {host}": "die OCSP-Antwort von {host}",
@@ -487,8 +544,10 @@ export default {
   "cannot be checked before it is written: the document's signatures together cover more data than tpdf checks at once, so the new signature was not checked again with the data added":
     "können nicht vor dem Schreiben geprüft werden: Die Signaturen des Dokuments erfassen zusammen mehr Daten, als tpdf auf einmal prüft, daher wurde die neue Signatur mit den hinzugefügten Daten nicht erneut geprüft",
   "the new signature does not read as intact": "die neue Signatur wird nicht als intakt gelesen",
-  "the new signature's timestamp is not in it": "der Zeitstempel der neuen Signatur ist nicht darin",
-  "the new signature's timestamp does not read as intact": "der Zeitstempel der neuen Signatur wird nicht als intakt gelesen",
+  "the new signature's timestamp is not in it":
+    "der Zeitstempel der neuen Signatur ist nicht darin",
+  "the new signature's timestamp does not read as intact":
+    "der Zeitstempel der neuen Signatur wird nicht als intakt gelesen",
   "no revocation answer for {whose}": "keine Widerrufsauskunft für {whose}",
   "the revocation list in the document": "die Widerrufsliste im Dokument",
   "the OCSP response in the document": "die OCSP-Antwort im Dokument",
@@ -501,7 +560,8 @@ export default {
     "die Revision des Archivzeitstempels nennt einen Bereich außerhalb ihrer selbst",
 
   // longterm/existing.rs
-  "tpdf could not read this document's signatures: {why}": "tpdf konnte die Signaturen dieses Dokuments nicht lesen: {why}",
+  "tpdf could not read this document's signatures: {why}":
+    "tpdf konnte die Signaturen dieses Dokuments nicht lesen: {why}",
   "this document has no signature, so there is nothing to add long-term validation data for":
     "dieses Dokument hat keine Signatur, daher gibt es nichts, wofür Langzeitvalidierungsdaten hinzugefügt werden könnten",
   "this document already holds a signature or a timestamp, so there is no first timestamp to add: tpdf long-term adds validation data and an archive timestamp to it instead":
@@ -520,9 +580,10 @@ export default {
     (a) =>
       `der Zeitstempel der Signatur ${a.field} hält der Prüfung nicht stand (er gilt als ${READS[a.reads!] ?? a.reads}), ` +
       "und Langzeitvalidierungsdaten können daran nichts ändern",
-  "the signature {field} does not verify (it reads {reads}), and long-term validation data cannot make it verify": (a) =>
-    `die Signatur ${a.field} hält der Prüfung nicht stand (sie gilt als ${READS[a.reads!] ?? a.reads}), ` +
-    "und Langzeitvalidierungsdaten können daran nichts ändern",
+  "the signature {field} does not verify (it reads {reads}), and long-term validation data cannot make it verify":
+    (a) =>
+      `die Signatur ${a.field} hält der Prüfung nicht stand (sie gilt als ${READS[a.reads!] ?? a.reads}), ` +
+      "und Langzeitvalidierungsdaten können daran nichts ändern",
   "this document's signatures together cover more data than tpdf checks at once, so it could not check the result before writing it":
     "die Signaturen dieses Dokuments erfassen zusammen mehr Daten, als tpdf auf einmal prüft, daher konnte es das Ergebnis vor dem Schreiben nicht prüfen",
   "the signer of {field} ({name}) is not trusted by this computer, so tpdf will not fetch revocation data for it: {why}":
@@ -554,21 +615,32 @@ export default {
       "für Zertifikate hinzu, die nicht widerrufen sind",
   "the worker's answer holds more signatures or certificates than a worker's may":
     "die Antwort des Workers enthält mehr Signaturen oder Zertifikate, als die Antwort eines Workers darf",
-  "its timestamp's certificate is not identified": "das Zertifikat ihres Zeitstempels ist nicht bestimmt",
+  "its timestamp's certificate is not identified":
+    "das Zertifikat ihres Zeitstempels ist nicht bestimmt",
   "is not in it where it was": "steht nicht mehr dort, wo sie stand",
   "does not read as intact": "wird nicht als intakt gelesen",
-  "is followed by a revision tpdf could not read": "wird von einer Revision gefolgt, die tpdf nicht lesen konnte",
-  "reads as followed by a change to a page": "wird so gelesen, als folge ihr eine Änderung an einer Seite",
-  "has a timestamp that does not read as intact": "hat einen Zeitstempel, der nicht als intakt gelesen wird",
+  "is followed by a revision tpdf could not read":
+    "wird von einer Revision gefolgt, die tpdf nicht lesen konnte",
+  "reads as followed by a change to a page":
+    "wird so gelesen, als folge ihr eine Änderung an einer Seite",
+  "has a timestamp that does not read as intact":
+    "hat einen Zeitstempel, der nicht als intakt gelesen wird",
   "no longer carries its timestamp": "trägt ihren Zeitstempel nicht mehr",
-  "could not identify the private PDF snapshot": "Die private PDF-Kopie konnte nicht identifiziert werden.",
-  "too many existing validation streams to compare": "Zu viele vorhandene Datenströme mit Validierungsdaten für einen Vergleich.",
-  "an existing validation stream could not be read within its size limit": "Ein vorhandener Datenstrom mit Validierungsdaten konnte innerhalb der Größenbeschränkung nicht gelesen werden.",
-  "the archive timestamp exceeded the read-back hashing budget": "Die Prüfgrenze für die Hashberechnung wurde beim Lesen des Archivzeitstempels überschritten.",
-  "expected {count} bytes in the written file and found {held}": "Für die geschriebene Datei wurden {count} Bytes erwartet und {held} gefunden.",
+  "could not identify the private PDF snapshot":
+    "Die private PDF-Kopie konnte nicht identifiziert werden.",
+  "too many existing validation streams to compare":
+    "Zu viele vorhandene Datenströme mit Validierungsdaten für einen Vergleich.",
+  "an existing validation stream could not be read within its size limit":
+    "Ein vorhandener Datenstrom mit Validierungsdaten konnte innerhalb der Größenbeschränkung nicht gelesen werden.",
+  "the archive timestamp exceeded the read-back hashing budget":
+    "Die Prüfgrenze für die Hashberechnung wurde beim Lesen des Archivzeitstempels überschritten.",
+  "expected {count} bytes in the written file and found {held}":
+    "Für die geschriebene Datei wurden {count} Bytes erwartet und {held} gefunden.",
   "the archive timestamp is not in it": "der Archivzeitstempel ist nicht darin",
-  "the archive timestamp does not cover the whole file": "der Archivzeitstempel deckt nicht die ganze Datei ab",
-  "the archive timestamp does not read as intact": "der Archivzeitstempel wird nicht als intakt gelesen",
+  "the archive timestamp does not cover the whole file":
+    "der Archivzeitstempel deckt nicht die ganze Datei ab",
+  "the archive timestamp does not read as intact":
+    "der Archivzeitstempel wird nicht als intakt gelesen",
   "the worker built its revision against {built} bytes, and the document is {len}":
     "der Worker hat seine Revision gegen {built} Bytes erstellt, und das Dokument hat {len}",
   "the timestamp authority {name} is not trusted by this computer, so its timestamp would not keep the document checkable here: {why}":
@@ -590,11 +662,13 @@ export default {
     "das Zertifikat des Unterzeichners wurde für etwas anderes als das Signieren von Dokumenten ausgestellt",
   "the authority's certificate was not issued for timestamping":
     "das Zertifikat des Zeitstempeldienstes wurde nicht für Zeitstempel ausgestellt",
-  "{whose} certificate was not in force then": (a) => `das Zertifikat ${owner(a.whose!)} war damals nicht in Kraft`,
+  "{whose} certificate was not in force then": (a) =>
+    `das Zertifikat ${owner(a.whose!)} war damals nicht in Kraft`,
   "{computer} refused its chain": (a) => `${computer(a.computer!, 0)} hat seine Kette abgelehnt`,
   "the signature's certificates could not be prepared for the check":
     "die Zertifikate der Signatur konnten nicht für die Prüfung vorbereitet werden",
-  "the operating system's trust check could not be run": "die Vertrauensprüfung des Betriebssystems konnte nicht laufen",
+  "the operating system's trust check could not be run":
+    "die Vertrauensprüfung des Betriebssystems konnte nicht laufen",
   "Added long-term validation data for {listed}, then the archive timestamp {archive} over the whole, and saved the result to {name}. Read back after writing: {each} intact, every certificate asked about reads as not revoked from the document's own data, and the archive timestamp covers the whole file.":
     (a) =>
       `Langzeitvalidierungsdaten für ${listed(a.listed!)} und danach der Archivzeitstempel ${a.archive} über das ` +
@@ -625,8 +699,10 @@ export default {
     "Es gibt keinen Benutzerordner, in dem die Liste der Zertifikatsdateien liegen könnte.",
   "{subject} can sign now: choose it when you sign a document.":
     "{subject} kann jetzt signieren: Wähle es, wenn du ein Dokument signierst.",
-  "Certificate file added. It cannot sign: {why}": "Zertifikatsdatei hinzugefügt. Sie kann nicht signieren: {why}",
-  "adding the certificate file did not run: {e}": "das Hinzufügen der Zertifikatsdatei ist nicht gelaufen: {e}",
+  "Certificate file added. It cannot sign: {why}":
+    "Zertifikatsdatei hinzugefügt. Sie kann nicht signieren: {why}",
+  "adding the certificate file did not run: {e}":
+    "das Hinzufügen der Zertifikatsdatei ist nicht gelaufen: {e}",
   "Certificate files are added to tpdf on Linux; on macOS and Windows, import the file into your keychain or certificate store, and tpdf finds it there.":
     "Zertifikatsdateien werden unter Linux zu tpdf hinzugefügt; unter macOS und Windows importierst du die Datei in deinen Schlüsselbund oder Zertifikatspeicher, und tpdf findet sie dort.",
   "tpdf could not record what this file looked like when it was opened, so it cannot tell that what it signs is that file --- reopen it and sign again":
@@ -638,7 +714,8 @@ export default {
     "{name} wurde geschrieben, aber beim Zurücklesen fand sich nicht, was hinzugefügt wurde: {why}. Verlass dich nicht auf diese Kopie.",
   "the copy was written and could not be reopened: {e}":
     "die Kopie wurde geschrieben und konnte nicht wieder geöffnet werden: {e}",
-  "the copy was written and could not be checked: {e}": "die Kopie wurde geschrieben und konnte nicht geprüft werden: {e}",
+  "the copy was written and could not be checked: {e}":
+    "die Kopie wurde geschrieben und konnte nicht geprüft werden: {e}",
   "This document is {mb} MB, and tpdf adds validation data to documents of up to {most} MB.":
     "Dieses Dokument ist {mb} MB groß, und tpdf fügt Validierungsdaten zu Dokumenten bis {most} MB hinzu.",
   "Save your changes first: validation data is added to the file as it is on disk, and this document has edits that are not in it yet.":
@@ -649,15 +726,18 @@ export default {
     "tpdf konnte nicht festhalten, wie diese Datei beim Öffnen aussah, und kann deshalb nicht sicherstellen, dass es genau diese Datei ergänzt - öffne sie erneut und versuche es noch einmal",
   "the file on disk is not the one that was opened, so nothing was added to it --- reopen it and try again":
     "die Datei auf dem Datenträger ist nicht die, die geöffnet wurde, daher wurde ihr nichts hinzugefügt - öffne sie erneut und versuche es noch einmal",
-  "adding the validation data did not run: {e}": "das Hinzufügen der Validierungsdaten ist nicht gelaufen: {e}",
+  "adding the validation data did not run: {e}":
+    "das Hinzufügen der Validierungsdaten ist nicht gelaufen: {e}",
 
   // commands/read.rs
   "tpdf could not record what this file looked like when it was opened, so its signatures were not read again":
     "tpdf konnte nicht festhalten, wie diese Datei beim Öffnen aussah, daher wurden ihre Signaturen nicht erneut gelesen",
-  "the signatures could not be read again: {why}": "die Signaturen konnten nicht erneut gelesen werden: {why}",
+  "the signatures could not be read again: {why}":
+    "die Signaturen konnten nicht erneut gelesen werden: {why}",
   "the file on disk is not the one that was opened, so its signatures were not read again":
     "die Datei auf dem Datenträger ist nicht die, die geöffnet wurde, daher wurden ihre Signaturen nicht erneut gelesen",
-  "asking Windows for the root did not run: {e}": "die Anfrage an Windows nach dem Stammzertifikat ist nicht gelaufen: {e}",
+  "asking Windows for the root did not run: {e}":
+    "die Anfrage an Windows nach dem Stammzertifikat ist nicht gelaufen: {e}",
 } satisfies Record<string, Wording>;
 
 /** The entries above that say "du", addressing the reader with "Sie" instead. */

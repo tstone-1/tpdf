@@ -103,9 +103,10 @@ export class MarkDrafts {
   typed(mark: MarkView, text: string): void {
     const how = drafted(mark.kind);
     if (how === null) return;
-    const draft: Draft = this.live?.mark === mark.id
-      ? this.live
-      : { mark: mark.id, text, lines: null, asked: 0, left: 0, right: 0 };
+    const draft: Draft =
+      this.live?.mark === mark.id
+        ? this.live
+        : { mark: mark.id, text, lines: null, asked: 0, left: 0, right: 0 };
     draft.text = text;
     this.live = draft;
     if (how === "lines") this.ask(draft, mark);
@@ -176,7 +177,11 @@ export class MarkDrafts {
     const asked = ++this.questions;
     draft.asked = asked;
     ({ left: draft.left, right: draft.right } = edges(mark));
-    const reply = this.deps.wrap(draft.text, draft.left * (mark.text_unit ?? 1), draft.right * (mark.text_unit ?? 1));
+    const reply = this.deps.wrap(
+      draft.text,
+      draft.left * (mark.text_unit ?? 1),
+      draft.right * (mark.text_unit ?? 1),
+    );
     if (!reply) return;
     reply.then(
       (lines) => {

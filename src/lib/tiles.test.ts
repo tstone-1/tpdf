@@ -20,12 +20,10 @@ const convertFileSrc = vi.fn((path: string, protocol: string) =>
 );
 
 vi.mock("@tauri-apps/api/core", () => ({
-  convertFileSrc: (path: string, protocol: string) =>
-    convertFileSrc(path, protocol),
+  convertFileSrc: (path: string, protocol: string) => convertFileSrc(path, protocol),
 }));
 
-const { DocumentGone, fetchTile, resetTileOrigin, tileOrigin, tileUrl } =
-  await import("./tiles");
+const { DocumentGone, fetchTile, resetTileOrigin, tileOrigin, tileUrl } = await import("./tiles");
 
 beforeEach(() => {
   resetTileOrigin();
@@ -69,14 +67,10 @@ describe("a tile url", () => {
 
   it("is built on whatever origin this platform serves", () => {
     shape = "scheme";
-    expect(tileUrl(request)).toBe(
-      "tile://localhost/3/7/1500/10/20/512/512?fmt=raw",
-    );
+    expect(tileUrl(request)).toBe("tile://localhost/3/7/1500/10/20/512/512?fmt=raw");
     resetTileOrigin();
     shape = "http";
-    expect(tileUrl(request)).toBe(
-      "http://tile.localhost/3/7/1500/10/20/512/512?fmt=raw",
-    );
+    expect(tileUrl(request)).toBe("http://tile.localhost/3/7/1500/10/20/512/512?fmt=raw");
   });
 
   it("keeps the path separators the server parses, on both shapes", () => {
@@ -127,13 +121,9 @@ describe("a tile response the server refused", () => {
     // wholesale, so it proves what the scroller does with a `DocumentGone` and
     // says nothing about what produces one. Together they are the path from a
     // truncated file to a reader being told.
-    vi.stubGlobal("fetch", () =>
-      Promise.resolve(reply(410, "this file changed on disk")),
-    );
+    vi.stubGlobal("fetch", () => Promise.resolve(reply(410, "this file changed on disk")));
     await expect(fetchTile(request)).rejects.toBeInstanceOf(DocumentGone);
-    await expect(fetchTile(request)).rejects.toThrow(
-      "this file changed on disk",
-    );
+    await expect(fetchTile(request)).rejects.toThrow("this file changed on disk");
   });
 
   it("stays an ordinary Error for every other refusal", async () => {

@@ -160,7 +160,9 @@ describe("coverageOf", () => {
     sig.covers_whole_file = false;
     sig.integrity = { verdict: "unchecked", why: "range", digest: "", method: "" };
     expect(coverageOf(sig, 1024)).toEqual({
-      name: "Covers", value: "the stated byte range could not be verified", warn: true,
+      name: "Covers",
+      value: "the stated byte range could not be verified",
+      warn: true,
     });
   });
 
@@ -176,11 +178,16 @@ describe("coverageOf", () => {
   });
 
   it("reports structural coverage independently of cryptographic support", () => {
-    const signature: Signature = { ...signed(), covers_whole_file: false, appended_bytes: 10,
-      integrity: { verdict: "unchecked", why: "format", method: "", digest: "" } };
+    const signature: Signature = {
+      ...signed(),
+      covers_whole_file: false,
+      appended_bytes: 10,
+      integrity: { verdict: "unchecked", why: "format", method: "", digest: "" },
+    };
     expect(coverageOf(signature, 1034).value).toContain("everything up to the signature");
     expect(coverageOf({ ...signature, range_valid: false }, 1034)).toMatchObject({
-      value: "the stated byte range could not be verified", warn: true,
+      value: "the stated byte range could not be verified",
+      warn: true,
     });
   });
 
@@ -199,8 +206,7 @@ describe("coverageOf", () => {
     };
     expect(coverageOf(appended, 126_633)).toEqual({
       name: "Covers",
-      value:
-        "everything up to the signature, and 8.9 KB (9,101 bytes) were appended afterwards",
+      value: "everything up to the signature, and 8.9 KB (9,101 bytes) were appended afterwards",
       warn: true,
     });
   });
@@ -463,9 +469,7 @@ describe("appendixRow", () => {
     expect(
       appendixRow({ ...signed(), appendix: { ...secondSignature(), removed: 1 } })?.value,
     ).toBe("another signature, with 1 object removed, and 1 page was rewritten");
-    expect(
-      appendixRow({ ...signed(), appendix: { ...validationData(), removed: 3 } })?.value,
-    ).toBe(
+    expect(appendixRow({ ...signed(), appendix: { ...validationData(), removed: 3 } })?.value).toBe(
       "the certificates and revocation records a signature needs to be checked later, " +
         "with 3 objects removed, and no page was rewritten",
     );
@@ -473,9 +477,7 @@ describe("appendixRow", () => {
 
   it("counts pages in the plural where there are several", () => {
     const many = { ...secondSignature(), pages_touched: 4 };
-    expect(appendixRow({ ...signed(), appendix: many })?.value).toContain(
-      "4 pages were rewritten",
-    );
+    expect(appendixRow({ ...signed(), appendix: many })?.value).toContain("4 pages were rewritten");
   });
 
   it("sits directly under the Covers row it completes", () => {
@@ -568,9 +570,7 @@ describe("certificationOf", () => {
   it("describes the three levels the specification defines", () => {
     expect(certificationOf(1)).toBe("certified, no changes permitted");
     expect(certificationOf(2)).toBe("certified, form filling permitted");
-    expect(certificationOf(3)).toBe(
-      "certified, form filling and comments permitted",
-    );
+    expect(certificationOf(3)).toBe("certified, form filling and comments permitted");
   });
 
   it("says nothing for a level the specification does not define", () => {
@@ -588,9 +588,7 @@ describe("sections", () => {
     // document opened it about the signature.
     const properties = { ...blank(), signatures: [signed()] };
     const titles = sections(properties).map((section) => section.title);
-    expect(titles.indexOf("Signature — Signature1")).toBeLessThan(
-      titles.indexOf("File"),
-    );
+    expect(titles.indexOf("Signature — Signature1")).toBeLessThan(titles.indexOf("File"));
   });
 
   it("heads a document timestamp as one, and words its certificate as the authority's", () => {
@@ -624,7 +622,9 @@ describe("sections", () => {
     const said = rows.find((row) => row.name === "Timestamp authority")!.value;
     expect(said).toContain("the authority's certificate chains to a root this PC trusts");
     expect(said).toContain("is issued for timestamping");
-    expect(rows.map((row) => row.value).join(" ")).not.toMatch(/the person|the signer's certificate chains/);
+    expect(rows.map((row) => row.value).join(" ")).not.toMatch(
+      /the person|the signer's certificate chains/,
+    );
 
     // The control: a signature that carries a timestamp keeps both rows.
     const both = signed();
@@ -682,7 +682,10 @@ describe("sections", () => {
     ]);
     expect(all.filter((s) => s.card).length).toBe(3);
     // The PAdES level closes the face when the worker names one, and only then.
-    const levelled = sections({ ...blank(), signatures: [{ ...stamped, pades: "B-T" }, archive] })[1]!;
+    const levelled = sections({
+      ...blank(),
+      signatures: [{ ...stamped, pades: "B-T" }, archive],
+    })[1]!;
     expect(levelled.card).toEqual([{ text: "intact" }, { text: "trusted" }, { text: "B-T" }]);
     expect(all.find((s) => s.title === "File")?.card).toBeUndefined();
   });
@@ -742,10 +745,9 @@ describe("sections", () => {
 
     // The document's own words are shown --- they are what it says. What must
     // not happen is tpdf saying them.
-    const ours = rendered.replace(hostile.reason.toLowerCase(), "").replace(
-      hostile.name.toLowerCase(),
-      "",
-    );
+    const ours = rendered
+      .replace(hostile.reason.toLowerCase(), "")
+      .replace(hostile.name.toLowerCase(), "");
     for (const word of VERDICT_WORDS) {
       expect(ours).not.toContain(word);
     }
@@ -777,9 +779,7 @@ describe("sections", () => {
     const one = sections(blank()).find((section) => section.title === "File");
     expect(one?.rows.map((row) => row.name)).not.toContain("Revisions");
 
-    const two = sections({ ...blank(), revisions: 2 }).find(
-      (section) => section.title === "File",
-    );
+    const two = sections({ ...blank(), revisions: 2 }).find((section) => section.title === "File");
     expect(two?.rows.map((row) => row.name)).toContain("Revisions");
   });
 
@@ -796,9 +796,7 @@ describe("sections", () => {
         ],
       },
     };
-    const security = sections(properties).find(
-      (section) => section.title === "Security",
-    );
+    const security = sections(properties).find((section) => section.title === "Security");
     expect(security?.rows).toContainEqual({
       name: "Copy text and graphics",
       value: "not allowed",
@@ -817,13 +815,8 @@ describe("sections", () => {
         { name: "SourceModified", value: "D:20260525", standard: false },
       ],
     };
-    const described = sections(properties).find(
-      (section) => section.title === "Described as",
-    );
-    expect(described?.rows.map((row) => row.name)).toEqual([
-      "Created",
-      "SourceModified",
-    ]);
+    const described = sections(properties).find((section) => section.title === "Described as");
+    expect(described?.rows.map((row) => row.name)).toEqual(["Created", "SourceModified"]);
   });
 
   it("says which part is missing rather than looking whole", () => {
@@ -831,9 +824,7 @@ describe("sections", () => {
       ...blank(),
       limits: { ...blank().limits, signatures_dropped: 2, unreadable: 1 },
     };
-    const partial = sections(cut).find(
-      (section) => section.title === "Not fully read",
-    );
+    const partial = sections(cut).find((section) => section.title === "Not fully read");
     expect(partial?.rows).toEqual([
       { name: "Signature fields", value: "2 were not read", warn: true },
       { name: "Entries", value: "1 could not be read at all", warn: true },
@@ -966,9 +957,7 @@ describe("the signing certificate", () => {
       plain.authority = ordinary;
       const other = signed();
       other.certificate = plain;
-      expect(
-        certificateRows(other).find((r) => r.name === "Also an authority"),
-      ).toBeUndefined();
+      expect(certificateRows(other).find((r) => r.name === "Also an authority")).toBeUndefined();
     }
   });
 
@@ -981,7 +970,8 @@ describe("the signing certificate", () => {
 
     const rows = certificateRows(sig);
     expect(rows.find((r) => r.name === "Key is for")).toMatchObject({
-      value: expect.stringContaining("could not determine key usage"), warn: true,
+      value: expect.stringContaining("could not determine key usage"),
+      warn: true,
     });
     const row = rows.find((r) => r.name === "Extensions");
     expect(row?.value).toContain("2");
@@ -1085,9 +1075,7 @@ describe("a timestamp on a signature", () => {
     };
     const rows = signatureRows(sig, 1024);
     const names = rows.map((r) => r.name);
-    expect(names.indexOf("Authority revocation")).toBe(
-      names.indexOf("Timestamp authority") + 1,
-    );
+    expect(names.indexOf("Authority revocation")).toBe(names.indexOf("Timestamp authority") + 1);
     expect(rows.find((r) => r.name === "Authority revocation")?.value).toContain(
       "no revocation data for the authority's certificate",
     );
@@ -1201,9 +1189,7 @@ describe("a timestamp on a signature", () => {
     const sig = signed();
     sig.timestamp = null;
 
-    expect(
-      signatureRows(sig, 1024).find((r) => r.name === "Timestamped"),
-    ).toBeUndefined();
+    expect(signatureRows(sig, 1024).find((r) => r.name === "Timestamped")).toBeUndefined();
   });
 
   it("puts no verdict word in a line built from an authority's own name", () => {
@@ -1317,24 +1303,30 @@ describe("an unread timestamp token and unread revocation data", () => {
     revocation.limits.revocation_unread = 2;
     revocation.limits.revocation_dropped = 3;
     expect(limitRows(revocation.limits)).toEqual([
-      { name: "Revocation data", value: "2 records were present but could not be read", warn: true },
+      {
+        name: "Revocation data",
+        value: "2 records were present but could not be read",
+        warn: true,
+      },
       { name: "Revocation data", value: "3 records were not read", warn: true },
     ]);
   });
 });
-
 
 describe("a signature's lock", () => {
   it("is worded by level, on certificationOf's terms, and is a row of its own", () => {
     expect(lockOf(0)).toBe("");
     expect(lockOf(1)).toBe("locked by this signature, no changes permitted");
     expect(lockOf(2)).toBe("locked by this signature, form filling and signing permitted");
-    expect(lockOf(3)).toBe("locked by this signature, form filling, signing and comments permitted");
+    expect(lockOf(3)).toBe(
+      "locked by this signature, form filling, signing and comments permitted",
+    );
     expect(lockOf(4)).toBe("");
   });
 
   it("is listed under the certification, and not at all for a signature that locks nothing", () => {
-    const names = (lock: number) => signatureRows({ ...signed(), lock }, 1024).map((row) => row.name);
+    const names = (lock: number) =>
+      signatureRows({ ...signed(), lock }, 1024).map((row) => row.name);
     expect(signatureRows({ ...signed(), lock: 1 }, 1024)).toContainEqual({
       name: "Lock",
       value: "locked by this signature, no changes permitted",
@@ -1348,20 +1340,31 @@ describe("a signature's lock", () => {
 import { signatureSaveMessage, confirmSignatureSave, SaveCancelled } from "./signedsave";
 describe("digital signature save consent", () => {
   it("warns for signed documents and every certification permission, including allowed form filling", () => {
-    for (const certification of [0,2,3]) {
-      expect(signatureSaveMessage({...blank(),signatures:[{...signed(),certification}]})).toContain("Saving can invalidate");
+    for (const certification of [0, 2, 3]) {
+      expect(
+        signatureSaveMessage({ ...blank(), signatures: [{ ...signed(), certification }] }),
+      ).toContain("Saving can invalidate");
     }
     // A signature that permits no change, by certifying or by locking, is said in its own words.
-    for (const no of [{certification:1},{lock:1}]) {
-      const said = signatureSaveMessage({...blank(),signatures:[{...signed(),...no}]});
+    for (const no of [{ certification: 1 }, { lock: 1 }]) {
+      const said = signatureSaveMessage({ ...blank(), signatures: [{ ...signed(), ...no }] });
       expect(said).toContain("says that nothing may change after it");
       expect(said).toContain("Keep the original signed file. Continue saving?");
     }
-    for (const lock of [2,3]) {
-      expect(signatureSaveMessage({...blank(),signatures:[{...signed(),lock}]})).toContain("Saving can invalidate");
+    for (const lock of [2, 3]) {
+      expect(signatureSaveMessage({ ...blank(), signatures: [{ ...signed(), lock }] })).toContain(
+        "Saving can invalidate",
+      );
     }
-    expect(signatureSaveMessage({...blank(),signatures:[{...signed(),signed:false,certification:2}]})).not.toBeNull();
-    expect(signatureSaveMessage({...blank(),signatures:[{...signed(),signed:false}]})).toBeNull();
+    expect(
+      signatureSaveMessage({
+        ...blank(),
+        signatures: [{ ...signed(), signed: false, certification: 2 }],
+      }),
+    ).not.toBeNull();
+    expect(
+      signatureSaveMessage({ ...blank(), signatures: [{ ...signed(), signed: false }] }),
+    ).toBeNull();
     expect(signatureSaveMessage(blank())).toBeNull();
   });
   it("allows an unsigned file with clipped metadata to be saved without a signature warning", () => {
@@ -1374,28 +1377,37 @@ describe("digital signature save consent", () => {
   });
 
   it("requires consent when signature enumeration is incomplete or fails", async () => {
-    for (const key of ["locked","unreadable","signatures_dropped"] as const) {
-      const properties = blank(); Object.assign(properties.limits,{[key]:key === "locked" ? true : 1});
+    for (const key of ["locked", "unreadable", "signatures_dropped"] as const) {
+      const properties = blank();
+      Object.assign(properties.limits, { [key]: key === "locked" ? true : 1 });
       expect(signatureSaveMessage(properties)).toContain("could not be read completely");
     }
     const confirm = vi.fn().mockResolvedValue(false);
-    await expect(confirmSignatureSave(async()=>{throw new Error("worker failed");},confirm)).rejects.toBeInstanceOf(SaveCancelled);
+    await expect(
+      confirmSignatureSave(async () => {
+        throw new Error("worker failed");
+      }, confirm),
+    ).rejects.toBeInstanceOf(SaveCancelled);
     expect(confirm).toHaveBeenCalledOnce();
   });
   it("continues only on consent and avoids a prompt for known unsigned documents", async () => {
     const confirm = vi.fn().mockResolvedValue(false);
-    const properties = {...blank(),signatures:[signed()]};
-    await expect(confirmSignatureSave(async()=>properties,confirm)).rejects.toBeInstanceOf(SaveCancelled);
+    const properties = { ...blank(), signatures: [signed()] };
+    await expect(confirmSignatureSave(async () => properties, confirm)).rejects.toBeInstanceOf(
+      SaveCancelled,
+    );
     confirm.mockResolvedValue(true);
-    await confirmSignatureSave(async()=>properties,confirm);
-    confirm.mockClear(); await confirmSignatureSave(async()=>blank(),confirm);
+    await confirmSignatureSave(async () => properties, confirm);
+    confirm.mockClear();
+    await confirmSignatureSave(async () => blank(), confirm);
     expect(confirm).not.toHaveBeenCalled();
   });
 });
 
 it("warns on merges even when the open base is unsigned because incoming files may be signed", async () => {
-  const read = vi.fn().mockResolvedValue(blank()), confirm = vi.fn().mockResolvedValue(false);
-  await expect(confirmSignatureSave(read,confirm,true)).rejects.toBeInstanceOf(SaveCancelled);
+  const read = vi.fn().mockResolvedValue(blank()),
+    confirm = vi.fn().mockResolvedValue(false);
+  await expect(confirmSignatureSave(read, confirm, true)).rejects.toBeInstanceOf(SaveCancelled);
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining("selected files"));
   expect(read).not.toHaveBeenCalled();
 });
@@ -1404,10 +1416,13 @@ it("names a certificate holder on the card only when the signer identifier match
   const cert = { ...certificate(), subject_cn: "Synthetic certificate holder" };
   const signature = { ...signed(), name: "Typed name", certificate: cert };
   const properties = { ...blank(), signatures: [signature, signed()] };
-  const names = () => sections(properties).flatMap(section => section.card ?? []).map(item => item.text);
+  const names = () =>
+    sections(properties)
+      .flatMap((section) => section.card ?? [])
+      .map((item) => item.text);
   expect(names()).toContain(cert.subject_cn);
-  expect(certificateRows(signature).some(row => row.name === "Names disagree")).toBe(true);
+  expect(certificateRows(signature).some((row) => row.name === "Names disagree")).toBe(true);
   cert.matched_signer = false;
   expect(names()).not.toContain(cert.subject_cn);
-  expect(certificateRows(signature).some(row => row.name === "Names disagree")).toBe(false);
+  expect(certificateRows(signature).some((row) => row.name === "Names disagree")).toBe(false);
 });

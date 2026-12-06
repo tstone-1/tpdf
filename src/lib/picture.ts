@@ -18,8 +18,14 @@
 import { catalog } from "./i18n";
 
 const TEXT = catalog({
-  "en-US": { damaged: "The picture came back damaged.", tooLarge: "A pasted picture can be at most 50 MiB." },
-  "de-DE": { damaged: "Das Bild kam beschädigt zurück.", tooLarge: "Ein eingefügtes Bild darf höchstens 50 MiB groß sein." },
+  "en-US": {
+    damaged: "The picture came back damaged.",
+    tooLarge: "A pasted picture can be at most 50 MiB.",
+  },
+  "de-DE": {
+    damaged: "Das Bild kam beschädigt zurück.",
+    tooLarge: "Ein eingefügtes Bild darf höchstens 50 MiB groß sein.",
+  },
 });
 
 /** Straight-alpha RGBA, four bytes a pixel, top row first. */
@@ -46,10 +52,20 @@ export function readPicture(reply: ArrayBuffer): PicturePixels {
   const bad = new Error(TEXT().damaged);
   if (reply.byteLength < 16) throw bad;
   const view = new DataView(reply);
-  const width = view.getUint32(0, true), height = view.getUint32(4, true);
+  const width = view.getUint32(0, true),
+    height = view.getUint32(4, true);
   const aspect = view.getFloat64(8, true);
-  if (!Number.isFinite(aspect) || aspect <= 0 || !width || !height || width > PICTURE_SIDE || height > PICTURE_SIDE || width * height > PICTURE_PIXELS
-      || reply.byteLength !== 16 + width * height * 4) throw bad;
+  if (
+    !Number.isFinite(aspect) ||
+    aspect <= 0 ||
+    !width ||
+    !height ||
+    width > PICTURE_SIDE ||
+    height > PICTURE_SIDE ||
+    width * height > PICTURE_PIXELS ||
+    reply.byteLength !== 16 + width * height * 4
+  )
+    throw bad;
   return { width, height, aspect, rgba: new Uint8Array(reply, 16) };
 }
 
@@ -64,11 +80,16 @@ export function pictureBody(header: object, pixels: PicturePixels): Uint8Array {
 /** Length-prefixed JSON followed by raw pixel buffers in header order. */
 export function pixelsBody(header: object, buffers: readonly Uint8Array[]): Uint8Array {
   const json = new TextEncoder().encode(JSON.stringify(header));
-  const body = new Uint8Array(4 + json.length + buffers.reduce((total, buffer) => total + buffer.length, 0));
+  const body = new Uint8Array(
+    4 + json.length + buffers.reduce((total, buffer) => total + buffer.length, 0),
+  );
   new DataView(body.buffer).setUint32(0, json.length, true);
   body.set(json, 4);
   let offset = 4 + json.length;
-  for (const buffer of buffers) { body.set(buffer, offset); offset += buffer.length; }
+  for (const buffer of buffers) {
+    body.set(buffer, offset);
+    offset += buffer.length;
+  }
   return body;
 }
 
@@ -80,7 +101,8 @@ export function pixelsBody(header: object, buffers: readonly Uint8Array[]): Uint
 export function rotatePixels(pixels: PicturePixels, turns: number): PicturePixels {
   let result = pixels;
   for (let turn = 0; turn < ((turns % 4) + 4) % 4; turn++) {
-    const width = result.height, height = result.width;
+    const width = result.height,
+      height = result.width;
     // A word per pixel. A view needs its offset on a word, so a view that is
     // not on one is copied first.
     const own = result.rgba.byteOffset % 4 === 0 ? result.rgba : result.rgba.slice();
@@ -88,7 +110,8 @@ export function rotatePixels(pixels: PicturePixels, turns: number): PicturePixel
     const rgba = new Uint8Array(result.rgba.length);
     const to = new Uint32Array(rgba.buffer);
     for (let y = 0; y < result.height; y++) {
-      for (let x = 0; x < result.width; x++) to[x * width + result.height - 1 - y] = from[y * result.width + x]!;
+      for (let x = 0; x < result.width; x++)
+        to[x * width + result.height - 1 - y] = from[y * result.width + x]!;
     }
     result = { width, height, rgba };
   }
@@ -117,7 +140,9 @@ export function pastedPicture(data: { files: ArrayLike<File> } | null): File | n
 
 /** Check the encoded file's size before allocating or sending its contents.
  * The worker's file limit is signature_import::PICTURE.bytes. */
-export async function pastedBytes(file: Pick<Blob, "size" | "arrayBuffer">): Promise<Uint8Array<ArrayBuffer>> {
+export async function pastedBytes(
+  file: Pick<Blob, "size" | "arrayBuffer">,
+): Promise<Uint8Array<ArrayBuffer>> {
   if (file.size > 50 * 1024 * 1024) throw new Error(TEXT().tooLarge);
   return new Uint8Array(await file.arrayBuffer());
 }
@@ -131,8 +156,13 @@ export function visible(pixels: PicturePixels): boolean {
 /** A canvas holding `pixels`, for the overlay to draw from. */
 export function pictureCanvas(pixels: PicturePixels): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = pixels.width; canvas.height = pixels.height;
-  const data = new Uint8ClampedArray(pixels.rgba.buffer, pixels.rgba.byteOffset, pixels.rgba.byteLength);
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  const data = new Uint8ClampedArray(
+    pixels.rgba.buffer,
+    pixels.rgba.byteOffset,
+    pixels.rgba.byteLength,
+  );
   canvas.getContext("2d")!.putImageData(new ImageData(data, pixels.width, pixels.height), 0, 0);
   return canvas;
 }

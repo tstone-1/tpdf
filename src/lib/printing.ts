@@ -13,20 +13,26 @@ import { spoken } from "./said";
 
 const TEXT = catalog({
   "en-US": {
-    failedAfterSending: "Printing did not finish. The printer may still print the sides it received.",
+    failedAfterSending:
+      "Printing did not finish. The printer may still print the sides it received.",
     failed: "The document was not printed.",
     stoppedNothingSent: "Printing stopped. Nothing was sent to the printer.",
     stoppedSomeSent: "Printing stopped. The printer may still print the sides it already had.",
-    sent: (sides: number) => (sides === 1 ? "Sent 1 side to the printer." : `Sent ${sides} sides to the printer.`),
+    sent: (sides: number) =>
+      sides === 1 ? "Sent 1 side to the printer." : `Sent ${sides} sides to the printer.`,
     printing: (side: number, of: number) => `Printing side ${side} of ${of}...`,
   },
   "de-DE": {
-    failedAfterSending: "Der Druck wurde nicht abgeschlossen. Der Drucker druckt möglicherweise noch die bereits empfangenen Seiten.",
+    failedAfterSending:
+      "Der Druck wurde nicht abgeschlossen. Der Drucker druckt möglicherweise noch die bereits empfangenen Seiten.",
     failed: "Das Dokument wurde nicht gedruckt.",
     stoppedNothingSent: "Drucken abgebrochen. Es wurde nichts an den Drucker gesendet.",
-    stoppedSomeSent: "Drucken abgebrochen. Der Drucker druckt möglicherweise noch die Druckseiten, die er schon erhalten hat.",
+    stoppedSomeSent:
+      "Drucken abgebrochen. Der Drucker druckt möglicherweise noch die Druckseiten, die er schon erhalten hat.",
     sent: (sides: number) =>
-      sides === 1 ? "1 Druckseite an den Drucker gesendet." : `${sides} Druckseiten an den Drucker gesendet.`,
+      sides === 1
+        ? "1 Druckseite an den Drucker gesendet."
+        : `${sides} Druckseiten an den Drucker gesendet.`,
     printing: (side: number, of: number) => `Druckseite ${side} von ${of} wird gedruckt...`,
   },
 });
@@ -42,7 +48,10 @@ export const PROGRESS_EVENT = "tpdf://print-progress";
 /** A print operation failed after the platform accepted the request. */
 export const FAILURE_EVENT = "tpdf://print-failure";
 
-export interface PrintFailure { detail: string; sent: number }
+export interface PrintFailure {
+  detail: string;
+  sent: number;
+}
 
 export function printFailure({ detail, sent }: PrintFailure, locale: UiLocale = UI_LOCALE): string {
   const text = TEXT(locale);

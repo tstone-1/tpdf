@@ -45,10 +45,7 @@ interface Placing {
  * scrolls *by* a target and this asserts the *result*, so a wrong target leaves
  * the anchor off screen exactly as no scroll at all would.
  */
-function noteAnchor(
-  viewer: Viewer,
-  id: number,
-): { top: number; bottom: number } | null {
+function noteAnchor(viewer: Viewer, id: number): { top: number; bottom: number } | null {
   const inner = viewer as unknown as Placing;
   const mark = inner.marks.find((item) => item.id === id);
   return mark ? inner.anchorForMark(mark) : null;
@@ -132,10 +129,7 @@ function key(
     metaKey: false,
     ctrlKey: false,
     ...extra,
-    target:
-      from === "field"
-        ? { tagName: "TEXTAREA", isContentEditable: false }
-        : dom.root,
+    target: from === "field" ? { tagName: "TEXTAREA", isContentEditable: false } : dom.root,
   };
 }
 
@@ -198,9 +192,7 @@ describe("recolouring the mark whose note is open", () => {
     // highlight's yellow --- or against any one colour --- would recolour it,
     // and a fixture of highlights alone could not tell.
     const underline: MarkView = { ...mark(4, 1, 100), kind: "underline" };
-    const { viewer, asked } = withRecorder([
-      { ...underline, color: [0.85, 0.15, 0.15] },
-    ]);
+    const { viewer, asked } = withRecorder([{ ...underline, color: [0.85, 0.15, 0.15] }]);
     await settle();
 
     viewer.showMark(4);
@@ -300,20 +292,14 @@ describe("markWalk", () => {
   });
 
   it("orders two marks on one page down the page", () => {
-    const walk = markWalk(
-      [mark(10, 1, 400), mark(11, 1, 100)],
-      unedited(2),
-    );
+    const walk = markWalk([mark(10, 1, 400), mark(11, 1, 100)], unedited(2));
     expect(walk.map((item) => item.id)).toEqual([11, 10]);
   });
 
   it("is a total order for two marks with the same top edge", () => {
     // A reader marking one line twice. Without the id tiebreak, which is "next"
     // depends on the sort's stability rather than on a rule.
-    const walk = markWalk(
-      [mark(11, 1, 100), mark(10, 1, 100)],
-      unedited(2),
-    );
+    const walk = markWalk([mark(11, 1, 100), mark(10, 1, 100)], unedited(2));
     expect(walk.map((item) => item.id)).toEqual([10, 11]);
   });
 
@@ -475,23 +461,27 @@ describe("the mark index the frame path draws from", () => {
     paintMarks(ctx: unknown, dpr: number, visible: readonly number[]): void;
   }
 
-  it.each([0, 1, 2, 3])("paints the underline along the turned text at %i quarter turns", (turns) => {
-    const viewer = build([mark(1, 1, 100), { ...mark(2, 1, 100), kind: "underline" }], [
-      { id: pageId(1), source: { baseline: 0 }, turns },
-    ]);
-    try {
-      const fillRect = vi.fn();
-      (viewer as unknown as Painting).paintMarks({ ...recorder().ctx, fillRect }, 1, [0]);
-      expect(fillRect).toHaveBeenCalledTimes(2);
-      const [x, y, w, h] = fillRect.mock.calls[0]!;
-      const [left, top, width, height] = fillRect.mock.calls[1]!;
-      expect(turns % 2 ? height / width : width / height).toBeGreaterThan(100);
-      expect(left).toBeCloseTo(turns === 3 ? x + w - width : x);
-      expect(top).toBeCloseTo(turns === 0 ? y + h - height : y);
-    } finally {
-      viewer.destroy();
-    }
-  });
+  it.each([0, 1, 2, 3])(
+    "paints the underline along the turned text at %i quarter turns",
+    (turns) => {
+      const viewer = build(
+        [mark(1, 1, 100), { ...mark(2, 1, 100), kind: "underline" }],
+        [{ id: pageId(1), source: { baseline: 0 }, turns }],
+      );
+      try {
+        const fillRect = vi.fn();
+        (viewer as unknown as Painting).paintMarks({ ...recorder().ctx, fillRect }, 1, [0]);
+        expect(fillRect).toHaveBeenCalledTimes(2);
+        const [x, y, w, h] = fillRect.mock.calls[0]!;
+        const [left, top, width, height] = fillRect.mock.calls[1]!;
+        expect(turns % 2 ? height / width : width / height).toBeGreaterThan(100);
+        expect(left).toBeCloseTo(turns === 3 ? x + w - width : x);
+        expect(top).toBeCloseTo(turns === 0 ? y + h - height : y);
+      } finally {
+        viewer.destroy();
+      }
+    },
+  );
 
   it("places only the marks on the slots the frame says are on screen", () => {
     // The whole point of the index. Every mark used to be placed --- which is a

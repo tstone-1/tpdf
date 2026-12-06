@@ -107,7 +107,11 @@ describe("the layout covers the registry", () => {
     // The other direction, and it fails differently: a layout entry for an id
     // that no longer exists is skipped by `buildMenu`, so the menu comes out one
     // item short and looks perfectly normal.
-    const known = new Set(registry().all().map((command) => command.id));
+    const known = new Set(
+      registry()
+        .all()
+        .map((command) => command.id),
+    );
     expect(laidOut().filter((id) => !known.has(id))).toEqual([]);
   });
 
@@ -149,9 +153,7 @@ describe("accelerators the menu may claim", () => {
   });
 
   it("carries Shift and Option", () => {
-    expect(acceleratorFor("edit.rotatePageClockwise")).toBe(
-      "Shift+CmdOrCtrl+R",
-    );
+    expect(acceleratorFor("edit.rotatePageClockwise")).toBe("Shift+CmdOrCtrl+R");
     expect(acceleratorFor("find.matchCase")).toBe("Alt+CmdOrCtrl+C");
     expect(acceleratorFor("nav.previousLink")).toBe("Alt+Shift+CmdOrCtrl+L");
   });
@@ -160,15 +162,20 @@ describe("accelerators the menu may claim", () => {
     // The load-bearing case. `handleWindowKey` guards undo with `inTextField`
     // precisely so that ⌘Z in the find bar is text undo; a menu accelerator
     // fires before the page sees the key and would undo that guard.
-    for (const id of ["edit.undo", "edit.redo", "edit.copy", "edit.selectAll", "edit.pastePicture", "edit.clearSelection"]) {
+    for (const id of [
+      "edit.undo",
+      "edit.redo",
+      "edit.copy",
+      "edit.selectAll",
+      "edit.pastePicture",
+      "edit.clearSelection",
+    ]) {
       expect(acceleratorFor(id)).toBeNull();
     }
     // ...and the control: each of them *has* a binding, so the null above is a
     // decision rather than a command that simply has no chord.
     expect(BINDINGS["edit.undo" as BoundCommand]).toBeDefined();
-    expect(accelerator(BINDINGS["edit.undo" as BoundCommand])).toBe(
-      "CmdOrCtrl+Z",
-    );
+    expect(accelerator(BINDINGS["edit.undo" as BoundCommand])).toBe("CmdOrCtrl+Z");
   });
 
   it("withholds an unmodified key", () => {
@@ -190,9 +197,7 @@ describe("accelerators the menu may claim", () => {
     // work rather than like a menu that is wrong.
     const claimed = buildMenu(registry())
       .flatMap((section) => section.items)
-      .flatMap((item) =>
-        item.kind === "command" && item.accelerator ? [item.accelerator] : [],
-      );
+      .flatMap((item) => (item.kind === "command" && item.accelerator ? [item.accelerator] : []));
     expect(claimed.length).toBeGreaterThan(10);
     expect(claimed.length).toBe(new Set(claimed).size);
   });
@@ -200,17 +205,19 @@ describe("accelerators the menu may claim", () => {
 
 describe("buildMenu", () => {
   it("gives state-changing split commands stable native titles", () => {
-    const items = buildMenu(registry()).flatMap(section => section.items);
-    expect(items).toContainEqual(expect.objectContaining({ id: "view.moveToOtherSide", title: "Move tab to other side" }));
-    expect(items).toContainEqual(expect.objectContaining({ id: "view.syncScrolling", title: "Toggle synchronized scrolling" }));
+    const items = buildMenu(registry()).flatMap((section) => section.items);
+    expect(items).toContainEqual(
+      expect.objectContaining({ id: "view.moveToOtherSide", title: "Move tab to other side" }),
+    );
+    expect(items).toContainEqual(
+      expect.objectContaining({ id: "view.syncScrolling", title: "Toggle synchronized scrolling" }),
+    );
   });
 
   it("carries the command's own title rather than a copy", () => {
     const commands = registry();
     const file = buildMenu(commands).find((section) => section.title === "File");
-    const open = file?.items.find(
-      (item) => item.kind === "command" && item.id === "file.open",
-    );
+    const open = file?.items.find((item) => item.kind === "command" && item.id === "file.open");
     expect(open).toMatchObject({
       kind: "command",
       title: commands.find("file.open")?.title,
@@ -218,9 +225,7 @@ describe("buildMenu", () => {
   });
 
   it("keeps separators where the layout puts them", () => {
-    const file = buildMenu(registry()).find(
-      (section) => section.title === "File",
-    );
+    const file = buildMenu(registry()).find((section) => section.title === "File");
     // Pinned as a whole rather than derived from `MENU_LAYOUT`, deliberately:
     // a check that reads the layout to decide what the layout should produce
     // agrees with itself whatever either says. The cost is that adding a
@@ -351,32 +356,59 @@ describe("the page layouts", () => {
 
   it("offers each layout but the current one, and right to left only with two columns", () => {
     const single = menuEnablement(registry());
-    expect([single["view.singlePage"], single["view.facing"], single["view.book"], single["view.rightToLeft"]])
-      .toEqual([false, true, true, false]);
+    expect([
+      single["view.singlePage"],
+      single["view.facing"],
+      single["view.book"],
+      single["view.rightToLeft"],
+    ]).toEqual([false, true, true, false]);
     const facing = menuEnablement(
       registry({ viewer: () => ({ searchScoped: false, hasSelection: false, spread: FACING }) }),
     );
-    expect([facing["view.singlePage"], facing["view.facing"], facing["view.book"], facing["view.rightToLeft"]])
-      .toEqual([true, false, true, true]);
+    expect([
+      facing["view.singlePage"],
+      facing["view.facing"],
+      facing["view.book"],
+      facing["view.rightToLeft"],
+    ]).toEqual([true, false, true, true]);
   });
 
   it("offers one page at a time while scrolling continuously, and the way back after", () => {
     const continuous = menuEnablement(registry());
     expect([continuous["view.continuous"], continuous["view.pageAtATime"]]).toEqual([false, true]);
     const paged = menuEnablement(
-      registry({ viewer: () => ({ searchScoped: false, hasSelection: false, spread: { ...ONE_TO_A_ROW, continuous: false } }) }),
+      registry({
+        viewer: () => ({
+          searchScoped: false,
+          hasSelection: false,
+          spread: { ...ONE_TO_A_ROW, continuous: false },
+        }),
+      }),
     );
     expect([paged["view.continuous"], paged["view.pageAtATime"]]).toEqual([true, false]);
     expect(paged["view.wheelPages"]).toBe(true);
     const wheel = menuEnablement(
-      registry({ viewer: () => ({ searchScoped: false, hasSelection: false, spread: { ...ONE_TO_A_ROW, continuous: false, wheelPages: true } }) }),
+      registry({
+        viewer: () => ({
+          searchScoped: false,
+          hasSelection: false,
+          spread: { ...ONE_TO_A_ROW, continuous: false, wheelPages: true },
+        }),
+      }),
     );
-    expect([wheel["view.continuous"], wheel["view.pageAtATime"], wheel["view.wheelPages"]]).toEqual([true, true, false]);
+    expect([wheel["view.continuous"], wheel["view.pageAtATime"], wheel["view.wheelPages"]]).toEqual(
+      [true, true, false],
+    );
   });
 
   it("sets the layout chosen, keeping the reading direction", () => {
     const set: unknown[] = [];
-    const viewer = { searchScoped: false, hasSelection: false, spread: { ...FACING, rightToLeft: true }, setSpread: (spread: unknown) => set.push(spread) };
+    const viewer = {
+      searchScoped: false,
+      hasSelection: false,
+      spread: { ...FACING, rightToLeft: true },
+      setSpread: (spread: unknown) => set.push(spread),
+    };
     const commands = registry({ viewer: () => viewer });
     void commands.find("view.book")?.run?.();
     void commands.find("view.rightToLeft")?.run?.();

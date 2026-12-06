@@ -69,7 +69,11 @@ describe("DiskWatch", () => {
     const { state, probe } = scripted();
     let elapsed = 0;
     const reported: number[] = [];
-    const watch = new DiskWatch(probe, (doc) => (reported.push(doc), true), () => elapsed);
+    const watch = new DiskWatch(
+      probe,
+      (doc) => (reported.push(doc), true),
+      () => elapsed,
+    );
     state.now = "20:2";
     await watch.check(1, "a.pdf");
     await watch.check(1, "a.pdf"); // focus and timer in the same instant
@@ -176,7 +180,7 @@ describe("DiskWatch", () => {
   it("rechecks an inconclusive comparison when the notice was deferred", async () => {
     const { state, probe, tick } = scripted();
     const reported: number[] = [];
-    const watch = new DiskWatch(probe, doc => (reported.push(doc), false), tick);
+    const watch = new DiskWatch(probe, (doc) => (reported.push(doc), false), tick);
     state.now = "10:2";
     state.differs = null;
     await watch.check(1, "a.pdf");
@@ -309,8 +313,11 @@ describe("onDiskChange", () => {
   it("honors Ignore selected while a reload is settling", async () => {
     let ignore = false;
     const { done, host: h } = host({
-      mode: () => ignore ? "ignore" : "reload",
-      settle: async () => { await Promise.resolve(); ignore = true; },
+      mode: () => (ignore ? "ignore" : "reload"),
+      settle: async () => {
+        await Promise.resolve();
+        ignore = true;
+      },
     });
     expect(await onDiskChange(h)).toBe(false);
     expect(done).toEqual([]);
@@ -324,14 +331,24 @@ describe("onDiskChange", () => {
   });
 
   it("asks about a draft that could not be committed", async () => {
-    const { done, host: h } = host({ settle: async () => { throw new Error("refused"); } });
+    const { done, host: h } = host({
+      settle: async () => {
+        throw new Error("refused");
+      },
+    });
     expect(await onDiskChange(h)).toBe(true);
     expect(done).toEqual(["say:saveCopy+reload"]);
   });
 
   it("does nothing, and says it did not act, when the wait let something else in", async () => {
-    const { state, done, host: h } = host({
-      settle: async () => { state.current = false; },
+    const {
+      state,
+      done,
+      host: h,
+    } = host({
+      settle: async () => {
+        state.current = false;
+      },
     });
     expect(await onDiskChange(h)).toBe(false);
     expect(done).toEqual([]);
@@ -357,11 +374,15 @@ describe("onDiskChange", () => {
     const { state, probe, tick } = scripted();
     const answers = [false, true];
     const reported: number[] = [];
-    const watch = new DiskWatch(probe, async (doc) => {
-      reported.push(doc);
-      await Promise.resolve();
-      return answers.shift() ?? true;
-    }, tick);
+    const watch = new DiskWatch(
+      probe,
+      async (doc) => {
+        reported.push(doc);
+        await Promise.resolve();
+        return answers.shift() ?? true;
+      },
+      tick,
+    );
     state.now = "20:2";
     for (let i = 0; i < 5; i++) await watch.check(1, "a.pdf");
     // Seen, reported and not acted on, reported and acted on, then quiet.

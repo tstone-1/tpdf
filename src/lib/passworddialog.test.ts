@@ -43,7 +43,14 @@ describe("PasswordDialog", () => {
     field.value = "composed";
     for (const key of ["Enter", "Escape"]) {
       let prevented = false;
-      backdrop.dispatch("keydown", { key, target: field, isComposing: true, preventDefault: () => { prevented = true; } });
+      backdrop.dispatch("keydown", {
+        key,
+        target: field,
+        isComposing: true,
+        preventDefault: () => {
+          prevented = true;
+        },
+      });
       expect(prevented).toBe(false);
       expect(dialog.isOpen).toBe(true);
     }
@@ -57,11 +64,25 @@ describe("PasswordDialog", () => {
     expect(backdrop.open).toBe(true);
     let stopped = false;
     let prevented = false;
-    backdrop.dispatch("keydown", { key: "f", ctrlKey: true,
-      stopPropagation: () => { stopped = true; }, preventDefault: () => { prevented = true; } });
+    backdrop.dispatch("keydown", {
+      key: "f",
+      ctrlKey: true,
+      stopPropagation: () => {
+        stopped = true;
+      },
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
     expect([stopped, prevented]).toEqual([true, true]);
     prevented = false;
-    backdrop.dispatch("keydown", { key: "Enter", target: cancel, preventDefault: () => { prevented = true; } });
+    backdrop.dispatch("keydown", {
+      key: "Enter",
+      target: cancel,
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
     expect(prevented).toBe(false);
     expect(dialog.isOpen).toBe(true);
     cancel.dispatch("click", {});
@@ -89,17 +110,24 @@ describe("PasswordDialog", () => {
     expect(shown).toContain("That password did not open this document.");
   });
 
-  it.each(["en-US", "de-DE"] as const)("explains a locked file and a wrong password in %s", (locale) => {
-    const { dialog, backdrop } = open(locale);
-    const note = backdrop.children[0]!.children[1]!;
-    const locked = "This document is locked, and needs a password.";
-    const retry = "That password did not open this document.";
-    void dialog.ask("locked.pdf", locked);
-    expect(note.textContent).toBe(locale === "en-US" ? locked : "Dieses Dokument ist gesperrt und braucht ein Passwort.");
-    void dialog.ask("locked.pdf", retry);
-    expect(note.textContent).toBe(locale === "en-US" ? retry : "Mit diesem Passwort lässt sich das Dokument nicht öffnen.");
-    dialog.close();
-  });
+  it.each(["en-US", "de-DE"] as const)(
+    "explains a locked file and a wrong password in %s",
+    (locale) => {
+      const { dialog, backdrop } = open(locale);
+      const note = backdrop.children[0]!.children[1]!;
+      const locked = "This document is locked, and needs a password.";
+      const retry = "That password did not open this document.";
+      void dialog.ask("locked.pdf", locked);
+      expect(note.textContent).toBe(
+        locale === "en-US" ? locked : "Dieses Dokument ist gesperrt und braucht ein Passwort.",
+      );
+      void dialog.ask("locked.pdf", retry);
+      expect(note.textContent).toBe(
+        locale === "en-US" ? retry : "Mit diesem Passwort lässt sich das Dokument nicht öffnen.",
+      );
+      dialog.close();
+    },
+  );
 
   it.each([
     ["Cancel", (c: { cancel: FakeElement }) => c.cancel.dispatch("click", {})],

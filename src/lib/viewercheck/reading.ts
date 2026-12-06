@@ -13,16 +13,7 @@ import { readingLines, hasSideBySideLines } from "../reading";
 import { TextCache } from "../text";
 import { filePage } from "../pages";
 import { Viewer, SCROLLBAR_WIDTH } from "../viewer";
-import {
-  check,
-  click,
-  drag,
-  eventually,
-  key,
-  pointer,
-  settle,
-  skip,
-} from "./common";
+import { check, click, drag, eventually, key, pointer, settle, skip } from "./common";
 import { preview } from "./invert";
 
 /** What a fixture's generator says each of its pages should read as. */
@@ -47,14 +38,8 @@ export interface ReadingManifest {
 export async function readingChecks(doc: DocumentInfo): Promise<void> {
   const raw = await invoke<string | null>("reading_manifest");
   if (!raw) {
-    skip(
-      "a page reads in the order its generator laid it out",
-      "no manifest for this fixture",
-    );
-    skip(
-      "two pages laid out alike read alike, whatever their order in the file",
-      "no manifest",
-    );
+    skip("a page reads in the order its generator laid it out", "no manifest for this fixture");
+    skip("two pages laid out alike read alike, whatever their order in the file", "no manifest");
     return;
   }
 
@@ -81,10 +66,20 @@ export async function readingChecks(doc: DocumentInfo): Promise<void> {
   // has claimed a name that means something it does not mean.
   const pages = manifest?.pages;
   if (
-    !Array.isArray(pages) || pages.length === 0 || pages.length !== doc.page_count ||
-    !pages.every(p => p && Number.isInteger(p.page) && p.page >= 0 && p.page < doc.page_count &&
-      typeof p.name === "string" && Array.isArray(p.lines) && p.lines.every((line: unknown) => typeof line === "string")) ||
-    new Set(pages.map(p => p.page)).size !== doc.page_count
+    !Array.isArray(pages) ||
+    pages.length === 0 ||
+    pages.length !== doc.page_count ||
+    !pages.every(
+      (p) =>
+        p &&
+        Number.isInteger(p.page) &&
+        p.page >= 0 &&
+        p.page < doc.page_count &&
+        typeof p.name === "string" &&
+        Array.isArray(p.lines) &&
+        p.lines.every((line: unknown) => typeof line === "string"),
+    ) ||
+    new Set(pages.map((p) => p.page)).size !== doc.page_count
   ) {
     check(
       "a page reads in the order its generator laid it out",
@@ -140,9 +135,7 @@ export async function readingChecks(doc: DocumentInfo): Promise<void> {
   check(
     "a page reads in the order its generator laid it out",
     wrong.length === 0,
-    wrong.length === 0
-      ? `${measured.size} pages matched`
-      : wrong.join("; "),
+    wrong.length === 0 ? `${measured.size} pages matched` : wrong.join("; "),
   );
 
   // Named rather than found by index: a differential check whose two sides are
@@ -197,8 +190,7 @@ export async function fitChecks(root: HTMLElement, viewer: Viewer): Promise<void
   // rounded integer, so an exact fit can land a fraction over. It cannot hide
   // what is being tested --- a page fitted to the wrong axis overshoots by
   // hundreds of pixels.
-  const fits = (): boolean =>
-    box().height <= root.clientHeight + 1 && box().width <= usable() + 1;
+  const fits = (): boolean => box().height <= root.clientHeight + 1 && box().width <= usable() + 1;
 
   key(root, "0", true);
   await settle(() => viewer.idle);
@@ -302,10 +294,10 @@ export async function selectionChecks(
   // character count comes from a second, independent extraction rather than
   // from the viewer's own cache, so "selects the page's text" cannot be
   // satisfied by the viewer agreeing with itself.
-  const extracted = await invoke<{ codes: number[]; quarter_turns: number }>(
-    "page_text",
-    { doc: doc.id, page: 0 },
-  ).catch(() => null);
+  const extracted = await invoke<{ codes: number[]; quarter_turns: number }>("page_text", {
+    doc: doc.id,
+    page: 0,
+  }).catch(() => null);
 
   if (extracted && extracted.codes.length === 0) {
     // A scan, or the A0 sheet. "Selected 0 of 0" is a true statement and a
@@ -317,14 +309,8 @@ export async function selectionChecks(
     // two runs and getting 43 and 41.
     skip("Cmd-A selects the page's text", "the page has no extractable text");
     skip("Escape clears the selection", "there is no text to select and clear");
-    skip(
-      "dragging nowhere selects nothing",
-      "there is no text a drag could select",
-    );
-    skip(
-      "a drag selects text from where it was dragged",
-      "the page has no extractable text",
-    );
+    skip("dragging nowhere selects nothing", "there is no text a drag could select");
+    skip("a drag selects text from where it was dragged", "the page has no extractable text");
     skipGranularity("the page has no extractable text");
     // The mark pair too, and leaving them out is what the sweep caught: this
     // block *returns*, so on a page with no text the two names were neither run
@@ -347,11 +333,7 @@ export async function selectionChecks(
   const whole = viewer.selectedText;
 
   key(root, "Escape");
-  check(
-    "Escape clears the selection",
-    viewer.selectedText === "",
-    "nothing selected",
-  );
+  check("Escape clears the selection", viewer.selectedText === "", "nothing selected");
 
   // A degenerate drag, as the control: press and release without moving. If
   // this selected something, every assertion below would pass on a selection
@@ -367,10 +349,7 @@ export async function selectionChecks(
   await markQuadChecks(root, viewer, ok && whole !== "");
 
   if (!ok || !whole) {
-    skip(
-      "a drag selects text from where it was dragged",
-      "the page has no extractable text",
-    );
+    skip("a drag selects text from where it was dragged", "the page has no extractable text");
     return;
   }
 
@@ -475,9 +454,7 @@ export async function selectionChecks(
       ? `selected ${high.length} and ${low.length} characters, not both located in the page's text`
       : `y=${HIGH_Y} gave "${preview(high)}" at ${highAt}; ` +
           `y=${LOW_Y} gave "${preview(low)}" at ${lowAt}` +
-          (highAt < lowAt
-            ? ""
-            : " -- the page reads bottom to top, which it does not"),
+          (highAt < lowAt ? "" : " -- the page reads bottom to top, which it does not"),
   );
 }
 
@@ -505,11 +482,7 @@ function skipGranularity(why: string): void {
  * on a `/Rotate 90` page selects the line that runs down the screen --- there
  * is nothing here that assumes lines advance downwards.
  */
-function granularityChecks(
-  root: HTMLElement,
-  viewer: Viewer,
-  whole: string,
-): void {
+function granularityChecks(root: HTMLElement, viewer: Viewer, whole: string): void {
   const at: [number, number] = [MID_X, HIGH_Y];
 
   // The control, and it has to come first: if a single click already selected
@@ -527,9 +500,7 @@ function granularityChecks(
     single !== ""
       ? `a single click already selected ${single.length} characters, so this proves nothing`
       : `"${preview(word)}" (${word.length} characters)` +
-          (/\s/u.test(word)
-            ? " -- which contains whitespace, so it is not one word"
-            : ""),
+          (/\s/u.test(word) ? " -- which contains whitespace, so it is not one word" : ""),
   );
 
   click(root, at[0], at[1], 3);
@@ -538,10 +509,7 @@ function granularityChecks(
   if (word && line === word) {
     // Honest rather than green: on a line holding a single word the two
     // selections are legitimately identical and the check cannot discriminate.
-    skip(
-      GRANULARITY_CHECKS[1],
-      "the line under the pointer holds a single word",
-    );
+    skip(GRANULARITY_CHECKS[1], "the line under the pointer holds a single word");
   } else {
     check(
       GRANULARITY_CHECKS[1],
@@ -579,9 +547,7 @@ function granularityChecks(
   // at its last character however far past it the pointer goes.
   let midWordAt = 0;
   let charDrag = "";
-  for (const candidate of [
-    40, 48, 56, 64, 72, 80, 88, 96, 120, 160, 200, 240,
-  ]) {
+  for (const candidate of [40, 48, 56, 64, 72, 80, 88, 96, 120, 160, 200, 240]) {
     dragAfterClicks(root, at, candidate, 1);
     const text = viewer.selectedText;
     const edges = edgesOf(text);
@@ -595,10 +561,7 @@ function granularityChecks(
   if (!midWordAt) {
     // Honest rather than green: with no distance that ends inside a word, the
     // two mechanisms agree and the check would be asserting nothing.
-    skip(
-      GRANULARITY_CHECKS[2],
-      "no drag distance tried ends inside a word on this page",
-    );
+    skip(GRANULARITY_CHECKS[2], "no drag distance tried ends inside a word on this page");
     return;
   }
 
@@ -616,9 +579,7 @@ function granularityChecks(
       ? `"${preview(extended)}" was not found in the page's own text`
       : `"${preview(extended)}" against the same drag without the double-click, ` +
           `"${preview(charDrag)}", which stopped before "${edgesOf(charDrag).after}"` +
-          (extended.length > charDrag.length
-            ? ""
-            : " -- the double-click changed nothing") +
+          (extended.length > charDrag.length ? "" : " -- the double-click changed nothing") +
           (clean(edges.before) ? "" : " -- it began inside a word") +
           (clean(edges.after) ? "" : " -- it stopped inside a word"),
   );
@@ -630,12 +591,7 @@ function granularityChecks(
  * The run is broken first, for the reason {@link click} gives. Spelled out
  * rather than built on `click` because the final press must stay down.
  */
-function dragAfterClicks(
-  root: HTMLElement,
-  at: [number, number],
-  dx: number,
-  times: number,
-): void {
+function dragAfterClicks(root: HTMLElement, at: [number, number], dx: number, times: number): void {
   const away = at[1] + 4 * MULTI_CLICK_SLOP_PX;
   pointer(root, "pointerdown", at[0], away);
   pointer(root, "pointerup", at[0], away);
@@ -669,11 +625,7 @@ function dragAfterClicks(
  * whatever it is left in, and `AGENTS.md` records a run where three later
  * phases went red because one did not put the rotation back.
  */
-async function markQuadChecks(
-  root: HTMLElement,
-  viewer: Viewer,
-  selected: boolean,
-): Promise<void> {
+async function markQuadChecks(root: HTMLElement, viewer: Viewer, selected: boolean): Promise<void> {
   if (!selected) {
     skip(
       "a mark's rectangles come from the page's own text",
@@ -692,7 +644,7 @@ async function markQuadChecks(
 
   key(root, "a", true);
   await settle(() => viewer.idle);
-  const upright = ((await viewer.selectionQuadsByPage()) ?? []);
+  const upright = (await viewer.selectionQuadsByPage()) ?? [];
   check(
     "a mark's rectangles come from the page's own text",
     upright.length > 0 && upright.every((page) => page.quads.length % 4 === 0),
@@ -725,17 +677,16 @@ async function markQuadChecks(
   const before = viewer.rotation;
   viewer.rotateBy(1);
   await settle(() => viewer.idle);
-  const turned = ((await viewer.selectionQuadsByPage()) ?? []);
+  const turned = (await viewer.selectionQuadsByPage()) ?? [];
   viewer.rotateBy(-1);
   await settle(() => viewer.idle);
 
   check(
     "and they do not move when the view is rotated",
-    viewer.rotation === before &&
-      JSON.stringify(turned) === JSON.stringify(upright),
+    viewer.rotation === before && JSON.stringify(turned) === JSON.stringify(upright),
     turned.length === upright.length
       ? `${turned.length} page(s), first quad ${JSON.stringify(turned[0]?.quads.slice(0, 4))} against ${JSON.stringify(upright[0]?.quads.slice(0, 4))}, ` +
-        `${turned[0]?.text.length} char(s) against ${upright[0]?.text.length}`
+          `${turned[0]?.text.length} char(s) against ${upright[0]?.text.length}`
       : `${turned.length} page(s) rotated against ${upright.length} upright`,
   );
 }

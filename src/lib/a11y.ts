@@ -60,13 +60,15 @@ const TEXT = catalog({
   "en-US": {
     documentText: "Document text",
     pageOf: (page: number, of: number) => `Page ${page} of ${of}`,
-    unreadable: "This page's text cannot be read. The document does not say what its characters mean.",
+    unreadable:
+      "This page's text cannot be read. The document does not say what its characters mean.",
     noText: "This page has no extractable text.",
   },
   "de-DE": {
     documentText: "Text des Dokuments",
     pageOf: (page: number, of: number) => `Seite ${page} von ${of}`,
-    unreadable: "Der Text dieser Seite kann nicht gelesen werden. Das Dokument gibt nicht an, was seine Zeichen bedeuten.",
+    unreadable:
+      "Der Text dieser Seite kann nicht gelesen werden. Das Dokument gibt nicht an, was seine Zeichen bedeuten.",
     noText: "Diese Seite enthält keinen extrahierbaren Text.",
   },
 });
@@ -189,7 +191,9 @@ export class AccessibleText {
     this.announcer.setAttribute("aria-live", "polite");
     this.announcer.style.cssText = SR_ONLY;
     root.appendChild(this.announcer);
-    const write = (text: string) => { this.announcer.textContent = text; };
+    const write = (text: string) => {
+      this.announcer.textContent = text;
+    };
     const heard = clock ? whenHeard(write, clock) : null;
     this.speak = heard ?? write;
     this.stopHearing = heard ? heard.stop : () => {};

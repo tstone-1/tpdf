@@ -9,7 +9,14 @@
  * macOS has no preview of tpdf's: its print panel draws the job itself.
  */
 
-import type { PageSize, PrintPlacement, PrintPaper, PrintScale, PrintSettings, TwoSided } from "./ipc";
+import type {
+  PageSize,
+  PrintPlacement,
+  PrintPaper,
+  PrintScale,
+  PrintSettings,
+  TwoSided,
+} from "./ipc";
 import { catalog } from "./i18n";
 import { PAGE_SIZES } from "./pagesizes";
 
@@ -17,7 +24,9 @@ const TEXT = catalog({
   "en-US": {
     notARange: (typed: string) => `"${typed}" is not a page or a range of pages.`,
     outside: (page: number, count: number) =>
-      count === 1 ? `This job has 1 page, not ${page}.` : `This job has pages 1 to ${count}, not ${page}.`,
+      count === 1
+        ? `This job has 1 page, not ${page}.`
+        : `This job has pages 1 to ${count}, not ${page}.`,
     backwards: (typed: string) => `"${typed}" runs backwards.`,
     tooManyPages: "A print job can select at most 100,000 pages.",
     noCurrent: "There is no current page in this job.",
@@ -92,7 +101,9 @@ export function pageSheets(pages: readonly PageSize[]): Sheet[] {
       printableWidth: page.width_pt,
       printableHeight: page.height_pt,
     },
-    placements: [{ page: index, x: 0, y: 0, width: page.width_pt, height: page.height_pt, turned: false }],
+    placements: [
+      { page: index, x: 0, y: 0, width: page.width_pt, height: page.height_pt, turned: false },
+    ],
   }));
 }
 
@@ -179,11 +190,17 @@ export function choosePages(choice: PageChoice, count: number): number[] | null 
 }
 
 /** Only a page printed on its own uses the percentage control. */
-export function readScale(perSheet: number, kind: PrintScale["kind"], raw: string): PrintScale | null {
+export function readScale(
+  perSheet: number,
+  kind: PrintScale["kind"],
+  raw: string,
+): PrintScale | null {
   if (perSheet > 1) return { kind: "fit" };
   if (kind !== "percent" && kind !== "poster") return { kind };
   const percent = Number(raw);
-  return Number.isInteger(percent) && percent >= 1 && percent <= MOST_PERCENT ? { kind, percent } : null;
+  return Number.isInteger(percent) && percent >= 1 && percent <= MOST_PERCENT
+    ? { kind, percent }
+    : null;
 }
 
 /** The settings a preview opens with: the default printer, one page to a sheet, nothing scaled up. */
@@ -272,7 +289,10 @@ export function readKept(storage: () => Store = () => window.localStorage): Kept
 }
 
 /** Keeps what `settings` say about the printer; `false` when storage refused. */
-export function writeKept(settings: PrintSettings, storage: () => Store = () => window.localStorage): boolean {
+export function writeKept(
+  settings: PrintSettings,
+  storage: () => Store = () => window.localStorage,
+): boolean {
   if (settings.printer === null) return false;
   const kept: Kept = {
     printer: settings.printer,
@@ -296,7 +316,11 @@ export function writeKept(settings: PrintSettings, storage: () => Store = () => 
  * A preview's opening settings with the last print's laid over them. The
  * orientation is suggested again from the kept pages to a sheet.
  */
-export function withKept(settings: PrintSettings, kept: Kept | null, first: PageSize | undefined): PrintSettings {
+export function withKept(
+  settings: PrintSettings,
+  kept: Kept | null,
+  first: PageSize | undefined,
+): PrintSettings {
   if (!kept) return settings;
   return {
     ...settings,
@@ -350,7 +374,12 @@ export function placementBox(placed: PrintPlacement, paper: PrintPaper): Percent
 }
 
 /** The line under the heading once the job is laid out on paper: sheets, and pages if they differ. */
-export function sheetSummary(sides: number, pages: number, copies: number, twoSided: TwoSided | null = null): string {
+export function sheetSummary(
+  sides: number,
+  pages: number,
+  copies: number,
+  twoSided: TwoSided | null = null,
+): string {
   const sheets = twoSided === "long" || twoSided === "short" ? Math.ceil(sides / 2) : sides;
   return TEXT().sheets(sheets, pages, copies);
 }
@@ -374,10 +403,16 @@ const NAMED_WITHIN = 3;
 export function paperName(size: PageSize): string {
   const { width_pt: width, height_pt: height } = size;
   for (const named of Object.values(PAGE_SIZES)) {
-    if (Math.abs(width - named.width) <= NAMED_WITHIN && Math.abs(height - named.height) <= NAMED_WITHIN) {
+    if (
+      Math.abs(width - named.width) <= NAMED_WITHIN &&
+      Math.abs(height - named.height) <= NAMED_WITHIN
+    ) {
       return named.title;
     }
-    if (Math.abs(width - named.height) <= NAMED_WITHIN && Math.abs(height - named.width) <= NAMED_WITHIN) {
+    if (
+      Math.abs(width - named.height) <= NAMED_WITHIN &&
+      Math.abs(height - named.width) <= NAMED_WITHIN
+    ) {
       return TEXT().landscape(named.title);
     }
   }
@@ -394,8 +429,10 @@ export function previewSummary(pages: readonly PageSize[]): string {
   const names = [...new Set(pages.map(paperName))];
   const [only] = names;
   if (only === undefined) return count;
-  if (names.length === 1) return pages.length === 1 ? TEXT().onePaper(count, only) : TEXT().allOnePaper(count, only);
-  if (names.length <= 3) return TEXT().fewPapers(count, names.slice(0, -1).join(", "), names[names.length - 1]!);
+  if (names.length === 1)
+    return pages.length === 1 ? TEXT().onePaper(count, only) : TEXT().allOnePaper(count, only);
+  if (names.length <= 3)
+    return TEXT().fewPapers(count, names.slice(0, -1).join(", "), names[names.length - 1]!);
   return TEXT().mixedPapers(count);
 }
 
@@ -404,7 +441,11 @@ export function previewSummary(pages: readonly PageSize[]): string {
  * `maxHeight` with its own proportions. A landscape page fills the width, a
  * portrait one the height, so every sheet is as readable as the box allows.
  */
-export function fitSheet(size: PageSize, maxWidth: number, maxHeight: number): { width: number; height: number } {
+export function fitSheet(
+  size: PageSize,
+  maxWidth: number,
+  maxHeight: number,
+): { width: number; height: number } {
   const { width_pt: width, height_pt: height } = size;
   if (!(width > 0 && height > 0 && maxWidth > 0 && maxHeight > 0)) return { width: 0, height: 0 };
   const scale = Math.min(maxWidth / width, maxHeight / height);
@@ -468,7 +509,8 @@ export function nextPicture(
     for (const placed of sheets[sheet]?.placements ?? []) {
       const wanted = width(sheet, placed);
       const have = drawn.get(placed.page);
-      if (have === undefined || have < wanted * 0.9) return { sheet, page: placed.page, width: wanted };
+      if (have === undefined || have < wanted * 0.9)
+        return { sheet, page: placed.page, width: wanted };
     }
   }
   return null;

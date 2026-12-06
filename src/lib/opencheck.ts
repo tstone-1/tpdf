@@ -45,7 +45,12 @@ import { closingCheck } from "./closecheck";
 import { fitCheck } from "./fitcheck";
 import { diskChangeCheck } from "./diskchangecheck";
 import { name, report, SETTLE_MS, sidebars } from "./opencheck/common";
-import { tabsCheck, tabsPositionCheck, tabsRotationCheck, thumbnailMenuCheck } from "./opencheck/tabs";
+import {
+  tabsCheck,
+  tabsPositionCheck,
+  tabsRotationCheck,
+  thumbnailMenuCheck,
+} from "./opencheck/tabs";
 import { importCheck, redactPagesCheck, signedSaveCheck, textEditCheck } from "./opencheck/editing";
 import { formBesideCheck, formsCheck } from "./opencheck/forms";
 import { compareCheck, sidesCheck, viewsCheck } from "./opencheck/sides";
@@ -157,7 +162,11 @@ async function placeChecks(
   const there = await settle(() => at() === page, SETTLE_MS);
   report.check(`it is at page ${page}, as the launch asked`, there, `page ${at()}`);
   const fitted = await settle(() => host.status()?.fit === fit, SETTLE_MS);
-  report.check(`it follows fit ${fit}, as the launch asked`, fitted, `fit ${host.status()?.fit ?? "none"}`);
+  report.check(
+    `it follows fit ${fit}, as the launch asked`,
+    fitted,
+    `fit ${host.status()?.fit ?? "none"}`,
+  );
   // Still there once the boot is over: a remembered place or a late fit
   // landing after the launch's would move it away.
   // Real key presses and wheel turns are named in the detail: the window has
@@ -165,7 +174,11 @@ async function placeChecks(
   const stopListening = listenForOutsideInput(window);
   await pause(QUIET_MS);
   const outside = outsideInputNote(stopListening());
-  report.check("the page is still the one asked for after the boot", at() === page, `page ${at()}${outside}`);
+  report.check(
+    "the page is still the one asked for after the boot",
+    at() === page,
+    `page ${at()}${outside}`,
+  );
   if (!marked) return;
   // The forward search's boxes: in the model on that page, and painted on
   // the overlay where they are, which is what the reader sees.
@@ -183,8 +196,10 @@ async function placeChecks(
   if (box && canvas && ctx) {
     await pause(200);
     const dpr = window.devicePixelRatio || 1;
-    const x0 = Math.max(0, Math.round(box.left * dpr) + 2), y0 = Math.max(0, Math.round(box.top * dpr) + 2);
-    const x1 = Math.min(canvas.width, Math.round(box.right * dpr) - 2), y1 = Math.min(canvas.height, Math.round(box.bottom * dpr) - 2);
+    const x0 = Math.max(0, Math.round(box.left * dpr) + 2),
+      y0 = Math.max(0, Math.round(box.top * dpr) + 2);
+    const x1 = Math.min(canvas.width, Math.round(box.right * dpr) - 2),
+      y1 = Math.min(canvas.height, Math.round(box.bottom * dpr) - 2);
     if (x1 > x0 && y1 > y0) {
       const { data } = ctx.getImageData(x0, y0, x1 - x0, y1 - y0);
       let hit = 0;
@@ -192,7 +207,11 @@ async function placeChecks(
       share = hit / (data.length / 4);
     }
   }
-  report.check("the marked line is painted on the page", share > 0.9, `${Math.round(share * 100)}% of the box painted`);
+  report.check(
+    "the marked line is painted on the page",
+    share > 0.9,
+    `${Math.round(share * 100)}% of the box painted`,
+  );
 }
 
 /**
@@ -222,13 +241,25 @@ export async function runOpenCheckIfRequested(host: OpenCheckHost): Promise<bool
 
 async function run(host: OpenCheckHost, phase: string, expected: string): Promise<void> {
   switch (phase) {
-    case "thumbnail-menu": await thumbnailMenuCheck(host, expected); break;
-    case "tabs-rotation": await tabsRotationCheck(host, expected); break;
-    case "import": await importCheck(host, expected); break;
-    case "redact-pages": await redactPagesCheck(host, expected); break;
-    case "tabs-position": await tabsPositionCheck(host, expected); break;
+    case "thumbnail-menu":
+      await thumbnailMenuCheck(host, expected);
+      break;
+    case "tabs-rotation":
+      await tabsRotationCheck(host, expected);
+      break;
+    case "import":
+      await importCheck(host, expected);
+      break;
+    case "redact-pages":
+      await redactPagesCheck(host, expected);
+      break;
+    case "tabs-position":
+      await tabsPositionCheck(host, expected);
+      break;
     case "signed-save-cancel":
-    case "signed-save-accept": await signedSaveCheck(host, phase, expected); break;
+    case "signed-save-accept":
+      await signedSaveCheck(host, phase, expected);
+      break;
     case "textedit":
     case "textedit-w3c":
     case "textedit-dash":
@@ -249,29 +280,73 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
     case "textedit-cid-latin1":
     case "textedit-w9":
     case "textedit-centred":
-    case "textedit-latin1": await textEditCheck(host, phase, expected); break;
-    case "signatures": await signatureCheck(host, expected, report); break;
-    case "sign": await signingCheck(host, expected, report); break;
-    case "recognise": await recogniseCheck(host, expected, report); break;
-    case "protect": await protectCheck(host, expected, report); break;
-    case "add-text": await addTextCheck(host, expected, report); break;
-    case "pictures": await picturesCheck(host, expected, report); break;
-    case "compress": await compressCheck(host, expected, report); break;
-    case "fields": await fieldCheck(host, expected, report); break;
-    case "fields-turned": await turnedFieldCheck(host, expected, report); break;
-    case "screenshots": await screenshotCheck(host, expected, report); break;
-    case "screen": await screenCheck(host, expected, report); break;
-    case "closing": await closingCheck(host, expected, report); break;
-    case "fit": await fitCheck(host, expected, report); break;
-    case "disk-change": await diskChangeCheck(host, expected, report); break;
+    case "textedit-latin1":
+      await textEditCheck(host, phase, expected);
+      break;
+    case "signatures":
+      await signatureCheck(host, expected, report);
+      break;
+    case "sign":
+      await signingCheck(host, expected, report);
+      break;
+    case "recognise":
+      await recogniseCheck(host, expected, report);
+      break;
+    case "protect":
+      await protectCheck(host, expected, report);
+      break;
+    case "add-text":
+      await addTextCheck(host, expected, report);
+      break;
+    case "pictures":
+      await picturesCheck(host, expected, report);
+      break;
+    case "compress":
+      await compressCheck(host, expected, report);
+      break;
+    case "fields":
+      await fieldCheck(host, expected, report);
+      break;
+    case "fields-turned":
+      await turnedFieldCheck(host, expected, report);
+      break;
+    case "screenshots":
+      await screenshotCheck(host, expected, report);
+      break;
+    case "screen":
+      await screenCheck(host, expected, report);
+      break;
+    case "closing":
+      await closingCheck(host, expected, report);
+      break;
+    case "fit":
+      await fitCheck(host, expected, report);
+      break;
+    case "disk-change":
+      await diskChangeCheck(host, expected, report);
+      break;
     case "forms-mixed":
-    case "forms": await formsCheck(host, phase, expected); break;
-    case "tabs": await tabsCheck(host, expected); break;
-    case "compare": await compareCheck(host, expected); break;
-    case "sides": await sidesCheck(host, expected); break;
-    case "views": await viewsCheck(host, expected); break;
-    case "answers": await answersCheck(host, expected); break;
-    case "form-beside": await formBesideCheck(host, expected); break;
+    case "forms":
+      await formsCheck(host, phase, expected);
+      break;
+    case "tabs":
+      await tabsCheck(host, expected);
+      break;
+    case "compare":
+      await compareCheck(host, expected);
+      break;
+    case "sides":
+      await sidesCheck(host, expected);
+      break;
+    case "views":
+      await viewsCheck(host, expected);
+      break;
+    case "answers":
+      await answersCheck(host, expected);
+      break;
+    case "form-beside":
+      await formBesideCheck(host, expected);
+      break;
     case "opened": {
       const [want, page, fit, marked] = placed(expected);
       const opened = await settle(() => host.path() !== "", SETTLE_MS);
@@ -297,10 +372,17 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
       // outline after first paint, so this waits for them rather than reading
       // the counter once.
       const opened = await settle(() => host.path() === expected, SETTLE_MS);
-      report.check("the labelled document opened", opened, opened ? name(host.path()) : "nothing opened");
+      report.check(
+        "the labelled document opened",
+        opened,
+        opened ? name(host.path()) : "nothing opened",
+      );
       if (!opened) return;
       const counter = () =>
-        document.querySelector('.navigation button[title="Go to page"]')?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+        document
+          .querySelector('.navigation button[title="Go to page"]')
+          ?.textContent?.replace(/\s+/g, " ")
+          .trim() ?? "";
       const first = await settle(() => counter() === "1 / 8 (i)", SETTLE_MS);
       report.check("the counter shows the first page's printed number", first, counter());
       host.viewer()?.goToPage(2);
@@ -435,6 +517,10 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
     }
 
     default:
-      report.check("the phase is one this check knows", false, `unknown phase ${phase.slice(0, 20)}`);
+      report.check(
+        "the phase is one this check knows",
+        false,
+        `unknown phase ${phase.slice(0, 20)}`,
+      );
   }
 }

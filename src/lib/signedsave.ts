@@ -30,10 +30,14 @@ const TEXT = catalog({
     saveAnyway: "Trotzdem speichern",
   },
   "de-DE-formal": {
-    locked: "Eine Signatur in diesem PDF besagt, dass sich nach ihr nichts ändern darf. Ein Programm, das Signaturen prüft, wird die gespeicherte Datei gegenüber dieser Signatur als geändert melden. Bewahren Sie die signierte Originaldatei auf. Mit dem Speichern fortfahren?",
-    signed: "Dieses PDF enthält Signaturen. Das Speichern kann sie ungültig machen, auch wenn das Dokument das Ausfüllen von Formularen erlaubt. Bewahren Sie die signierte Originaldatei auf. Mit dem Speichern fortfahren?",
-    unread: "Der Signaturstatus des Dokuments konnte nicht vollständig gelesen werden. Das Speichern kann Signaturen ungültig machen. Bewahren Sie die Originaldatei auf. Mit dem Speichern fortfahren?",
-    merging: "Beim Zusammenführen entsteht ein neues PDF, das die Signaturen der ausgewählten Dateien nicht übernimmt. Bewahren Sie die signierten Originaldateien auf. Mit dem Speichern fortfahren?",
+    locked:
+      "Eine Signatur in diesem PDF besagt, dass sich nach ihr nichts ändern darf. Ein Programm, das Signaturen prüft, wird die gespeicherte Datei gegenüber dieser Signatur als geändert melden. Bewahren Sie die signierte Originaldatei auf. Mit dem Speichern fortfahren?",
+    signed:
+      "Dieses PDF enthält Signaturen. Das Speichern kann sie ungültig machen, auch wenn das Dokument das Ausfüllen von Formularen erlaubt. Bewahren Sie die signierte Originaldatei auf. Mit dem Speichern fortfahren?",
+    unread:
+      "Der Signaturstatus des Dokuments konnte nicht vollständig gelesen werden. Das Speichern kann Signaturen ungültig machen. Bewahren Sie die Originaldatei auf. Mit dem Speichern fortfahren?",
+    merging:
+      "Beim Zusammenführen entsteht ein neues PDF, das die Signaturen der ausgewählten Dateien nicht übernimmt. Bewahren Sie die signierten Originaldateien auf. Mit dem Speichern fortfahren?",
   },
 });
 
@@ -43,7 +47,11 @@ export class SaveCancelled extends Error {}
 export function signatureSaveMessage(properties: Properties | null): string | null {
   // A signature that permits no change is said first and in its own words:
   // after one, saving does not risk the signature, it breaks what it states.
-  if (properties?.signatures.some((signature) => signature.lock === 1 || signature.certification === 1)) {
+  if (
+    properties?.signatures.some(
+      (signature) => signature.lock === 1 || signature.certification === 1,
+    )
+  ) {
     return TEXT().locked;
   }
   if (properties?.signatures.some((signature) => signature.signed || signature.certification > 0)) {
@@ -56,17 +64,21 @@ export function signatureSaveMessage(properties: Properties | null): string | nu
   return null;
 }
 
-export async function confirmSignatureSave(read: () => Promise<Properties>,
-  confirm: (message: string) => Promise<boolean>, merging = false): Promise<void> {
+export async function confirmSignatureSave(
+  read: () => Promise<Properties>,
+  confirm: (message: string) => Promise<boolean>,
+  merging = false,
+): Promise<void> {
   let properties: Properties | null = null;
-  try { if (!merging) properties = await read(); } catch { /* An unreadable status needs consent too. */ }
-  const message = merging
-    ? TEXT().merging
-    : signatureSaveMessage(properties);
+  try {
+    if (!merging) properties = await read();
+  } catch {
+    /* An unreadable status needs consent too. */
+  }
+  const message = merging ? TEXT().merging : signatureSaveMessage(properties);
   // The exception's message is never shown: every caller returns on it.
-  if (message && !await confirm(message)) throw new SaveCancelled("Saving cancelled.");
+  if (message && !(await confirm(message))) throw new SaveCancelled("Saving cancelled.");
 }
-
 
 /** A modal warning, using the same webview dialog surface as signature placement. */
 export function askSignatureSave(message: string): Promise<boolean> {
@@ -74,23 +86,37 @@ export function askSignatureSave(message: string): Promise<boolean> {
   const dialog = document.createElement("dialog");
   // No primary button: the work here is the risky one, and Cancel is the default.
   dialog.className = "signed-save-dialog tpdf-dialog";
-  dialog.setAttribute("role", "alertdialog"); dialog.setAttribute("aria-label", TEXT().heading);
-  const heading = document.createElement("h2"); heading.textContent = TEXT().heading;
-  const text = paragraph("", message); text.id = "tpdf-signed-save-message";
+  dialog.setAttribute("role", "alertdialog");
+  dialog.setAttribute("aria-label", TEXT().heading);
+  const heading = document.createElement("h2");
+  heading.textContent = TEXT().heading;
+  const text = paragraph("", message);
+  text.id = "tpdf-signed-save-message";
   dialog.setAttribute("aria-describedby", text.id);
-  const cancel = button(TEXT().cancel); cancel.autofocus = true;
+  const cancel = button(TEXT().cancel);
+  cancel.autofocus = true;
   const save = button(TEXT().saveAnyway);
-  dialog.append(heading, text, footer(cancel, save)); document.body.append(dialog);
+  dialog.append(heading, text, footer(cancel, save));
+  document.body.append(dialog);
   return new Promise((resolve) => {
     let settled = false;
     const finish = (accepted: boolean) => {
       if (settled) return;
-      settled = true; dialog.close(); dialog.remove(); previous?.focus(); resolve(accepted);
+      settled = true;
+      dialog.close();
+      dialog.remove();
+      previous?.focus();
+      resolve(accepted);
     };
-    cancel.addEventListener("click", () => finish(false)); save.addEventListener("click", () => finish(true));
-    dialog.addEventListener("cancel", (event) => { event.preventDefault(); finish(false); });
+    cancel.addEventListener("click", () => finish(false));
+    save.addEventListener("click", () => finish(true));
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      finish(false);
+    });
     dialog.addEventListener("close", () => finish(false));
     dialog.addEventListener("keydown", (event) => event.stopPropagation());
-    dialog.showModal(); cancel.focus();
+    dialog.showModal();
+    cancel.focus();
   });
 }

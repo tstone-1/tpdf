@@ -35,7 +35,14 @@ import {
 import { functionIn, missingFrom } from "./sourcetext";
 
 function passage(over: Partial<Passage> = {}): Passage {
-  return { page: 3, text: "Jane Example", rect: [60, 100, 140, 112], characters: 11, offPage: false, ...over };
+  return {
+    page: 3,
+    text: "Jane Example",
+    rect: [60, 100, 140, 112],
+    characters: 11,
+    offPage: false,
+    ...over,
+  };
 }
 
 /** The backend's sentence about what it never looks at, as the source has it. */
@@ -199,7 +206,10 @@ describe("going to a passage", () => {
   });
 
   it("shows the page alone for words outside it", () => {
-    expect(went(passage({ offPage: true, rect: [-400, 500, -300, 512] }))).toEqual([["clear"], ["page", 1]]);
+    expect(went(passage({ offPage: true, rect: [-400, 500, -300, 512] }))).toEqual([
+      ["clear"],
+      ["page", 1],
+    ]);
   });
 
   it("says so, and goes nowhere, once the page has been deleted", () => {
@@ -213,10 +223,20 @@ describe("one check, from its number to its answer", () => {
     const log: string[] = [];
     const answer = checked();
     const made: CheckHost = {
-      begun: async () => { log.push("begun"); },
-      ask: async (run) => { log.push(`ask ${run}`); return answer; },
-      current: () => { log.push("current?"); return true; },
-      show: (shown) => { log.push(shown === answer ? "show" : "show another"); },
+      begun: async () => {
+        log.push("begun");
+      },
+      ask: async (run) => {
+        log.push(`ask ${run}`);
+        return answer;
+      },
+      current: () => {
+        log.push("current?");
+        return true;
+      },
+      show: (shown) => {
+        log.push(shown === answer ? "show" : "show another");
+      },
       ...over,
     };
     return { log, made };
@@ -250,7 +270,11 @@ describe("one check, from its number to its answer", () => {
 
   it("ends the run when the check is refused, and passes the refusal on", async () => {
     const runs = new Runs();
-    const { log, made } = host({ ask: async () => { throw new Error("stopped"); } });
+    const { log, made } = host({
+      ask: async () => {
+        throw new Error("stopped");
+      },
+    });
     await expect(runs.check(made)).rejects.toThrow("stopped");
     expect(log).toEqual(["begun"]);
     expect(runs.running).toBe(false);
@@ -292,19 +316,23 @@ describe("one check, from its number to its answer", () => {
 describe("the window's wiring", () => {
   it("runs the check through Runs.check, and Stop and the progress line through the same Runs", () => {
     const check = functionIn(app, "async function findHiddenText(): Promise<void> {");
-    expect(missingFrom(check, [
-      "await hiddenRuns.check({",
-      'ask: (run) => call("hidden_text", { doc: asked.doc, run }),',
-      "current: () => edits === asked,",
-      "sidebar?.setHiddenText(checked);",
-      "viewer?.clearRegion();",
-      'showTab("hidden");',
-    ])).toEqual([]);
-    expect(missingFrom(app, [
-      'onclick={() => hiddenRuns.stop((run) => void call("hidden_text_cancel", { run }))}',
-      "await listen<HiddenProgress>(HIDDEN_PROGRESS_EVENT, (event) => {",
-      "hiddenRuns.report(event.payload, (line) => { blockingTask = line; });",
-    ])).toEqual([]);
+    expect(
+      missingFrom(check, [
+        "await hiddenRuns.check({",
+        'ask: (run) => call("hidden_text", { doc: asked.doc, run }),',
+        "current: () => edits === asked,",
+        "sidebar?.setHiddenText(checked);",
+        "viewer?.clearRegion();",
+        'showTab("hidden");',
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(app, [
+        'onclick={() => hiddenRuns.stop((run) => void call("hidden_text_cancel", { run }))}',
+        "await listen<HiddenProgress>(HIDDEN_PROGRESS_EVENT, (event) => {",
+        "hiddenRuns.report(event.payload, (line) => { blockingTask = line; });",
+      ]),
+    ).toEqual([]);
   });
 
   // Which tabs take the ring away is `chooseTab`'s, tested in
@@ -312,16 +340,20 @@ describe("the window's wiring", () => {
   // and does not make that one the viewer's: a no-op compiles. The line below
   // is the join, and the only thing here still read as text for it.
   it("takes a pressed row through showPassage, and hands chooseTab the viewer's clearRegion", () => {
-    expect(missingFrom(functionIn(app, "function showHidden(passage: Passage): void {"), [
-      "showPassage(passage, (page) => model.map.slotOf(page), {",
-      "clearRing: () => shown.clearRegion(),",
-      "page: (slot) => shown.goToDestination(slot, null),",
-      "gone: () => say(PAGE_GONE),",
-    ])).toEqual([]);
-    expect(missingFrom(app, [
-      "hidden: { onPick: (passage) => showHidden(passage) },",
-      "onTab: (tab) => chooseTab(tab, {",
-      "clearRegion: () => viewer?.clearRegion(),",
-    ])).toEqual([]);
+    expect(
+      missingFrom(functionIn(app, "function showHidden(passage: Passage): void {"), [
+        "showPassage(passage, (page) => model.map.slotOf(page), {",
+        "clearRing: () => shown.clearRegion(),",
+        "page: (slot) => shown.goToDestination(slot, null),",
+        "gone: () => say(PAGE_GONE),",
+      ]),
+    ).toEqual([]);
+    expect(
+      missingFrom(app, [
+        "hidden: { onPick: (passage) => showHidden(passage) },",
+        "onTab: (tab) => chooseTab(tab, {",
+        "clearRegion: () => viewer?.clearRegion(),",
+      ]),
+    ).toEqual([]);
   });
 });

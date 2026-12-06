@@ -44,8 +44,16 @@ afterEach(() => {
 /** A box on page `page` (one-based), near its top-left. */
 function box(id: number, page: number): MarkView {
   return {
-    id, kind: "square", stamp: null, page: pageId(page), quads: [40, 40, 140, 90], strokes: [],
-    color: [0.85, 0.15, 0.15], width: 1, note: "", lines: [],
+    id,
+    kind: "square",
+    stamp: null,
+    page: pageId(page),
+    quads: [40, 40, 140, 90],
+    strokes: [],
+    color: [0.85, 0.15, 0.15],
+    width: 1,
+    note: "",
+    lines: [],
   };
 }
 
@@ -72,8 +80,17 @@ function build(onStatus?: (status: ViewerStatus) => void): Viewer {
 function press(viewer: Viewer, id: number): void {
   const anchor = viewer.markAnchor(id);
   if (!anchor) throw new Error(`mark ${id} is not laid out`);
-  const at = { clientX: (anchor.left + anchor.right) / 2, clientY: (anchor.top + anchor.bottom) / 2 };
-  dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, timeStamp: 5000 + id * 1000, ...at });
+  const at = {
+    clientX: (anchor.left + anchor.right) / 2,
+    clientY: (anchor.top + anchor.bottom) / 2,
+  };
+  dom.root.dispatch("pointerdown", {
+    button: 0,
+    pointerId: 1,
+    target: dom.root,
+    timeStamp: 5000 + id * 1000,
+    ...at,
+  });
   dom.root.dispatch("pointerup", { pointerId: 1, ...at });
 }
 
@@ -195,16 +212,45 @@ describe("Facing pages in the viewer", () => {
 });
 
 describe("One page at a time in the viewer", () => {
-  const ONE_AT_A_TIME: Spread = { columns: 1, coverAlone: false, rightToLeft: false, continuous: false };
+  const ONE_AT_A_TIME: Spread = {
+    columns: 1,
+    coverAlone: false,
+    rightToLeft: false,
+    continuous: false,
+  };
 
   /** Sends a wheel notch of `deltaY` pixels at time `at`. */
-  function wheel(deltaY: number, at: number, deltaMode = 0, modifiers: Partial<WheelEvent> = {}): void {
+  function wheel(
+    deltaY: number,
+    at: number,
+    deltaMode = 0,
+    modifiers: Partial<WheelEvent> = {},
+  ): void {
     vi.spyOn(performance, "now").mockReturnValue(at);
-    dom.root.dispatch("wheel", { deltaX: 0, deltaY, deltaMode, shiftKey: false, ctrlKey: false, metaKey: false, ...modifiers, target: dom.root, preventDefault: () => {} });
+    dom.root.dispatch("wheel", {
+      deltaX: 0,
+      deltaY,
+      deltaMode,
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      ...modifiers,
+      target: dom.root,
+      preventDefault: () => {},
+    });
   }
 
   function press(key: string, shiftKey = false): void {
-    dom.root.dispatch("keydown", { key, code: "", shiftKey, ctrlKey: false, metaKey: false, altKey: false, target: dom.root, preventDefault: () => {} });
+    dom.root.dispatch("keydown", {
+      key,
+      code: "",
+      shiftKey,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: dom.root,
+      preventDefault: () => {},
+    });
   }
 
   it("turns a tall page or pair directly, once per pixel gesture or discrete wheel event", () => {
@@ -399,12 +445,26 @@ describe("Presenting in the viewer", () => {
     const viewer = build();
     viewer.setSpread({ columns: 1, coverAlone: false, rightToLeft: false, continuous: false });
     viewer.setPresenting(true);
-    dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, clientX: 400, clientY: 300, preventDefault: () => {} });
+    dom.root.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      target: dom.root,
+      clientX: 400,
+      clientY: 300,
+      preventDefault: () => {},
+    });
     dom.root.dispatch("pointerup", { pointerId: 1, clientX: 400, clientY: 300 });
     expect(viewer.position.page).toBe(1);
     // The control: not presenting, the same press stays on the page.
     viewer.setPresenting(false);
-    dom.root.dispatch("pointerdown", { button: 0, pointerId: 1, target: dom.root, clientX: 400, clientY: 300, preventDefault: () => {} });
+    dom.root.dispatch("pointerdown", {
+      button: 0,
+      pointerId: 1,
+      target: dom.root,
+      clientX: 400,
+      clientY: 300,
+      preventDefault: () => {},
+    });
     dom.root.dispatch("pointerup", { pointerId: 1, clientX: 400, clientY: 300 });
     expect(viewer.position.page).toBe(1);
   });
@@ -413,8 +473,16 @@ describe("Presenting in the viewer", () => {
     build();
     let prevented = false;
     dom.root.dispatch("keydown", {
-      key: "Escape", code: "Escape", shiftKey: false, ctrlKey: false, metaKey: false, altKey: false,
-      target: dom.root, preventDefault: () => { prevented = true; },
+      key: "Escape",
+      code: "Escape",
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: dom.root,
+      preventDefault: () => {
+        prevented = true;
+      },
     });
     expect(prevented).toBe(false);
   });
@@ -425,8 +493,16 @@ describe("Presenting in the viewer", () => {
     expect(viewer.cursorName).toBe("crosshair");
     let prevented = false;
     dom.root.dispatch("keydown", {
-      key: "Escape", code: "Escape", shiftKey: false, ctrlKey: false, metaKey: false, altKey: false,
-      target: dom.root, preventDefault: () => { prevented = true; },
+      key: "Escape",
+      code: "Escape",
+      shiftKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      target: dom.root,
+      preventDefault: () => {
+        prevented = true;
+      },
     });
     expect(prevented).toBe(true);
     expect(viewer.cursorName).not.toBe("crosshair");

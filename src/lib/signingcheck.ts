@@ -52,7 +52,11 @@ const SIGN_MS = 300_000;
 /** How long a dialog may take to appear once asked for. */
 const DIALOG_MS = 5000;
 
-export async function signingCheck(host: OpenCheckHost, expected: string, report: Report): Promise<void> {
+export async function signingCheck(
+  host: OpenCheckHost,
+  expected: string,
+  report: Report,
+): Promise<void> {
   const { fixture, room, identity } = parseSignPhase(expected);
   const at = (name: string) => `${room}/${name}`;
 
@@ -108,11 +112,14 @@ async function steps(
     if (!highlighted.includes(title)) {
       throw new Error(`"${query}" highlights "${highlighted}" in the palette, not "${title}"`);
     }
-    field()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    field()!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
   };
 
   const chooser = () => document.querySelector<HTMLDialogElement>(".sign-identity-dialog[open]");
-  const inChooser = <T extends Element>(selector: string) => chooser()?.querySelector<T>(selector) ?? null;
+  const inChooser = <T extends Element>(selector: string) =>
+    chooser()?.querySelector<T>(selector) ?? null;
   // The timestamp is a list since 2026-10-16, chosen the way a reader's pick
   // reaches it: the value, then `change`, which is what the chooser listens to.
   const stampList = () => inChooser<HTMLSelectElement>('select[name="sign-timestamp"]');
@@ -125,7 +132,9 @@ async function steps(
   const longTerm = () => inChooser<HTMLInputElement>('input[name="sign-long-term"]');
   const checkedStamps = () => (stampList() ? [stampList()!.value] : []);
   const button = (root: Element | null, label: string) =>
-    [...(root?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find((b) => b.textContent === label) ?? null;
+    [...(root?.querySelectorAll<HTMLButtonElement>("button") ?? [])].find(
+      (b) => b.textContent === label,
+    ) ?? null;
 
   /** *Sign document…* from the palette, up to its chooser. */
   const openChooser = async () => {
@@ -141,19 +150,33 @@ async function steps(
    * without an appearance, so nothing has to be dragged on a page.
    */
   const pickIdentity = (label: string) => {
-    const offered = [...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-identity"]') ?? [])];
+    const offered = [
+      ...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-identity"]') ?? []),
+    ];
     const mine = offered.find((r) => r.value === identity);
-    report.check(`${label}: the chooser offers the identity asked for`, !!mine,
-      offered.map((r) => r.parentElement?.textContent?.trim().slice(0, 60)).join("; ") || "none offered");
+    report.check(
+      `${label}: the chooser offers the identity asked for`,
+      !!mine,
+      offered.map((r) => r.parentElement?.textContent?.trim().slice(0, 60)).join("; ") ||
+        "none offered",
+    );
     if (!mine) throw new Error(`the identity ${identity} is not in the chooser`);
     mine.click();
     const visible = inChooser<HTMLInputElement>('input[name="sign-appearance"][value="visible"]');
-    const invisible = inChooser<HTMLInputElement>('input[name="sign-appearance"][value="invisible"]');
-    report.check(`${label}: Visible is the appearance the chooser opens on`,
+    const invisible = inChooser<HTMLInputElement>(
+      'input[name="sign-appearance"][value="invisible"]',
+    );
+    report.check(
+      `${label}: Visible is the appearance the chooser opens on`,
       visible?.checked === true && invisible?.checked === false,
-      `visible=${visible?.checked} invisible=${invisible?.checked}`);
+      `visible=${visible?.checked} invisible=${invisible?.checked}`,
+    );
     invisible?.click();
-    report.check(`${label}: Invisible is the appearance chosen`, invisible?.checked === true, String(invisible?.checked));
+    report.check(
+      `${label}: Invisible is the appearance chosen`,
+      invisible?.checked === true,
+      String(invisible?.checked),
+    );
   };
 
   /** Answers the lock question: `last` locks, `others` does not. */
@@ -176,7 +199,9 @@ async function steps(
   };
 
   // ---- 1. The fixture, and the chooser as a reader who never chose sees it.
-  await host.open(fixture); await host.idle(); await quiet();
+  await host.open(fixture);
+  await host.idle();
+  await quiet();
   const original = host.tabs().find((t) => t.path === fixture);
   if (!original) throw new Error("the fixture did not open");
   report.check("the message area starts clear", shown() === "", shown().slice(0, 80));
@@ -188,45 +213,78 @@ async function steps(
 
   // ---- 2. Sectigo preselected for a reader who never chose; no long-term
   //         data; the lock ticked; saved.
-  report.check("Sectigo is preselected for a reader who has never chosen",
-    JSON.stringify(checkedStamps()) === JSON.stringify(["sectigo"]), checkedStamps().join(","));
+  report.check(
+    "Sectigo is preselected for a reader who has never chosen",
+    JSON.stringify(checkedStamps()) === JSON.stringify(["sectigo"]),
+    checkedStamps().join(","),
+  );
   chooseStamp("none");
-  report.check("long-term data cannot be ticked without a timestamp",
+  report.check(
+    "long-term data cannot be ticked without a timestamp",
     longTerm()?.disabled === true && longTerm()?.checked === false,
-    `disabled=${longTerm()?.disabled} checked=${longTerm()?.checked}`);
+    `disabled=${longTerm()?.disabled} checked=${longTerm()?.checked}`,
+  );
   chooseStamp("digicert");
-  report.check("choosing an authority enables long-term data, unticked",
+  report.check(
+    "choosing an authority enables long-term data, unticked",
     longTerm()?.disabled === false && longTerm()?.checked === false,
-    `disabled=${longTerm()?.disabled} checked=${longTerm()?.checked}`);
-  const answers = [...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-lock"]') ?? [])];
-  report.check("the chooser asks whether anyone else still signs, with no answer selected",
-    answers.map((r) => r.value).join(",") === "others,last" && answers.every((r) => !r.checked)
-      && (chooser()?.textContent ?? "").includes(LOCK_QUESTION),
-    answers.map((r) => `${r.value}=${r.checked}`).join(",") || "no answers");
+    `disabled=${longTerm()?.disabled} checked=${longTerm()?.checked}`,
+  );
+  const answers = [
+    ...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-lock"]') ?? []),
+  ];
+  report.check(
+    "the chooser asks whether anyone else still signs, with no answer selected",
+    answers.map((r) => r.value).join(",") === "others,last" &&
+      answers.every((r) => !r.checked) &&
+      (chooser()?.textContent ?? "").includes(LOCK_QUESTION),
+    answers.map((r) => `${r.value}=${r.checked}`).join(",") || "no answers",
+  );
   host.answerSave(at("unanswered.pdf"));
   button(chooser(), "Sign…")?.click();
   await pause(300);
-  report.check("Sign… with no answer keeps the chooser open and says why",
+  report.check(
+    "Sign… with no answer keeps the chooser open and says why",
     chooser() !== null && (chooser()?.textContent ?? "").includes(LOCK_UNANSWERED),
-    chooser() === null ? `chooser closed: ${shown().slice(0, 120)}` : "open, without the sentence");
+    chooser() === null ? `chooser closed: ${shown().slice(0, 120)}` : "open, without the sentence",
+  );
   answerLock("last");
   const before1 = sign(at("digicert.pdf"));
   const first = await settle(() => shown() !== before1 && shown() !== "", SIGN_MS);
   await pause(200);
-  report.check("the first signing reaches a sentence", first && shown().includes("Signed as "), shown().slice(0, 200));
+  report.check(
+    "the first signing reaches a sentence",
+    first && shown().includes("Signed as "),
+    shown().slice(0, 200),
+  );
   const suggestions = host.saveSuggestions();
   const suggested = suggestions[suggestions.length - 1] ?? "";
-  report.check("the save panel suggests <name>-signed.pdf beside the original",
-    suggested === signedName(fixture), `${suggested} for ${basename(fixture)}`);
+  report.check(
+    "the save panel suggests <name>-signed.pdf beside the original",
+    suggested === signedName(fixture),
+    `${suggested} for ${basename(fixture)}`,
+  );
   verdicts(closing(shown(), "digicert.pdf", "DigiCert"));
-  report.check("the closing sentence says the signature locks the document",
-    shown().includes(LOCKED.trim()), shown().slice(0, 300));
+  report.check(
+    "the closing sentence says the signature locks the document",
+    shown().includes(LOCKED.trim()),
+    shown().slice(0, 300),
+  );
   const r1 = await record();
-  verdicts([keyRequests("the first signing asks the OS for the key once", r0.key_requests, r1.key_requests, 1)]);
+  verdicts([
+    keyRequests(
+      "the first signing asks the OS for the key once",
+      r0.key_requests,
+      r1.key_requests,
+      1,
+    ),
+  ]);
   report.check("nothing is held after it is written", r1.held === null, String(r1.held));
 
   // ---- 3. The saved copy, in the properties dialog.
-  await host.open(at("digicert.pdf")); await host.idle(); await quiet();
+  await host.open(at("digicert.pdf"));
+  await host.idle();
+  await quiet();
   await palette("Document properties", "Document properties");
   const panel = () => document.querySelector<HTMLElement>('.tpdf-properties [role="dialog"]');
   const read = () =>
@@ -239,42 +297,87 @@ async function steps(
       return { title: section.querySelector("h3")?.textContent ?? "", rows };
     });
   const filled = await settle(() => read().some((s) => s.title.startsWith("Signature")), SIGN_MS);
-  report.check("the properties dialog reads the saved copy", filled, (panel()?.textContent ?? "").slice(0, 120));
+  report.check(
+    "the properties dialog reads the saved copy",
+    filled,
+    (panel()?.textContent ?? "").slice(0, 120),
+  );
   verdicts(readBack(read(), "DigiCert"));
-  const lockRow = read().flatMap((section) => section.rows).find((row) => row.name === "Lock");
-  report.check("the properties dialog says the signature locks the document",
-    lockRow?.value === "locked by this signature, no changes permitted", lockRow?.value ?? "no Lock row");
-  panel()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+  const lockRow = read()
+    .flatMap((section) => section.rows)
+    .find((row) => row.name === "Lock");
+  report.check(
+    "the properties dialog says the signature locks the document",
+    lockRow?.value === "locked by this signature, no changes permitted",
+    lockRow?.value ?? "no Lock row",
+  );
+  panel()?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }),
+  );
   await host.idle();
 
   // ---- 4. The original again: Sectigo, long-term data ticked, refused.
-  await host.activate(original.id); await host.idle(); await quiet();
+  await host.activate(original.id);
+  await host.idle();
+  await quiet();
   await openChooser();
-  report.check("the chooser remembers DigiCert, and long-term data unticked",
-    JSON.stringify(checkedStamps()) === JSON.stringify(["digicert"]) && longTerm()?.checked === false,
-    `${checkedStamps().join(",")} long-term=${longTerm()?.checked}`);
+  report.check(
+    "the chooser remembers DigiCert, and long-term data unticked",
+    JSON.stringify(checkedStamps()) === JSON.stringify(["digicert"]) &&
+      longTerm()?.checked === false,
+    `${checkedStamps().join(",")} long-term=${longTerm()?.checked}`,
+  );
   pickIdentity("second signing");
-  report.check("the lock question is asked again, with no answer selected",
-    [...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-lock"]') ?? [])].every((r) => !r.checked),
-    "an answer was selected");
+  report.check(
+    "the lock question is asked again, with no answer selected",
+    [...(chooser()?.querySelectorAll<HTMLInputElement>('input[name="sign-lock"]') ?? [])].every(
+      (r) => !r.checked,
+    ),
+    "an answer was selected",
+  );
   answerLock("last");
   chooseStamp("sectigo");
   longTerm()?.click();
-  report.check("long-term data is ticked", longTerm()?.checked === true, String(longTerm()?.checked));
+  report.check(
+    "long-term data is ticked",
+    longTerm()?.checked === true,
+    String(longTerm()?.checked),
+  );
   const before2 = sign(at("sectigo.pdf"));
   const question = () => document.querySelector<HTMLDialogElement>(".sign-long-term-dialog[open]");
   const asked = await settle(() => question() !== null || shown() !== before2, SIGN_MS);
   const text = question()?.textContent ?? "";
-  report.check("the long-term data is refused with a question, not a message",
-    asked && question() !== null, (text || shown()).slice(0, 200));
-  report.check("the refusal names the revocation data the certificate does not publish",
-    text.includes("does not say where its revocation data is published"), text.slice(0, 240));
-  report.check("it offers Try again, Sign without long-term data and Cancel",
-    ["Try again", "Sign without long-term data", "Cancel"].every((l) => button(question(), l) !== null),
-    [...(question()?.querySelectorAll("button") ?? [])].map((b) => b.textContent).join(", "));
+  report.check(
+    "the long-term data is refused with a question, not a message",
+    asked && question() !== null,
+    (text || shown()).slice(0, 200),
+  );
+  report.check(
+    "the refusal names the revocation data the certificate does not publish",
+    text.includes("does not say where its revocation data is published"),
+    text.slice(0, 240),
+  );
+  report.check(
+    "it offers Try again, Sign without long-term data and Cancel",
+    ["Try again", "Sign without long-term data", "Cancel"].every(
+      (l) => button(question(), l) !== null,
+    ),
+    [...(question()?.querySelectorAll("button") ?? [])].map((b) => b.textContent).join(", "),
+  );
   const r2 = await record();
-  verdicts([keyRequests("the second signing asks the OS for the key once", r1.key_requests, r2.key_requests, 1)]);
-  report.check("the signature is held, waiting for its long-term data", r2.held === "long_term", String(r2.held));
+  verdicts([
+    keyRequests(
+      "the second signing asks the OS for the key once",
+      r1.key_requests,
+      r2.key_requests,
+      1,
+    ),
+  ]);
+  report.check(
+    "the signature is held, waiting for its long-term data",
+    r2.held === "long_term",
+    String(r2.held),
+  );
 
   // ---- 5. Sign without long-term data: written, and the key not asked again.
   button(question(), "Sign without long-term data")?.click();
@@ -282,25 +385,48 @@ async function steps(
   report.check("signing without long-term data writes the copy", second, shown().slice(0, 200));
   verdicts(closing(shown(), "sectigo.pdf", "Sectigo"));
   const r3 = await record();
-  verdicts([keyRequests("signing without long-term data asks the OS for nothing", r2.key_requests, r3.key_requests, 0)]);
+  verdicts([
+    keyRequests(
+      "signing without long-term data asks the OS for nothing",
+      r2.key_requests,
+      r3.key_requests,
+      0,
+    ),
+  ]);
   report.check("nothing is held once it is written", r3.held === null, String(r3.held));
 
   // ---- 6. Sign document… again: Sectigo and long-term data remembered.
   await openChooser();
-  report.check("the chooser remembers Sectigo, and long-term data ticked",
+  report.check(
+    "the chooser remembers Sectigo, and long-term data ticked",
     JSON.stringify(checkedStamps()) === JSON.stringify(["sectigo"]) && longTerm()?.checked === true,
-    `${checkedStamps().join(",")} long-term=${longTerm()?.checked}`);
+    `${checkedStamps().join(",")} long-term=${longTerm()?.checked}`,
+  );
 
   // ---- The Cancel path: refused again, cancelled, nothing written, nothing held.
   pickIdentity("third signing");
   answerLock("others");
   const before3 = sign(at("cancelled.pdf"));
   const again = await settle(() => question() !== null || shown() !== before3, SIGN_MS);
-  report.check("the third signing is refused with the same question", again && question() !== null,
-    (question()?.textContent ?? shown()).slice(0, 160));
+  report.check(
+    "the third signing is refused with the same question",
+    again && question() !== null,
+    (question()?.textContent ?? shown()).slice(0, 160),
+  );
   const r4 = await record();
-  verdicts([keyRequests("the third signing asks the OS for the key once", r3.key_requests, r4.key_requests, 1)]);
-  report.check("its signature is held while the question is open", r4.held === "long_term", String(r4.held));
+  verdicts([
+    keyRequests(
+      "the third signing asks the OS for the key once",
+      r3.key_requests,
+      r4.key_requests,
+      1,
+    ),
+  ]);
+  report.check(
+    "its signature is held while the question is open",
+    r4.held === "long_term",
+    String(r4.held),
+  );
   button(question(), "Cancel")?.click();
   // Trimmed: the message area's text carries a trailing space from its markup,
   // and the first run with the owner (2026-09-28) read the right sentence and

@@ -13,7 +13,18 @@
  * never mistaken for a person.
  */
 
-const navigation = new Set(["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Tab", "Escape"]);
+const navigation = new Set([
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Tab",
+  "Escape",
+]);
 
 /** Starts listening on `target`; the returned function stops and says what came. */
 export function listenForOutsideInput(target: EventTarget): () => string[] {

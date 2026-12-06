@@ -24,14 +24,16 @@ const TEXT = catalog({
   "en-US": {
     region: "region",
     fileName: (stem: string, page: number) => `${stem} page ${page}.png`,
-    copied: (width: number, height: number) => `Copied the region as a picture, ${width} by ${height} pixels.`,
+    copied: (width: number, height: number) =>
+      `Copied the region as a picture, ${width} by ${height} pixels.`,
     saved: (name: string, width: number, height: number) =>
       `Saved the region as ${name}, ${width} by ${height} pixels.`,
   },
   "de-DE": {
     region: "Bereich",
     fileName: (stem: string, page: number) => `${stem} Seite ${page}.png`,
-    copied: (width: number, height: number) => `Bereich als Bild kopiert, ${width} × ${height} Pixel.`,
+    copied: (width: number, height: number) =>
+      `Bereich als Bild kopiert, ${width} × ${height} Pixel.`,
     saved: (name: string, width: number, height: number) =>
       `Bereich als ${name} gespeichert, ${width} × ${height} Pixel.`,
   },
@@ -66,8 +68,15 @@ const MAX_SIDE = 65_535;
  * is shrunk by what it is over, which can land a little under, and is then
  * stepped back up to the largest scale that fits.
  */
-export function regionRequest(source: TileSource, quad: LaidQuad, screenScale: number, pageUnit = 1): TileRequest {
-  const wanted = Math.floor(Math.min(Math.max(screenScale, REGION_FLOOR * pageUnit), MAX_SCALE) * 1000);
+export function regionRequest(
+  source: TileSource,
+  quad: LaidQuad,
+  screenScale: number,
+  pageUnit = 1,
+): TileRequest {
+  const wanted = Math.floor(
+    Math.min(Math.max(screenScale, REGION_FLOOR * pageUnit), MAX_SCALE) * 1000,
+  );
   let at = wanted;
   while (at > 1 && !fits(pixelsOf(quad, at / 1000))) {
     const rect = pixelsOf(quad, at / 1000);
@@ -84,16 +93,25 @@ export function regionRequest(source: TileSource, quad: LaidQuad, screenScale: n
 }
 
 /** A picture has a physical resolution floor. Graphic selection uses only the native rectangle. */
-export async function regionImageRequest(source: TileSource, quad: LaidQuad, screenScale: number): Promise<TileRequest> {
+export async function regionImageRequest(
+  source: TileSource,
+  quad: LaidQuad,
+  screenScale: number,
+): Promise<TileRequest> {
   const unit = await physicalPageUnit(source.doc, filePage(source.page));
   return regionRequest(source, quad, screenScale, unit);
 }
 
 function fits(rect: { width: number; height: number }): boolean {
-  return rect.width * rect.height <= REGION_PIXELS && rect.width <= MAX_SIDE && rect.height <= MAX_SIDE;
+  return (
+    rect.width * rect.height <= REGION_PIXELS && rect.width <= MAX_SIDE && rect.height <= MAX_SIDE
+  );
 }
 
-function pixelsOf(quad: LaidQuad, scale: number): { x: number; y: number; width: number; height: number } {
+function pixelsOf(
+  quad: LaidQuad,
+  scale: number,
+): { x: number; y: number; width: number; height: number } {
   const x = Math.floor(quad.left * scale);
   const y = Math.floor(quad.top * scale);
   return {

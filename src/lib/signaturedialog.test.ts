@@ -21,7 +21,8 @@ vi.mock("./signature", async (actual) => ({
   // `ImageData` does not exist here, and what the dialog draws is not the question.
   signatureCanvas: (image: { width: number; height: number }) => {
     const canvas = document.createElement("canvas");
-    canvas.width = image.width; canvas.height = image.height;
+    canvas.width = image.width;
+    canvas.height = image.height;
     return canvas;
   },
 }));
@@ -29,10 +30,17 @@ vi.mock("./signature", async (actual) => ({
 const { APPEARANCE_WORDS, SignatureDialog } = await import("./signaturedialog");
 const { setLinux } = await import("./keys");
 
-function deferred<T>(): { promise: Promise<T>; resolve(value: T): void; reject(error: unknown): void } {
+function deferred<T>(): {
+  promise: Promise<T>;
+  resolve(value: T): void;
+  reject(error: unknown): void;
+} {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
-  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
   return { promise, resolve, reject };
 }
 
@@ -40,9 +48,17 @@ function deferred<T>(): { promise: Promise<T>; resolve(value: T): void; reject(e
 function context() {
   return {
     drawn: 0,
-    clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fill() {},
+    clearRect() {},
+    beginPath() {},
+    moveTo() {},
+    lineTo() {},
+    stroke() {},
+    arc() {},
+    fill() {},
     putImageData() {},
-    drawImage() { this.drawn++; },
+    drawImage() {
+      this.drawn++;
+    },
     getImageData(_x: number, _y: number, width: number, height: number) {
       const data = new Uint8ClampedArray(width * height * 4);
       data.set([23, 36, 58, 255]);
@@ -59,7 +75,7 @@ beforeEach(() => {
   dom = installFakeDom();
   canvases = [];
   const create = document.createElement.bind(document);
-  vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+  vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
     const node = create(tag) as unknown as Node;
     if (tag === "canvas") {
       const ctx = context();
@@ -68,10 +84,17 @@ beforeEach(() => {
     }
     if (tag === "dialog") {
       node.open = false;
-      node.showModal = () => { node.open = true; };
-      node.close = () => { node.open = false; };
+      node.showModal = () => {
+        node.open = true;
+      };
+      node.close = () => {
+        node.open = false;
+      };
     }
-    if (tag === "input") { node.checked = false; node.click = () => {}; }
+    if (tag === "input") {
+      node.checked = false;
+      node.click = () => {};
+    }
     // A label is handed its caption as a string, which the fake tree has no node for.
     if (tag === "label")
       Object.assign(node, {
@@ -80,9 +103,15 @@ beforeEach(() => {
         },
       });
     return node as unknown as HTMLElement;
-  }));
+  });
 });
-afterEach(() => { vi.restoreAllMocks(); store.remember.mockReset(); store.load.mockReset(); store.decode.mockReset(); dom.restore(); });
+afterEach(() => {
+  vi.restoreAllMocks();
+  store.remember.mockReset();
+  store.load.mockReset();
+  store.decode.mockReset();
+  dom.restore();
+});
 
 function all(root: FakeElement): FakeElement[] {
   return root.children.flatMap((child) => [child, ...all(child)]);
@@ -91,15 +120,21 @@ function all(root: FakeElement): FakeElement[] {
 function mount() {
   const dialog = new SignatureDialog(dom.root as unknown as HTMLElement);
   const nodes = () => all(dom.root) as Node[];
-  const button = (text: string) => nodes().find((node) => node.tagName === "button" && node.textContent === text)!;
+  const button = (text: string) =>
+    nodes().find((node) => node.tagName === "button" && node.textContent === text)!;
   const inputs = nodes().filter((node) => node.tagName === "input");
   const file = inputs.find((node) => node.type === "file")!;
   const remember = inputs.filter((node) => node.type === "checkbox")[1]!;
-  const message = nodes().find((node) => node.tagName === "p" && node.attributes.get("role") === "status")!;
+  const message = nodes().find(
+    (node) => node.tagName === "p" && node.attributes.get("role") === "status",
+  )!;
   const main = canvases[0]!;
-  const draw = () => main.node.dispatch("pointerdown", { button: 0, clientX: 5, clientY: 5, pointerId: 1 });
+  const draw = () =>
+    main.node.dispatch("pointerdown", { button: 0, clientX: 5, clientY: 5, pointerId: 1 });
   const answers: unknown[] = [];
-  const ask = () => { void dialog.ask().then((image) => answers.push(image)); };
+  const ask = () => {
+    void dialog.ask().then((image) => answers.push(image));
+  };
   return { dialog, button, file, remember, message, main, draw, answers, ask };
 }
 
@@ -117,7 +152,9 @@ describe("signature dialog: what it offers to keep", () => {
     setLinux(false);
     new SignatureDialog(dom.root as unknown as HTMLElement);
     const { buttons, checkboxes } = offered();
-    expect(buttons).toEqual(expect.arrayContaining(["Use saved signature", "Forget saved signature"]));
+    expect(buttons).toEqual(
+      expect.arrayContaining(["Use saved signature", "Forget saved signature"]),
+    );
     expect(checkboxes).toBe(2);
   });
 
@@ -138,7 +175,9 @@ describe("signature dialog: an answer that arrives after the reader moved on", (
     const saving = deferred<void>();
     store.remember.mockReturnValue(saving.promise);
     const ui = mount();
-    ui.ask(); ui.draw(); ui.remember.checked = true;
+    ui.ask();
+    ui.draw();
+    ui.remember.checked = true;
     ui.button("Place signature image").dispatch("click", {});
     await settle();
     expect(ui.answers).toEqual([]);
@@ -152,7 +191,9 @@ describe("signature dialog: an answer that arrives after the reader moved on", (
     const saving = deferred<void>();
     store.remember.mockReturnValue(saving.promise);
     const ui = mount();
-    ui.ask(); ui.draw(); ui.remember.checked = true;
+    ui.ask();
+    ui.draw();
+    ui.remember.checked = true;
     ui.button("Place signature image").dispatch("click", {});
     await settle();
     ui.button("Cancel").dispatch("click", {});
@@ -170,7 +211,9 @@ describe("signature dialog: an answer that arrives after the reader moved on", (
     const saving = deferred<void>();
     store.remember.mockReturnValue(saving.promise);
     const ui = mount();
-    ui.ask(); ui.draw(); ui.remember.checked = true;
+    ui.ask();
+    ui.draw();
+    ui.remember.checked = true;
     ui.button("Place signature image").dispatch("click", {});
     await settle();
     ui.draw();
@@ -253,7 +296,8 @@ describe("signature dialog: an answer that arrives after the reader moved on", (
 describe("signature dialog: named for the use it is put to", () => {
   it("is called what the signing panel asks, and what it was built for the next time", () => {
     const ui = mount();
-    const heading = () => (all(dom.root) as Node[]).find((node) => node.tagName === "h2")!.textContent;
+    const heading = () =>
+      (all(dom.root) as Node[]).find((node) => node.tagName === "h2")!.textContent;
     void ui.dialog.ask(APPEARANCE_WORDS);
     expect(heading()).toBe("Signature image");
     expect(ui.button("Use this image")).toBeDefined();
@@ -266,7 +310,8 @@ describe("signature dialog: named for the use it is put to", () => {
 
   it("keeps the previous image from being placed while the newly chosen file is still decoding", async () => {
     const ui = mount();
-    ui.ask(); ui.draw();
+    ui.ask();
+    ui.draw();
     const place = ui.button("Place signature image");
     expect(place.disabled).toBe(false);
     const decoding = deferred<{ width: number; height: number; close(): void }>();
@@ -279,8 +324,11 @@ describe("signature dialog: named for the use it is put to", () => {
   });
   it("ignores a delayed failure from Remember after Cancel and reopening", async () => {
     const ui = mount();
-    ui.ask(); ui.draw(); ui.remember.checked = true;
-    const saving = deferred<void>(); store.remember.mockReturnValue(saving.promise);
+    ui.ask();
+    ui.draw();
+    ui.remember.checked = true;
+    const saving = deferred<void>();
+    store.remember.mockReturnValue(saving.promise);
     ui.button("Place signature image").dispatch("click", {});
     ui.button("Cancel").dispatch("click", {});
     ui.ask();

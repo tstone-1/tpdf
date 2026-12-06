@@ -313,9 +313,7 @@ describe("unturnQuad", () => {
     // would agree with a wrong `turnQuad` as readily as with a right one.
     for (const turns of [0, 1, 2, 3, -1, 5]) {
       const sideways = (quarterTurns(turns) & 1) === 1;
-      const [width, height] = sideways
-        ? [page.height, page.width]
-        : [page.width, page.height];
+      const [width, height] = sideways ? [page.height, page.width] : [page.width, page.height];
       const there = turnQuad(box, turns, page.width, page.height);
       expect(unturnQuad(there, turns, width, height)).toEqual(box);
     }

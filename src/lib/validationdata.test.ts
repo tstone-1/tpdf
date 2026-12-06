@@ -18,7 +18,10 @@ import {
 
 /** A document's properties with these signature fields, signed or empty. */
 function properties(...signed: boolean[]): Properties {
-  return { limits: { locked: false, signatures_dropped: 0, unreadable: 0 }, signatures: signed.map((is) => ({ signed: is })) } as unknown as Properties;
+  return {
+    limits: { locked: false, signatures_dropped: 0, unreadable: 0 },
+    signatures: signed.map((is) => ({ signed: is })),
+  } as unknown as Properties;
 }
 
 const SAID =
@@ -34,7 +37,10 @@ function shell(overrides: Partial<ValidationShell> = {}) {
     openPath: "/docs/contract.pdf",
     properties: async () => (asked.push("properties"), properties(true)),
     chooseAuthority: async () => (asked.push("authority"), "https://timestamp.sectigo.com"),
-    saveAs: async (suggested) => (asked.push(`save:${suggested}`), { path: "/docs/contract-long-term.pdf", replace: false }),
+    saveAs: async (suggested) => (
+      asked.push(`save:${suggested}`),
+      { path: "/docs/contract-long-term.pdf", replace: false }
+    ),
     add: async (path, timestamp) => (asked.push(`add:${path}:${timestamp}`), SAID),
     waiting: (message) => void asked.push(message === null ? "waiting:over" : `waiting:${message}`),
     ...overrides,
@@ -58,16 +64,19 @@ describe("adding long-term validation data", () => {
     ]);
   });
 
-  it.each([false, true])("passes the selected replacement permission (%s) to the writer", async (replace) => {
-    const { s } = shell({
-      saveAs: async () => ({ path: "archive.pdf", replace }),
-      add: async (path, _timestamp, allowed) => {
-        expect([path, allowed]).toEqual(["archive.pdf", replace]);
-        return SAID;
-      },
-    });
-    expect(await addValidationData(s)).toBe(SAID);
-  });
+  it.each([false, true])(
+    "passes the selected replacement permission (%s) to the writer",
+    async (replace) => {
+      const { s } = shell({
+        saveAs: async () => ({ path: "archive.pdf", replace }),
+        add: async (path, _timestamp, allowed) => {
+          expect([path, allowed]).toEqual(["archive.pdf", replace]);
+          return SAID;
+        },
+      });
+      expect(await addValidationData(s)).toBe(SAID);
+    },
+  );
 
   it("says it is waiting only while the backend works, and stops when it refuses", async () => {
     const { asked, s } = shell({
@@ -166,26 +175,30 @@ describe("the authority dialog", () => {
     const body = new FakeElement("body");
     Object.assign(globalThis.document, { body, activeElement: null });
     const create = document.createElement.bind(document);
-    const spy = vi.spyOn(document, "createElement").mockImplementation(((tag: string) => {
+    const spy = vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
       const node = create(tag) as unknown as FakeElement & Record<string, unknown>;
       if (tag === "dialog") Object.assign(node, { showModal: () => {}, close: () => {} });
       if (tag === "input") Object.assign(node, { checked: false, focus: () => {}, value: "" });
       if (tag === "label")
         Object.assign(node, {
           append: (...kids: unknown[]) => {
-            for (const kid of kids) if (typeof kid !== "string") node.appendChild(kid as FakeElement);
+            for (const kid of kids)
+              if (typeof kid !== "string") node.appendChild(kid as FakeElement);
           },
         });
       return node as unknown as HTMLElement;
-    }));
+    });
     const answer = askAuthority(storage);
     const nodes = (root: FakeElement): FakeElement[] =>
       root.children.flatMap((child) => [child, ...nodes(child)]);
     const all = nodes(body) as (FakeElement & { checked: boolean; value: string; name: string })[];
     const radios = all.filter((n) => n.tagName === "input" && n.name === "validation-authority");
     const radio = (value: string) => radios.find((n) => n.value === value)!;
-    const button = (text: string) => all.find((n) => n.tagName === "button" && n.textContent === text)!;
-    const address = all.find((n) => n.attributes.get("aria-label") === "Timestamp authority address")!;
+    const button = (text: string) =>
+      all.find((n) => n.tagName === "button" && n.textContent === text)!;
+    const address = all.find(
+      (n) => n.attributes.get("aria-label") === "Timestamp authority address",
+    )!;
     const alert = all.find((n) => n.attributes.get("role") === "alert")!;
     const dialog = all.find((n) => n.tagName === "dialog")!;
     const done = () => {
@@ -223,7 +236,9 @@ describe("the authority dialog", () => {
   });
 
   it("remembers the choice under its own key, and never a signing's", async () => {
-    const { store, storage } = memory({ [CHOICE_KEY]: JSON.stringify({ server: "sectigo", url: "" }) });
+    const { store, storage } = memory({
+      [CHOICE_KEY]: JSON.stringify({ server: "sectigo", url: "" }),
+    });
     const first = open(storage);
     // A signing's remembered authority is not this dialog's.
     expect(first.radios.some((r) => r.checked)).toBe(false);
@@ -231,7 +246,10 @@ describe("the authority dialog", () => {
     first.button("Add…").dispatch("click", {});
     await first.answer;
     first.done();
-    expect(JSON.parse(store.get(AUTHORITY_KEY) ?? "null")).toEqual({ server: "globalsign", url: "" });
+    expect(JSON.parse(store.get(AUTHORITY_KEY) ?? "null")).toEqual({
+      server: "globalsign",
+      url: "",
+    });
     expect(JSON.parse(store.get(CHOICE_KEY) ?? "null")).toEqual({ server: "sectigo", url: "" });
 
     const second = open(storage);
@@ -269,7 +287,10 @@ describe("the authority dialog", () => {
     expect(hidden()).toBe(true);
     d.done();
     // Remembered as another authority, it opens shown.
-    const again = open(memory({ [AUTHORITY_KEY]: JSON.stringify({ server: "other", url: "https://tsa.example/" }) }).storage);
+    const again = open(
+      memory({ [AUTHORITY_KEY]: JSON.stringify({ server: "other", url: "https://tsa.example/" }) })
+        .storage,
+    );
     expect((again.address as unknown as { hidden: boolean }).hidden).toBe(false);
     again.done();
   });
