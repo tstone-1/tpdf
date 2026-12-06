@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.1] - Unreleased
+## [26.12.1] - 2026-12-06
 
 ### Added
 
@@ -35,6 +35,11 @@ have the binary.)
   `timestamp --long-term` writes passes. Plain `--strict` still fails a document with only
   timestamps, since a timestamp names nobody, and a document with neither still fails with the
   flag. The Python client has `timestamp()` and `verify(..., accept_timestamps=True)`.
+
+### Changed
+
+- Routine dependency updates: in Rust `rustls` 0.23.47, `http` 1.6, `jiff` 1.1, `muda` 0.22.1
+  and the WebKitGTK bindings 3.1; in the frontend Svelte 5.60 and Vite 8.4.1.
 
 ## [26.12.0] - 2026-12-04
 

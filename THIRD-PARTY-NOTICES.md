@@ -3120,7 +3120,7 @@ SOFTWARE.
 | brotli-decompressor | 6.4.1 | BSD-3-Clause/MIT |
 | bs58 | 0.5.1 | MIT/Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
-| byteorder | 1.5.0 | Unlicense OR MIT |
+| byteorder | 1.5.1 | Unlicense OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.2 | MIT |
 | cairo-rs | 0.22.11 | MIT |
@@ -3225,7 +3225,7 @@ SOFTWARE.
 | futures-core | 0.3.34 | MIT OR Apache-2.0 |
 | futures-executor | 0.3.34 | MIT OR Apache-2.0 |
 | futures-io | 0.3.34 | MIT OR Apache-2.0 |
-| futures-lite | 2.6.1 | Apache-2.0 OR MIT |
+| futures-lite | 2.7.0 | Apache-2.0 OR MIT |
 | futures-macro | 0.3.34 | MIT OR Apache-2.0 |
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 |
@@ -3261,7 +3261,7 @@ SOFTWARE.
 | hmac | 0.12.1 | MIT OR Apache-2.0 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 |
-| http | 1.5.0 | MIT OR Apache-2.0 |
+| http | 1.6.0 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
@@ -3290,12 +3290,12 @@ SOFTWARE.
 | ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | itertools | 0.15.0 | MIT OR Apache-2.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 |
-| javascriptcore-rs | 2.0.0 | MIT |
-| javascriptcore-rs-sys | 2.0.0 | MIT |
+| javascriptcore-rs | 2.1.0 | MIT |
+| javascriptcore-rs-sys | 2.1.0 | MIT |
 | jiff | 0.2.46 | Unlicense OR MIT |
-| jiff | 1.0.3 | Unlicense OR MIT |
+| jiff | 1.1.0 | Unlicense OR MIT |
 | jiff-core | 0.1.8 | Unlicense OR MIT |
-| jiff-core | 1.0.2 | Unlicense OR MIT |
+| jiff-core | 1.1.0 | Unlicense OR MIT |
 | jiff-tzdb | 0.1.10 | Unlicense OR MIT |
 | jiff-tzdb | 1.0.0 | Unlicense OR MIT |
 | jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT |
@@ -3329,7 +3329,7 @@ SOFTWARE.
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| muda | 0.22.0 | Apache-2.0 OR MIT |
+| muda | 0.22.1 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | new_debug_unreachable | 1.0.6 | MIT |
 | nom | 8.0.0 | MIT |
@@ -3425,7 +3425,7 @@ SOFTWARE.
 | rsa | 0.9.10 | MIT OR Apache-2.0 |
 | rustc-hash | 2.1.3 | Apache-2.0 OR MIT |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT |
+| rustls | 0.23.47 | Apache-2.0 OR ISC OR MIT |
 | rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 |
 | rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 |
@@ -3554,8 +3554,8 @@ SOFTWARE.
 | want | 0.3.2 | MIT |
 | web-time | 1.1.0 | MIT OR Apache-2.0 |
 | web_atoms | 0.3.0 | MIT OR Apache-2.0 |
-| webkit2gtk | 3.0.0 | MIT |
-| webkit2gtk-sys | 3.0.0 | MIT |
+| webkit2gtk | 3.1.0 | MIT |
+| webkit2gtk-sys | 3.1.0 | MIT |
 | webview2-com | 0.39.1 | MIT |
 | webview2-com-macros | 0.8.1 | MIT |
 | webview2-com-sys | 0.39.1 | MIT |
@@ -13449,7 +13449,7 @@ Packages whose code is compiled into `dist/`. This list is read from the build's
 | @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
-| svelte | 5.59.2 | MIT |
+| svelte | 5.60.0 | MIT |
 
 ### Copyright notices
 

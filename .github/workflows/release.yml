@@ -584,6 +584,12 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.1.** `tpdf timestamp` adds a document timestamp to a
+          PDF that has no signature, and with `--long-term` also the
+          validation data that keeps it verifiable for the long term.
+          `tpdf verify --strict --accept-timestamps` passes such a file when
+          its timestamps check out and its pages are unchanged since the first.
+
           **New in 26.12.0.** A maintenance release: Tauri 2.13, and a Rust
           dependency that replaces a withdrawn version with a memory-safety bug.
           On Linux the window toolkit bindings move to GTK 0.19. The PDF engine
