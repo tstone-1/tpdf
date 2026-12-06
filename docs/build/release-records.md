@@ -18,9 +18,9 @@ passed on Windows. On the Mac mini the first full run failed `compare` again wit
 recognition did not happen* after 21 s, against the check's 20 s limit (`SETTLE_MS` in
 `opencheck.ts`); `compare` alone passed in 2 s and a second full run passed 19 of 19, in
 1 s. That is the first full run of the day on that machine failing the same way in two
-releases in a row; the cause is not known. (Found afterwards: the first recognition of a
-new checks build compiles Vision's models, about 23 s there; see `docs/TRAPS.md`, *On macOS
-27 the OCR worker's Vision refuses every image*.) The mutation checks selected by `--near
+releases in a row; the cause is not known. (Found afterwards: that run compiled Vision's
+models, 23 s there, which the 20 s wait did not allow for; why the cache was cold is open.
+See `docs/TRAPS.md`, *On macOS 27 the OCR worker's Vision refuses every image*.) The mutation checks selected by `--near
 v26.12.0` caught 45 Rust, 128 frontend and 3 viewer changes, and `mutate_python.py` caught
 41. The bundle smoke checks of step 8 were not run separately: the release run's packaged
 CLI/API checks passed on all four platforms.

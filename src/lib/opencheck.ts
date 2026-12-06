@@ -68,9 +68,10 @@ const SETTLE_MS = 20_000;
  * How long to wait for a redaction's verdict. Longer than `SETTLE_MS` because
  * the first OCR worker on a machine compiles Vision's models before its sandbox
  * comes down (`ocr_worker::enter_boundary`), which took 23.4 s on an M5 with a
- * cold cache. The cache is cold again after every macOS update and after every
- * rebuild of the bundle, since Vision ties it to the code signature, so the
- * first recognition of each new checks build pays the compile. The worker's
+ * cold cache, and every macOS update makes the cache cold again. A checks build
+ * has also started cold on the day of two releases in a row, for a reason not
+ * yet separated (`docs/TRAPS.md`), so any wait for a first recognition has to
+ * allow for the compile. The worker's
  * own first-reply deadline is 120 s; this outlasts it so a timeout there
  * arrives as a verdict here rather than as a harness timeout.
  */

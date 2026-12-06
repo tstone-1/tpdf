@@ -25043,20 +25043,28 @@ to get a cold run means clearing the one named after the bundle. The whole phase
 compile included, took 27 s and passed 34/34, among them the new fourth pass that has to come
 back *verified*.
 
-**The cache is also tied to the code signature, so every rebuild is cold, not only every macOS
-update.** Measured 2026-12-06 with a copy of `tpdf-cli` under a new name, reading the same
-scan: 46.4 s cold, 0.38 s on the second run, and **35.0 s** after
-`codesign -f -s - -i <another identifier>` on the same file, with all three model bundles
-rewritten; signing it again to the same CDHash stayed warm at 0.41 s. The identifier and the
-CDHash changed together, so which of the two Vision reads is not separated. What it explained:
-the window check `compare` had failed with *page recognition did not happen* after 21 s on the
-first full run of each new checks build on the Mac mini, in two releases in a row, and passed
-alone and on every later run. `compare` is the first of the window checks to ask for
-recognition, it waited `SETTLE_MS` (20 s), and the mini's three bundles under
-`com.timostein.tpdf.checks/.../26B131/` were written over 23 s inside the failing run, in a
-directory dated two weeks earlier. The wait is `VERDICT_MS` now. A cache directory that exists
-says nothing about whether it will be reused: read the bundles' own modification times. Not
-yet shown on the mini: a first full run of a new build passing with the longer wait.
+**A re-signed loose executable starts cold, and a rebuilt checks bundle did not.** Measured
+2026-12-06 with a copy of `tpdf-cli` under a new name, reading the same scan: 46.4 s cold,
+0.38 s on the second run, and **35.0 s** after `codesign -f -s - -i <another identifier>` on
+the same file, with all three model bundles rewritten; signing it again to the same CDHash
+stayed warm at 0.41 s. The identifier and the CDHash changed together in that probe. From it I
+wrote that every rebuild of the checks bundle is cold, and the next run disproved it: a
+checks bundle built from a new commit on the Mac mini ran `compare` in 1 s, and the three
+bundles under `com.timostein.tpdf.checks/.../26B131/` kept their times from five hours
+earlier. So a new CDHash under the same bundle identifier and signing identity reuses the
+cache.
+
+What stands is the failure and its fix. The window check `compare` had failed with *page
+recognition did not happen* after 21 s on the first full run on the Mac mini on the day of
+26.12.0 and of 26.12.1, and passed alone and on every later run. `compare` is the first of the
+window checks to ask for recognition, it waited `SETTLE_MS` (20 s), and in the second failing
+run the mini's three bundles were written over 23 s, in a directory dated two weeks earlier.
+The wait is `VERDICT_MS` now: with the cache directory moved aside, `compare` on the fixed
+tree took 28 s and passed, and the bundles were written over 13 s inside it. What made the
+cache cold on those two days is **not known**. Both were release trees with a new version
+number, and both were the first run of the day, and nothing here separates the two. A cache
+directory that exists says nothing about whether it will be reused: read the bundles' own
+modification times.
 
 ### A pre-spawned spare announced its parent's exit as an error on the terminal every worker shares
 
