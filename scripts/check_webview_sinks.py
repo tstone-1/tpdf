@@ -333,7 +333,7 @@ def calls_from(text: str, starts: "list[int]", number: int) -> "tuple[list[str],
         if close is None:
             found.append(text[at:stop])
             continue
-        found.append(re.sub(r"\s+", " ", text[at:close + 1]))
+        found.append(re.sub(r"\s+", " ", text[at : close + 1]))
         last = max(last, bisect.bisect_right(starts, close))
     return found, last
 

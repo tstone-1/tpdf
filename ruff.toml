@@ -1,0 +1,25 @@
+# Ruff lints and formats every Python file in the tree: the gates and harnesses
+# under scripts/, the fixture generators under testdata/, and api/python.
+# `scripts/run_ruff.py` runs the version pinned in scripts/fixture-tools.txt;
+# the `ruff` gate is that script, and `scripts/run_ruff.py --write` applies
+# the formatter and the fixes it checks for.
+#
+# The rule set is Ruff's default. A rule switched off here, or silenced on one
+# line with `# noqa: CODE`, says why beside it.
+
+# BUILD.md gives Python 3.9 as the floor for scripts/.
+target-version = "py39"
+# The same width as Prettier has for src/ (.prettierrc.json).
+line-length = 100
+# Ruff also formats the Python blocks of a Markdown file. The documents keep
+# their hand layout, as they do under Prettier (.prettierignore), and the
+# `api` gate holds README.md's examples against the command-line samples.
+extend-exclude = ["*.md"]
+
+[format]
+# The mutation tables are data in a hand layout: a row is a name, a file, an
+# anchor and its replacement, one string to a line. The formatter's layout made
+# the 31 files four times as long (5,950 changed lines became 24,982) and took
+# five of them past the 3,000-line ceiling `check_mutation_test_files.py` holds
+# them to. They are still linted.
+exclude = ["scripts/mutation_rows/**"]

@@ -378,7 +378,7 @@ MUTATIONS = [
         "sinks: a call read one line at a time again",
         "sinks",
         "scripts/check_webview_sinks.py",
-        '        found.append(re.sub(r"\\s+", " ", text[at:close + 1]))',
+        '        found.append(re.sub(r"\\s+", " ", text[at : close + 1]))',
         "        found.append(text[at:stop])",
         red=True,
         says="a call wrapped after its `(` with a literal name is not computed",
