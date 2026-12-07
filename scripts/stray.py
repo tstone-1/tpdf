@@ -74,7 +74,7 @@ def _running(path: str) -> list[int]:
                 "-Command",
                 "Get-CimInstance Win32_Process -ErrorAction Stop | "
                 "Where-Object { $_.ExecutablePath -ne $null } | "
-                "ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }",
+                'ForEach-Object { "$($_.ProcessId)|$($_.ExecutablePath)" }',
             ],
             capture_output=True,
             check=True,
@@ -88,8 +88,9 @@ def _running(path: str) -> list[int]:
                 found.append(int(pid))
         return found
 
-    out = subprocess.run(["ps", "-axo", "pid="], check=True, capture_output=True,
-                         text=True, timeout=60).stdout
+    out = subprocess.run(
+        ["ps", "-axo", "pid="], check=True, capture_output=True, text=True, timeout=60
+    ).stdout
     return [int(pid) for pid in out.split() if pid.isdigit() and _executable(int(pid)) == path]
 
 
@@ -132,8 +133,11 @@ try {
     throw
 }
 """
-        ended = subprocess.run(["powershell", "-NoProfile", "-Command", script], timeout=30,
-                               env={**os.environ, "TPDF_STRAY_PID": str(pid), "TPDF_STRAY_PATH": path})
+        ended = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", script],
+            timeout=30,
+            env={**os.environ, "TPDF_STRAY_PID": str(pid), "TPDF_STRAY_PATH": path},
+        )
         if ended.returncode == 3:
             return False
         ended.check_returncode()

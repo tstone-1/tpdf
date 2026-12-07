@@ -280,10 +280,14 @@ def main() -> int:
     # either an area nobody is sent to or a signpost pointing at nothing.
     for group in toc_groups:
         if group not in set(named_groups):
-            problems.append(f"group in the {TRAPS.name} table of contents, not in {AGENTS.name}: {group}")
+            problems.append(
+                f"group in the {TRAPS.name} table of contents, not in {AGENTS.name}: {group}"
+            )
     for group in named_groups:
         if group not in set(toc_groups):
-            problems.append(f"group named in {AGENTS.name}, not in the {TRAPS.name} table of contents: {group}")
+            problems.append(
+                f"group named in {AGENTS.name}, not in the {TRAPS.name} table of contents: {group}"
+            )
 
     # The ceiling is reported on its own, first. It used to be one more line under
     # the index-difference banner and its advice about adding a trap, so a file
@@ -306,8 +310,8 @@ def main() -> int:
             "docs/TRAPS.md,\n"
             "       and its title verbatim as a bullet under the matching `## ` group in "
             "that file's\n"
-            "       table of contents. An index that omits an entry answers \"is there a "
-            "trap about\n       this?\" with a confident no.",
+            '       table of contents. An index that omits an entry answers "is there a '
+            'trap about\n       this?" with a confident no.',
             file=sys.stderr,
         )
         for problem in problems:

@@ -198,8 +198,7 @@ def build(path: str) -> "list[dict]":
     """Writes the fixture and returns what each page is and where its ink is."""
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     pages_ref = pdf.reserve()
 
@@ -358,9 +357,7 @@ def reparse(path: str, geometry: "list[dict]") -> None:
                 got = (box[2] - box[0], box[3] - box[1])
                 want = (float(expected["width_pt"]), float(expected["height_pt"]))
                 if got != want:
-                    raise SystemExit(
-                        f"[FAIL] qpdf reads {expected['name']} as {got}, wrote {want}"
-                    )
+                    raise SystemExit(f"[FAIL] qpdf reads {expected['name']} as {got}, wrote {want}")
         print(f"[OK] qpdf reads {len(geometry)} pages at the sizes written")
         return
 
@@ -368,9 +365,7 @@ def reparse(path: str, geometry: "list[dict]") -> None:
     if binary is None:
         print("[SKIP] no pikepdf and no qpdf on PATH: page sizes unverified by any other parser")
         return
-    result = subprocess.run(
-        [binary, "--check", path], capture_output=True, text=True, check=False
-    )
+    result = subprocess.run([binary, "--check", path], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         raise SystemExit(
             f"[FAIL] qpdf --check refused the fixture:\n{result.stdout}{result.stderr}"

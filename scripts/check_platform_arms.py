@@ -113,7 +113,7 @@ def predicates(text: str) -> list[tuple[int, str, int]]:
     for head in HEADS.finditer(text):
         start = head.end()
         end = balanced(text, start)
-        inner = text[start:end - 1]
+        inner = text[start : end - 1]
         if "cfg_attr" in head.group():
             inner = split_first(inner)
         out.append((head.start(), inner, end))
@@ -148,7 +148,7 @@ def calls(pred: str, name: str) -> list[str]:
     """The argument text of every `name(...)` inside a predicate."""
     out = []
     for m in re.finditer(rf"\b{name}\(", pred):
-        out.append(pred[m.end():balanced(pred, m.end()) - 1])
+        out.append(pred[m.end() : balanced(pred, m.end()) - 1])
     return out
 
 
@@ -198,7 +198,7 @@ def code_only(text: str) -> str:
             j = i + 1
             while j < n and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
-            out.append(text[i:j + 1])
+            out.append(text[i : j + 1])
             i = j + 1
         elif text.startswith("//", i):
             j = text.find("\n", i)
@@ -225,13 +225,13 @@ def refusal_problems(path: str, text: str) -> list[str]:
         if "Linux" in body or not REFUSAL.search(body):
             continue
         line = text.count("\n", 0, m.start()) + 1
-        above = lines[max(0, line - 1 - MARKER_REACH):line]
+        above = lines[max(0, line - 1 - MARKER_REACH) : line]
         if any(MARKER.search(l) for l in above):
             continue
         if "macOS" not in body and any(WIN_MARKER.search(l) for l in above):
             continue
         problems.append(
-            f"{path}:{line}: \"{body[:70]}\" says where this works and leaves Linux out -- "
+            f'{path}:{line}: "{body[:70]}" says where this works and leaves Linux out -- '
             "make it work on Linux, or list it in the README's Linux differences and "
             "mark it `linux-difference: <key>`, or, for a thing on Windows alone, in the "
             "README's Windows-only list and mark it `windows-only: <key>`"
@@ -239,7 +239,9 @@ def refusal_problems(path: str, text: str) -> list[str]:
     return problems
 
 
-def readme_keys(text: str, block_re: re.Pattern[str] = BLOCK, marker: re.Pattern[str] = MARKER) -> list[str] | None:
+def readme_keys(
+    text: str, block_re: re.Pattern[str] = BLOCK, marker: re.Pattern[str] = MARKER
+) -> list[str] | None:
     """The keys of one README list (the Linux one by default), or None when it is not found."""
     block = block_re.search(text)
     return None if block is None else marker.findall(block.group(1))
@@ -248,7 +250,9 @@ def readme_keys(text: str, block_re: re.Pattern[str] = BLOCK, marker: re.Pattern
 def code_keys(marker: re.Pattern[str] = MARKER) -> dict[str, list[str]]:
     """Every marker of one kind in code (`linux-difference:` by default), key to where."""
     found: dict[str, list[str]] = {}
-    files = sorted(RUST.rglob("*.rs")) + sorted(p for p in TS.rglob("*.ts") if not p.name.endswith(".test.ts"))
+    files = sorted(RUST.rglob("*.rs")) + sorted(
+        p for p in TS.rglob("*.ts") if not p.name.endswith(".test.ts")
+    )
     for path in files:
         for n, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
             for key in marker.findall(line):
@@ -274,26 +278,34 @@ def check_tree() -> list[str]:
         )
     if linux < MIN_LINUX_ARMS:
         problems.append(
-            f"saw {linux} explicit target_os = \"linux\" predicate(s), expected at least "
+            f'saw {linux} explicit target_os = "linux" predicate(s), expected at least '
             f"{MIN_LINUX_ARMS} -- the scan is not reading the arms"
         )
     listed = readme_keys(README.read_text(encoding="utf-8"))
     if listed is None:
-        problems.append("README.md has no <!-- linux-differences --> ... <!-- /linux-differences --> list")
+        problems.append(
+            "README.md has no <!-- linux-differences --> ... <!-- /linux-differences --> list"
+        )
         listed = []
     if not listed:
-        problems.append("the README's Linux differences carry no linux-difference keys -- the scan found nothing")
+        problems.append(
+            "the README's Linux differences carry no linux-difference keys -- the scan found nothing"
+        )
     marked = code_keys()
     for key in sorted(set(listed) - set(marked)):
         problems.append(f"README lists the Linux difference `{key}` and no code is marked with it")
     for key in sorted(set(marked) - set(listed)):
-        problems.append(f"code marks the Linux difference `{key}` ({', '.join(marked[key])}) and the README does not list it")
+        problems.append(
+            f"code marks the Linux difference `{key}` ({', '.join(marked[key])}) and the README does not list it"
+        )
     for key in sorted({k for k in listed if listed.count(k) > 1}):
         problems.append(f"README lists the Linux difference `{key}` twice")
     readme = README.read_text(encoding="utf-8")
     windows = readme_keys(readme, WIN_BLOCK, WIN_MARKER)
     if windows is None:
-        problems.append("README.md has no <!-- windows-only-list --> ... <!-- /windows-only-list --> list")
+        problems.append(
+            "README.md has no <!-- windows-only-list --> ... <!-- /windows-only-list --> list"
+        )
         windows = []
     win_marked = code_keys(WIN_MARKER)
     for key in sorted(set(windows) - set(win_marked)):
@@ -316,24 +328,102 @@ def check_tree() -> list[str]:
 
 # Planted cases: (what, Rust text, how many arm problems, how many refusal problems, guards).
 PLANTED = [
-    ("a catch-all Linux silently takes", '#[cfg(not(any(target_os = "macos", windows)))]\nfn f() {}', 1, 0, 0),
+    (
+        "a catch-all Linux silently takes",
+        '#[cfg(not(any(target_os = "macos", windows)))]\nfn f() {}',
+        1,
+        0,
+        0,
+    ),
     ("a negated single platform", "#[cfg(not(windows))]\nfn f() {}", 1, 0, 0),
     ("a negation inside all()", '#[cfg(all(test, not(target_os = "linux")))]\nfn f() {}', 1, 0, 0),
-    ("a negation in cfg_attr's predicate", "#[cfg_attr(not(unix), allow(dead_code))]\nfn f() {}", 1, 0, 0),
+    (
+        "a negation in cfg_attr's predicate",
+        "#[cfg_attr(not(unix), allow(dead_code))]\nfn f() {}",
+        1,
+        0,
+        0,
+    ),
     ("a negation in cfg!", 'fn f() -> bool { cfg!(not(target_os = "macos")) }', 1, 0, 0),
-    ("an arm naming all three", '#[cfg(any(target_os = "macos", windows, target_os = "linux"))]\nfn f() {}', 1, 0, 0),
+    (
+        "an arm naming all three",
+        '#[cfg(any(target_os = "macos", windows, target_os = "linux"))]\nfn f() {}',
+        1,
+        0,
+        0,
+    ),
     ("an arm naming all three through unix", "#[cfg(any(unix, windows))]\nfn f() {}", 1, 0, 0),
-    ("the guard", '#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]\ncompile_error!("x");', 0, 0, 1),
-    ("a dead arm shaped like the guard", '#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]\nfn f() {}', 1, 0, 0),
-    ("explicit arms", '#[cfg(target_os = "linux")]\nfn f() {}\n#[cfg(any(windows, target_os = "linux"))]\nfn g() {}\n#[cfg(unix)]\nfn h() {}', 0, 0, 0),
-    ("not a platform", '#[cfg(not(test))]\nfn f() {}\n#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]', 0, 0, 0),
-    ("the sentence Linux was shown for Show in folder", 'fn f() -> &str { "Showing a file is supported on Windows and macOS" }', 0, 1, 0),
-    ("a platform only", 'fn f() -> &str { "pre-spawned workers are macOS and Windows only" }', 0, 1, 0),
+    (
+        "the guard",
+        '#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]\ncompile_error!("x");',
+        0,
+        0,
+        1,
+    ),
+    (
+        "a dead arm shaped like the guard",
+        '#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]\nfn f() {}',
+        1,
+        0,
+        0,
+    ),
+    (
+        "explicit arms",
+        '#[cfg(target_os = "linux")]\nfn f() {}\n#[cfg(any(windows, target_os = "linux"))]\nfn g() {}\n#[cfg(unix)]\nfn h() {}',
+        0,
+        0,
+        0,
+    ),
+    (
+        "not a platform",
+        '#[cfg(not(test))]\nfn f() {}\n#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]',
+        0,
+        0,
+        0,
+    ),
+    (
+        "the sentence Linux was shown for Show in folder",
+        'fn f() -> &str { "Showing a file is supported on Windows and macOS" }',
+        0,
+        1,
+        0,
+    ),
+    (
+        "a platform only",
+        'fn f() -> &str { "pre-spawned workers are macOS and Windows only" }',
+        0,
+        1,
+        0,
+    ),
     ("one that names Linux", 'fn f() -> &str { "available on macOS, Windows and Linux" }', 0, 0, 0),
-    ("a marked difference", '// linux-difference: x\nfn f() -> &str { "implemented on macOS only" }', 0, 0, 0),
-    ("a marker too far above", "// linux-difference: x\n" + "\n" * 8 + 'fn f() -> &str { "implemented on macOS only" }', 0, 1, 0),
-    ("a Windows-only thing, marked", '// windows-only: x\nfn f() -> &str { "copied on Windows only" }', 0, 0, 0),
-    ("a Windows-only marker on a macOS sentence", '// windows-only: x\nfn f() -> &str { "implemented on macOS only" }', 0, 1, 0),
+    (
+        "a marked difference",
+        '// linux-difference: x\nfn f() -> &str { "implemented on macOS only" }',
+        0,
+        0,
+        0,
+    ),
+    (
+        "a marker too far above",
+        "// linux-difference: x\n" + "\n" * 8 + 'fn f() -> &str { "implemented on macOS only" }',
+        0,
+        1,
+        0,
+    ),
+    (
+        "a Windows-only thing, marked",
+        '// windows-only: x\nfn f() -> &str { "copied on Windows only" }',
+        0,
+        0,
+        0,
+    ),
+    (
+        "a Windows-only marker on a macOS sentence",
+        '// windows-only: x\nfn f() -> &str { "implemented on macOS only" }',
+        0,
+        1,
+        0,
+    ),
     ("a Windows-only thing, unmarked", 'fn f() -> &str { "copied on Windows only" }', 0, 1, 0),
 ]
 
@@ -353,7 +443,10 @@ def self_test() -> list[str]:
         failures.append(f"self-test README list: read {readme_keys(block)!r}, expected ['one']")
     if readme_keys("no list here") is not None:
         failures.append("self-test README list: a README with no list read as one")
-    both = block + "<!-- windows-only-list: z -->\n- b <!-- windows-only: two -->\n<!-- /windows-only-list -->\n"
+    both = (
+        block
+        + "<!-- windows-only-list: z -->\n- b <!-- windows-only: two -->\n<!-- /windows-only-list -->\n"
+    )
     if readme_keys(both, WIN_BLOCK, WIN_MARKER) != ["two"] or readme_keys(both) != ["one"]:
         failures.append(
             f"self-test README lists: read {readme_keys(both, WIN_BLOCK, WIN_MARKER)!r} and "

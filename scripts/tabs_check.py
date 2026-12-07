@@ -152,13 +152,71 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
     parser.add_argument("pdf", type=Path)
-    parser.add_argument("--phase", choices=("thumbnail-menu", "tabs", "sides", "views", "answers", "form-beside", "tabs-position", "tabs-rotation", "forms", "forms-mixed", "signatures", "textedit", "textedit-dash", "textedit-cff-unicode", "textedit-cff-ligatures", "textedit-passport", "textedit-agenda", "textedit-agenda-page2", "textedit-factsheet", "textedit-factsheet-body", "textedit-w3c", "textedit-latin1", "textedit-cid-latin1", "textedit-overhang", "textedit-multipage", "textedit-wrapped", "textedit-wide-spacing", "textedit-list-child", "textedit-grow", "textedit-push", "textedit-w9", "textedit-centred", "import", "redact-pages", "compare", "add-text", "sign", "recognise", "protect", "pictures", "compress", "fields", "fields-turned", "screen", "closing", "fit", "disk-change"), default="tabs")
-    parser.add_argument("--other", type=Path, help="The second file --phase import and --phase answers read")
-    parser.add_argument("--identity", help="--phase sign only: the SHA-256 of the signing certificate")
+    parser.add_argument(
+        "--phase",
+        choices=(
+            "thumbnail-menu",
+            "tabs",
+            "sides",
+            "views",
+            "answers",
+            "form-beside",
+            "tabs-position",
+            "tabs-rotation",
+            "forms",
+            "forms-mixed",
+            "signatures",
+            "textedit",
+            "textedit-dash",
+            "textedit-cff-unicode",
+            "textedit-cff-ligatures",
+            "textedit-passport",
+            "textedit-agenda",
+            "textedit-agenda-page2",
+            "textedit-factsheet",
+            "textedit-factsheet-body",
+            "textedit-w3c",
+            "textedit-latin1",
+            "textedit-cid-latin1",
+            "textedit-overhang",
+            "textedit-multipage",
+            "textedit-wrapped",
+            "textedit-wide-spacing",
+            "textedit-list-child",
+            "textedit-grow",
+            "textedit-push",
+            "textedit-w9",
+            "textedit-centred",
+            "import",
+            "redact-pages",
+            "compare",
+            "add-text",
+            "sign",
+            "recognise",
+            "protect",
+            "pictures",
+            "compress",
+            "fields",
+            "fields-turned",
+            "screen",
+            "closing",
+            "fit",
+            "disk-change",
+        ),
+        default="tabs",
+    )
+    parser.add_argument(
+        "--other", type=Path, help="The second file --phase import and --phase answers read"
+    )
+    parser.add_argument(
+        "--identity", help="--phase sign only: the SHA-256 of the signing certificate"
+    )
     # 90 s by default; the signing phase waits on a person answering the
     # keychain's prompt three times and on two authorities, so it gets 900.
     parser.add_argument("--timeout", type=float, default=None)
-    parser.add_argument("--saved-copy", type=Path, help="Keep the first saved PDF for independent readback")
+    parser.add_argument(
+        "--saved-copy", type=Path, help="Keep the first saved PDF for independent readback"
+    )
     args = parser.parse_args()
     if (args.phase == "sign") != (args.identity is not None):
         parser.error("--identity is required by --phase sign, and taken by nothing else")
@@ -176,10 +234,14 @@ def main() -> int:
         if args.phase == "answers" and not args.other:
             parser.error("--phase answers needs --other, a PDF with comments and a link")
         if args.phase == "compare" and not args.other:
-            parser.error("--phase compare needs --other, a second PDF whose words differ from the first's")
+            parser.error(
+                "--phase compare needs --other, a second PDF whose words differ from the first's"
+            )
         if args.phase in ("import", "answers", "compare"):
             if not args.other:
-                parser.error("--phase import needs --other, a second PDF of three or more pages with different text")
+                parser.error(
+                    "--phase import needs --other, a second PDF of three or more pages with different text"
+                )
             # A copy as well, so a save that went wrong could not touch the input.
             second = room / "other.pdf"
             copies = [first, second]
@@ -205,9 +267,16 @@ def main() -> int:
             # A picture of the fixture's first page, with no text: the window
             # has to refuse to compare with it, as `tpdf compare` does.
             scan, picture = room / "scan.pdf", room / "page.png"
-            tool = args.binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
-            made = subprocess.run([str(tool), "render", str(first), "-o", str(picture), "--dpi", "100"],
-                                  capture_output=True, text=True, timeout=120, check=False)
+            tool = args.binary.resolve().parent / (
+                "tpdf-cli.exe" if os.name == "nt" else "tpdf-cli"
+            )
+            made = subprocess.run(
+                [str(tool), "render", str(first), "-o", str(picture), "--dpi", "100"],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
             if made.returncode != 0:
                 print(f"[FAIL] {tool} could not render the fixture: {made.stderr.strip()}")
                 return 1
@@ -227,9 +296,16 @@ def main() -> int:
             copied.mkdir()
             scan, long = room / "scan.pdf", room / "long.pdf"
             picture = room / "page.png"
-            tool = args.binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
-            made = subprocess.run([str(tool), "render", str(first), "-o", str(picture), "--dpi", "200"],
-                                  capture_output=True, text=True, timeout=120, check=False)
+            tool = args.binary.resolve().parent / (
+                "tpdf-cli.exe" if os.name == "nt" else "tpdf-cli"
+            )
+            made = subprocess.run(
+                [str(tool), "render", str(first), "-o", str(picture), "--dpi", "200"],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
             if made.returncode != 0:
                 print(f"[FAIL] {tool} could not render the fixture: {made.stderr.strip()}")
                 return 1
@@ -248,9 +324,16 @@ def main() -> int:
             copied.mkdir()
             scan = room / "scan.pdf"
             picture = room / "page.png"
-            tool = args.binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
-            made = subprocess.run([str(tool), "render", str(first), "-o", str(picture), "--dpi", "200"],
-                                  capture_output=True, text=True, timeout=120, check=False)
+            tool = args.binary.resolve().parent / (
+                "tpdf-cli.exe" if os.name == "nt" else "tpdf-cli"
+            )
+            made = subprocess.run(
+                [str(tool), "render", str(first), "-o", str(picture), "--dpi", "200"],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
             if made.returncode != 0:
                 print(f"[FAIL] {tool} could not render the fixture: {made.stderr.strip()}")
                 return 1
@@ -272,8 +355,12 @@ def main() -> int:
                 alias.symlink_to(room, target_is_directory=True)
             copies.extend([alias / first.name, first])
         if args.phase == "closing":
-            favourites = [{"path": str(second), "page": page, "name": f"Saved {page}"} for page in range(499)]
-            (room / "session.json").write_text(json.dumps({"favourites": favourites}), encoding="utf-8")
+            favourites = [
+                {"path": str(second), "page": page, "name": f"Saved {page}"} for page in range(499)
+            ]
+            (room / "session.json").write_text(
+                json.dumps({"favourites": favourites}), encoding="utf-8"
+            )
         if args.phase == "sign":
             # The fixture, a directory of its own for the signed copies, and the
             # identity; the copy itself is signed and never written.
@@ -282,9 +369,12 @@ def main() -> int:
             copies = [first, signed]
             copies.append(args.identity)
         joined = "|".join(str(copy) for copy in copies)
-        env = dict(os.environ, TPDF_OPENCHECK=f"{args.phase}:{joined}",
-                   TPDF_OPENCHECK_TIMEOUT=str(math.ceil(args.timeout)),
-                   TPDF_SESSION_FILE=str(room / "session.json"))
+        env = dict(
+            os.environ,
+            TPDF_OPENCHECK=f"{args.phase}:{joined}",
+            TPDF_OPENCHECK_TIMEOUT=str(math.ceil(args.timeout)),
+            TPDF_SESSION_FILE=str(room / "session.json"),
+        )
         if os.name == "nt":
             # Keep this unattended check running behind other windows without
             # changing the flags used by the shipped application.
@@ -299,12 +389,16 @@ def main() -> int:
         # exits. Keep the diagnostic artifact outside the disposable PDF folder.
         logs = Path(__file__).resolve().parent.parent / "scratch"
         logs.mkdir(exist_ok=True)
-        with tempfile.NamedTemporaryFile(mode="wb", prefix="tabs-check-", suffix=".log",
-                                         dir=logs, delete=False) as output:
+        with tempfile.NamedTemporaryFile(
+            mode="wb", prefix="tabs-check-", suffix=".log", dir=logs, delete=False
+        ) as output:
             log = Path(output.name)
             process = subprocess.Popen(
-                [str(args.binary.resolve())], env=env, stdout=output,
-                stderr=subprocess.STDOUT, start_new_session=os.name != "nt",
+                [str(args.binary.resolve())],
+                env=env,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=os.name != "nt",
             )
             try:
                 if args.phase == "disk-change":
@@ -313,8 +407,12 @@ def main() -> int:
                     code = process.wait(timeout=args.timeout)
             except subprocess.TimeoutExpired:
                 if os.name == "nt":
-                    subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"],
-                                   capture_output=True, timeout=10, check=False)
+                    subprocess.run(
+                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                        capture_output=True,
+                        timeout=10,
+                        check=False,
+                    )
                 else:
                     os.killpg(process.pid, signal.SIGKILL)
                 process.wait(timeout=10)
@@ -324,13 +422,17 @@ def main() -> int:
         passed = check_worker_exit(process, args.binary) and passed
         if args.phase in ("pictures", "recognise"):
             unchanged = first.read_bytes() == args.pdf.read_bytes()
-            print(f"[{'OK' if unchanged else 'FAIL'}]   the aliased open PDF kept its original bytes")
+            print(
+                f"[{'OK' if unchanged else 'FAIL'}]   the aliased open PDF kept its original bytes"
+            )
             passed = unchanged and passed
         if args.phase == "sign":
             passed = signed_files(room / "signed") and passed
         if args.phase == "recognise":
             unchanged = scan.is_file() and scan.read_bytes() == scan_bytes
-            print(f"[{'OK' if unchanged else 'FAIL'}]   the recognised scan kept its original bytes")
+            print(
+                f"[{'OK' if unchanged else 'FAIL'}]   the recognised scan kept its original bytes"
+            )
             passed = recognised_files(room / "copies") and unchanged and passed
         if args.phase == "protect":
             passed = protected_files(room / "copies", args.binary) and passed
@@ -387,31 +489,53 @@ def placed_fields(saved: Path, binary: Path) -> bool:
     reader does with a form somebody made.
     """
     import re
+
     tool = binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
     print("--- the saved file, read by the command-line tool ---")
-    listed = subprocess.run([str(tool), "fields", str(saved), "--json"],
-                            capture_output=True, text=True, timeout=120, check=False)
+    listed = subprocess.run(
+        [str(tool), "fields", str(saved), "--json"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     try:
         fields = {f["name"]: f for f in json.loads(listed.stdout)["fields"]}
     except (ValueError, KeyError):
         print(f"[FAIL] tpdf fields could not read the saved file: {listed.stderr.strip()}")
         return False
-    wanted = {"Name": ("text", False), "Text 2": ("text", True), "Checkbox 1": ("checkbox", False),
-              "Dropdown 1": ("choice_combo", False), "Pay": ("radio", False)}
+    wanted = {
+        "Name": ("text", False),
+        "Text 2": ("text", True),
+        "Checkbox 1": ("checkbox", False),
+        "Dropdown 1": ("choice_combo", False),
+        "Pay": ("radio", False),
+    }
     ok = True
     for name, (kind, multiline) in wanted.items():
         field = fields.get(name)
-        good = (field is not None and field["kind"] == kind and field["multiline"] == multiline
-                and field["editable"] is True)
+        good = (
+            field is not None
+            and field["kind"] == kind
+            and field["multiline"] == multiline
+            and field["editable"] is True
+        )
         ok &= good
         print(f"{'[OK]  ' if good else '[FAIL]'} the file has {name!r} as a fillable {kind} field")
     # The empty signature field is listed among the kinds `fill` does not
     # answer, and the form says it has one.
     place = fields.get("Signature 1")
     flagged = len(re.findall(rb"/SigFlags\s+1\b", saved.read_bytes()))
-    good = place is not None and place["kind"] == "other" and place["editable"] is False and flagged == 1
+    good = (
+        place is not None
+        and place["kind"] == "other"
+        and place["editable"] is False
+        and flagged == 1
+    )
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} the file has an empty signature field, and its form says so: {place and place['kind']}, flags {flagged}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} the file has an empty signature field, and its form says so: {place and place['kind']}, flags {flagged}"
+    )
     wanted["Signature 1"] = ("other", False)
     only = set(fields) == set(wanted)
     ok &= only
@@ -423,31 +547,67 @@ def placed_fields(saved: Path, binary: Path) -> bool:
     declared = saved.read_bytes().count(b"/BC")
     good = declared == 3
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} three fields declare a border, the ones placed with it: {declared}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} three fields declare a border, the ones placed with it: {declared}"
+    )
     # The page says its fields are tabbed through in rows, which a save that
     # adds a field writes.
     import re
+
     rows = len(re.findall(rb"/Tabs\s*/R", saved.read_bytes()))
     good = rows >= 1
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} the page tells a reader to tab through its fields in rows: {rows}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} the page tells a reader to tab through its fields in rows: {rows}"
+    )
     # The second button's value was changed in the window after the group was
     # saved, so the group is answered with the new value and refuses the old.
     filled = saved.with_name("filled.pdf")
     answers = saved.with_name("answers.json")
     answers.write_text(json.dumps({"Pay": "Choice 2"}))
-    old = subprocess.run([str(tool), "fill", str(saved), "-o", str(saved.with_name("filled-old.pdf")), "--values", str(answers)],
-                         capture_output=True, text=True, timeout=120, check=False)
+    old = subprocess.run(
+        [
+            str(tool),
+            "fill",
+            str(saved),
+            "-o",
+            str(saved.with_name("filled-old.pdf")),
+            "--values",
+            str(answers),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     good = old.returncode != 0
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} tpdf fill refuses the value the button no longer has: {(old.stderr or old.stdout).strip()[:120]}")
-    answers.write_text(json.dumps({"Name": "Ada", "Text 2": "one\ntwo", "Checkbox 1": True,
-                                   "Dropdown 1": "No, by post", "Pay": "By post"}))
-    done = subprocess.run([str(tool), "fill", str(saved), "-o", str(filled), "--values", str(answers)],
-                          capture_output=True, text=True, timeout=120, check=False)
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} tpdf fill refuses the value the button no longer has: {(old.stderr or old.stdout).strip()[:120]}"
+    )
+    answers.write_text(
+        json.dumps(
+            {
+                "Name": "Ada",
+                "Text 2": "one\ntwo",
+                "Checkbox 1": True,
+                "Dropdown 1": "No, by post",
+                "Pay": "By post",
+            }
+        )
+    )
+    done = subprocess.run(
+        [str(tool), "fill", str(saved), "-o", str(filled), "--values", str(answers)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     good = done.returncode == 0
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} tpdf fill answers all five: {(done.stderr or done.stdout).strip()[:200]}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} tpdf fill answers all five: {(done.stderr or done.stdout).strip()[:200]}"
+    )
     return bool(ok)
 
 
@@ -459,32 +619,51 @@ def turned_fields(saved: Path, binary: Path) -> bool:
     and a half turn on the other. `tpdf fill` then answers both.
     """
     import re
+
     tool = binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
     print("--- the saved file, read by the command-line tool ---")
-    listed = subprocess.run([str(tool), "fields", str(saved), "--json"],
-                            capture_output=True, text=True, timeout=120, check=False)
+    listed = subprocess.run(
+        [str(tool), "fields", str(saved), "--json"],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     try:
         fields = json.loads(listed.stdout)["fields"]
     except (ValueError, KeyError):
         print(f"[FAIL] tpdf fields could not read the saved file: {listed.stderr.strip()}")
         return False
     names = sorted(f["name"] for f in fields)
-    ok = len(fields) == 2 and all(f["kind"] == "text" and f["editable"] is True and f["pages"] == [1] for f in fields)
-    print(f"{'[OK]  ' if ok else '[FAIL]'} the file has two fillable text fields on page 1: {names}")
+    ok = len(fields) == 2 and all(
+        f["kind"] == "text" and f["editable"] is True and f["pages"] == [1] for f in fields
+    )
+    print(
+        f"{'[OK]  ' if ok else '[FAIL]'} the file has two fillable text fields on page 1: {names}"
+    )
     data = saved.read_bytes()
     # Without object streams, so the turn a field declares is in the bytes.
     turns = {degrees: len(re.findall(rb"/R\s+%d\b" % degrees, data)) for degrees in (90, 180)}
     good = turns == {90: 1, 180: 1}
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} one declares a quarter turn and one a half turn: {turns}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} one declares a quarter turn and one a half turn: {turns}"
+    )
     filled = saved.with_name("filled.pdf")
     answers = saved.with_name("answers.json")
     answers.write_text(json.dumps({name: "Ada" for name in names}))
-    done = subprocess.run([str(tool), "fill", str(saved), "-o", str(filled), "--values", str(answers)],
-                          capture_output=True, text=True, timeout=120, check=False)
+    done = subprocess.run(
+        [str(tool), "fill", str(saved), "-o", str(filled), "--values", str(answers)],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     good = done.returncode == 0
     ok &= good
-    print(f"{'[OK]  ' if good else '[FAIL]'} tpdf fill answers both: {(done.stderr or done.stdout).strip()[:200]}")
+    print(
+        f"{'[OK]  ' if good else '[FAIL]'} tpdf fill answers both: {(done.stderr or done.stdout).strip()[:200]}"
+    )
     return bool(ok)
 
 
@@ -502,8 +681,8 @@ def scan_pdf(png: bytes, dpi: int, pages: int) -> bytes:
     assert png[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
     at, data, width, height = 8, b"", 0, 0
     while at < len(png):
-        (length,) = struct.unpack(">I", png[at:at + 4])
-        kind, body = png[at + 4:at + 8], png[at + 8:at + 8 + length]
+        (length,) = struct.unpack(">I", png[at : at + 4])
+        kind, body = png[at + 4 : at + 8], png[at + 8 : at + 8 + length]
         if kind == b"IHDR":
             width, height, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", body)
             assert (depth, colour, interlace) == (8, 6, 0), "expected 8-bit RGBA, not interlaced"
@@ -512,7 +691,10 @@ def scan_pdf(png: bytes, dpi: int, pages: int) -> bytes:
         at += 12 + length
     raw, stride, rows, before = zlib.decompress(data), width * 4, [], bytes(width * 4)
     for y in range(height):
-        kind, line = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        kind, line = (
+            raw[y * (stride + 1)],
+            bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)]),
+        )
         for x in range(stride):
             left = line[x - 4] if x >= 4 else 0
             up, corner = before[x], before[x - 4] if x >= 4 else 0
@@ -524,7 +706,9 @@ def scan_pdf(png: bytes, dpi: int, pages: int) -> bytes:
                 line[x] = (line[x] + (left + up) // 2) & 255
             elif kind == 4:
                 p = left + up - corner
-                nearest = min((abs(p - left), 0, left), (abs(p - up), 1, up), (abs(p - corner), 2, corner))[2]
+                nearest = min(
+                    (abs(p - left), 0, left), (abs(p - up), 1, up), (abs(p - corner), 2, corner)
+                )[2]
                 line[x] = (line[x] + nearest) & 255
         before = bytes(line)
         rows.append(bytes(b for i, b in enumerate(line) if i % 4 != 3))
@@ -537,7 +721,8 @@ def scan_pdf(png: bytes, dpi: int, pages: int) -> bytes:
         f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode(),
         f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} /ColorSpace /DeviceRGB"
         f" /BitsPerComponent 8 /Filter /FlateDecode /Length {len(pixels)} >>\nstream\n".encode()
-        + pixels + b"\nendstream",
+        + pixels
+        + b"\nendstream",
         f"<< /Length {len(content)} >>\nstream\n".encode() + content + b"\nendstream",
     ] + [
         f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w_pt} {h_pt}] /Contents 4 0 R"
@@ -551,7 +736,9 @@ def scan_pdf(png: bytes, dpi: int, pages: int) -> bytes:
     start = len(out)
     out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
     out += b"".join(f"{offset:010} 00000 n \n".encode() for offset in offsets)
-    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
+    out += (
+        f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
+    )
     return bytes(out)
 
 
@@ -582,8 +769,13 @@ def smaller_files(source: Path, directory: Path, binary: Path) -> bool:
     tool = binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
 
     def pages(path: Path) -> object:
-        done = subprocess.run([str(tool), "info", str(path), "--json"],
-                              capture_output=True, text=True, timeout=120, check=False)
+        done = subprocess.run(
+            [str(tool), "info", str(path), "--json"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
         try:
             return json.loads(done.stdout)["files"][0]["document"]["pages"]
         except (ValueError, KeyError, IndexError):
@@ -616,7 +808,9 @@ def picture_inputs(directory: Path) -> list[Path]:
     import zlib
 
     def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        return (
+            struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+        )
 
     paths = []
     for name, width, height, colour in (
@@ -626,8 +820,12 @@ def picture_inputs(directory: Path) -> list[Path]:
         header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
         rows = (b"\x00" + colour * width) * height
         path = directory / name
-        path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
-                         + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+        path.write_bytes(
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(rows))
+            + chunk(b"IEND", b"")
+        )
         paths.append(path)
     return paths
 
@@ -642,8 +840,13 @@ def picture_files(directory: Path, binary: Path) -> bool:
     album = directory / "album.pdf"
     checks = []
     if album.is_file():
-        done = subprocess.run([str(tool), "info", str(album), "--json"],
-                              capture_output=True, text=True, timeout=120, check=False)
+        done = subprocess.run(
+            [str(tool), "info", str(album), "--json"],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
         try:
             described = json.loads(done.stdout)["files"][0]["document"]
         except (ValueError, KeyError, IndexError):
@@ -652,8 +855,10 @@ def picture_files(directory: Path, binary: Path) -> bool:
         extents = [(size["width_pt"], size["height_pt"]) for size in sizes]
         checks = [
             ("album.pdf has two pages", described.get("pages") == 2),
-            (f"the pages have their pictures' sizes in selection order: {extents}",
-             extents == [(96, 48), (48, 96)]),
+            (
+                f"the pages have their pictures' sizes in selection order: {extents}",
+                extents == [(96, 48), (48, 96)],
+            ),
         ]
     else:
         checks = [("album.pdf was written", False)]
@@ -679,7 +884,9 @@ def protected_files(directory: Path, binary: Path) -> bool:
         if password is not None:
             command += ["--password-env", "TPDF_CHECK_PASSWORD"]
             env["TPDF_CHECK_PASSWORD"] = password
-        done = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False, env=env)
+        done = subprocess.run(
+            command, capture_output=True, text=True, timeout=120, check=False, env=env
+        )
         return done.returncode, done.stdout
 
     locked, opened = directory / "locked.pdf", directory / "open.pdf"
@@ -688,7 +895,10 @@ def protected_files(directory: Path, binary: Path) -> bool:
         checks = [
             ("locked.pdf gives no text without the password", text(locked, None)[0] == 3),
             ("locked.pdf gives no text with another password", text(locked, "another")[0] == 3),
-            ("locked.pdf gives its text with the password", "quartz" in text(locked, "sample-cafe\u0301-\uff21")[1]),
+            (
+                "locked.pdf gives its text with the password",
+                "quartz" in text(locked, "sample-cafe\u0301-\uff21")[1],
+            ),
             ("open.pdf gives its text unasked", "quartz" in text(opened, None)[1]),
             ("open.pdf holds no encryption dictionary", b"/Encrypt" not in opened.read_bytes()),
         ]
@@ -720,8 +930,14 @@ def text_added_files(directory: Path, binary: Path, source: Path) -> bool:
     tool = binary.resolve().parent / ("tpdf-cli.exe" if os.name == "nt" else "tpdf-cli")
 
     def report(*args: str) -> dict:
-        done = subprocess.run([str(tool), *args, "--json"], capture_output=True, text=True,
-                              encoding="utf-8", timeout=120, check=False)
+        done = subprocess.run(
+            [str(tool), *args, "--json"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=120,
+            check=False,
+        )
         return json.loads(done.stdout) if done.returncode == 0 else {}
 
     def hits(path: Path, phrase: str) -> list[int]:
@@ -734,20 +950,41 @@ def text_added_files(directory: Path, binary: Path, source: Path) -> bool:
         original = report("text", str(source)).get("pages", [])
         last = len(original)
         checks += [
-            ("numbered.pdf holds its first page's number", hits(numbered, f"Seite 1 von {last}") == [1]),
-            (f"and its last page's, Seite {last} von {last}", hits(numbered, f"Seite {last} von {last}") == [last]),
+            (
+                "numbered.pdf holds its first page's number",
+                hits(numbered, f"Seite 1 von {last}") == [1],
+            ),
+            (
+                f"and its last page's, Seite {last} von {last}",
+                hits(numbered, f"Seite {last} von {last}") == [last],
+            ),
             ("watermarked.pdf holds DRAFT on page 1 alone", hits(marked, "DRAFT") == [1]),
-            ("greek.pdf holds its first page's Greek number", hits(greek, f"Σελίδα 1 από {last}") == [1]),
+            (
+                "greek.pdf holds its first page's Greek number",
+                hits(greek, f"Σελίδα 1 από {last}") == [1],
+            ),
         ]
         for output in (numbered, marked, greek):
             pages = report("text", str(output)).get("pages", [])
-            checks.append((f"{output.name} keeps the source pages and their tagged body text",
-                           last > 0 and len(pages) == last and all(
-                               after == before for before, after in zip(original, pages)
-                               if before["order"] == "tagged")))
+            checks.append(
+                (
+                    f"{output.name} keeps the source pages and their tagged body text",
+                    last > 0
+                    and len(pages) == last
+                    and all(
+                        after == before
+                        for before, after in zip(original, pages)
+                        if before["order"] == "tagged"
+                    ),
+                )
+            )
             if output == marked and original and original[0]["order"] == "geometric":
-                checks.append(("geometric order reads the watermark after the page's own text",
-                               bool(pages) and pages[0]["text"].rstrip().endswith("DRAFT")))
+                checks.append(
+                    (
+                        "geometric order reads the watermark after the page's own text",
+                        bool(pages) and pages[0]["text"].rstrip().endswith("DRAFT"),
+                    )
+                )
     else:
         checks.append((f"{', '.join(ADDED_TEXT_FILES)} were written", False))
     extra = sorted(p.name for p in directory.iterdir() if p.name not in ADDED_TEXT_FILES)
@@ -771,8 +1008,10 @@ def signed_files(directory: Path) -> bool:
         good = present == wanted
         ok = ok and good
         verdict = "written" if present else "not written"
-        print(f"[{'OK' if good else 'FAIL'}]   the {name} signing: {verdict}"
-              f" ({path.stat().st_size if path.exists() else 0} bytes)")
+        print(
+            f"[{'OK' if good else 'FAIL'}]   the {name} signing: {verdict}"
+            f" ({path.stat().st_size if path.exists() else 0} bytes)"
+        )
     return ok
 
 

@@ -36,7 +36,9 @@ WINDOWS_MODULE = ROOT / "node_modules" / "@tauri-apps" / "cli-win32-x64-msvc"
 def pinned_folder() -> str:
     found = re.findall(r"^\s*\$nsis = '([^']+)'\s*$", SCRIPT.read_text(encoding="utf-8"), re.M)
     if len(found) != 1:
-        raise SystemExit(f"[FAIL] expected one `$nsis = '...'` line in {SCRIPT.name}, found {len(found)}")
+        raise SystemExit(
+            f"[FAIL] expected one `$nsis = '...'` line in {SCRIPT.name}, found {len(found)}"
+        )
     return found[0]
 
 
@@ -55,15 +57,19 @@ def main() -> int:
             return 1
         module = modules[0]
     else:
-        print(f"[SKIP] the Windows Tauri CLI is not installed on {sys.platform}; CI's Windows leg runs this")
+        print(
+            f"[SKIP] the Windows Tauri CLI is not installed on {sys.platform}; CI's Windows leg runs this"
+        )
         return 0
 
     # The whole set, not a substring count: `NSIS` alone occurs all over the
     # module, so `$nsis = 'NSIS'` would pass a `folder in module` test.
     named = sorted({m.decode() for m in re.findall(rb"NSIS-\d+(?:\.\d+)+", module.read_bytes())})
     if named != [folder]:
-        print(f"[FAIL] {module.name} names the NSIS folder(s) {named}, but {SCRIPT.name} copies "
-              f"{folder!r}; the bundler moved to another NSIS (see this script's docstring)")
+        print(
+            f"[FAIL] {module.name} names the NSIS folder(s) {named}, but {SCRIPT.name} copies "
+            f"{folder!r}; the bundler moved to another NSIS (see this script's docstring)"
+        )
         return 1
     print(f"[OK] {module.name} names one NSIS folder, {folder!r}, the one {SCRIPT.name} copies")
     return 0

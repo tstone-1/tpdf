@@ -56,7 +56,12 @@ CONTACT = [
 
 def line_box(text: str, font: str, size: float, baseline: float, x: float = LEFT) -> list[float]:
     """The box around one line, in display space, with a little air."""
-    return [x - 2, baseline - size * 0.85, x + stringWidth(text, font, size) + 2, baseline + size * 0.3]
+    return [
+        x - 2,
+        baseline - size * 0.85,
+        x + stringWidth(text, font, size) + 2,
+        baseline + size * 0.3,
+    ]
 
 
 def build(path: Path) -> dict[str, list[float]]:
@@ -66,7 +71,14 @@ def build(path: Path) -> dict[str, list[float]]:
     canvas.setAuthor("Example Port Authority")
     regions: dict[str, list[float]] = {}
 
-    def text(value: str, top: float, font: str = "Helvetica", size: float = 11, colour=INK, x: float = LEFT) -> None:
+    def text(
+        value: str,
+        top: float,
+        font: str = "Helvetica",
+        size: float = 11,
+        colour=INK,
+        x: float = LEFT,
+    ) -> None:
         canvas.setFont(font, size)
         canvas.setFillColor(colour)
         canvas.drawString(x, HEIGHT - top, value)
@@ -101,7 +113,13 @@ def build(path: Path) -> dict[str, list[float]]:
     for row, cells in enumerate(ROWS):
         top = 412 + row * 24
         for x, cell in zip(columns, cells):
-            text(cell, top, "Helvetica-Bold" if row == 0 else "Helvetica", colour=SOFT if row == 0 else INK, x=x)
+            text(
+                cell,
+                top,
+                "Helvetica-Bold" if row == 0 else "Helvetica",
+                colour=SOFT if row == 0 else INK,
+                x=x,
+            )
         canvas.line(LEFT, HEIGHT - (top + 8), WIDTH - LEFT, HEIGHT - (top + 8))
     regions["box"] = [LEFT - 6, 412 + 24 - 15, WIDTH - LEFT + 6, 412 + 24 + 7]
     canvas.showPage()
@@ -130,11 +148,13 @@ def build(path: Path) -> dict[str, list[float]]:
     canvas.bookmarkPage("method")
     canvas.addOutlineEntry("Method", "method", level=0)
     text("Method", 104, "Helvetica-Bold", 20)
-    for at, value in enumerate([
-        "Each station carried one pressure gauge, read every ten minutes.",
-        "Gauges were levelled against the harbour datum before and after the season.",
-        "Gaps shorter than one hour were filled from the nearest station.",
-    ]):
+    for at, value in enumerate(
+        [
+            "Each station carried one pressure gauge, read every ten minutes.",
+            "Gauges were levelled against the harbour datum before and after the season.",
+            "Gaps shorter than one hour were filled from the nearest station.",
+        ]
+    ):
         text(value, 140 + at * 18)
     canvas.showPage()
     canvas.save()

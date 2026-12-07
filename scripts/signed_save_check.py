@@ -5,6 +5,7 @@ Usage: uv run scripts/signed_save_check.py <checks-executable> <signed-fixture.p
 Two separate launches prove cancellation leaves identical bytes and acceptance
 writes the edit. The app drives its own modal, requiring no OS Accessibility grant.
 """
+
 import argparse
 import os
 from pathlib import Path
@@ -27,14 +28,26 @@ def main() -> int:
             pdf = room / f"synthetic-{action}.pdf"
             pdf.write_bytes(original)
             log = room / f"{action}.log"
-            env = dict(os.environ, TPDF_OPENCHECK=f"signed-save-{action}:{pdf}", TPDF_SESSION_FILE=str(room / "session.json"))
+            env = dict(
+                os.environ,
+                TPDF_OPENCHECK=f"signed-save-{action}:{pdf}",
+                TPDF_SESSION_FILE=str(room / "session.json"),
+            )
             with log.open("wb") as output:
-                process = subprocess.Popen([str(args.binary.resolve())], env=env, stdout=output, stderr=subprocess.STDOUT, start_new_session=os.name != "nt")
+                process = subprocess.Popen(
+                    [str(args.binary.resolve())],
+                    env=env,
+                    stdout=output,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=os.name != "nt",
+                )
                 try:
                     code = process.wait(timeout=60)
                 except subprocess.TimeoutExpired:
                     if os.name == "nt":
-                        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], check=False)
+                        subprocess.run(
+                            ["taskkill", "/PID", str(process.pid), "/T", "/F"], check=False
+                        )
                     else:
                         os.killpg(process.pid, signal.SIGKILL)
                     process.wait(timeout=10)

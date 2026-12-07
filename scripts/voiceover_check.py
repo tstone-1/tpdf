@@ -87,8 +87,12 @@ def osa(*lines: str, timeout: float = 15) -> str:
 
 
 def phrase() -> str:
-    return osa("with timeout of 5 seconds", 'tell application "VoiceOver" to get content of last phrase',
-               "end timeout", timeout=10)
+    return osa(
+        "with timeout of 5 seconds",
+        'tell application "VoiceOver" to get content of last phrase',
+        "end timeout",
+        timeout=10,
+    )
 
 
 def keystroke(text: str, using: str = "") -> None:
@@ -106,12 +110,16 @@ def quoted(text: str) -> str:
 
 
 def front() -> str:
-    return osa('tell application "System Events" to get unix id of first process whose frontmost is true')
+    return osa(
+        'tell application "System Events" to get unix id of first process whose frontmost is true'
+    )
 
 
 def focused_role() -> str:
-    return osa('tell application "System Events" to tell (first process whose frontmost is true) '
-               'to get role of (value of attribute "AXFocusedUIElement")')
+    return osa(
+        'tell application "System Events" to tell (first process whose frontmost is true) '
+        'to get role of (value of attribute "AXFocusedUIElement")'
+    )
 
 
 def ensure_front(app: MacCheckApp) -> None:
@@ -171,7 +179,9 @@ def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> tuple[list[Step], float]
     steps.append(Step("preview", time.time(), expect=["Extract 2 pages · printed as 1–2"]))
     keystroke("3-4")
     time.sleep(3)
-    steps.append(Step("preview more", time.time(), expect=["Extract 3 pages · printed as 1–2, App-A"]))
+    steps.append(
+        Step("preview more", time.time(), expect=["Extract 3 pages · printed as 1–2, App-A"])
+    )
     keystroke(",7")
     time.sleep(3)
     ensure_front(app)
@@ -216,8 +226,13 @@ def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> tuple[list[Step], float]
     # Find previous, and the walk would go on with nothing saved.
     for _ in range(20):
         time.sleep(0.5)
-        if osa('tell application "System Events" to tell process "tpdf" '
-               'to get exists sheet 1 of window 1') == "true":
+        if (
+            osa(
+                'tell application "System Events" to tell process "tpdf" '
+                "to get exists sheet 1 of window 1"
+            )
+            == "true"
+        ):
             break
     else:
         raise Lost("Enter on 3-4 opened no save sheet")
@@ -239,10 +254,19 @@ def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> tuple[list[Step], float]
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("app", nargs="?", type=Path, default=DEFAULT_APP,
-                        help="the .app, or the executable inside it")
-    parser.add_argument("--pdf", type=Path, default=DEFAULT_PDF,
-                        help="a document labelled i, ii, 1-4, App-A, App-B (the fixture)")
+    parser.add_argument(
+        "app",
+        nargs="?",
+        type=Path,
+        default=DEFAULT_APP,
+        help="the .app, or the executable inside it",
+    )
+    parser.add_argument(
+        "--pdf",
+        type=Path,
+        default=DEFAULT_PDF,
+        help="a document labelled i, ii, 1-4, App-A, App-B (the fixture)",
+    )
     parser.add_argument("--keep", type=Path, help="keep what was said in this folder")
     args = parser.parse_args()
 
@@ -257,8 +281,10 @@ def main() -> int:
             print(f"[FAIL] {what} is not at {path}")
             return 2
     if not ENABLED.exists():
-        print("[FAIL] VoiceOver cannot be read from a script: tick *Allow VoiceOver to be "
-              "controlled with AppleScript* in VoiceOver Utility, General")
+        print(
+            "[FAIL] VoiceOver cannot be read from a script: tick *Allow VoiceOver to be "
+            "controlled with AppleScript* in VoiceOver Utility, General"
+        )
         return 2
     if running("tpdf"):
         print("[FAIL] tpdf is already running; quit it first, or its window is not this run's")
@@ -295,7 +321,8 @@ def main() -> int:
         if args.keep:
             args.keep.mkdir(parents=True, exist_ok=True)
             (args.keep / "voiceover.txt").write_text(
-                "".join(f"{at:.2f}\t{text}\n" for at, text in said), encoding="utf-8")
+                "".join(f"{at:.2f}\t{text}\n" for at, text in said), encoding="utf-8"
+            )
         if not said:
             print("[FAIL] VoiceOver said nothing that could be read")
             return 2
@@ -304,7 +331,10 @@ def main() -> int:
             failures.append("the document changed on disk, and the walk only extracts from it")
         if not (scratch / EXTRACTED).is_file():
             failures.append(f"extracted: no {EXTRACTED} was written")
-        print(f"[..]   {len(said)} phrases" + (f", kept in {args.keep / 'voiceover.txt'}" if args.keep else ""))
+        print(
+            f"[..]   {len(said)} phrases"
+            + (f", kept in {args.keep / 'voiceover.txt'}" if args.keep else "")
+        )
         for failure in failures:
             print(f"[FAIL] {failure}")
         checks = sum(len(step.expect) + len(step.forbid) for step in steps) + 2
@@ -315,8 +345,12 @@ def main() -> int:
         return 0
     finally:
         if started:
-            subprocess.run(["osascript", "-e", 'tell application "VoiceOver" to quit'],
-                           capture_output=True, timeout=15, check=False)
+            subprocess.run(
+                ["osascript", "-e", 'tell application "VoiceOver" to quit'],
+                capture_output=True,
+                timeout=15,
+                check=False,
+            )
         shutil.rmtree(scratch, ignore_errors=True)
 
 

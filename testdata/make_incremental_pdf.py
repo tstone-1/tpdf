@@ -172,17 +172,12 @@ def build_plain(pages: int, label: str, indirect_annots: bool = False) -> bytes:
                 HEIGHT - 96,
             ),
         )
-        annots = (
-            b" /Annots %d 0 R" % annots_id
-            if annots_id is not None and index == 0
-            else b""
-        )
+        annots = b" /Annots %d 0 R" % annots_id if annots_id is not None and index == 0 else b""
         pdf.put(
             page_id,
             b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d]"
             b" /Resources << /Font << /F1 %d 0 R >> >>"
-            b"%s /Contents %d 0 R >>"
-            % (pages_id, WIDTH, HEIGHT, font, annots, content),
+            b"%s /Contents %d 0 R >>" % (pages_id, WIDTH, HEIGHT, font, annots, content),
         )
 
     pdf.put(pages_id, b"<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, pages))
@@ -272,9 +267,7 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
     from datetime import datetime, timedelta, timezone
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    name = x509.Name(
-        [x509.NameAttribute(x509.NameOID.COMMON_NAME, "tpdf spike 0.6 test signer")]
-    )
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "tpdf spike 0.6 test signer")])
     now = datetime.now(timezone.utc)
     cert = (
         x509.CertificateBuilder()
@@ -303,9 +296,7 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
     )
 
     signer = signers.SimpleSigner(
-        signing_cert=asn1_x509.Certificate.load(
-            cert.public_bytes(serialization.Encoding.DER)
-        ),
+        signing_cert=asn1_x509.Certificate.load(cert.public_bytes(serialization.Encoding.DER)),
         # pyhanko works in asn1crypto types throughout, so the key has to cross
         # over as DER rather than as a `cryptography` object.
         signing_key=asn1_keys.PrivateKeyInfo.load(
@@ -336,7 +327,6 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
     return True
 
 
-
 def _chain(common_name: str, issuer=None, not_before=None, not_after=None):
     """A certificate and its key, self-issued or signed by `issuer`.
 
@@ -364,9 +354,7 @@ def _chain(common_name: str, issuer=None, not_before=None, not_after=None):
         .serial_number(x509.random_serial_number())
         .not_valid_before(not_before or now - timedelta(days=1))
         .not_valid_after(not_after or now + timedelta(days=3650))
-        .add_extension(
-            x509.BasicConstraints(ca=not authority, path_length=None), critical=True
-        )
+        .add_extension(x509.BasicConstraints(ca=not authority, path_length=None), critical=True)
     )
     return builder.sign(issuer[1] if authority else key, hashes.SHA256()), key
 
@@ -405,13 +393,9 @@ def sign_twice(source: bytes, out_path: str) -> bool:
         from pyhanko_certvalidator.registry import SimpleCertificateStore
 
         store = SimpleCertificateStore()
-        store.register(
-            asn1_x509.Certificate.load(root[0].public_bytes(serialization.Encoding.DER))
-        )
+        store.register(asn1_x509.Certificate.load(root[0].public_bytes(serialization.Encoding.DER)))
         return signers.SimpleSigner(
-            signing_cert=asn1_x509.Certificate.load(
-                cert.public_bytes(serialization.Encoding.DER)
-            ),
+            signing_cert=asn1_x509.Certificate.load(cert.public_bytes(serialization.Encoding.DER)),
             signing_key=asn1_keys.PrivateKeyInfo.load(
                 key.private_bytes(
                     serialization.Encoding.DER,
@@ -447,7 +431,6 @@ def sign_twice(source: bytes, out_path: str) -> bool:
     with open(out_path, "wb") as handle:
         handle.write(current)
     return True
-
 
 
 # The instant the dummy TSA attests, pinned so a test can assert it.
@@ -534,15 +517,11 @@ def sign_with_timestamp(source: bytes, out_path: str) -> bool:
     writer = IncrementalPdfFileWriter(io.BytesIO(source))
     fields.append_signature_field(
         writer,
-        fields.SigFieldSpec(
-            sig_field_name="Signature1", on_page=0, box=(60, 60, 260, 120)
-        ),
+        fields.SigFieldSpec(sig_field_name="Signature1", on_page=0, box=(60, 60, 260, 120)),
     )
     meta = signers.PdfSignatureMetadata(field_name="Signature1")
     with open(out_path, "wb") as handle:
-        signers.sign_pdf(
-            writer, meta, signer=signer, timestamper=stamper, output=handle
-        )
+        signers.sign_pdf(writer, meta, signer=signer, timestamper=stamper, output=handle)
     return True
 
 
@@ -818,9 +797,7 @@ def sign_variant(source: bytes, out_path: str, key_kind: str, pss: bool, md: str
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     else:
         key = ec.generate_private_key(ec.SECP256R1() if key_kind == "p256" else ec.SECP384R1())
-    name = x509.Name(
-        [x509.NameAttribute(x509.NameOID.COMMON_NAME, f"tpdf {key_kind} test signer")]
-    )
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, f"tpdf {key_kind} test signer")])
     now = datetime.now(timezone.utc)
     cert = (
         x509.CertificateBuilder()
@@ -956,8 +933,7 @@ def build_nested_field(blob: bytes) -> bytes:
         page_id,
         b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] "
         b"/Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R "
-        b"/Annots [ %d 0 R ] >>"
-        % (pages_id, WIDTH, HEIGHT, font, content, leaf_id),
+        b"/Annots [ %d 0 R ] >>" % (pages_id, WIDTH, HEIGHT, font, content, leaf_id),
     )
     pdf.put(
         pages_id,

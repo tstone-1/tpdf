@@ -97,7 +97,9 @@ def seed_clipboard() -> bool:
     script = """on run argv
         set the clipboard to {«class PNGf»:(read (POSIX file (item 1 of argv)) as «class PNGf»), «class utf8»:(item 2 of argv)}
     end run"""
-    done = subprocess.run(["osascript", "-e", script, str(ICON), PASTED_TEXT], capture_output=True, text=True)
+    done = subprocess.run(
+        ["osascript", "-e", script, str(ICON), PASTED_TEXT], capture_output=True, text=True
+    )
     if done.returncode != 0:
         print(f"[FAIL] could not put {ICON.name} on the clipboard: {done.stderr.strip()}")
         return False

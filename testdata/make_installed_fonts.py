@@ -30,6 +30,7 @@ carries the right name.
 --check regenerates in memory and compares byte for byte, so a hand edit or a
 fontTools release that changes the output is a failure rather than a drift.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -50,8 +51,14 @@ def advance(ch: str) -> int:
     return 512 if ch == " " else 900 + (ord(ch) * 37) % 400
 
 
-def build(characters: str, *, ps_name: str = NAME, cff: bool = False,
-          adobe_names: bool = False, cff_upem: int = 1000) -> bytes:
+def build(
+    characters: str,
+    *,
+    ps_name: str = NAME,
+    cff: bool = False,
+    adobe_names: bool = False,
+    cff_upem: int = 1000,
+) -> bytes:
     from fontTools.agl import UV2AGL
     from fontTools.fontBuilder import FontBuilder
     from fontTools.pens.t2CharStringPen import T2CharStringPen
@@ -65,8 +72,9 @@ def build(characters: str, *, ps_name: str = NAME, cff: bool = False,
     builder = FontBuilder(upem, isTTF=not cff)
     builder.setupGlyphOrder(order)
     shared = {0xA0: "space"} if cff and not adobe_names else {}
-    builder.setupCharacterMap({32: "space", **shared,
-                               **{ord(ch): name for ch, name in names.items()}})
+    builder.setupCharacterMap(
+        {32: "space", **shared, **{ord(ch): name for ch, name in names.items()}}
+    )
     widths = {".notdef": round(1000 * scale), "space": round(advance(" ") * scale)}
     glyphs = {}
     for name in order:
@@ -97,11 +105,22 @@ def build(characters: str, *, ps_name: str = NAME, cff: bool = False,
     builder.setupHorizontalMetrics({name: (widths[name], 0) for name in order})
     builder.setupHorizontalHeader(ascent=round(1800 * scale), descent=round(-400 * scale))
     family = "TPDF Other Sans" if ps_name != NAME else "TPDF Installed Sans"
-    builder.setupNameTable({"familyName": family, "styleName": "Regular",
-                            "uniqueFontIdentifier": f"{ps_name}-1",
-                            "fullName": family, "psName": ps_name})
-    builder.setupOS2(sTypoAscender=round(1800 * scale), sTypoDescender=round(-400 * scale),
-                     usWinAscent=round(1800 * scale), usWinDescent=round(400 * scale), fsType=0)
+    builder.setupNameTable(
+        {
+            "familyName": family,
+            "styleName": "Regular",
+            "uniqueFontIdentifier": f"{ps_name}-1",
+            "fullName": family,
+            "psName": ps_name,
+        }
+    )
+    builder.setupOS2(
+        sTypoAscender=round(1800 * scale),
+        sTypoDescender=round(-400 * scale),
+        usWinAscent=round(1800 * scale),
+        usWinDescent=round(400 * scale),
+        fsType=0,
+    )
     builder.setupPost()
     builder.font["head"].created = builder.font["head"].modified = 3800000000
     output = io.BytesIO()

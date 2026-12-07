@@ -45,6 +45,7 @@ Exit 0 only when every reader agrees. Run it from outside the checkout's
 environment (`uv run` makes none here: it needs `--with pypdf --with pdfplumber`
 and nothing else).
 """
+
 import argparse
 import hashlib
 import json
@@ -75,12 +76,19 @@ EDITS = [
 # (a substring naming one run, the sentence typed after it): each run is full
 # to the page with it, so each wraps. Only letters the embedded subset has.
 WRAPS = [
-    ("model EX-1.", " It is described here for illustration only and it represents nothing at "
-     "all, as the sample maker gives no undertaking."),
-    ("requirements listed here:", " The same rulebook is described here for illustration only "
-     "and represents nothing."),
-    ("gives no undertaking;", " the sample maker gives no undertaking for the demonstration "
-     "widget described."),
+    (
+        "model EX-1.",
+        " It is described here for illustration only and it represents nothing at "
+        "all, as the sample maker gives no undertaking.",
+    ),
+    (
+        "requirements listed here:",
+        " The same rulebook is described here for illustration only and represents nothing.",
+    ),
+    (
+        "gives no undertaking;",
+        " the sample maker gives no undertaking for the demonstration widget described.",
+    ),
 ]
 LABEL = re.compile(r"^(?:\d+\.|\u2022)(?:\s+|$)")
 SWIFT = """import Foundation
@@ -119,8 +127,11 @@ def canonical(value, pages, depth=0):
     if isinstance(value, StreamObject):
         return ("stream", hashlib.sha256(value.get_data()).hexdigest())
     if isinstance(value, DictionaryObject):
-        return {str(key): canonical(item, pages, depth + 1)
-                for key, item in value.items() if key != "/P"}
+        return {
+            str(key): canonical(item, pages, depth + 1)
+            for key, item in value.items()
+            if key != "/P"
+        }
     if isinstance(value, ArrayObject):
         return [canonical(item, pages, depth + 1) for item in value]
     if isinstance(value, float):
@@ -138,7 +149,8 @@ def describe(path):
             program = font.get_object()["/FontDescriptor"].get("/FontFile2")
             if program is not None:
                 fonts[str(font.get_object()["/BaseFont"])] = hashlib.sha256(
-                    program.get_object().get_data()).hexdigest()
+                    program.get_object().get_data()
+                ).hexdigest()
     return {
         "text": words(reader.pages[0].extract_text()),
         "structure": canonical(root, pages),
@@ -240,8 +252,13 @@ def main():
             up = lambda value: math.ceil(value * 1000) / 1000
             size = runs[0]["size"]
             request["layout"] = {
-                "width": max(up(runs[0]["advance"]), 0.1), "height": up(size * 1.25),
-                "size": up(size), "wrap": False, "font": "original", "grow": True}
+                "width": max(up(runs[0]["advance"]), 0.1),
+                "height": up(size * 1.25),
+                "size": up(size),
+                "wrap": False,
+                "font": "original",
+                "grow": True,
+            }
         requests.append(request)
     plan = options.directory / "requests.json"
     plan.write_text(json.dumps(requests), encoding="utf-8")
@@ -250,8 +267,10 @@ def main():
     edited = result / "edited.pdf"
     if not edited.is_file():
         fail("the round trip wrote no edited.pdf")
-    print(f"[OK] {len(found['runs'])} runs offered; four edited; preview, save and "
-          "untouched pixels agree")
+    print(
+        f"[OK] {len(found['runs'])} runs offered; four edited; preview, save and "
+        "untouched pixels agree"
+    )
 
     before, after = describe(source), describe(edited)
     # Where the comparisons must fail.
@@ -259,8 +278,11 @@ def main():
         fail("the unedited source passed as the result")
     renamed = options.directory / "renamed.pdf"
     writer = PdfWriter(clone_from=str(edited))
-    styles = [obj for obj in writer._objects
-              if isinstance(obj, DictionaryObject) and obj.get("/S") == "/Example Numbers"]
+    styles = [
+        obj
+        for obj in writer._objects
+        if isinstance(obj, DictionaryObject) and obj.get("/S") == "/Example Numbers"
+    ]
     if not styles:
         fail("the export has no list paragraph under its style's name")
     styles[0][NameObject("/S")] = NameObject("/P")
@@ -276,8 +298,10 @@ def main():
     why = compare(before, after)
     if why:
         fail(f"pypdf: {why}")
-    print(f"[OK] pypdf: text, {sum(1 for _ in walk(after['structure']))} structure values, "
-          f"{len(after['fonts'])} font programs and the annotations")
+    print(
+        f"[OK] pypdf: text, {sum(1 for _ in walk(after['structure']))} structure values, "
+        f"{len(after['fonts'])} font programs and the annotations"
+    )
     why = reads(run(options.cli, "text", edited), source_text, "PDFium")
     if why:
         fail(why)
@@ -308,11 +332,20 @@ def wraps(options, source, found, before, source_text):
         up = lambda value: math.ceil(value * 1000) / 1000
         size = runs[0]["size"]
         # `original` is not the probe's to read; `text_wrap_check` counts with it.
-        request = {"page": 0, "operator": runs[0]["operator"], "replacement": text + added,
-                   "original": text,
-                   "layout": {"width": max(up(runs[0]["advance"]), 0.1),
-                              "height": up(size * 1.25), "size": up(size), "wrap": False,
-                              "font": "original", "grow": True}}
+        request = {
+            "page": 0,
+            "operator": runs[0]["operator"],
+            "replacement": text + added,
+            "original": text,
+            "layout": {
+                "width": max(up(runs[0]["advance"]), 0.1),
+                "height": up(size * 1.25),
+                "size": up(size),
+                "wrap": False,
+                "font": "original",
+                "grow": True,
+            },
+        }
         plan = options.directory / f"wrap{index}.json"
         plan.write_text(json.dumps([request]), encoding="utf-8")
         result = options.directory / f"wrap{index}"
@@ -322,9 +355,14 @@ def wraps(options, source, found, before, source_text):
         for part in ("structure", "fonts", "annotations", "pages"):
             if after[part] != before[part]:
                 fail(f"wrap {index}: pypdf: the {part} changed")
-        readings = [("pypdf", PdfReader(str(edited)).pages[0].extract_text(),
-                     PdfReader(str(source)).pages[0].extract_text()),
-                    ("PDFium", run(options.cli, "text", edited), source_text)]
+        readings = [
+            (
+                "pypdf",
+                PdfReader(str(edited)).pages[0].extract_text(),
+                PdfReader(str(source)).pages[0].extract_text(),
+            ),
+            ("PDFium", run(options.cli, "text", edited), source_text),
+        ]
         if swift:
             readings.append(("PDFKit", run("swift", script, edited), kit_source))
         for reader, reading, original in readings:
@@ -350,8 +388,10 @@ def wraps(options, source, found, before, source_text):
             pass
         else:
             fail(f"wrap {index}: pdfplumber: the unedited source passed as the result")
-        print(f"[OK] wrap {index}: {len(readings)} readers show the sentence after its item "
-              "and every other line as it was, in order; structure, fonts and annotations kept")
+        print(
+            f"[OK] wrap {index}: {len(readings)} readers show the sentence after its item "
+            "and every other line as it was, in order; structure, fonts and annotations kept"
+        )
 
 
 def walk(value):

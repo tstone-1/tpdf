@@ -286,9 +286,7 @@ class Line:
 class Page:
     """One page: a script or a property, its lines, and the font that covers it."""
 
-    def __init__(
-        self, name: str, purpose: str, lines: "list[Line]", rtl: bool = False
-    ) -> None:
+    def __init__(self, name: str, purpose: str, lines: "list[Line]", rtl: bool = False) -> None:
         """Records a page. The font is chosen later, once coverage is known."""
         self.name = name
         self.purpose = purpose
@@ -529,9 +527,7 @@ class Embedded:
         self._gid_of = gid_of
 
         used = sorted({self.gid(char) for char in text if self.gid(char)})
-        widths = b" ".join(
-            b"%d [%d]" % (gid, round(hmtx[order[gid]][0] * scale)) for gid in used
-        )
+        widths = b" ".join(b"%d [%d]" % (gid, round(hmtx[order[gid]][0] * scale)) for gid in used)
 
         entries = []
         for char in sorted(set(text)):
@@ -887,9 +883,7 @@ def build(path: str) -> "dict":
                 # Present only on the lines it differs for, so its presence is
                 # itself the statement that something is not read as it is written.
                 "written": {
-                    line.name: line.text
-                    for line in page.lines
-                    if line.text != line.extracted
+                    line.name: line.text for line in page.lines if line.text != line.extracted
                 },
                 "purpose": page.purpose,
                 "font": os.path.basename(page.font_path),
@@ -908,9 +902,7 @@ def build(path: str) -> "dict":
     # `/Lang` is not decoration on this corpus: it is the document saying which
     # language its text is in, and a page of Arabic with no `/Lang` is what makes
     # a screen reader read it in the wrong voice. Nothing reads it yet.
-    catalog = pdf.add(
-        b"<< /Type /Catalog /Pages %d 0 R /Lang (mul) >>" % pages_ref
-    )
+    catalog = pdf.add(b"<< /Type /Catalog /Pages %d 0 R /Lang (mul) >>" % pages_ref)
 
     with open(path, "wb") as handle:
         handle.write(pdf.serialize(catalog))
@@ -975,9 +967,7 @@ def check(manifest: "dict") -> "list[str]":
             problems.append(f"query {query['name']} names page {query['page']}")
         kinds = sum(1 for kind in ("why", "measured", "decided") if kind in query)
         if kinds != 1:
-            problems.append(
-                f"query {query['name']} needs exactly one of why/measured/decided"
-            )
+            problems.append(f"query {query['name']} needs exactly one of why/measured/decided")
     if not any(query["hits"] == 0 for query in manifest["queries"]):
         problems.append("no query expects zero hits, so a search that always matches passes")
     return problems

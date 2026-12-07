@@ -68,7 +68,9 @@ MIN_TOP_LEVEL = 100
 KNOWN: dict[str, str] = {}
 
 DECLARATION = re.compile(r"\b(?:let|const|var)\s+([A-Za-z_$][\w$]*)")
-COLLECTION = re.compile(r"\s*(?::[^=;]*)?=\s*(?:\$state(?:\.raw)?\s*(?:<[^(]*>)?\s*\(\s*)?new\s+(Map|Set|WeakMap|WeakSet)\b")
+COLLECTION = re.compile(
+    r"\s*(?::[^=;]*)?=\s*(?:\$state(?:\.raw)?\s*(?:<[^(]*>)?\s*\(\s*)?new\s+(Map|Set|WeakMap|WeakSet)\b"
+)
 
 
 def top_level(code: str) -> list[tuple[str, int, str | None]]:
@@ -77,7 +79,7 @@ def top_level(code: str) -> list[tuple[str, int, str | None]]:
     depth = 0
     at = 0
     for match in DECLARATION.finditer(code):
-        for c in code[at:match.start()]:
+        for c in code[at : match.start()]:
             if c in "{([":
                 depth += 1
             elif c in "})]":
@@ -112,7 +114,9 @@ def check(script: str, known: dict[str, str], first_line: int = 1) -> list[str]:
         if not why.strip():
             failures.append(f"KNOWN names `{name}` with no reason")
         if name not in held:
-            failures.append(f"KNOWN names `{name}`, which App.svelte no longer holds: take it out of the ledger")
+            failures.append(
+                f"KNOWN names `{name}`, which App.svelte no longer holds: take it out of the ledger"
+            )
     return failures
 
 
@@ -122,16 +126,51 @@ def _padding(lines: int = MIN_TOP_LEVEL) -> str:
 
 #: (name, script, known, expected number of findings)
 CASES: list[tuple[str, str, dict[str, str], int]] = [
-    ("a top-level Map is refused", _padding() + "  const seen = new Map<number, string>();\n", {}, 1),
-    ("a top-level Set held as state is refused", _padding() + "  let asked = $state(new Set<number>());\n", {}, 1),
-    ("a typed WeakMap is refused", _padding() + "  const cache: WeakMap<object, number> = new WeakMap();\n", {}, 1),
-    ("one inside a function is not", _padding() + "  function f() {\n    const seen = new Set();\n  }\n", {}, 0),
+    (
+        "a top-level Map is refused",
+        _padding() + "  const seen = new Map<number, string>();\n",
+        {},
+        1,
+    ),
+    (
+        "a top-level Set held as state is refused",
+        _padding() + "  let asked = $state(new Set<number>());\n",
+        {},
+        1,
+    ),
+    (
+        "a typed WeakMap is refused",
+        _padding() + "  const cache: WeakMap<object, number> = new WeakMap();\n",
+        {},
+        1,
+    ),
+    (
+        "one inside a function is not",
+        _padding() + "  function f() {\n    const seen = new Set();\n  }\n",
+        {},
+        0,
+    ),
     ("one inside a derived is not", _padding() + "  const by = $derived(new Map(rows));\n", {}, 0),
-    ("one in a comment is not", _padding() + "  // const seen = new Set();\n  /* let m = new Map(); */\n", {}, 0),
+    (
+        "one in a comment is not",
+        _padding() + "  // const seen = new Set();\n  /* let m = new Map(); */\n",
+        {},
+        0,
+    ),
     ("one in a string is not", _padding() + '  const label = "let m = new Map()";\n', {}, 0),
-    ("a known one with its reason passes", _padding() + "  let covered = new Map();\n", {"covered": "a slot"}, 0),
+    (
+        "a known one with its reason passes",
+        _padding() + "  let covered = new Map();\n",
+        {"covered": "a slot"},
+        0,
+    ),
     ("a known one that has gone is refused", _padding(), {"covered": "a slot"}, 1),
-    ("a known one with no reason is refused", _padding() + "  let covered = new Map();\n", {"covered": " "}, 1),
+    (
+        "a known one with no reason is refused",
+        _padding() + "  let covered = new Map();\n",
+        {"covered": " "},
+        1,
+    ),
     ("a script whose top level is not seen is refused", "  const seen = 1;\n", {}, 1),
 ]
 
@@ -143,7 +182,9 @@ def self_test(quiet: bool = False) -> int:
         ok = got == expected
         failed += not ok
         if not quiet or not ok:
-            print(f"[{'OK' if ok else 'FAIL'}] self-test: {name} ({got} finding(s), {expected} expected)")
+            print(
+                f"[{'OK' if ok else 'FAIL'}] self-test: {name} ({got} finding(s), {expected} expected)"
+            )
     return failed
 
 

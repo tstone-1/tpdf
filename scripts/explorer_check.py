@@ -56,7 +56,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from installed_check import (  # noqa: E402
-    UNINSTALL_KEY, Checks, RanOut, bounded, processes, registry, tool,
+    UNINSTALL_KEY,
+    Checks,
+    RanOut,
+    bounded,
+    processes,
+    registry,
+    tool,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,16 +73,25 @@ PREVIEW_LIST = r"HKCU\Software\Microsoft\Windows\CurrentVersion\PreviewHandlers"
 LIMIT_MS = 10_000 + 3_000
 
 CONTROLS: dict[str, tuple[str, list[str]]] = {
-    "no-add": ("the integration is not turned on", [
-        "turning it on", "both slots read tpdf",
-        "the document that renders gets a drawn thumbnail",
-        "the thumbnail provider ran in dllhost.exe",
-        "the preview handler paints the first page",
-        "Page Down shows another page",
-        "the preview handler ran in prevhost.exe"]),
-    "no-remove": ("the integration is not turned off before the classes are compared", [
-        "the user's classes read as before it was turned on",
-        "the user's preview list reads as before it was turned on"]),
+    "no-add": (
+        "the integration is not turned on",
+        [
+            "turning it on",
+            "both slots read tpdf",
+            "the document that renders gets a drawn thumbnail",
+            "the thumbnail provider ran in dllhost.exe",
+            "the preview handler paints the first page",
+            "Page Down shows another page",
+            "the preview handler ran in prevhost.exe",
+        ],
+    ),
+    "no-remove": (
+        "the integration is not turned off before the classes are compared",
+        [
+            "the user's classes read as before it was turned on",
+            "the user's preview list reads as before it was turned on",
+        ],
+    ),
 }
 # Checks a control may take with it without being wrong: with nothing turned
 # on, the uninstall has nothing of tpdf's to find either way.
@@ -146,8 +161,9 @@ SHOTS: Path | None = None
 
 def probe(binary: Path, *args: str, timeout: float) -> list[list[str]]:
     env = dict(os.environ, **({"TPDF_PROBE_SHOTS": str(SHOTS)} if SHOTS else {}))
-    run = subprocess.run([str(binary), *args], capture_output=True, text=True, timeout=timeout,
-                         check=False, env=env)
+    run = subprocess.run(
+        [str(binary), *args], capture_output=True, text=True, timeout=timeout, check=False, env=env
+    )
     if run.stderr.strip():
         print(f"  probe stderr: {run.stderr.strip()[:400]}")
     return [line.split("\t") for line in run.stdout.splitlines() if "\t" in line]
@@ -175,17 +191,35 @@ $w.Document.CurrentViewMode = 1
 $w.Document.IconSize = 256
 Write-Output $w.HWND
 """
-    opened = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True,
-                            text=True, timeout=60, check=False,
-                            env={**os.environ, "TPDF_EXPLORER_FOLDER": str(folder.resolve())})
-    hwnd = int(opened.stdout.strip().splitlines()[-1]) if opened.returncode == 0 and opened.stdout.strip() else 0
-    if not checks.note(hwnd != 0, "an Explorer window opens on the corpus in large icons",
-                       opened.stderr.strip()[:200]):
+    opened = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", script],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+        env={**os.environ, "TPDF_EXPLORER_FOLDER": str(folder.resolve())},
+    )
+    hwnd = (
+        int(opened.stdout.strip().splitlines()[-1])
+        if opened.returncode == 0 and opened.stdout.strip()
+        else 0
+    )
+    if not checks.note(
+        hwnd != 0,
+        "an Explorer window opens on the corpus in large icons",
+        opened.stderr.strip()[:200],
+    ):
         return
     user32 = ctypes.WinDLL("user32", use_last_error=True)
-    user32.SendMessageTimeoutW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM,
-                                           wintypes.LPARAM, wintypes.UINT, wintypes.UINT,
-                                           ctypes.POINTER(ctypes.c_size_t)]
+    user32.SendMessageTimeoutW.argtypes = [
+        wintypes.HWND,
+        wintypes.UINT,
+        wintypes.WPARAM,
+        wintypes.LPARAM,
+        wintypes.UINT,
+        wintypes.UINT,
+        ctypes.POINTER(ctypes.c_size_t),
+    ]
     slowest, failed, asked = 0.0, 0, 0
     until = time.monotonic() + 15
     while time.monotonic() < until:
@@ -197,8 +231,11 @@ Write-Output $w.HWND
         slowest = max(slowest, took)
         failed += 0 if ok else 1
         time.sleep(0.2)
-    checks.note(failed == 0 and slowest < 1.0, "Explorer answers within a second throughout",
-                f"{asked} asked, slowest {slowest * 1000:.0f} ms, {failed} unanswered")
+    checks.note(
+        failed == 0 and slowest < 1.0,
+        "Explorer answers within a second throughout",
+        f"{asked} asked, slowest {slowest * 1000:.0f} ms, {failed} unanswered",
+    )
     if shots:
         picture = shots / "explorer-corpus.png"
         grab = """
@@ -222,12 +259,22 @@ $b.Dispose()
             shots.mkdir(parents=True, exist_ok=True)
             with tempfile.TemporaryDirectory(dir=shots) as staging:
                 fresh = Path(staging).resolve() / picture.name
-                capture = subprocess.run(["powershell", "-NoProfile", "-Command", grab],
-                                         capture_output=True, text=True, timeout=60, check=False,
-                                         env={**os.environ, "TPDF_EXPLORER_HWND": str(hwnd),
-                                              "TPDF_EXPLORER_PICTURE": str(fresh)})
+                capture = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", grab],
+                    capture_output=True,
+                    text=True,
+                    timeout=60,
+                    check=False,
+                    env={
+                        **os.environ,
+                        "TPDF_EXPLORER_HWND": str(hwnd),
+                        "TPDF_EXPLORER_PICTURE": str(fresh),
+                    },
+                )
                 if capture.returncode:
-                    raise ValueError(capture.stderr.strip()[:300] or f"capture exited {capture.returncode}")
+                    raise ValueError(
+                        capture.stderr.strip()[:300] or f"capture exited {capture.returncode}"
+                    )
                 with fresh.open("rb") as image:
                     if image.read(8) != b"\x89PNG\r\n\x1a\n":
                         raise ValueError("capture produced no PNG")
@@ -277,8 +324,11 @@ def main() -> int:
         try:
             print(f"--- installing {installer.name} into {folder} ---")
             code = bounded(f'"{installer}" /S /D={folder}', "the installer", 300)
-            checks.note(code == 0 and (folder / "tpdf_shell.dll").is_file(),
-                        "the installer installs tpdf_shell.dll", f"exit {code}")
+            checks.note(
+                code == 0 and (folder / "tpdf_shell.dll").is_file(),
+                "the installer installs tpdf_shell.dll",
+                f"exit {code}",
+            )
             before = snapshot()
             said = tool(cli, "explorer")
             print(f"  before: {said.stdout.strip()}")
@@ -288,10 +338,15 @@ def main() -> int:
                 checks.note(False, "turning it on", "not run")
             else:
                 said = tool(cli, "explorer", "--add", "--replace")
-                checks.note(said.returncode == 0, "turning it on", (said.stdout + said.stderr).strip())
+                checks.note(
+                    said.returncode == 0, "turning it on", (said.stdout + said.stderr).strip()
+                )
             said = tool(cli, "explorer")
-            checks.note("thumbnails with tpdf" in said.stdout and "pane with tpdf" in said.stdout,
-                        "both slots read tpdf", said.stdout.strip())
+            checks.note(
+                "thumbnails with tpdf" in said.stdout and "pane with tpdf" in said.stdout,
+                "both slots read tpdf",
+                said.stdout.strip(),
+            )
 
             print("--- thumbnails ---")
             rows = probe(binary, "thumbs", *map(str, files), timeout=len(files) * 20 + 30)
@@ -299,32 +354,54 @@ def main() -> int:
             for path in files:
                 row = thumbs.get(str(path))
                 print(f"  {path.name}: {row[2:] if row else 'no answer'}")
-            checks.note(len(thumbs) == len(files), "every file gets an answer",
-                        f"{len(thumbs)} of {len(files)}")
+            checks.note(
+                len(thumbs) == len(files),
+                "every file gets an answer",
+                f"{len(thumbs)} of {len(files)}",
+            )
             late = [Path(r[1]).name for r in thumbs.values() if int(r[5]) > LIMIT_MS]
             checks.note(not late, "every answer comes within the handler's limit", ", ".join(late))
             row = thumbs.get(str(good))
-            checks.note(bool(row) and row[2] == "ok" and int(row[4]) >= 50,
-                        "the document that renders gets a drawn thumbnail", str(row[2:] if row else None))
+            checks.note(
+                bool(row) and row[2] == "ok" and int(row[4]) >= 50,
+                "the document that renders gets a drawn thumbnail",
+                str(row[2:] if row else None),
+            )
             pdfium, in_dllhost, _, holding = modules_say(rows)
-            checks.note(in_dllhost, "the thumbnail provider ran in dllhost.exe", ", ".join(sorted(holding)))
-            checks.note(not pdfium, "no Explorer process has pdfium.dll mapped while thumbnails are made")
-            checks.note("explorer.exe" not in holding, "explorer.exe itself did not load tpdf_shell.dll")
+            checks.note(
+                in_dllhost, "the thumbnail provider ran in dllhost.exe", ", ".join(sorted(holding))
+            )
+            checks.note(
+                not pdfium, "no Explorer process has pdfium.dll mapped while thumbnails are made"
+            )
+            checks.note(
+                "explorer.exe" not in holding, "explorer.exe itself did not load tpdf_shell.dll"
+            )
 
             print("--- the preview pane ---")
-            rows = probe(binary, "preview", str(ROOT / "testdata" / "outline-simple.pdf"), timeout=60)
+            rows = probe(
+                binary, "preview", str(ROOT / "testdata" / "outline-simple.pdf"), timeout=60
+            )
             for r in rows:
                 if r[0] == "preview":
                     print(f"  {r[1:]}")
             values = {r[1]: r[2:] for r in rows if r[0] == "preview"}
             first = float(values.get("page1", ["0"])[0])
-            changed = float(values.get("page2", ["0", "0"])[1]) if len(values.get("page2", [])) > 1 else 0.0
-            checks.note(first > 0.2, "the preview handler paints the first page", f"{first:.3f} white")
+            changed = (
+                float(values.get("page2", ["0", "0"])[1])
+                if len(values.get("page2", [])) > 1
+                else 0.0
+            )
+            checks.note(
+                first > 0.2, "the preview handler paints the first page", f"{first:.3f} white"
+            )
             # The fixture's pages differ only in their digits and the label, which is
             # 0.2% of the pane; a pane that did not turn changes nothing.
             checks.note(changed > 0.0005, "Page Down shows another page", f"{changed:.4f} changed")
             pdfium, _, in_prevhost, holding = modules_say(rows)
-            checks.note(in_prevhost, "the preview handler ran in prevhost.exe", ", ".join(sorted(holding)))
+            checks.note(
+                in_prevhost, "the preview handler ran in prevhost.exe", ", ".join(sorted(holding))
+            )
             checks.note(not pdfium, "no Explorer process has pdfium.dll mapped while previewing")
 
             print("--- an Explorer window on the corpus ---")
@@ -333,14 +410,22 @@ def main() -> int:
             print("--- turning it off ---")
             if control != "no-remove":
                 said = tool(cli, "explorer", "--remove")
-                checks.note(said.returncode == 0, "turning it off", (said.stdout + said.stderr).strip())
+                checks.note(
+                    said.returncode == 0, "turning it off", (said.stdout + said.stderr).strip()
+                )
             after = snapshot()
             changed = differences(before[CLASSES], after[CLASSES])
-            checks.note(not changed, "the user's classes read as before it was turned on",
-                        "; ".join(changed)[:600])
+            checks.note(
+                not changed,
+                "the user's classes read as before it was turned on",
+                "; ".join(changed)[:600],
+            )
             changed = differences(before[PREVIEW_LIST], after[PREVIEW_LIST])
-            checks.note(not changed, "the user's preview list reads as before it was turned on",
-                        "; ".join(changed)[:600])
+            checks.note(
+                not changed,
+                "the user's preview list reads as before it was turned on",
+                "; ".join(changed)[:600],
+            )
             print(f"  after: {tool(cli, 'explorer').stdout.strip()}")
             if control != "no-add":
                 tool(cli, "explorer", "--add")
@@ -352,11 +437,20 @@ def main() -> int:
             if remover.is_file():
                 bounded(f'"{remover}" /S _?={folder}', "the uninstaller", 180)
             left = ours_left()
-            checks.note(not left, "after uninstalling, no key names tpdf's handlers", "; ".join(left)[:300])
-            stray = sorted(p.name for p in folder.rglob("*") if p.is_file()) if folder.exists() else []
-            unexpected = [n for n in stray if n != "uninstall.exe" and not re.fullmatch(r"ns\w+\.tmp", n)]
-            checks.note(not unexpected, "the folder holds nothing but the uninstaller and files "
-                        "Windows deletes at restart", ", ".join(stray))
+            checks.note(
+                not left, "after uninstalling, no key names tpdf's handlers", "; ".join(left)[:300]
+            )
+            stray = (
+                sorted(p.name for p in folder.rglob("*") if p.is_file()) if folder.exists() else []
+            )
+            unexpected = [
+                n for n in stray if n != "uninstall.exe" and not re.fullmatch(r"ns\w+\.tmp", n)
+            ]
+            checks.note(
+                not unexpected,
+                "the folder holds nothing but the uninstaller and files Windows deletes at restart",
+                ", ".join(stray),
+            )
             shutil.rmtree(folder, ignore_errors=True)
 
     print()
@@ -366,13 +460,19 @@ def main() -> int:
         unexpected = [n for n in checks.failed if not any(n.startswith(e) for e in allowed)]
         missing = [e for e in expected if not any(n.startswith(e) for n in checks.failed)]
         if unexpected or missing:
-            print(f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
-                  f"failed but should not have: {unexpected or 'nothing'}")
+            print(
+                f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
+                f"failed but should not have: {unexpected or 'nothing'}"
+            )
             return 1
-        print(f"[OK] control '{control}': what it is aimed at failed ({len(expected)}), and nothing else")
+        print(
+            f"[OK] control '{control}': what it is aimed at failed ({len(expected)}), and nothing else"
+        )
         return 0
     if checks.failed:
-        print(f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}")
+        print(
+            f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}"
+        )
         return 1
     print(f"[OK] {checks.count}/{checks.count} checks passed")
     return 0

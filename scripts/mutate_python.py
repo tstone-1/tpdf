@@ -138,11 +138,15 @@ def _workflow_paths() -> int:
 
     said = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / "check_workflow_fixtures.py")],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout
     found = re.search(r"all (\d+) workflow fixture path\(s\)", said)
     if not found:
-        raise SystemExit("[FAIL] check_workflow_fixtures.py is not green, so its count cannot be read")
+        raise SystemExit(
+            "[FAIL] check_workflow_fixtures.py is not green, so its count cannot be read"
+        )
     return int(found[1])
 
 
@@ -160,18 +164,22 @@ ENTRY = '    ("testdata/text-wide.pdf", ["testdata/make_wide_pdf.py", "testdata"
 MUTATIONS = [
     Mutation(
         "fixturebytes: trim legitimate zero payload bytes",
-        "fixturebytes", "testdata/make_incremental_pdf.py",
+        "fixturebytes",
+        "testdata/make_incremental_pdf.py",
         "rewritten = to_indefinite(blob, padded=True)",
         "rewritten = to_indefinite(blob.rstrip(bytes([0])))",
-        red=True, says="test_every_final_byte_survives_reserved_padding",
+        red=True,
+        says="test_every_final_byte_survives_reserved_padding",
     ),
     Mutation(
         "fixturebytes: accept nonzero padding",
-        "fixturebytes", "testdata/make_incremental_pdf.py",
-        "not padded or any(der[consumed:])", "not padded",
-        red=True, says="test_outer_lengths_preserve_zero_payload_and_reject_nonzero_padding",
+        "fixturebytes",
+        "testdata/make_incremental_pdf.py",
+        "not padded or any(der[consumed:])",
+        "not padded",
+        red=True,
+        says="test_outer_lengths_preserve_zero_payload_and_reject_nonzero_padding",
     ),
-
     # --- the fixture gate, and the blindness that started this file ----------
     Mutation(
         "fixtures: name an ungeneratable fixture inside a `run: |` block",
@@ -224,9 +232,12 @@ MUTATIONS = [
     ),
     Mutation(
         "fixtures: the signing probes need a producer with signed fixtures enabled",
-        "fixtures", ".github/workflows/ci.yml",
-        "scripts/ci_fixtures.py --signed --hostile", "scripts/ci_fixtures.py --hostile",
-        red=True, says="testdata/incr-signed.pdf",
+        "fixtures",
+        ".github/workflows/ci.yml",
+        "scripts/ci_fixtures.py --signed --hostile",
+        "scripts/ci_fixtures.py --hostile",
+        red=True,
+        says="testdata/incr-signed.pdf",
     ),
     # --- the trap index, in both directions ----------------------------------
     # **Both rows aimed at `AGENTS.md` until 2026-09-06**, which is where the
@@ -614,7 +625,7 @@ MUTATIONS = [
         "wiring",
         "scripts/check_viewer_wiring.py",
         'found = list(re.finditer(lead + r"\\s*".join(tokens), code))',
-        'found = list(re.finditer(lead + re.escape(opener), code))',
+        "found = list(re.finditer(lead + re.escape(opener), code))",
         red=True,
         says="a literal wrapped by a formatter was not found",
     ),
@@ -631,8 +642,8 @@ MUTATIONS = [
         "wiring: an opener that occurs twice taken as one block",
         "wiring",
         "scripts/check_viewer_wiring.py",
-        "    if len(found) != 1:\n        raise ValueError(f\"`{opener}` occurs",
-        "    if not found:\n        raise ValueError(f\"`{opener}` occurs",
+        '    if len(found) != 1:\n        raise ValueError(f"`{opener}` occurs',
+        '    if not found:\n        raise ValueError(f"`{opener}` occurs',
         red=True,
         says="a marker that occurs twice was taken as one block",
     ),
@@ -904,7 +915,9 @@ def main() -> int:
             "and the mutations the other filters did select do not make up for it"
         )
         return 1
-    chosen = [m for m in MUTATIONS if not args.only or any(f.lower() in m.name.lower() for f in args.only)]
+    chosen = [
+        m for m in MUTATIONS if not args.only or any(f.lower() in m.name.lower() for f in args.only)
+    ]
 
     if args.list:
         for mutation in chosen:
@@ -925,7 +938,9 @@ def main() -> int:
     for name in sorted({m.gate for m in chosen}):
         code, out = gate(name)
         if code != 0:
-            print(f"[FAIL] gate {name!r} is already red on a clean tree, so nothing below is readable")
+            print(
+                f"[FAIL] gate {name!r} is already red on a clean tree, so nothing below is readable"
+            )
             print(out[-2000:])
             return 1
         print(f"[OK]   control green: {name}", flush=True)
@@ -1013,7 +1028,9 @@ def main() -> int:
                 target.write_bytes(backup.read_bytes())
 
     if problems:
-        print(f"\n[FAIL] {problems} of {len(chosen)} mutations were not caught by the gate named for them")
+        print(
+            f"\n[FAIL] {problems} of {len(chosen)} mutations were not caught by the gate named for them"
+        )
         return 1
     print(f"\n[OK] all {len(chosen)} mutations caught by the gate named for them")
     return 0

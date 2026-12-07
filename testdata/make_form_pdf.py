@@ -28,8 +28,7 @@ def build(path: Path, second_field: bool = False) -> None:
     """Write the rendering fixture or a two-field variant for keyboard navigation."""
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
 
     content = pdf.stream(
@@ -67,12 +66,9 @@ def build(path: Path, second_field: bool = False) -> None:
     pdf.put(pages, b"<< /Type /Pages /Kids [%d 0 R] /Count 1 >>" % page)
     form = pdf.add(
         b"<< /Fields [%s] /NeedAppearances true "
-        b"/DA (/Helv 18 Tf 0 g) /DR << /Font << /Helv %d 0 R >> >> >>"
-        % (fields, font)
+        b"/DA (/Helv 18 Tf 0 g) /DR << /Font << /Helv %d 0 R >> >> >>" % (fields, font)
     )
-    root = pdf.add(
-        b"<< /Type /Catalog /Pages %d 0 R /AcroForm %d 0 R >>" % (pages, form)
-    )
+    root = pdf.add(b"<< /Type /Catalog /Pages %d 0 R /AcroForm %d 0 R >>" % (pages, form))
     path.write_bytes(pdf.serialize(root))
 
 

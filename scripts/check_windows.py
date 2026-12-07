@@ -97,24 +97,22 @@ def missing_prerequisites() -> list[str]:
             "      mkdir -p vendor/pdfium/bin\n"
             "      cp /tmp/pdfium-win/bin/pdfium.dll vendor/pdfium/bin/"
         )
-    if TRIPLE not in subprocess.run(
-        ["rustup", "target", "list", "--installed"],
-        capture_output=True,
-        text=True,
-        check=False,
-    ).stdout:
-        problems.append(
-            f"the {TRIPLE} target is not installed\n"
-            f"      rustup target add {TRIPLE}"
-        )
+    if (
+        TRIPLE
+        not in subprocess.run(
+            ["rustup", "target", "list", "--installed"],
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+    ):
+        problems.append(f"the {TRIPLE} target is not installed\n      rustup target add {TRIPLE}")
     return problems
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--verbose", action="store_true", help="print cargo's output as it goes"
-    )
+    parser.add_argument("--verbose", action="store_true", help="print cargo's output as it goes")
     args = parser.parse_args()
 
     problems = missing_prerequisites()
@@ -165,7 +163,9 @@ def main() -> int:
         "-D",
         "warnings",
     ]
-    print(f"[..] cargo clippy --target {TRIPLE} --workspace --all-targets -- -D warnings", flush=True)
+    print(
+        f"[..] cargo clippy --target {TRIPLE} --workspace --all-targets -- -D warnings", flush=True
+    )
     result = subprocess.run(
         argv,
         cwd=ROOT,

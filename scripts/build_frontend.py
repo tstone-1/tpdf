@@ -3,6 +3,7 @@
 
 Called by the shared quality gates; ordinary `npm run build` stays production-only.
 """
+
 from pathlib import Path
 import subprocess
 import sys

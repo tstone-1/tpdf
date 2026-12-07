@@ -147,16 +147,13 @@ def build_base14(path: str) -> None:
     """Writes the Helvetica fixture: no embedded font, no subsetting."""
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
 
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        content += (
-            "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
-        )
+        content += "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -266,23 +263,18 @@ def build_truetype(path: str, font_path: str) -> None:
         widths.append(round(hmtx[glyph][0] * scale) if glyph else 0)
 
     pdf = Pdf()
-    file_ref = pdf.stream(
-        b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True
-    )
+    file_ref = pdf.stream(b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True)
     desc = descriptor(pdf, "TPDFAA+Embedded", metrics, file_ref, b"FontFile2")
     font_obj = pdf.add(
         b"<< /Type /Font /Subtype /TrueType /BaseFont /TPDFAA+Embedded "
         b"/FirstChar %d /LastChar %d /Widths [%s] /Encoding /WinAnsiEncoding "
-        b"/FontDescriptor %d 0 R >>"
-        % (first, last, b" ".join(b"%d" % w for w in widths), desc)
+        b"/FontDescriptor %d 0 R >>" % (first, last, b" ".join(b"%d" % w for w in widths), desc)
     )
 
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        content += (
-            "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
-        )
+        content += "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -325,12 +317,8 @@ def build_cid(path: str, font_path: str) -> None:
             out += b"%04X" % gid
         return bytes(out)
 
-    used = sorted(
-        {gid_of[cmap[ord(c)]] for c in text if ord(c) in cmap and cmap[ord(c)] in gid_of}
-    )
-    widths = b" ".join(
-        b"%d [%d]" % (gid, round(hmtx[glyph_order[gid]][0] * scale)) for gid in used
-    )
+    used = sorted({gid_of[cmap[ord(c)]] for c in text if ord(c) in cmap and cmap[ord(c)] in gid_of})
+    widths = b" ".join(b"%d [%d]" % (gid, round(hmtx[glyph_order[gid]][0] * scale)) for gid in used)
 
     # A ToUnicode CMap: without it the text is unextractable, and text
     # extraction is half of what this spike has to preserve.
@@ -350,15 +338,12 @@ def build_cid(path: str, font_path: str) -> None:
     )
 
     pdf = Pdf()
-    file_ref = pdf.stream(
-        b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True
-    )
+    file_ref = pdf.stream(b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True)
     desc = descriptor(pdf, "TPDFBB+Embedded", metrics, file_ref, b"FontFile2")
     cid_font = pdf.add(
         b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TPDFBB+Embedded "
         b"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> "
-        b"/FontDescriptor %d 0 R /DW 1000 /W [%s] /CIDToGIDMap /Identity >>"
-        % (desc, widths)
+        b"/FontDescriptor %d 0 R /DW 1000 /W [%s] /CIDToGIDMap /Identity >>" % (desc, widths)
     )
     to_unicode_ref = pdf.stream(b"<< >>", to_unicode)
     font_obj = pdf.add(
@@ -456,15 +441,12 @@ def build_marked(path: str, font_path: str) -> None:
         widths.append(round(hmtx[glyph][0] * scale) if glyph else 0)
 
     pdf = Pdf()
-    file_ref = pdf.stream(
-        b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True
-    )
+    file_ref = pdf.stream(b"<< /Length1 %d >>" % len(font_bytes), font_bytes, compress=True)
     desc = descriptor(pdf, "TPDFCC+Embedded", metrics, file_ref, b"FontFile2")
     font_obj = pdf.add(
         b"<< /Type /Font /Subtype /TrueType /BaseFont /TPDFCC+Embedded "
         b"/FirstChar %d /LastChar %d /Widths [%s] /Encoding /WinAnsiEncoding "
-        b"/FontDescriptor %d 0 R >>"
-        % (first, last, b" ".join(b"%d" % w for w in widths), desc)
+        b"/FontDescriptor %d 0 R >>" % (first, last, b" ".join(b"%d" % w for w in widths), desc)
     )
 
     secret = LINES[TARGET_LINE]
@@ -483,9 +465,9 @@ def build_marked(path: str, font_path: str) -> None:
             # The /MCID ties it to a structure element holding a THIRD copy --
             # the other home of this same carrier, and the one a content stream
             # edit cannot reach.
-            drawn = (
-                "/Span << /ActualText (%s) /MCID 0 >> BDC\n%s EMC\n"
-                % (escape(line).decode("latin-1"), drawn)
+            drawn = "/Span << /ActualText (%s) /MCID 0 >> BDC\n%s EMC\n" % (
+                escape(line).decode("latin-1"),
+                drawn,
             )
         elif index == other_line:
             drawn = "/Span << /MCID 1 >> BDC\n%s EMC\n" % drawn
@@ -587,9 +569,7 @@ def build_marked(path: str, font_path: str) -> None:
     # document does. What is pinned here is that we believe `/Limits` over
     # `/Nums`, and that choice is only visible on input like this.
     decoy = pdf.add(b"<< /Limits [5 9] /Nums [0 [%d 0 R]] >>" % other)
-    leaf = pdf.add(
-        b"<< /Limits [0 0] /Nums [0 [%d 0 R %d 0 R]] >>" % (carrier, other)
-    )
+    leaf = pdf.add(b"<< /Limits [0 0] /Nums [0 [%d 0 R %d 0 R]] >>" % (carrier, other))
     parent_tree = pdf.add(b"<< /Kids [%d 0 R %d 0 R] >>" % (decoy, leaf))
     pdf.put(
         struct_root,
@@ -673,8 +653,7 @@ def build_marked(path: str, font_path: str) -> None:
     )
     pdf.put(
         outline_root,
-        b"<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count 4 >>"
-        % (before, after),
+        b"<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count 4 >>" % (before, after),
     )
 
     # The form. Two fields, and the shape is chosen so that the VALUE rule is
@@ -712,8 +691,7 @@ def build_marked(path: str, font_path: str) -> None:
         % (WIDTH - 120, HEIGHT - 100, WIDTH - 20, HEIGHT - 70),
     )
     acroform = pdf.add(
-        b"<< /Fields [%d 0 R %d 0 R] /DA (/Helv 0 Tf 0 g) >>"
-        % (carrier_field, keep_field)
+        b"<< /Fields [%d 0 R %d 0 R] /DA (/Helv 0 Tf 0 g) >>" % (carrier_field, keep_field)
     )
 
     root = pdf.add(
@@ -721,9 +699,7 @@ def build_marked(path: str, font_path: str) -> None:
         b"/Outlines %d 0 R /AcroForm %d 0 R /MarkInfo << /Marked true >> >>"
         % (pages, struct_root, outline_root, acroform)
     )
-    info = pdf.add(
-        b"<< /Title (%s) /Producer (tpdf spike 0.3 fixture) >>" % escape(secret)
-    )
+    info = pdf.add(b"<< /Title (%s) /Producer (tpdf spike 0.3 fixture) >>" % escape(secret))
     with open(path, "wb") as handle:
         handle.write(pdf.serialize(root, info=info))
 

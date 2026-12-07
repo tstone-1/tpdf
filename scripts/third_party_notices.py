@@ -423,9 +423,7 @@ def scan_copyleft(
     return problems, warnings
 
 
-def render(
-    cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path]]"
-) -> str:
+def render(cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path]]") -> str:
     """Builds the notices document. Deterministic -- no dates, everything sorted."""
     lines: "list[str]" = []
     add = lines.append
@@ -457,19 +455,36 @@ def render(
             raise ValueError("bundled font bytes differ from the pinned manifest")
     add("## Bundled editing fonts")
     add("")
-    add(f"Noto Sans ({font_manifest['version']}), including Regular, Bold, Italic and Bold Italic, is distributed under OFL-1.1.")
+    add(
+        f"Noto Sans ({font_manifest['version']}), including Regular, Bold, Italic and Bold Italic, is distributed under OFL-1.1."
+    )
     add("")
     add("```")
-    add("\n".join(line.rstrip() for line in (font_root / "OFL.txt").read_text(encoding="utf-8").strip().splitlines()))
+    add(
+        "\n".join(
+            line.rstrip()
+            for line in (font_root / "OFL.txt").read_text(encoding="utf-8").strip().splitlines()
+        )
+    )
     add("```")
     add("")
 
     cjk = font_manifest["cjk"]
-    add(f"Noto Sans CJK SC ({cjk['version']}), Regular and Bold static instances, is distributed under OFL-1.1.")
+    add(
+        f"Noto Sans CJK SC ({cjk['version']}), Regular and Bold static instances, is distributed under OFL-1.1."
+    )
     add("Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.")
     add("")
     add("```")
-    add("\n".join(line.rstrip() for line in (font_root / cjk["license_file"]).read_text(encoding="utf-8").strip().splitlines()))
+    add(
+        "\n".join(
+            line.rstrip()
+            for line in (font_root / cjk["license_file"])
+            .read_text(encoding="utf-8")
+            .strip()
+            .splitlines()
+        )
+    )
     add("```")
     add("")
 
@@ -496,7 +511,15 @@ def render(
     )
     add("")
     add("```")
-    add("\n".join(line.rstrip() for line in (icon_root / icon_manifest["license_file"]).read_text(encoding="utf-8").strip().splitlines()))
+    add(
+        "\n".join(
+            line.rstrip()
+            for line in (icon_root / icon_manifest["license_file"])
+            .read_text(encoding="utf-8")
+            .strip()
+            .splitlines()
+        )
+    )
     add("```")
     add("")
 
@@ -664,8 +687,9 @@ def main() -> int:
     # A population of zero reads exactly like a clean sweep. Say so out loud.
     for label, count in (("crates", len(cargo)), ("pdfium components", len(pdfium))):
         if count == 0:
-            print(f"[FAIL] found 0 {label} -- that is a broken scan, not a clean one",
-                  file=sys.stderr)
+            print(
+                f"[FAIL] found 0 {label} -- that is a broken scan, not a clean one", file=sys.stderr
+            )
             return 1
 
     problems, warnings = scan_copyleft(cargo, npm, pdfium)
@@ -729,8 +753,10 @@ def main() -> int:
 
     if args.check:
         if not OUTPUT.is_file():
-            print(f"[FAIL] {OUTPUT.name} does not exist -- run this script without "
-                  "--check", file=sys.stderr)
+            print(
+                f"[FAIL] {OUTPUT.name} does not exist -- run this script without --check",
+                file=sys.stderr,
+            )
             return 1
         committed = read_text(OUTPUT)
         if committed != rendered:

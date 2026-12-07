@@ -436,11 +436,7 @@ def main() -> int:
         help="reuse verdicts from an earlier run, if the tracked tree has not moved",
     )
     args = parser.parse_args()
-    unmatched = [
-        f
-        for f in args.only
-        if not any(f.lower() in m.name.lower() for m in MUTATIONS)
-    ]
+    unmatched = [f for f in args.only if not any(f.lower() in m.name.lower() for m in MUTATIONS)]
     if unmatched:
         for f in unmatched:
             print(f"[FAIL] no mutation matches {f!r}")
@@ -450,9 +446,7 @@ def main() -> int:
         )
         return 1
     chosen = [
-        m
-        for m in MUTATIONS
-        if not args.only or any(f.lower() in m.name.lower() for f in args.only)
+        m for m in MUTATIONS if not args.only or any(f.lower() in m.name.lower() for f in args.only)
     ]
     if args.since:
         # The prefix is a string, not `Path("src-tauri") / m.path`, and that is
@@ -464,11 +458,15 @@ def main() -> int:
         # **0**. It refused rather than passing, because the guard below treats
         # an empty selection as "proved nothing"; so the flag was useless here
         # rather than misleading, which is the difference that guard makes.
-        chosen, code = mutation_since.apply(chosen, args.since, "src-tauri/", rust_source, "Rust source")
+        chosen, code = mutation_since.apply(
+            chosen, args.since, "src-tauri/", rust_source, "Rust source"
+        )
         if code or not chosen:
             return code
     if args.near:
-        chosen, code = mutation_since.apply_near(chosen, args.near, "src-tauri/", rust_source, "Rust source")
+        chosen, code = mutation_since.apply_near(
+            chosen, args.near, "src-tauri/", rust_source, "Rust source"
+        )
         if code or not chosen:
             return code
     # Mutations for another platform. `--list` still shows them, marked: the
@@ -648,9 +646,7 @@ def main() -> int:
         if counted is None:
             # Almost always a compile error, which produces no failing-test
             # lines at all -- indistinguishable from a survivor without this.
-            first = next(
-                (line for line in out.splitlines() if line.startswith("error")), ""
-            )
+            first = next((line for line in out.splitlines() if line.startswith("error")), "")
             problems += say(
                 mutation,
                 False,
@@ -667,9 +663,7 @@ def main() -> int:
             )
             continue
         if not names:
-            problems += say(
-                mutation, False, f"[FAIL] {mutation.name}: SURVIVED -- no test noticed"
-            )
+            problems += say(mutation, False, f"[FAIL] {mutation.name}: SURVIVED -- no test noticed")
             continue
         hit = any(mutation.expect in name for name in names)
         mark = "[OK]  " if hit else "[FAIL]"

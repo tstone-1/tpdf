@@ -41,7 +41,9 @@ def isolated_session(real: Path):
                     real.parent.mkdir(parents=True, exist_ok=True)
                     kept.replace(real)
                 except OSError as exc:
-                    raise OSError(f"Could not restore {real}. The original remains at {kept}") from exc
+                    raise OSError(
+                        f"Could not restore {real}. The original remains at {kept}"
+                    ) from exc
             else:
                 real.unlink(missing_ok=True)
     finally:
@@ -107,7 +109,8 @@ def relaunched_answer(logs: tuple[Path, ...], since: str, pid: int, wait: float)
         for log in logs:
             for line in reversed(update_lines(log)):
                 match = re.fullmatch(
-                    r"(\S+) (?:\[pid (\d+)\] )?\[update\] launch check after \d+ ms: (.+)", line)
+                    r"(\S+) (?:\[pid (\d+)\] )?\[update\] launch check after \d+ ms: (.+)", line
+                )
                 if match and match[1] >= since and match[2] in (None, str(pid)):
                     return match[3]
         remaining = deadline - time.monotonic()
@@ -126,14 +129,24 @@ class UpdateAttempt:
         said = self.answer or "no launch check line"
         if self.second_offer is None:
             return f"first launch: {said}"
-        retry = "offered on the second start" if self.second_offer else "no offer observed on the second start"
+        retry = (
+            "offered on the second start"
+            if self.second_offer
+            else "no offer observed on the second start"
+        )
         return f"first launch MISSED (its check said {said}), {retry}"
 
 
 def offered_button(lines: list[str], version: str) -> str | None:
     """Return the exact localized button name to invoke."""
-    return next((name for name in (f"Update to {version}", f"Update auf {version}")
-                 if f"BUTTON {name}" in lines), None)
+    return next(
+        (
+            name
+            for name in (f"Update to {version}", f"Update auf {version}")
+            if f"BUTTON {name}" in lines
+        ),
+        None,
+    )
 
 
 def has_open_tab(lines: list[str], document: Path) -> bool:

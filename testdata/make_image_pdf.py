@@ -62,9 +62,9 @@ def build() -> bytes:
         "q 120 0 0 60 60 560 cm /Im0 Do Q\n"
         "q 120 0 0 60 60 400 cm /Im1 Do Q\n"
     ).encode("latin-1")
-    page2 = (
-        "q 120 0 0 60 60 700 cm /Im2 Do Q\nq 120 0 0 60 60 560 cm /Im2 Do Q\n"
-    ).encode("latin-1")
+    page2 = ("q 120 0 0 60 60 700 cm /Im2 Do Q\nq 120 0 0 60 60 560 cm /Im2 Do Q\n").encode(
+        "latin-1"
+    )
 
     objects[1] = b"<< /Type /Catalog /Pages 2 0 R >>"
     objects[2] = b"<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>"
@@ -82,16 +82,10 @@ def build() -> bytes:
     objects[7] = image(MARKERS["Im1"])
     objects[8] = image(MARKERS["Im2"])
     objects[9] = (
-        f"<< /Length {len(page1)} >>".encode("latin-1")
-        + b"\nstream\n"
-        + page1
-        + b"\nendstream"
+        f"<< /Length {len(page1)} >>".encode("latin-1") + b"\nstream\n" + page1 + b"\nendstream"
     )
     objects[10] = (
-        f"<< /Length {len(page2)} >>".encode("latin-1")
-        + b"\nstream\n"
-        + page2
-        + b"\nendstream"
+        f"<< /Length {len(page2)} >>".encode("latin-1") + b"\nstream\n" + page2 + b"\nendstream"
     )
 
     out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
@@ -106,9 +100,7 @@ def build() -> bytes:
     out += b"0000000000 65535 f \n"
     for num in range(1, top):
         out += f"{offsets[num]:010d} 00000 n \n".encode("latin-1")
-    out += f"trailer\n<< /Size {top} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode(
-        "latin-1"
-    )
+    out += f"trailer\n<< /Size {top} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode("latin-1")
     return bytes(out)
 
 

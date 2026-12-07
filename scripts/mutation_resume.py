@@ -232,8 +232,9 @@ class Resume:
     the file the state describes is written from here too.
     """
 
-    def __init__(self, harness: str, reuse: bool, root: Path = ROOT,
-                 also: "list[Path] | None" = None) -> None:
+    def __init__(
+        self, harness: str, reuse: bool, root: Path = ROOT, also: "list[Path] | None" = None
+    ) -> None:
         self.reuse = reuse
         self.root = root
         self.also = [p.relative_to(root) if p.is_absolute() else p for p in (also or [])]
@@ -634,8 +635,11 @@ def self_test() -> int:
         again = Resume("t", reuse=True, root=root)
         again.open([mutation])
         got = again.done(mutation)
-        check("a verdict is reused when the tree has not moved", got and got.line,
-              "[OK]  a: one caught")
+        check(
+            "a verdict is reused when the tree has not moved",
+            got and got.line,
+            "[OK]  a: one caught",
+        )
 
         # 2. Any edit at all discards it.
         target.write_bytes(b"let x = 3;\n")
@@ -656,17 +660,19 @@ def self_test() -> int:
         edited = _Fake("a: one", "src/a.rs", "= 1", "= 9", "a_test")
         back = Resume("t", reuse=True, root=root)
         back.open([mutation, edited])
-        check("the verdict is still there for the mutation it was taken on",
-              bool(back.done(mutation)), True)
-        check("an edited anchor is not the mutation the verdict was for",
-              back.done(edited), None)
+        check(
+            "the verdict is still there for the mutation it was taken on",
+            bool(back.done(mutation)),
+            True,
+        )
+        check("an edited anchor is not the mutation the verdict was for", back.done(edited), None)
 
         # 4. A mutation left in the tree by a kill is restored byte for byte.
         killed = Resume("t", reuse=False, root=root)
         killed.open([mutation])
         mutated = clean.replace(b"= 1", b"= 2")
         killed.begin(mutation, target, clean, mutated)
-        target.write_bytes(mutated)          # and now the process dies.
+        target.write_bytes(mutated)  # and now the process dies.
         rescuer = Resume("t", reuse=False, root=root)
         code, lines = rescuer.recover()
         check("recovery exits 0", code, 0)
@@ -687,8 +693,9 @@ def self_test() -> int:
         target.write_bytes(b"let x = 42;  // fixed by hand\n")
         code, lines = Resume("t", reuse=False, root=root).recover()
         check("an edited file is refused", code, 1)
-        check("and is left exactly as it was",
-              target.read_bytes(), b"let x = 42;  // fixed by hand\n")
+        check(
+            "and is left exactly as it was", target.read_bytes(), b"let x = 42;  // fixed by hand\n"
+        )
         check("and the refusal says why", any("edited it" in line for line in lines), True)
         target.write_bytes(clean)
         (root / ".mutations" / "t.json").unlink(missing_ok=True)
@@ -700,8 +707,11 @@ def self_test() -> int:
         second = Resume("t", reuse=False, root=root)
         hint = second.open([mutation])
         check("without --resume no verdict is reused", second.done(mutation), None)
-        check("but the run says one was available",
-              any("--resume` would reuse" in line for line in hint), True)
+        check(
+            "but the run says one was available",
+            any("--resume` would reuse" in line for line in hint),
+            True,
+        )
         second.record(mutation, True, "[OK]  a: one caught")
 
         # And a run of something ELSE leaves it alone. A plain run used to
@@ -716,8 +726,11 @@ def self_test() -> int:
         narrow.record(elsewhere, True, "[OK]  c: three caught")
         after = Resume("t", reuse=True, root=root)
         after.open([mutation, elsewhere])
-        check("a narrow run keeps the verdicts of the table it is not running",
-              bool(after.done(mutation)), True)
+        check(
+            "a narrow run keeps the verdicts of the table it is not running",
+            bool(after.done(mutation)),
+            True,
+        )
 
         # The reuse line quotes this, so it is a claim about when the verdicts
         # were taken. Re-stamping it on every run would make a verdict from an
@@ -726,8 +739,11 @@ def self_test() -> int:
         stamp = _state(root)
         time.sleep(1.05)
         Resume("t", reuse=True, root=root).open([mutation])
-        check("the timestamp stays with the tree, not the process",
-              _state(root).get("started"), stamp.get("started"))
+        check(
+            "the timestamp stays with the tree, not the process",
+            _state(root).get("started"),
+            stamp.get("started"),
+        )
 
         # 8. A verdict is on disk the moment it is recorded, not at the end.
         live = Resume("t", reuse=True, root=root)
@@ -742,8 +758,11 @@ def self_test() -> int:
         tidy.open([mutation])
         tidy.begin(mutation, target, clean, mutated)
         tidy.record(mutation, True, "[OK]  a: one caught")
-        check("recording a verdict clears the in-flight record",
-              Resume("t", reuse=False, root=root).recover(), (0, []))
+        check(
+            "recording a verdict clears the in-flight record",
+            Resume("t", reuse=False, root=root).recover(),
+            (0, []),
+        )
 
         # 10. A verdict for a mutation the table no longer holds is not reused,
         # and is not counted. `--only` and `--since` both hand this a table
@@ -761,8 +780,11 @@ def self_test() -> int:
         hidden.write_bytes(b"two")
         after = tree_fingerprint(root, [Path(".mutations/fixture.bin")])
         check("an `also` file changes the fingerprint", before != after, True)
-        check("and a gitignored file the caller did not name does not",
-              tree_fingerprint(root), tree_fingerprint(root))
+        check(
+            "and a gitignored file the caller did not name does not",
+            tree_fingerprint(root),
+            tree_fingerprint(root),
+        )
 
         # 12. A tracked file carrying a byte that decodes as nothing.
         #
@@ -784,7 +806,7 @@ def self_test() -> int:
         ):
             subprocess.run(cmd, cwd=root, check=True, capture_output=True)
         pristine = tree_fingerprint(root)
-        odd.write_bytes(b"a\x81\x8d\x90\x9d c\n")   # dirty, so it is in the diff
+        odd.write_bytes(b"a\x81\x8d\x90\x9d c\n")  # dirty, so it is in the diff
 
         def taken() -> "str | None":
             try:
@@ -811,14 +833,20 @@ def self_test() -> int:
         # got there first: from outside the call both orders leave the same two
         # artifacts. The ordering is exactly why `apply` exists -- one place to
         # read it rather than the three that each wrote the two lines out.
-        check("and records what it wrote, so a kill here is recoverable",
-              _state(root).get("pending", {}).get("mutated"), digest(mutated))
+        check(
+            "and records what it wrote, so a kill here is recoverable",
+            _state(root).get("pending", {}).get("mutated"),
+            digest(mutated),
+        )
         ok, lines = loop.restore()
         check("restore succeeds", (ok, lines), (True, []))
         check("and puts the file back byte for byte", target.read_bytes(), clean)
         check("and a second restore has nothing left to do", loop.restore(), (True, []))
-        check("and leaves nothing for the next process to recover",
-              Resume("t", reuse=False, root=root).recover(), (0, []))
+        check(
+            "and leaves nothing for the next process to recover",
+            Resume("t", reuse=False, root=root).recover(),
+            (0, []),
+        )
 
         # 14. The restored file must be NEWER than the mutation was.
         #
@@ -836,8 +864,11 @@ def self_test() -> int:
         os.utime(target, (ahead, ahead))
         was = target.stat().st_mtime_ns
         stamped.restore()
-        check("the restored file is newer than the mutation it replaced",
-              target.stat().st_mtime_ns > was, True)
+        check(
+            "the restored file is newer than the mutation it replaced",
+            target.stat().st_mtime_ns > was,
+            True,
+        )
         check("and is still the bytes the run started from", target.read_bytes(), clean)
 
         # 15. A file that is neither the clean bytes nor the mutation is refused.
@@ -851,13 +882,19 @@ def self_test() -> int:
         target.write_bytes(b"let x = 99;  // changed while the checks ran\n")
         ok, lines = meddled.restore()
         check("a file that is neither is refused", ok, False)
-        check("and is left exactly as it was",
-              target.read_bytes(), b"let x = 99;  // changed while the checks ran\n")
+        check(
+            "and is left exactly as it was",
+            target.read_bytes(),
+            b"let x = 99;  // changed while the checks ran\n",
+        )
         check("and the refusal names the file", any("src/a.rs" in line for line in lines), True)
         # The record survives a refusal, so the next process refuses too rather
         # than finding a clean slate and a mutated tree.
-        check("and the record is kept for the next process",
-              Resume("t", reuse=False, root=root).recover()[0], 1)
+        check(
+            "and the record is kept for the next process",
+            Resume("t", reuse=False, root=root).recover()[0],
+            1,
+        )
         target.write_bytes(clean)
         (root / ".mutations" / "t.json").unlink(missing_ok=True)
 
@@ -873,13 +910,19 @@ def self_test() -> int:
         filed.apply(mutation, target, clean, mutated)
         filed.record(mutation, False, "[BROKEN] a: one does not build", outcome="unreadable")
         ok, _ = filed.restore()
-        check("a verdict filed before the restore does not strand the mutation",
-              (ok, target.read_bytes()), (True, clean))
+        check(
+            "a verdict filed before the restore does not strand the mutation",
+            (ok, target.read_bytes()),
+            (True, clean),
+        )
 
         # And a restore with nothing applied is a no-op, which is what the paths
         # that fail before `apply` rely on.
-        check("restoring without having applied anything does nothing",
-              Resume("t", reuse=False, root=root).restore(), (True, []))
+        check(
+            "restoring without having applied anything does nothing",
+            Resume("t", reuse=False, root=root).restore(),
+            (True, []),
+        )
 
     for line in failures:
         print(line)

@@ -170,8 +170,11 @@ def check_tabs_file(session_file: Path, tabs: list[Path], front: Path, restore: 
         got = session.get(name)
         good = got == want
         ok &= good
-        shown = [Path(p).name for p in got] if isinstance(got, list) else (
-            Path(got).name if isinstance(got, str) else got)
+        shown = (
+            [Path(p).name for p in got]
+            if isinstance(got, list)
+            else (Path(got).name if isinstance(got, str) else got)
+        )
         print(f"{'[OK]  ' if good else '[FAIL]'} recorded {name:<12} {shown!r}")
     return bool(ok)
 
@@ -184,8 +187,11 @@ def check_sides_file(session_file: Path, wanted: dict | None) -> bool:
         print(f"[FAIL] session file is not readable: {e}")
         return False
     good = got == wanted
-    shown = got and {**got, "right": [Path(p).name for p in got.get("right", [])],
-                     "beside": got.get("beside") and Path(got["beside"]).name}
+    shown = got and {
+        **got,
+        "right": [Path(p).name for p in got.get("right", [])],
+        "beside": got.get("beside") and Path(got["beside"]).name,
+    }
     print(f"{'[OK]  ' if good else '[FAIL]'} recorded {'sides':<12} {shown!r}")
     return good
 
@@ -266,7 +272,8 @@ def main() -> int:
     parser.add_argument("pdf")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument(
-        "--only", choices=("places", "tabs"),
+        "--only",
+        choices=("places", "tabs"),
         help="run one half: the remembered place, or reopening every tab",
     )
     args = parser.parse_args()

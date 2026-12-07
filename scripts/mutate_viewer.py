@@ -267,14 +267,13 @@ MUTATIONS = [
         # across is the whole of it.
         "markband: put a strikeout's rule where an underline's goes",
         "src/lib/markband.ts",
-        "    case \"strikeout\":\n"
+        '    case "strikeout":\n'
         "      return {\n"
         "        ...quad,\n"
         "        top: quad.top + height / 2 - thickness / 2,\n"
         "        bottom: quad.top + height / 2 + thickness / 2,\n"
         "      };",
-        "    case \"strikeout\":\n"
-        "      return { ...quad, top: quad.bottom - thickness };",
+        '    case "strikeout":\n      return { ...quad, top: quad.bottom - thickness };',
         "a strikeout crosses the middle of its quad",
         runner="viewer",
     ),
@@ -328,8 +327,7 @@ MUTATIONS = [
         # file stays correct, so nothing else in the repository sees it either.
         "viewer: draw a squiggle as the underline's flat rule on the overlay",
         "src/lib/viewer.ts",
-        "          traceSquiggle(ctx, left, top, width, height, pen);\n"
-        "          ctx.stroke();",
+        "          traceSquiggle(ctx, left, top, width, height, pen);\n          ctx.stroke();",
         "          ctx.fillRect(left, top + height - pen, width, pen);",
         "a squiggle rises above where an underline's rule stops",
         runner="viewer",
@@ -345,8 +343,7 @@ MUTATIONS = [
         # nothing else in the repository sees it either.
         "viewer: draw an ellipse with the box's strokeRect on the overlay",
         "src/lib/viewer.ts",
-        "          traceEllipse(ctx, left, top, width, height);\n"
-        "          ctx.stroke();",
+        "          traceEllipse(ctx, left, top, width, height);\n          ctx.stroke();",
         "          ctx.strokeRect(left, top, width, height);",
         "an ellipse touches its rectangle's sides and misses its corners",
         runner="viewer",
@@ -545,7 +542,7 @@ MUTATIONS = [
         # only that the headings the tags wanted are present.
         "a11y: announce every block as a heading",
         "src/lib/a11y.ts",
-        "  return tag === \"H\" ? \"h2\" : \"p\";",
+        '  return tag === "H" ? "h2" : "p";',
         '  return "h1";',
         "nothing the document did not call a heading becomes one",
         runner="viewer-tagged",
@@ -830,7 +827,7 @@ MUTATIONS = [
         # would pass.
         "page turn: rotate the whole view instead of the one page",
         "src/lib/viewer.ts",
-        '    if (at) at.cache.setPageTurns(at.placement, turns);\n    this.scroller.setPageTurns(page, turns);',
+        "    if (at) at.cache.setPageTurns(at.placement, turns);\n    this.scroller.setPageTurns(page, turns);",
         "    this.rotateBy(turns);",
         "a page nobody turned keeps its shape",
     ),
@@ -840,7 +837,7 @@ MUTATIONS = [
         # missing feature.
         "page turn: leave the text layer upright when a page turns",
         "src/lib/viewer.ts",
-        '    if (at) at.cache.setPageTurns(at.placement, turns);',
+        "    if (at) at.cache.setPageTurns(at.placement, turns);",
         "",
         "the text layer turns with the page",
     ),
@@ -997,7 +994,7 @@ MUTATIONS = [
         # replacement is transparent for both, and the check named below drives
         # the crop.
         "    ctx.fillStyle = marking ? REDACT_FILL : CROP_SCRIM;",
-        "    ctx.fillStyle = \"rgba(0, 0, 0, 0)\";",
+        '    ctx.fillStyle = "rgba(0, 0, 0, 0)";',
         "a crop being dragged darkens the paper it would throw away",
         runner="viewer",
     ),
@@ -1169,8 +1166,8 @@ MUTATIONS = [
         # a statement about the handler and not about the DOM it lives in.
         "note keys: act on a key that went to the note box",
         "src/lib/viewer.ts",
-        '    if (inTextField(event) || nativeCopy(event)) return;',
-        '    if (false) return;',
+        "    if (inTextField(event) || nativeCopy(event)) return;",
+        "    if (false) return;",
         "a key typed into a note does not move the page under it",
         "viewer",
     ),
@@ -1335,8 +1332,8 @@ MUTATIONS = [
         # is what this whole increment was to stop.
         "viewer: take the selection's rectangles without its words",
         "src/lib/viewer.ts",
-        "      const said = selection.textFrom(page, text) ?? \"\";",
-        "      const said = \"\";",
+        '      const said = selection.textFrom(page, text) ?? "";',
+        '      const said = "";',
         "and the words they cover are the words that are selected",
         runner="viewer",
     ),
@@ -1380,6 +1377,7 @@ def npm() -> str:
 #: executable is the artifact, and naming a bundle type there is either wrong
 #: (`app` does not exist) or a WiX run per mutation for nothing.
 
+
 def probe_exe(name: str) -> str:
     """The built path of an example binary, in the form `CreateProcess` accepts.
 
@@ -1403,8 +1401,13 @@ def probe_exe(name: str) -> str:
 # Normal builds omit the harness. Keep its explicit profile and separately
 # identified macOS bundle together so these checks cannot launch a stale app.
 APP_BUILD = [
-    npm(), "run", "tauri", "build", "--",
-    "--config", "src-tauri/tauri.checks.conf.json",
+    npm(),
+    "run",
+    "tauri",
+    "build",
+    "--",
+    "--config",
+    "src-tauri/tauri.checks.conf.json",
 ] + (["--no-bundle"] if WINDOWS else ["--bundles", "app"])
 
 
@@ -1735,7 +1738,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--list", action="store_true", help="print the pairs and stop")
     parser.add_argument(
-        "--only", action="append", default=[], help="run mutations whose name contains this; repeatable"
+        "--only",
+        action="append",
+        default=[],
+        help="run mutations whose name contains this; repeatable",
     )
     parser.add_argument(
         "--runner",
@@ -1791,7 +1797,11 @@ def main() -> int:
     # Match every requested filter, as the other three harnesses do. Until
     # 2026-10-26 this took one string, so a repeated `--only` kept the last
     # value and reported success for a quarter of the run it was asked for.
-    missing = [needle for needle in args.only if not any(needle.lower() in m.name.lower() for m in MUTATIONS)]
+    missing = [
+        needle
+        for needle in args.only
+        if not any(needle.lower() in m.name.lower() for m in MUTATIONS)
+    ]
     if missing:
         print(f"[FAIL] no mutation matches {missing!r}")
         return 1
@@ -2029,12 +2039,18 @@ def main() -> int:
         if broken:
             say(m, "unreadable", f"[BROKEN] {m.name}: {broken} ({took:.0f}s)")
         elif caught(failures, m.expect):
-            say(m, "caught",
-                f"[CAUGHT] {index}/{len(chosen)} {m.name} -> {len(failures)} red ({took:.0f}s)")
+            say(
+                m,
+                "caught",
+                f"[CAUGHT] {index}/{len(chosen)} {m.name} -> {len(failures)} red ({took:.0f}s)",
+            )
         else:
-            say(m, "survived",
+            say(
+                m,
+                "survived",
                 f"[SURVIVED] {index}/{len(chosen)} {m.name}",
-                f"    expected {m.expect!r} to fail; {len(failures)} did: {sorted(failures)[:3]}")
+                f"    expected {m.expect!r} to fail; {len(failures)} did: {sorted(failures)[:3]}",
+            )
 
     # Restored, and rebuilt, so the tree is not left serving a mutated bundle --
     # a stale binary is the other way a later run reports a defect that is not

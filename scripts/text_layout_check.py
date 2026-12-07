@@ -5,6 +5,7 @@ uv run --with pypdf scripts/text_layout_check.py --generate scratch/layout-fixtu
 text-edit-probe --roundtrip scratch/layout-fixture/source.pdf scratch/layout-fixture/requests.json scratch/layout-result
 uv run --with pypdf --with pdfplumber scripts/text_layout_check.py --check scratch/layout-fixture/source.pdf scratch/layout-result/edited.pdf
 """
+
 import argparse
 import json
 from pathlib import Path
@@ -16,22 +17,47 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 def generate(directory):
     directory.mkdir(parents=True, exist_ok=True)
     writer = PdfWriter()
-    font = writer._add_object(DictionaryObject({NameObject(k): NameObject(v) for k, v in
-        [("/Type", "/Font"), ("/Subtype", "/Type1"), ("/BaseFont", "/Helvetica"), ("/Encoding", "/WinAnsiEncoding")]}))
+    font = writer._add_object(
+        DictionaryObject(
+            {
+                NameObject(k): NameObject(v)
+                for k, v in [
+                    ("/Type", "/Font"),
+                    ("/Subtype", "/Type1"),
+                    ("/BaseFont", "/Helvetica"),
+                    ("/Encoding", "/WinAnsiEncoding"),
+                ]
+            }
+        )
+    )
     stream = DecodedStreamObject()
-    stream.set_data(b"BT /F1 12 Tf 40 240 Td (TITLE) Tj 200 0 Td (NEXT) Tj ET\n"
-                    b"BT /F1 12 Tf 40 160 Td (WIDE CELL) Tj 200 0 Td (NEIGHBOUR) Tj ET\n"
-                    b"BT /F1 12 Tf 40 40 Td (UNCHANGED BELOW) Tj ET\n")
+    stream.set_data(
+        b"BT /F1 12 Tf 40 240 Td (TITLE) Tj 200 0 Td (NEXT) Tj ET\n"
+        b"BT /F1 12 Tf 40 160 Td (WIDE CELL) Tj 200 0 Td (NEIGHBOUR) Tj ET\n"
+        b"BT /F1 12 Tf 40 40 Td (UNCHANGED BELOW) Tj ET\n"
+    )
     content = writer._add_object(stream)
     for _ in range(2):
         page = writer.add_blank_page(400, 300)
-        page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})})
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+        )
         page[NameObject("/Contents")] = content
     writer.write(directory / "source.pdf")
-    edits = [dict(page=0, contains="TITLE", replacement="ACME \u03a9 Al\u2082O\u2083",
-                  layout=dict(width=190, height=20, size=12, wrap=False, font="auto")),
-             dict(page=0, contains="WIDE CELL", replacement="SYNTHETIC FIRST SECOND\nTHIRD",
-                  layout=dict(width=85, height=65, size=10, wrap=True, font="noto_sans_bold"))]
+    edits = [
+        dict(
+            page=0,
+            contains="TITLE",
+            replacement="ACME \u03a9 Al\u2082O\u2083",
+            layout=dict(width=190, height=20, size=12, wrap=False, font="auto"),
+        ),
+        dict(
+            page=0,
+            contains="WIDE CELL",
+            replacement="SYNTHETIC FIRST SECOND\nTHIRD",
+            layout=dict(width=85, height=65, size=10, wrap=True, font="noto_sans_bold"),
+        ),
+    ]
     (directory / "requests.json").write_text(json.dumps(edits), encoding="utf-8")
     print("[OK] generated synthetic two-page layout fixture and edit requests")
 
@@ -54,9 +80,13 @@ def check(source, saved):
     # Independently measure the wrapped run, including the automatic line break
     # before SECOND and the requested break before THIRD.
     import pdfplumber
+
     with pdfplumber.open(saved) as pdf:
-        words = [word for word in pdf.pages[0].extract_words(extra_attrs=["fontname"])
-                 if word["text"] in {"SYNTHETIC", "FIRST", "SECOND", "THIRD"}]
+        words = [
+            word
+            for word in pdf.pages[0].extract_words(extra_attrs=["fontname"])
+            if word["text"] in {"SYNTHETIC", "FIRST", "SECOND", "THIRD"}
+        ]
     check_wrap_positions(words)
     # Keep each word's text, width and height while moving it to the first line.
     top = words[0]["top"]

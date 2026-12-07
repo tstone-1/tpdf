@@ -55,7 +55,7 @@ def indexes(text: str) -> dict[str, list[str]]:
         if not m:
             continue
         bullets = []
-        for later in lines[at + 1:]:
+        for later in lines[at + 1 :]:
             if not later.startswith("- "):
                 break
             bullets.append(later[2:])
@@ -95,7 +95,9 @@ def check(build: str, corpus: dict[str, str]) -> list[str]:
             if b not in titles:
                 wrong.append(f"BUILD.md's index of {rel} names `{b}`, which is no heading there")
         if not wrong and bullets != titles:
-            wrong.append(f"BUILD.md's index of {rel} lists its titles in another order or more than once")
+            wrong.append(
+                f"BUILD.md's index of {rel} lists its titles in another order or more than once"
+            )
     for rel in corpus:
         if f"]({rel})" not in build:
             wrong.append(f"{rel} is linked from nowhere in BUILD.md")
@@ -103,21 +105,55 @@ def check(build: str, corpus: dict[str, str]) -> list[str]:
 
 
 def self_test() -> int:
-    corpus = {"docs/build/windows-viewer.md": "# A\n\n### One\n\ntext\n\n```\n### not a heading\n```\n\n### Two\n",
-              "docs/build/running.md": "# B\n\n### Records\n"}
-    good = ("[a](docs/build/windows-viewer.md) [b](docs/build/running.md)\n\n<!-- build-index: docs/build/windows-viewer.md -->\n"
-            "- One\n- Two\n\nmore\n<!-- build-index: docs/build/running.md -->\n- Records\n")
+    corpus = {
+        "docs/build/windows-viewer.md": "# A\n\n### One\n\ntext\n\n```\n### not a heading\n```\n\n### Two\n",
+        "docs/build/running.md": "# B\n\n### Records\n",
+    }
+    good = (
+        "[a](docs/build/windows-viewer.md) [b](docs/build/running.md)\n\n<!-- build-index: docs/build/windows-viewer.md -->\n"
+        "- One\n- Two\n\nmore\n<!-- build-index: docs/build/running.md -->\n- Records\n"
+    )
     cases = [
         ("the index as it should be passes", good, corpus, False),
         ("a missing title fails", good.replace("- Two\n", ""), corpus, True),
-        ("a title that is no heading fails", good.replace("- Two\n", "- Two\n- Three\n"), corpus, True),
+        (
+            "a title that is no heading fails",
+            good.replace("- Two\n", "- Two\n- Three\n"),
+            corpus,
+            True,
+        ),
         ("another order fails", good.replace("- One\n- Two\n", "- Two\n- One\n"), corpus, True),
         ("a duplicate bullet fails", good.replace("- Two\n", "- Two\n- Two\n"), corpus, True),
-        ("a heading in fenced code is not indexed", good.replace("- Two\n", "- Two\n- not a heading\n"), corpus, True),
-        ("a file nothing links fails", good.replace("[b](docs/build/running.md)", ""), corpus, True),
-        ("removing one required index fails even with both links intact", good.replace("<!-- build-index: docs/build/windows-viewer.md -->\n", ""), corpus, True),
-        ("a marker naming a missing file fails", good.replace("windows-viewer.md -->", "c.md -->"), corpus, True),
-        ("an indexed file with no heading fails", good, {**corpus, "docs/build/running.md": "# No sections"}, True),
+        (
+            "a heading in fenced code is not indexed",
+            good.replace("- Two\n", "- Two\n- not a heading\n"),
+            corpus,
+            True,
+        ),
+        (
+            "a file nothing links fails",
+            good.replace("[b](docs/build/running.md)", ""),
+            corpus,
+            True,
+        ),
+        (
+            "removing one required index fails even with both links intact",
+            good.replace("<!-- build-index: docs/build/windows-viewer.md -->\n", ""),
+            corpus,
+            True,
+        ),
+        (
+            "a marker naming a missing file fails",
+            good.replace("windows-viewer.md -->", "c.md -->"),
+            corpus,
+            True,
+        ),
+        (
+            "an indexed file with no heading fails",
+            good,
+            {**corpus, "docs/build/running.md": "# No sections"},
+            True,
+        ),
         ("an empty corpus fails", good, {}, True),
     ]
     bad = 0
@@ -131,7 +167,9 @@ def self_test() -> int:
 def main() -> int:
     if "--self-test" in sys.argv[1:]:
         return self_test()
-    corpus = {f"docs/build/{p.name}": p.read_text(encoding="utf-8") for p in sorted(CORPUS.glob("*.md"))}
+    corpus = {
+        f"docs/build/{p.name}": p.read_text(encoding="utf-8") for p in sorted(CORPUS.glob("*.md"))
+    }
     build = BUILD.read_text(encoding="utf-8")
     wrong = check(build, corpus)
     for line in wrong:
@@ -139,8 +177,10 @@ def main() -> int:
     if wrong:
         return 1
     listed = sum(len(b) for b in indexes(build).values())
-    print(f"[OK] BUILD.md links all {len(corpus)} files of docs/build/ and lists all {listed} "
-          "sections of the indexed ones, in order")
+    print(
+        f"[OK] BUILD.md links all {len(corpus)} files of docs/build/ and lists all {listed} "
+        "sections of the indexed ones, in order"
+    )
     return 0
 
 

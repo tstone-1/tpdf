@@ -91,7 +91,9 @@ def shipped(text: str) -> str:
     """The version `fetch_pdfium.py`'s `TAG` names, without its `pdfium-` prefix."""
     tags = re.findall(r'^TAG = "pdfium-(\d+-tpdf\.\d+)"$', text, re.MULTILINE)
     if len(tags) != 1:
-        raise Unanswered(f"{FETCH.name} has {len(tags)} lines TAG = \"pdfium-<branch>-tpdf.<n>\", not one")
+        raise Unanswered(
+            f'{FETCH.name} has {len(tags)} lines TAG = "pdfium-<branch>-tpdf.<n>", not one'
+        )
     return tags[0]
 
 
@@ -99,8 +101,10 @@ def unshipped(version: str, tag: str) -> list[str]:
     """A sentence when the app ships another engine than the build pin names."""
     if version == tag:
         return []
-    return [f"The build pin is {version}, but the app ships pdfium-{tag} ({FETCH.name} TAG). "
-            "Publish the candidate's archives and move TAG and PINS there."]
+    return [
+        f"The build pin is {version}, but the app ships pdfium-{tag} ({FETCH.name} TAG). "
+        "Publish the candidate's archives and move TAG and PINS there."
+    ]
 
 
 def stable_branch(text: str) -> tuple[int, str]:
@@ -145,8 +149,9 @@ def findings(pin: tuple[int, str], stable: tuple[int, str], head: str) -> list[s
     return found
 
 
-def proposal(version: str, pin: tuple[int, str], stable: tuple[int, str],
-             head: str, stable_head: str | None) -> tuple[str, str] | None:
+def proposal(
+    version: str, pin: tuple[int, str], stable: tuple[int, str], head: str, stable_head: str | None
+) -> tuple[str, str] | None:
     """The version and commit to build next, or None when the pin is current.
 
     `stable_head` is the head of Chrome stable's branch, asked for only when
@@ -166,7 +171,9 @@ def proposal(version: str, pin: tuple[int, str], stable: tuple[int, str],
 def repinned(text: str, version: str, commit: str) -> str:
     """`pdfium_build.json` with its version and commit replaced, and nothing else."""
     if not re.fullmatch(r"\d+-tpdf\.\d+", version) or not re.fullmatch(r"[0-9a-f]{40}", commit):
-        raise Unanswered(f"{version!r} and {commit!r} are not a <branch>-tpdf.<n> version and a 40-digit commit")
+        raise Unanswered(
+            f"{version!r} and {commit!r} are not a <branch>-tpdf.<n> version and a 40-digit commit"
+        )
     pinned(text)
     for key, value in (("version", version), ("pdfium", commit)):
         text, count = re.subn(rf'("{key}":\s*")[^"]*(")', rf"\g<1>{value}\g<2>", text)
@@ -191,43 +198,113 @@ def self_test() -> int:
     cases = [
         ("the pin is read", pinned(pins) == (8078, commit)),
         ("chromiumdash's branch is read", stable_branch(dash) == (8078, "156.0.8078.12")),
-        ("gitiles' head is read past its prefix", branch_head(")]}'\n" + json.dumps({"commit": later})) == later),
-        ("a current pin finds nothing", findings((8078, commit), (8078, "156.0.8078.12"), commit) == []),
-        ("a pin ahead of stable finds nothing", findings((8086, commit), (8078, "156.0.8078.12"), commit) == []),
-        ("a later stable branch is found", len(findings((8066, commit), (8078, "156.0.8078.12"), commit)) == 1),
-        ("a branch that moved is found", len(findings((8078, commit), (8078, "156.0.8078.12"), later)) == 1),
-        ("both are found together", len(findings((8066, commit), (8078, "156.0.8078.12"), later)) == 2),
+        (
+            "gitiles' head is read past its prefix",
+            branch_head(")]}'\n" + json.dumps({"commit": later})) == later,
+        ),
+        (
+            "a current pin finds nothing",
+            findings((8078, commit), (8078, "156.0.8078.12"), commit) == [],
+        ),
+        (
+            "a pin ahead of stable finds nothing",
+            findings((8086, commit), (8078, "156.0.8078.12"), commit) == [],
+        ),
+        (
+            "a later stable branch is found",
+            len(findings((8066, commit), (8078, "156.0.8078.12"), commit)) == 1,
+        ),
+        (
+            "a branch that moved is found",
+            len(findings((8078, commit), (8078, "156.0.8078.12"), later)) == 1,
+        ),
+        (
+            "both are found together",
+            len(findings((8066, commit), (8078, "156.0.8078.12"), later)) == 2,
+        ),
     ]
     old = (8066, commit)
     stable = (8078, "156.0.8078.12")
     cases += [
-        ("a later stable branch proposes its head as build 1",
-         proposal("8066-tpdf.3", old, stable, commit, later) == ("8078-tpdf.1", later)),
-        ("a branch that moved proposes its next build",
-         proposal("8078-tpdf.1", (8078, commit), stable, later, None) == ("8078-tpdf.2", later)),
-        ("a current pin proposes nothing", proposal("8078-tpdf.1", (8078, commit), stable, commit, None) is None),
-        ("the shipped TAG is read", shipped('x = 1\nTAG = "pdfium-8103-tpdf.1"\n') == "8103-tpdf.1"),
-        ("a shipped TAG equal to the build pin finds nothing", unshipped("8103-tpdf.1", "8103-tpdf.1") == []),
-        ("a shipped TAG behind the build pin is found", len(unshipped("8127-tpdf.1", "8103-tpdf.1")) == 1),
-        ("a shipped TAG of another build of the branch is found", len(unshipped("8127-tpdf.2", "8127-tpdf.1")) == 1),
-        ("the repository's own TAG is read", re.fullmatch(r"\d+-tpdf\.\d+", shipped(FETCH.read_text(encoding="utf-8"))) is not None),
-        ("a repin changes the two pins and keeps the rest",
-         json.loads(repinned(json.dumps({"version": "8066-tpdf.1", "pdfium": commit, "builder": "x"}, indent=2),
-                             "8078-tpdf.1", later)) == {"version": "8078-tpdf.1", "pdfium": later, "builder": "x"}),
+        (
+            "a later stable branch proposes its head as build 1",
+            proposal("8066-tpdf.3", old, stable, commit, later) == ("8078-tpdf.1", later),
+        ),
+        (
+            "a branch that moved proposes its next build",
+            proposal("8078-tpdf.1", (8078, commit), stable, later, None) == ("8078-tpdf.2", later),
+        ),
+        (
+            "a current pin proposes nothing",
+            proposal("8078-tpdf.1", (8078, commit), stable, commit, None) is None,
+        ),
+        (
+            "the shipped TAG is read",
+            shipped('x = 1\nTAG = "pdfium-8103-tpdf.1"\n') == "8103-tpdf.1",
+        ),
+        (
+            "a shipped TAG equal to the build pin finds nothing",
+            unshipped("8103-tpdf.1", "8103-tpdf.1") == [],
+        ),
+        (
+            "a shipped TAG behind the build pin is found",
+            len(unshipped("8127-tpdf.1", "8103-tpdf.1")) == 1,
+        ),
+        (
+            "a shipped TAG of another build of the branch is found",
+            len(unshipped("8127-tpdf.2", "8127-tpdf.1")) == 1,
+        ),
+        (
+            "the repository's own TAG is read",
+            re.fullmatch(r"\d+-tpdf\.\d+", shipped(FETCH.read_text(encoding="utf-8"))) is not None,
+        ),
+        (
+            "a repin changes the two pins and keeps the rest",
+            json.loads(
+                repinned(
+                    json.dumps(
+                        {"version": "8066-tpdf.1", "pdfium": commit, "builder": "x"}, indent=2
+                    ),
+                    "8078-tpdf.1",
+                    later,
+                )
+            )
+            == {"version": "8078-tpdf.1", "pdfium": later, "builder": "x"},
+        ),
     ]
     for name, text, reader in (
-        ("a repin to a branch name is refused", pins, lambda text: repinned(text, "8078-tpdf.1", "main")),
-        ("a repin to a version with no build is refused", pins, lambda text: repinned(text, "8078", later)),
+        (
+            "a repin to a branch name is refused",
+            pins,
+            lambda text: repinned(text, "8078-tpdf.1", "main"),
+        ),
+        (
+            "a repin to a version with no build is refused",
+            pins,
+            lambda text: repinned(text, "8078", later),
+        ),
         ("invalid pin JSON is not read", "{", pinned),
         ("a non-object pin is not read", "[]", pinned),
         ("a Gitiles prefix without a body is not read", ")]}'", branch_head),
-        ("a pin with no branch is not read", json.dumps({"version": "latest", "pdfium": commit}), pinned),
+        (
+            "a pin with no branch is not read",
+            json.dumps({"version": "latest", "pdfium": commit}),
+            pinned,
+        ),
         ("an empty chromiumdash answer is not read", "[]", stable_branch),
-        ("a version of three numbers is not read", json.dumps([{"version": "156.0.8078"}]), stable_branch),
+        (
+            "a version of three numbers is not read",
+            json.dumps([{"version": "156.0.8078"}]),
+            stable_branch,
+        ),
         ("a page that is not JSON is not read", "<html>", branch_head),
         ("a head that is not a commit is not read", json.dumps({"commit": "main"}), branch_head),
         ("a file with no TAG is not read", "TAGS = 1\n", shipped),
-        ("a file with two TAGs is not read", 'TAG = "pdfium-1-tpdf.1"\nTAG = "pdfium-2-tpdf.1"\n', shipped),
+        (
+            "a file with two TAGs is not read",
+            'TAG = "pdfium-1-tpdf.1"\nTAG = "pdfium-2-tpdf.1"\n',
+            shipped,
+        ),
         ("an indented TAG is not read", '    TAG = "pdfium-1-tpdf.1"\n', shipped),
     ):
         try:
@@ -242,10 +319,18 @@ def self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--self-test", action="store_true", help="check the reading and the rule, offline")
-    parser.add_argument("--pins", type=Path, default=PINS, help="read or write this file, not the repository's")
-    parser.add_argument("--output", type=Path, help="append version= and pdfium= of what to build to this file")
-    parser.add_argument("--repin", nargs=2, metavar=("VERSION", "COMMIT"), help="write these two pins and stop")
+    parser.add_argument(
+        "--self-test", action="store_true", help="check the reading and the rule, offline"
+    )
+    parser.add_argument(
+        "--pins", type=Path, default=PINS, help="read or write this file, not the repository's"
+    )
+    parser.add_argument(
+        "--output", type=Path, help="append version= and pdfium= of what to build to this file"
+    )
+    parser.add_argument(
+        "--repin", nargs=2, metavar=("VERSION", "COMMIT"), help="write these two pins and stop"
+    )
     args = parser.parse_args()
     if args.self_test:
         return self_test()
@@ -258,7 +343,9 @@ def main() -> int:
         pin = pinned(text)
         stable = stable_branch(ask(STABLE))
         head = branch_head(ask(HEAD.format(branch=pin[0])))
-        stable_head = branch_head(ask(HEAD.format(branch=stable[0]))) if stable[0] > pin[0] else None
+        stable_head = (
+            branch_head(ask(HEAD.format(branch=stable[0]))) if stable[0] > pin[0] else None
+        )
         version = str(json.loads(text)["version"])
         build = proposal(version, pin, stable, head, stable_head)
         tag = shipped(FETCH.read_text(encoding="utf-8"))
@@ -276,7 +363,9 @@ def main() -> int:
     if found:
         print("       BUILD.md has how an engine is built, published and pinned.")
         return 1
-    print(f"[OK] the pin is the head of chromium/{pin[0]} ({pin[1][:12]}), and Chrome stable is {stable[1]}")
+    print(
+        f"[OK] the pin is the head of chromium/{pin[0]} ({pin[1][:12]}), and Chrome stable is {stable[1]}"
+    )
     return 0
 
 

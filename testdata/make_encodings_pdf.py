@@ -148,9 +148,7 @@ class Identity:
         hmtx = font["hmtx"]
 
         used = sorted({self.gid(char) for char in text if self.gid(char)})
-        widths = b" ".join(
-            b"%d [%d]" % (gid, round(hmtx[order[gid]][0] * scale)) for gid in used
-        )
+        widths = b" ".join(b"%d [%d]" % (gid, round(hmtx[order[gid]][0] * scale)) for gid in used)
         file_ref = pdf.stream(b"<< /Length1 %d >>" % len(font_bytes), font_bytes)
         desc = descriptor(pdf, f"TPDF{tag}+Enc", metrics, file_ref, b"FontFile2")
         self._cid = pdf.add(
@@ -402,11 +400,16 @@ def build(path: str) -> "dict":
         broken.font(cmap_of(broken_entries(broken, PROBE))),
         predefined_font(pdf),
     ]
-    encoders = [identity.encode, broken.encode, lambda text: b"".join(
-        # `UniJIS-UCS2-H` takes UTF-16BE code units directly, which is what makes
-        # a predefined CMap usable without knowing any Adobe-Japan1 CID.
-        b"%04X" % ord(char) for char in text
-    )]
+    encoders = [
+        identity.encode,
+        broken.encode,
+        lambda text: b"".join(
+            # `UniJIS-UCS2-H` takes UTF-16BE code units directly, which is what makes
+            # a predefined CMap usable without knowing any Adobe-Japan1 CID.
+            b"%04X" % ord(char)
+            for char in text
+        ),
+    ]
 
     for page_ref, page, font_ref, encode in zip(page_refs, described, fonts, encoders):
         content = "BT /F1 %d Tf %d %d Td <%s> Tj ET\n" % (

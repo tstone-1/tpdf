@@ -71,8 +71,9 @@ def main() -> int:
 
     probe = Path(args.probe)
     if not probe.exists():
-        print(f"[FAIL] no probe at {probe}; build it with "
-              "`cargo build --example insert-text-probe`")
+        print(
+            f"[FAIL] no probe at {probe}; build it with `cargo build --example insert-text-probe`"
+        )
         return 2
     for fixture in (BASE, OTHER):
         if not fixture.exists():
@@ -82,8 +83,7 @@ def main() -> int:
     try:
         from pypdf import PdfReader
     except ImportError:
-        print("[FAIL] pypdf is not available; run under "
-              "`uv run --with pypdf`")
+        print("[FAIL] pypdf is not available; run under `uv run --with pypdf`")
         return 2
 
     work = Path(tempfile.mkdtemp(prefix="tpdf-insert-text-"))
@@ -91,8 +91,16 @@ def main() -> int:
         out = work / "saved.pdf"
         run = subprocess.run(
             [
-                str(probe), str(BASE), str(OTHER), str(out),
-                "--page", "0", "--after", "0", "--replacement", REPLACEMENT,
+                str(probe),
+                str(BASE),
+                str(OTHER),
+                str(out),
+                "--page",
+                "0",
+                "--after",
+                "0",
+                "--replacement",
+                REPLACEMENT,
             ],
             capture_output=True,
             text=True,
@@ -106,9 +114,7 @@ def main() -> int:
         # Structure, by a reader that is not ours and not pypdf either.
         qpdf = shutil.which("qpdf")
         if qpdf:
-            checked = subprocess.run(
-                [qpdf, "--check", str(out)], capture_output=True, text=True
-            )
+            checked = subprocess.run([qpdf, "--check", str(out)], capture_output=True, text=True)
             check(
                 "qpdf reports no syntax or stream encoding errors",
                 checked.returncode == 0,
@@ -157,8 +163,7 @@ def main() -> int:
         collides = page_text(saved, 0)
         check(
             "the opened document's page of the same number is unchanged",
-            collides == page_text(base, said["other_page"])
-            and REPLACEMENT not in collides,
+            collides == page_text(base, said["other_page"]) and REPLACEMENT not in collides,
             f"page 1, against page {said['other_page'] + 1} of the opened file",
         )
         # And every other page of the opened document, in order.
@@ -173,11 +178,7 @@ def main() -> int:
         )
         check(
             "the replacement is nowhere else in the file",
-            sum(
-                1
-                for index in range(len(saved.pages))
-                if REPLACEMENT in page_text(saved, index)
-            )
+            sum(1 for index in range(len(saved.pages)) if REPLACEMENT in page_text(saved, index))
             == 1,
         )
     finally:

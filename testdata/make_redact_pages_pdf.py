@@ -88,11 +88,14 @@ BT /F1 12 Tf 40 160 Td (%s) Tj ET
 q 1 0 0 1 40 40 cm /X1 Do Q
 """ % (REPEATED, REPEATED, ELSEWHERE, SHARED, ONLY_ONCE)
 
-PAGE_TWO = b"""\
+PAGE_TWO = (
+    b"""\
 BT /F1 12 Tf 40 320 Td (%s) Tj ET
 BT /F1 12 Tf 40 280 Td (PAGE TWO ONLY) Tj ET
 q 1 0 0 1 40 40 cm /X1 Do Q
-""" % ELSEWHERE
+"""
+    % ELSEWHERE
+)
 
 #: `/X1` is one object named by both pages' resources, which is the whole of
 #: what makes its text a shared carrier rather than two copies.

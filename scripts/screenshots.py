@@ -85,8 +85,16 @@ def animate(frames: list[tuple[Path, int]], out: Path) -> None:
     # red box brown and the traffic lights grey, for 6 KB a frame.
     palette = strip.quantize(colors=256, method=Image.FASTOCTREE, dither=Image.Dither.NONE)
     indexed = [p.quantize(palette=palette, dither=Image.Dither.NONE) for p in pictures]
-    indexed[0].save(out, save_all=True, append_images=indexed[1:], loop=0, optimize=True,
-                    duration=[shown for _, shown in frames], disposal=1)
+    indexed[0].save(
+        out,
+        save_all=True,
+        append_images=indexed[1:],
+        loop=0,
+        optimize=True,
+        duration=[shown for _, shown in frames],
+        disposal=1,
+    )
+
 
 #: The document window a process owns, by its CoreGraphics number. Swift
 #: because the window list is a CoreGraphics call and Python has no binding for
@@ -170,8 +178,15 @@ def photograph(window: int, picture: Path) -> str | None:
     from PIL import ImageGrab
 
     user32 = ctypes.windll.user32
-    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int,
-                                    ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+    user32.SetWindowPos.argtypes = [
+        wintypes.HWND,
+        wintypes.HWND,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_uint,
+    ]
     # HWND_TOPMOST with SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE, before every
     # picture: this is a copy of the screen, so whatever lies over the window
     # is in it. Measured: a console window covered every picture of a run. The
@@ -186,10 +201,12 @@ def photograph(window: int, picture: Path) -> str | None:
     left, top = user32.GetSystemMetrics(76), user32.GetSystemMetrics(77)
     right, bottom = left + user32.GetSystemMetrics(78), top + user32.GetSystemMetrics(79)
     if box.left < left or box.top < top or box.right > right or box.bottom > bottom:
-        return (f"the window, {box.right - box.left} x {box.bottom - box.top} at "
-                f"({box.left}, {box.top}), reaches past the screen, {right - left} x "
-                f"{bottom - top}, so part of each picture is black; give the session a larger "
-                "screen, or pass a smaller --size")
+        return (
+            f"the window, {box.right - box.left} x {box.bottom - box.top} at "
+            f"({box.left}, {box.top}), reaches past the screen, {right - left} x "
+            f"{bottom - top}, so part of each picture is black; give the session a larger "
+            "screen, or pass a smaller --size"
+        )
     return None
 
 
@@ -206,27 +223,42 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "img")
     parser.add_argument("--signed", type=Path, default=ROOT / "testdata" / "incr-two-signers.pdf")
     parser.add_argument("--timeout", type=float, default=120)
-    parser.add_argument("--more", action="store_true",
-                        help="also photograph the chrome that appears on demand: the find bar, "
-                             "an armed tool, an open menu, the text editor, a failure message; "
-                             "needs --out")
-    parser.add_argument("--size", metavar="WxH",
-                        help="open the window at this size, such as 1000x800, to see the narrow "
-                             "layouts; the pictures are then kept at their own size; needs --out")
-    parser.add_argument("--dark", action="store_true",
-                        help="take the pictures with the window in its dark appearance; "
-                             "needs --out, because the README's pictures are the light ones")
+    parser.add_argument(
+        "--more",
+        action="store_true",
+        help="also photograph the chrome that appears on demand: the find bar, "
+        "an armed tool, an open menu, the text editor, a failure message; "
+        "needs --out",
+    )
+    parser.add_argument(
+        "--size",
+        metavar="WxH",
+        help="open the window at this size, such as 1000x800, to see the narrow "
+        "layouts; the pictures are then kept at their own size; needs --out",
+    )
+    parser.add_argument(
+        "--dark",
+        action="store_true",
+        help="take the pictures with the window in its dark appearance; "
+        "needs --out, because the README's pictures are the light ones",
+    )
     args = parser.parse_args()
     if sys.platform not in ("darwin", "win32"):
         raise SystemExit("[FAIL] screenshots are taken on macOS and Windows only")
     if sys.platform == "win32" and args.out == ROOT / "docs" / "img":
-        raise SystemExit("[FAIL] on Windows this needs --out: docs/img holds the README's "
-                         "pictures, which are the macOS ones")
+        raise SystemExit(
+            "[FAIL] on Windows this needs --out: docs/img holds the README's "
+            "pictures, which are the macOS ones"
+        )
     if (args.dark or args.more or args.size) and args.out == ROOT / "docs" / "img":
-        raise SystemExit("[FAIL] --dark, --more and --size need --out: docs/img holds the "
-                         "README's pictures, light and at the default size")
+        raise SystemExit(
+            "[FAIL] --dark, --more and --size need --out: docs/img holds the "
+            "README's pictures, light and at the default size"
+        )
     if not args.signed.is_file():
-        raise SystemExit(f"[FAIL] {args.signed} is missing; testdata/make_incremental_pdf.py writes it")
+        raise SystemExit(
+            f"[FAIL] {args.signed} is missing; testdata/make_incremental_pdf.py writes it"
+        )
     if not SAMPLE.is_file():
         raise SystemExit(f"[FAIL] {SAMPLE} is missing; testdata/make_sample_pdf.py writes it")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -243,23 +275,29 @@ def main() -> int:
         swift = room / "window.swift"
         if sys.platform == "darwin":
             swift.write_text(WINDOW_OF)
-        env = dict(os.environ,
-                   TPDF_OPENCHECK=f"screenshots:{demo}|{signed}|{json.dumps(regions, separators=(',', ':'))}"
-                                  f"|{sample}" + ("|more" if args.more else ""),
-                   **({"TPDF_WINDOW_SIZE": args.size} if args.size else {}),
-                   TPDF_SESSION_FILE=str(room / "session.json"),
-                   # Pinned both ways, so the README's pictures do not depend on
-                   # how the machine that takes them happens to be set.
-                   TPDF_THEME="dark" if args.dark else "light")
+        env = dict(
+            os.environ,
+            TPDF_OPENCHECK=f"screenshots:{demo}|{signed}|{json.dumps(regions, separators=(',', ':'))}"
+            f"|{sample}" + ("|more" if args.more else ""),
+            **({"TPDF_WINDOW_SIZE": args.size} if args.size else {}),
+            TPDF_SESSION_FILE=str(room / "session.json"),
+            # Pinned both ways, so the README's pictures do not depend on
+            # how the machine that takes them happens to be set.
+            TPDF_THEME="dark" if args.dark else "light",
+        )
         log = room / "transcript.log"
         taken: list[str] = []
         frames: list[tuple[Path, int]] = []
         off_screen: str | None = None
         (room / "frames").mkdir()
         with log.open("wb") as output:
-            process = subprocess.Popen([str(args.binary.resolve())], env=env, stdout=output,
-                                       stderr=subprocess.STDOUT,
-                                       start_new_session=sys.platform != "win32")
+            process = subprocess.Popen(
+                [str(args.binary.resolve())],
+                env=env,
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                start_new_session=sys.platform != "win32",
+            )
             deadline = time.monotonic() + args.timeout
             try:
                 window = window_of(process.pid, swift, deadline)
@@ -281,10 +319,18 @@ def main() -> int:
                                 # and a Windows window at 100% is narrower than that.
                                 shutil.copyfile(picture, args.out / f"{parts[3]}.png")
                             else:
-                                subprocess.run(["sips", "--resampleWidth", str(WIDTH_PX),
-                                                str(picture), "--out",
-                                                str(args.out / f"{parts[3]}.png")],
-                                               check=True, capture_output=True)
+                                subprocess.run(
+                                    [
+                                        "sips",
+                                        "--resampleWidth",
+                                        str(WIDTH_PX),
+                                        str(picture),
+                                        "--out",
+                                        str(args.out / f"{parts[3]}.png"),
+                                    ],
+                                    check=True,
+                                    capture_output=True,
+                                )
                             taken.append(parts[3])
                     time.sleep(0.1)
             finally:
@@ -295,12 +341,16 @@ def main() -> int:
                         os.killpg(process.pid, signal.SIGKILL)
                     print("[FAIL] the application did not finish in time")
                 code = process.wait(timeout=10)
-        passed = report(log.read_text(encoding="utf-8", errors="replace"), code, phase="screenshots")
+        passed = report(
+            log.read_text(encoding="utf-8", errors="replace"), code, phase="screenshots"
+        )
         if len(frames) >= FEWEST_FRAMES:
             animate(frames, args.out / "demo.gif")
-            print(f"[OK]   demo.gif  {len(frames)} frames, "
-                  f"{sum(shown for _, shown in frames) / 1000:.1f} s, "
-                  f"{(args.out / 'demo.gif').stat().st_size // 1024} KB")
+            print(
+                f"[OK]   demo.gif  {len(frames)} frames, "
+                f"{sum(shown for _, shown in frames) / 1000:.1f} s, "
+                f"{(args.out / 'demo.gif').stat().st_size // 1024} KB"
+            )
         else:
             print(f"[FAIL] only {len(frames)} frames, so no animation was written")
             passed = False

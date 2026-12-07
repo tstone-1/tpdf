@@ -279,9 +279,7 @@ def main() -> int:
     # Registered with `atexit` rather than wrapped in a `with`, because the body
     # it would have to wrap returns from six places and one of them is inside a
     # `finally` that quits the application.
-    scratch = tempfile.TemporaryDirectory(
-        prefix="tpdf-save-check-", ignore_cleanup_errors=True
-    )
+    scratch = tempfile.TemporaryDirectory(prefix="tpdf-save-check-", ignore_cleanup_errors=True)
     atexit.register(scratch.cleanup)
     work = Path(scratch.name)
     target = work / fixture.name
@@ -328,8 +326,7 @@ def main() -> int:
 
         # 4. And the reopen the save performs must produce a clean document.
         if enabled(FILE_MENU, "Save"):
-            print("[FAIL] Save is still offered after saving, so the reopened "
-                  "document is dirty")
+            print("[FAIL] Save is still offered after saving, so the reopened document is dirty")
             problems += 1
         else:
             print("[OK]   Save is withheld again after the save")
@@ -339,8 +336,9 @@ def main() -> int:
         #    than an attribute change.
         click(EDIT_MENU, "Select all on page", settle=2.0)
         if not enabled(EDIT_MENU, "Highlight selection"):
-            print("[SKIP] this document has no selectable text, so the "
-                  "annotation half was not driven")
+            print(
+                "[SKIP] this document has no selectable text, so the annotation half was not driven"
+            )
         else:
             click(EDIT_MENU, "Highlight selection")
             if not enabled(FILE_MENU, "Save"):
@@ -421,8 +419,10 @@ def main() -> int:
         # Deliberately not counted as a save problem. The check could not ask
         # its question, which is a third outcome and has to read as one.
         print(f"[FAIL] this check drives a menu item that is not there: {why}")
-        print("[FAIL] nothing was proved about saving -- fix the item name here "
-              "or run menu_check.py to see what the bar holds now")
+        print(
+            "[FAIL] nothing was proved about saving -- fix the item name here "
+            "or run menu_check.py to see what the bar holds now"
+        )
         return 2
     finally:
         APP.quit()

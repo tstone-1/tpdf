@@ -64,7 +64,6 @@ from stray import clear_strays
 from webview_guard import require_visible_session
 
 
-
 COLD_CLICK = "double-click (Apple Event, cold)"
 """The cold-launch phase's name, written once.
 

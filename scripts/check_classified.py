@@ -55,7 +55,7 @@ REGISTRY = ROOT / "src" / "lib" / "appcommands.ts"
 HARNESS = ROOT / "src" / "lib" / "viewercheck" / "commands.ts"
 
 ID = re.compile(r'id:\s*"([a-z]+\.[A-Za-z0-9.]+)"')
-FAMILY = re.compile(r'id:\s*`([a-z]+\.[A-Za-z0-9.]+)\$\{')
+FAMILY = re.compile(r"id:\s*`([a-z]+\.[A-Za-z0-9.]+)\$\{")
 UNDRIVEN_KEY = re.compile(r'"([a-z]+\.[A-Za-z0-9.]+)":\s*"')
 
 

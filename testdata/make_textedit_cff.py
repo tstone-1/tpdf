@@ -136,51 +136,70 @@ def pdf(data, path, *, remap=False, to_unicode=False, unicode=False):
     codes = {code: code for code in range(32, 127)}
     if remap:
         codes[32], codes[83] = 83, 32
-        font[NameObject("/Encoding")] = writer._add_object(d(
-            Type=NameObject("/Encoding"), BaseEncoding=NameObject("/WinAnsiEncoding"),
-            Differences=ArrayObject([NumberObject(32), NameObject("/S"), NumberObject(83), NameObject("/space")]),
-        ))
+        font[NameObject("/Encoding")] = writer._add_object(
+            d(
+                Type=NameObject("/Encoding"),
+                BaseEncoding=NameObject("/WinAnsiEncoding"),
+                Differences=ArrayObject(
+                    [NumberObject(32), NameObject("/S"), NumberObject(83), NameObject("/space")]
+                ),
+            )
+        )
     original = "SYNTHETIC FIRST"
     if unicode:
-        original = "SYNTHETIC \u2212\u00a0\u2018\u2019\u2013£" if to_unicode else "SYNTHETIC\u2013FIRST"
-        codes.update({0x2212: 26, 0xa0: 27, 0x2018: 0x91, 0x2019: 0x92, 0x2013: 0x96, 0xa3: 0xa3})
+        original = (
+            "SYNTHETIC \u2212\u00a0\u2018\u2019\u2013£" if to_unicode else "SYNTHETIC\u2013FIRST"
+        )
+        codes.update({0x2212: 26, 0xA0: 27, 0x2018: 0x91, 0x2019: 0x92, 0x2013: 0x96, 0xA3: 0xA3})
         descriptor[NameObject("/FontBBox")] = num([-20, 0, 620, 700])
         font[NameObject("/FirstChar")] = NumberObject(26)
         font[NameObject("/LastChar")] = NumberObject(163)
         font[NameObject("/Widths")] = num([600] * 138)
-        font[NameObject("/Encoding")] = writer._add_object(d(
-            BaseEncoding=NameObject("/WinAnsiEncoding"),
-            Differences=ArrayObject([NumberObject(26), NameObject("/minus")] + ([NameObject("/uni00A0")] if to_unicode else [])),
-        ))
+        font[NameObject("/Encoding")] = writer._add_object(
+            d(
+                BaseEncoding=NameObject("/WinAnsiEncoding"),
+                Differences=ArrayObject(
+                    [NumberObject(26), NameObject("/minus")]
+                    + ([NameObject("/uni00A0")] if to_unicode else [])
+                ),
+            )
+        )
     if to_unicode:
         mapping = DecodedStreamObject()
         items = sorted(codes.items(), key=lambda item: item[1])
         blocks = []
         for offset in range(0, len(items), 100):
-            batch = items[offset:offset + 100]
+            batch = items[offset : offset + 100]
             entries = "".join(f"<{code:02X}> <{ch:04X}>\n" for ch, code in batch)
             blocks.append(f"{len(batch)} beginbfchar\n" + entries + "endbfchar ")
-        mapping.set_data(("/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
-            "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
-            "/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
-            "1 begincodespacerange <00> <FF> endcodespacerange "
-            + "".join(blocks) + "endcmap CMapName currentdict /CMap defineresource pop end end").encode())
+        mapping.set_data(
+            (
+                "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+                "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
+                "/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
+                "1 begincodespacerange <00> <FF> endcodespacerange "
+                + "".join(blocks)
+                + "endcmap CMapName currentdict /CMap defineresource pop end end"
+            ).encode()
+        )
         font[NameObject("/ToUnicode")] = writer._add_object(mapping)
     page[NameObject("/Resources")] = d(Font=d(F1=writer._add_object(font)))
     content = DecodedStreamObject()
     if remap or to_unicode or unicode:
-        first, second = (bytes(codes[ord(ch)] for ch in text).hex() for text in
-                         [original, "SYNTHETIC SECOND"])
-        content.set_data(f"1 Tw BT /F1 12 Tf 40 180 Td <{first}> Tj ET BT /F1 12 Tf 40 140 Td <{second}> Tj ET".encode())
+        first, second = (
+            bytes(codes[ord(ch)] for ch in text).hex() for text in [original, "SYNTHETIC SECOND"]
+        )
+        content.set_data(
+            f"1 Tw BT /F1 12 Tf 40 180 Td <{first}> Tj ET BT /F1 12 Tf 40 140 Td <{second}> Tj ET".encode()
+        )
     else:
         content.set_data(
             b"BT /F1 12 Tf 40 180 Td (SYNTHETIC FIRST) Tj ET BT /F1 12 Tf 40 140 Td (SYNTHETIC SECOND) Tj ET"
         )
     page[NameObject("/Contents")] = writer._add_object(content)
     writer.write(path)
-    assert (
-        " ".join(PdfReader(path).pages[0].extract_text().split())
-        == " ".join((original + " SYNTHETIC SECOND").split())
+    assert " ".join(PdfReader(path).pages[0].extract_text().split()) == " ".join(
+        (original + " SYNTHETIC SECOND").split()
     )
 
 
@@ -193,29 +212,46 @@ def pdf_ligatures(path):
     font = page["/Resources"]["/Font"]["/F1"]
     font[NameObject("/FirstChar")] = NumberObject(28)
     font[NameObject("/Widths")] = ArrayObject([NumberObject(600)] * 99)
-    font[NameObject("/Encoding")] = DictionaryObject({
-        NameObject("/BaseEncoding"): NameObject("/WinAnsiEncoding"),
-        NameObject("/Differences"): ArrayObject([NumberObject(28)] +
-            [NameObject("/" + name) for name in ["f_l", "f_f", "f_i", "f_f_i"]]),
-    })
+    font[NameObject("/Encoding")] = DictionaryObject(
+        {
+            NameObject("/BaseEncoding"): NameObject("/WinAnsiEncoding"),
+            NameObject("/Differences"): ArrayObject(
+                [NumberObject(28)]
+                + [NameObject("/" + name) for name in ["f_l", "f_f", "f_i", "f_f_i"]]
+            ),
+        }
+    )
     mapping = DecodedStreamObject()
     entries = "".join(f"<{code:02x}> <{code:04x}> " for code in range(32, 127))
     entries += "<1c> <0066006c> <1d> <00660066> <1e> <00660069> <1f> <006600660069>"
-    mapping.set_data(("/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
-        "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
-        "/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
-        "1 begincodespacerange <00> <FF> endcodespacerange "
-        "99 beginbfchar " + entries + " endbfchar "
-        "endcmap CMapName currentdict /CMap defineresource pop end end").encode())
+    mapping.set_data(
+        (
+            "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+            "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
+            "/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
+            "1 begincodespacerange <00> <FF> endcodespacerange "
+            "99 beginbfchar " + entries + " endbfchar "
+            "endcmap CMapName currentdict /CMap defineresource pop end end"
+        ).encode()
+    )
     font[NameObject("/ToUnicode")] = writer._add_object(mapping)
     content = DecodedStreamObject()
-    page["/Resources"][NameObject("/ColorSpace")] = DictionaryObject({NameObject("/RGB"): NameObject("/DeviceRGB")})
+    page["/Resources"][NameObject("/ColorSpace")] = DictionaryObject(
+        {NameObject("/RGB"): NameObject("/DeviceRGB")}
+    )
     first = b"SYNTHETIC ffi \x1f \x1e \x1c \x1d".hex()
-    content.set_data((f"q /RGB CS .2 .4 .6 SCN 2 w 10 30 15 -20 re 35 10 -10 20 re B Q 1 Tc 1 Tw BT /F1 12 Tf 40 180 Td <{first}> Tj ET "
-        "0 Tc 0 Tw BT /F1 12 Tf 40 140 Td (SYNTHETIC SECOND) Tj ET").encode())
+    content.set_data(
+        (
+            f"q /RGB CS .2 .4 .6 SCN 2 w 10 30 15 -20 re 35 10 -10 20 re B Q 1 Tc 1 Tw BT /F1 12 Tf 40 180 Td <{first}> Tj ET "
+            "0 Tc 0 Tw BT /F1 12 Tf 40 140 Td (SYNTHETIC SECOND) Tj ET"
+        ).encode()
+    )
     page[NameObject("/Contents")] = writer._add_object(content)
     writer.write(path)
-    assert " ".join(PdfReader(path).pages[0].extract_text().split()) == "SYNTHETIC ffi ffi fi fl ff SYNTHETIC SECOND"
+    assert (
+        " ".join(PdfReader(path).pages[0].extract_text().split())
+        == "SYNTHETIC ffi ffi fi fl ff SYNTHETIC SECOND"
+    )
 
 
 def main():
@@ -246,10 +282,7 @@ def main():
         data = program(mode)
         (args.output / (mode + ".cff")).write_bytes(data)
         if args.rust_fixtures:
-            dest = (
-                Path(__file__).resolve().parents[1]
-                / "src-tauri/src/textedit/fonts/cff/fixtures"
-            )
+            dest = Path(__file__).resolve().parents[1] / "src-tauri/src/textedit/fonts/cff/fixtures"
             dest.mkdir(exist_ok=True)
             (dest / (mode + ".cff")).write_bytes(data)
     pdf_ligatures(args.output / "ligatures.pdf")

@@ -41,10 +41,27 @@ ENTRY_POINTS = {
 # `screenshotcheck.ts` is the phase `scripts/screenshots.py` drives, and
 # `screencheck.ts`, `closecheck.ts` and `fitcheck.ts` three phases of `tabs_check.py`,
 # and `diskchangecheck.ts` a fourth, reached from `opencheck.ts`.
-SHARED = {"checkreport.ts", "signaturecheck.ts", "signingcheck.ts", "signphase.ts", "saveanswer.ts",
-          "screenshotcheck.ts", "recognisecheck.ts", "protectcheck.ts", "picturescheck.ts",
-          "compresscheck.ts", "fieldcheck.ts", "screencheck.ts", "closecheck.ts", "addtextcheck.ts",
-          "fitcheck.ts", "diskchangecheck.ts", "outsideinput.ts", "clock.ts", "benchtable.ts"}
+SHARED = {
+    "checkreport.ts",
+    "signaturecheck.ts",
+    "signingcheck.ts",
+    "signphase.ts",
+    "saveanswer.ts",
+    "screenshotcheck.ts",
+    "recognisecheck.ts",
+    "protectcheck.ts",
+    "picturescheck.ts",
+    "compresscheck.ts",
+    "fieldcheck.ts",
+    "screencheck.ts",
+    "closecheck.ts",
+    "addtextcheck.ts",
+    "fitcheck.ts",
+    "diskchangecheck.ts",
+    "outsideinput.ts",
+    "clock.ts",
+    "benchtable.ts",
+}
 
 FAMILY = ENTRY_POINTS | SHARED
 
@@ -67,6 +84,7 @@ def family_name(source: str) -> "str | None":
     name = source.rsplit("/", 1)[-1]
     return name if name in FAMILY and "/src/lib/" in source else None
 
+
 # Dynamic runtime imports in the wrapper; type-only references do not count.
 ENTRY_IMPORT = re.compile(r'await import\("\./(\w+)"\)')
 
@@ -80,9 +98,9 @@ ENTRY_IMPORT = re.compile(r'await import\("\./(\w+)"\)')
 # share is the property that matters, and it stood at 34 % when the other went.
 SHARE_CEILING = 40.0
 
-BASE64 = {c: i for i, c in enumerate(
-    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-)}
+BASE64 = {
+    c: i for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+}
 
 
 def decode_vlq(segment: str) -> "list[int]":
@@ -196,7 +214,10 @@ def shared_importers() -> "list[str]":
             continue
         if family_name("/" + path.relative_to(ROOT).as_posix()):
             continue
-        if re.search(r'from\s*"\.{1,2}/(?:lib/)?(?:checkreport|outsideinput|clock|benchtable)"', path.read_text(encoding="utf-8")):
+        if re.search(
+            r'from\s*"\.{1,2}/(?:lib/)?(?:checkreport|outsideinput|clock|benchtable)"',
+            path.read_text(encoding="utf-8"),
+        ):
             out.append(str(path.relative_to(ROOT)))
     return out
 
@@ -215,8 +236,12 @@ def main() -> int:
             sourcemap = bundle.with_suffix(".js.map")
             # Vite's Babel helper chunk has no source map. Admit only the
             # inspected generated helper by digest, never an arbitrary missing map.
-            if (not sourcemap.exists() and bundle.name.startswith("defineProperty-")
-                    and hashlib.sha256(bundle.read_bytes()).hexdigest() == "c2ae68c1ad7462e777ccd4e1e3f84b3bc07ab81458f0dd0ea042a9e1b4d23afb"):
+            if (
+                not sourcemap.exists()
+                and bundle.name.startswith("defineProperty-")
+                and hashlib.sha256(bundle.read_bytes()).hexdigest()
+                == "c2ae68c1ad7462e777ccd4e1e3f84b3bc07ab81458f0dd0ea042a9e1b4d23afb"
+            ):
                 found, unknown, units = {}, bundle.stat().st_size, bundle.stat().st_size
             else:
                 found, unknown, units = attribute(bundle, sourcemap)
@@ -238,12 +263,16 @@ def main() -> int:
             family[name] = family.get(name, 0) + units
     total = sum(family.values())
     share = 100.0 * total / generated
-    print(f"       {len(bundles)} chunks: {disk:,} bytes, {generated:,} units, {unmapped:,} unmapped")
+    print(
+        f"       {len(bundles)} chunks: {disk:,} bytes, {generated:,} units, {unmapped:,} unmapped"
+    )
     print(f"       harness: {total:,} units ({share:.2f}%)")
     problems = []
     declared = declared_entry_points()
     if declared != ENTRY_POINTS:
-        problems.append(f"harness entry inventory differs: extra {sorted(declared - ENTRY_POINTS)}, missing {sorted(ENTRY_POINTS - declared)}")
+        problems.append(
+            f"harness entry inventory differs: extra {sorted(declared - ENTRY_POINTS)}, missing {sorted(ENTRY_POINTS - declared)}"
+        )
     borrowed = shared_importers()
     if borrowed:
         problems.append("production imports a check-only helper: " + ", ".join(borrowed))
@@ -259,7 +288,14 @@ def main() -> int:
         for problem in problems:
             print(f"[FAIL] {problem}", file=sys.stderr)
         return 1
-    print("[OK] " + ("check harness present and bounded" if checks else "normal build excludes the check harness"))
+    print(
+        "[OK] "
+        + (
+            "check harness present and bounded"
+            if checks
+            else "normal build excludes the check harness"
+        )
+    )
     return 0
 
 

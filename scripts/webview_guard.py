@@ -52,7 +52,9 @@ def hold_display_awake() -> "subprocess.Popen[bytes] | None":
             stderr=subprocess.DEVNULL,
         )
     except OSError:
-        print("[WARN] caffeinate not available; a sleeping display will hang the run", file=sys.stderr)
+        print(
+            "[WARN] caffeinate not available; a sleeping display will hang the run", file=sys.stderr
+        )
         return None
 
 

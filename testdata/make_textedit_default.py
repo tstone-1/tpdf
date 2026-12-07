@@ -4,6 +4,7 @@
 uv run --with reportlab --with pypdf testdata/make_textedit_default.py scratch/textedit-default --mapping scratch/textedit-default/mapping.json
 The mapping file comes from TPDF_DEFAULT_ENCODING_PROBE on the focused Rust test.
 """
+
 import argparse
 import json
 from pathlib import Path
@@ -39,15 +40,23 @@ for name, first in [("ascii", "SYNTHETIC FIRST"), ("mapped", "SYNTHETIC ' ` Â£ Ã
     page = writer.add_blank_page(width=300, height=240)
     # Deliberately author the ordinary omitted-Encoding form. No output rewrite,
     # normalization or font substitution is used to make this fixture editable.
-    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"),
-                             NameObject("/Subtype"): NameObject("/Type1"),
-                             NameObject("/BaseFont"): NameObject("/Helvetica")})
-    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"):
-        DictionaryObject({NameObject("/F1"): writer._add_object(font)})})
+    font = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): writer._add_object(font)})}
+    )
     content = DecodedStreamObject()
-    content.set_data(b"\n".join(
-        f"BT /F1 12 Tf 40 {y} Td <{bytes(codes[ch] for ch in text).hex()}> Tj ET".encode()
-        for y, text in [(180, first), (140, "SYNTHETIC SECOND")]))
+    content.set_data(
+        b"\n".join(
+            f"BT /F1 12 Tf 40 {y} Td <{bytes(codes[ch] for ch in text).hex()}> Tj ET".encode()
+            for y, text in [(180, first), (140, "SYNTHETIC SECOND")]
+        )
+    )
     page[NameObject("/Contents")] = writer._add_object(content)
     path = args.output / (name + ".pdf")
     writer.write(path)

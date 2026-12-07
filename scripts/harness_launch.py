@@ -63,8 +63,9 @@ class Run(NamedTuple):
     timed_out: bool
 
 
-def run_app(command: list[str], env: "dict[str, str] | None" = None,
-            timeout: "float | None" = None) -> Run:
+def run_app(
+    command: list[str], env: "dict[str, str] | None" = None, timeout: "float | None" = None
+) -> Run:
     """Runs one launch to completion and collects both streams.
 
     `text=True` alone decodes with the locale codec, which is cp1252 on Windows,
@@ -121,9 +122,13 @@ def outcome_of(out: str, name: str) -> "str | None":
     return None
 
 
-def report(out: str, code: int, phase: "str | None" = None,
-           extra: "Callable[[str], str | None] | None" = None,
-           announce: bool = False) -> bool:
+def report(
+    out: str,
+    code: int,
+    phase: "str | None" = None,
+    extra: "Callable[[str], str | None] | None" = None,
+    announce: bool = False,
+) -> bool:
     """Prints a run's transcript, and says whether it is readable and green.
 
     Three separate facts, and it needs all three.

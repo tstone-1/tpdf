@@ -48,15 +48,22 @@ TEXT = {
         "seller": "Example Office Supplies",
         "address": "1 Example Road, Example Town  -  sales@example.org",
         "title": "Invoice",
-        "facts": [("Invoice number", NUMBER["en"]), ("Date", "14 September 2026"),
-                  ("Customer", "Example Housing Office")],
+        "facts": [
+            ("Invoice number", NUMBER["en"]),
+            ("Date", "14 September 2026"),
+            ("Customer", "Example Housing Office"),
+        ],
         "head": ("Item", "Quantity", "Amount"),
-        "items": [("Printer paper A4, box of 2,500 sheets", "10", "EUR 289.00"),
-                  ("Toner cartridge, black", "4", "EUR 356.00"),
-                  ("Ring binder, 5 cm", "50", "EUR 112.50")],
+        "items": [
+            ("Printer paper A4, box of 2,500 sheets", "10", "EUR 289.00"),
+            ("Toner cartridge, black", "4", "EUR 356.00"),
+            ("Ring binder, 5 cm", "50", "EUR 112.50"),
+        ],
         "total": ("Total", "EUR 757.50"),
-        "pay": [f"Please pay within 30 days and quote {NUMBER['en']}.",
-                "Account EX00 0000 0000 0000 0000 00"],
+        "pay": [
+            f"Please pay within 30 days and quote {NUMBER['en']}.",
+            "Account EX00 0000 0000 0000 0000 00",
+        ],
         "note": "A made-up invoice for trying tpdf. No company, address or account in it is real.",
     },
     "de": {
@@ -64,15 +71,22 @@ TEXT = {
         "seller": "Beispiel Bürobedarf GmbH",
         "address": "Beispielweg 1, 00000 Beispielstadt  -  verkauf@example.org",
         "title": "Rechnung",
-        "facts": [("Rechnungsnummer", NUMBER["de"]), ("Datum", "14. September 2026"),
-                  ("Kunde", "Beispiel Wohnungsamt")],
+        "facts": [
+            ("Rechnungsnummer", NUMBER["de"]),
+            ("Datum", "14. September 2026"),
+            ("Kunde", "Beispiel Wohnungsamt"),
+        ],
         "head": ("Artikel", "Menge", "Betrag"),
-        "items": [("Druckerpapier A4, Karton mit 2.500 Blatt", "10", "289,00 EUR"),
-                  ("Tonerkartusche, schwarz", "4", "356,00 EUR"),
-                  ("Ordner, 5 cm", "50", "112,50 EUR")],
+        "items": [
+            ("Druckerpapier A4, Karton mit 2.500 Blatt", "10", "289,00 EUR"),
+            ("Tonerkartusche, schwarz", "4", "356,00 EUR"),
+            ("Ordner, 5 cm", "50", "112,50 EUR"),
+        ],
         "total": ("Summe", "757,50 EUR"),
-        "pay": [f"Bitte zahlen Sie innerhalb von 30 Tagen unter Angabe von {NUMBER['de']}.",
-                "Konto EX00 0000 0000 0000 0000 00"],
+        "pay": [
+            f"Bitte zahlen Sie innerhalb von 30 Tagen unter Angabe von {NUMBER['de']}.",
+            "Konto EX00 0000 0000 0000 0000 00",
+        ],
         "note": "Eine erfundene Rechnung zum Ausprobieren von tpdf. Firma, Adresse und Konto sind nicht echt.",
     },
 }
@@ -134,8 +148,11 @@ def build(tool: Path, site: Path) -> None:
         for language, text in TEXT.items():
             typed, picture = Path(room) / f"{language}.pdf", Path(room) / f"{language}.png"
             layout(text, typed)
-            subprocess.run([str(tool), "render", str(typed), "-o", str(picture), "--dpi", str(DPI)],
-                           check=True, capture_output=True)
+            subprocess.run(
+                [str(tool), "render", str(typed), "-o", str(picture), "--dpi", str(DPI)],
+                check=True,
+                capture_output=True,
+            )
             out = site / text["file"]
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(scan_pdf(picture.read_bytes(), DPI, 1))

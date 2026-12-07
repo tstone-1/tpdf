@@ -96,32 +96,53 @@ APP_KEY = r"HKCU\Software\Timo Stein\tpdf"
 # What each control breaks, and the checks that must fail for it and no others.
 # A name here is the start of a check's name, as `Checks.note` is given it.
 CONTROLS: dict[str, tuple[str, list[str]]] = {
-    "no-install": ("the installer is not run", [
-        "the installer ends with exit code 0", "tpdf.exe is installed",
-        "tpdf-cli.exe is installed", "uninstall.exe is installed",
-        "pdfium/pdfium.dll is installed", "tpdf_shell.dll is installed",
-        "Windows lists tpdf as installed",
-        "Windows has a silent uninstall command for it"]),
-    "one-install": ("the installer is not run a second time, over the installed copy", [
-        "the installer run over the installed copy ends with exit code 0"]),
-    "no-uninstall": ("the uninstaller is not run until the checks have been read", [
-        "the application and its PDFium are removed",
-        "Windows no longer lists tpdf as installed",
-        "the .pdf class reads as it did before the install",
-        "the folder holds nothing but the uninstaller"]),
-    "engine": ("the worker's PDFium is compared with a folder that is not the install folder", [
-        "a worker has the installed PDFium mapped"]),
-    "document": ("the application is started on a file that is not a PDF", [
-        "the session file names the document"]),
-    "time-limit": ("the installer is given a fifth of a second", [
-        "every step ends, and within its time limit"]),
+    "no-install": (
+        "the installer is not run",
+        [
+            "the installer ends with exit code 0",
+            "tpdf.exe is installed",
+            "tpdf-cli.exe is installed",
+            "uninstall.exe is installed",
+            "pdfium/pdfium.dll is installed",
+            "tpdf_shell.dll is installed",
+            "Windows lists tpdf as installed",
+            "Windows has a silent uninstall command for it",
+        ],
+    ),
+    "one-install": (
+        "the installer is not run a second time, over the installed copy",
+        ["the installer run over the installed copy ends with exit code 0"],
+    ),
+    "no-uninstall": (
+        "the uninstaller is not run until the checks have been read",
+        [
+            "the application and its PDFium are removed",
+            "Windows no longer lists tpdf as installed",
+            "the .pdf class reads as it did before the install",
+            "the folder holds nothing but the uninstaller",
+        ],
+    ),
+    "engine": (
+        "the worker's PDFium is compared with a folder that is not the install folder",
+        ["a worker has the installed PDFium mapped"],
+    ),
+    "document": (
+        "the application is started on a file that is not a PDF",
+        ["the session file names the document"],
+    ),
+    "time-limit": (
+        "the installer is given a fifth of a second",
+        ["every step ends, and within its time limit"],
+    ),
 }
 
 # What may fail besides, depending on how far the broken step got. An installer
 # stopped after a fifth of a second has usually written part of `tpdf.exe`.
 MAY_ALSO_FAIL: dict[str, list[str]] = {
-    "time-limit": ["the application and its PDFium are removed",
-                   "the folder holds nothing but the uninstaller"],
+    "time-limit": [
+        "the application and its PDFium are removed",
+        "the folder holds nothing but the uninstaller",
+    ],
 }
 
 TH32CS_SNAPPROCESS = 0x00000002
@@ -192,8 +213,13 @@ def started(root: int) -> str:
     from win_modules import modules_of
 
     names = {pid: image for pid, _, image in processes()}
-    return ", ".join(f"{names.get(pid, '?')} {pid} ({len(modules_of(pid))} modules)"
-                     for pid in descendants(root)) or "nothing"
+    return (
+        ", ".join(
+            f"{names.get(pid, '?')} {pid} ({len(modules_of(pid))} modules)"
+            for pid in descendants(root)
+        )
+        or "nothing"
+    )
 
 
 def installed_engine(workers: dict[int, set[str]], engine: str) -> bool:
@@ -258,13 +284,18 @@ def restore_app_key(before: str | None) -> None:
             continue
         name, kind, data = parts
         where = ["/ve"] if name == "(Default)" else ["/v", name]
-        subprocess.run(["reg", "add", APP_KEY, *where, "/t", kind, "/d", data, "/f"],
-                       capture_output=True, check=False)
+        subprocess.run(
+            ["reg", "add", APP_KEY, *where, "/t", kind, "/d", data, "/f"],
+            capture_output=True,
+            check=False,
+        )
 
 
 def flat(text: str | None) -> str:
     """A registry listing on one line, for a check's detail."""
-    return "no key" if text is None else " | ".join(l.strip() for l in text.splitlines() if l.strip())
+    return (
+        "no key" if text is None else " | ".join(l.strip() for l in text.splitlines() if l.strip())
+    )
 
 
 class Checks:
@@ -300,8 +331,15 @@ def bounded(command: str, what: str, limit: float) -> int:
 
 def tool(cli: Path, *args: str, timeout: float = 120) -> subprocess.CompletedProcess[str]:
     try:
-        return subprocess.run([str(cli), *args], capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout, check=False)
+        return subprocess.run(
+            [str(cli), *args],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            check=False,
+        )
     except subprocess.TimeoutExpired as e:
         raise RanOut(f"tpdf-cli {args[0]} did not end within {timeout:g} s") from e
 
@@ -341,24 +379,41 @@ class Watch:
 def check_files(checks: Checks, folder: Path, version: str) -> Path | None:
     print("--- what the installer wrote ---")
     cli = folder / "tpdf-cli.exe"
-    for relative in ("tpdf.exe", "tpdf-cli.exe", "uninstall.exe", "pdfium/pdfium.dll",
-                     "tpdf_shell.dll"):
+    for relative in (
+        "tpdf.exe",
+        "tpdf-cli.exe",
+        "uninstall.exe",
+        "pdfium/pdfium.dll",
+        "tpdf_shell.dll",
+    ):
         checks.note((folder / relative).is_file(), f"{relative} is installed")
     listed = registry(UNINSTALL_KEY)
     checks.note(listed is not None, "Windows lists tpdf as installed")
     # What `winget uninstall --silent` runs. Without it winget ran the bare
     # `UninstallString`, which opens the uninstaller's window, and reported
     # "Successfully uninstalled" at once with tpdf still there (2026-10-17).
-    quiet = next((line.split("REG_SZ", 1)[1].strip() for line in (listed or "").splitlines()
-                  if line.strip().startswith("QuietUninstallString")), None)
+    quiet = next(
+        (
+            line.split("REG_SZ", 1)[1].strip()
+            for line in (listed or "").splitlines()
+            if line.strip().startswith("QuietUninstallString")
+        ),
+        None,
+    )
     want = f'"{folder / "uninstall.exe"}" /S'
-    checks.note(quiet is not None and quiet.lower() == want.lower(),
-                "Windows has a silent uninstall command for it", f"{quiet!r}, wanted {want!r}")
+    checks.note(
+        quiet is not None and quiet.lower() == want.lower(),
+        "Windows has a silent uninstall command for it",
+        f"{quiet!r}, wanted {want!r}",
+    )
     if not cli.is_file():
         return None
     said = tool(cli, "--version")
-    checks.note(said.returncode == 0 and version in said.stdout,
-                f"the installed tool is version {version}", said.stdout.strip())
+    checks.note(
+        said.returncode == 0 and version in said.stdout,
+        f"the installed tool is version {version}",
+        said.stdout.strip(),
+    )
     return cli
 
 
@@ -366,8 +421,11 @@ def check_tool(checks: Checks, cli: Path, pdf: Path, scratch: Path, word: str) -
     print("--- the installed tool removes a word and reads the copy back ---")
     before = tool(cli, "text", str(pdf))
     had = len(re.findall(re.escape(word), before.stdout, re.IGNORECASE))
-    if not checks.note(before.returncode == 0 and had > 0,
-                       f"the tool reads the document's text, and '{word}' is in it", f"{had} times"):
+    if not checks.note(
+        before.returncode == 0 and had > 0,
+        f"the tool reads the document's text, and '{word}' is in it",
+        f"{had} times",
+    ):
         return
     copy = scratch / "redacted.pdf"
     report = tool(cli, "redact", str(pdf), "-o", str(copy), "--text", word, "--json")
@@ -376,20 +434,35 @@ def check_tool(checks: Checks, cli: Path, pdf: Path, scratch: Path, word: str) -
     except ValueError:
         told = {}
     why = "; ".join(str(reason) for reason in told.get("reasons", [])) or report.stderr.strip()
-    checks.note(report.returncode == 0, f"removing '{word}' is reported as proved clean",
-                f"exit {report.returncode}" + (f", {why[:400]}" if report.returncode else ""))
-    checks.note(told.get("written") is True and told.get("verified") is True and copy.is_file(),
-                "the report says written and verified, and the copy is there")
+    checks.note(
+        report.returncode == 0,
+        f"removing '{word}' is reported as proved clean",
+        f"exit {report.returncode}" + (f", {why[:400]}" if report.returncode else ""),
+    )
+    checks.note(
+        told.get("written") is True and told.get("verified") is True and copy.is_file(),
+        "the report says written and verified, and the copy is there",
+    )
     if not copy.is_file():
         return
     after = tool(cli, "text", str(copy))
     left = len(re.findall(re.escape(word), after.stdout, re.IGNORECASE))
-    checks.note(after.returncode == 0 and bool(after.stdout.strip()) and left == 0,
-                f"the copy still has text, and '{word}' is not in it", f"{had} before, {left} after")
+    checks.note(
+        after.returncode == 0 and bool(after.stdout.strip()) and left == 0,
+        f"the copy still has text, and '{word}' is not in it",
+        f"{had} before, {left} after",
+    )
 
 
-def check_window(checks: Checks, folder: Path, pdf: Path, scratch: Path, version: str,
-                 wait: float, engine_folder: Path) -> None:
+def check_window(
+    checks: Checks,
+    folder: Path,
+    pdf: Path,
+    scratch: Path,
+    version: str,
+    wait: float,
+    engine_folder: Path,
+) -> None:
     from win_modules import modules_of
 
     print("--- the installed application opens the document ---")
@@ -415,10 +488,17 @@ def check_window(checks: Checks, folder: Path, pdf: Path, scratch: Path, version
                 break
             time.sleep(0.1)
 
-        checks.note(bool(windows), f"a window titled '{title}' is shown",
-                    "" if windows else f"saw {[t for _, t in window_titles(app.pid)]}")
-        checks.note(installed_engine(workers, engine), "a worker has the installed PDFium mapped",
-                    ", ".join(sorted(set().union(*workers.values()))) or f"no PDFium in: {started(app.pid)}")
+        checks.note(
+            bool(windows),
+            f"a window titled '{title}' is shown",
+            "" if windows else f"saw {[t for _, t in window_titles(app.pid)]}",
+        )
+        checks.note(
+            installed_engine(workers, engine),
+            "a worker has the installed PDFium mapped",
+            ", ".join(sorted(set().union(*workers.values())))
+            or f"no PDFium in: {started(app.pid)}",
+        )
         checks.note(named, "the session file names the document")
 
         print("--- and closes when asked ---")
@@ -439,19 +519,26 @@ def check_window(checks: Checks, folder: Path, pdf: Path, scratch: Path, version
         while alive and time.monotonic() < gone_by:
             time.sleep(0.2)
             alive = {pid for pid, _, _ in processes()} & set(workers)
-        checks.note(bool(workers) and not alive, "its workers are gone too",
-                    f"still running: {sorted(alive)}" if alive else "")
+        checks.note(
+            bool(workers) and not alive,
+            "its workers are gone too",
+            f"still running: {sorted(alive)}" if alive else "",
+        )
         watch.stop()
         # Read after the close, so the whole life of the process was sampled.
         # The count is the control: zero modules is a process that could not be
         # read, and that must not pass as a process with no parser in it.
-        checks.note(watch.peak > 0 and not watch.mapped,
-                    "the application's own process maps no PDFium",
-                    f"{watch.samples} samples from start to close, {watch.peak} modules at most")
+        checks.note(
+            watch.peak > 0 and not watch.mapped,
+            "the application's own process maps no PDFium",
+            f"{watch.samples} samples from start to close, {watch.peak} modules at most",
+        )
     finally:
         watch.stop()
         if app.poll() is None:
-            subprocess.run(["taskkill", "/PID", str(app.pid), "/T", "/F"], capture_output=True, check=False)
+            subprocess.run(
+                ["taskkill", "/PID", str(app.pid), "/T", "/F"], capture_output=True, check=False
+            )
             app.wait(timeout=10)
 
 
@@ -470,12 +557,19 @@ def uninstall(checks: Checks, folder: Path, before: dict[str, str | None], run_i
     try:
         if run_it:
             remove()
-        checks.note(not (folder / "tpdf.exe").exists() and not (folder / "pdfium" / "pdfium.dll").exists(),
-                    "the application and its PDFium are removed")
+        checks.note(
+            not (folder / "tpdf.exe").exists() and not (folder / "pdfium" / "pdfium.dll").exists(),
+            "the application and its PDFium are removed",
+        )
         checks.note(registry(UNINSTALL_KEY) is None, "Windows no longer lists tpdf as installed")
         now = registry(PDF_CLASS)
-        checks.note(now == before[PDF_CLASS], "the .pdf class reads as it did before the install",
-                    "" if now == before[PDF_CLASS] else f"before {flat(before[PDF_CLASS])}; now {flat(now)}")
+        checks.note(
+            now == before[PDF_CLASS],
+            "the .pdf class reads as it did before the install",
+            ""
+            if now == before[PDF_CLASS]
+            else f"before {flat(before[PDF_CLASS])}; now {flat(now)}",
+        )
         # A silent uninstall keeps the application's key with the folder in
         # it: the installer's own script deletes that key only when the reader
         # ticks *delete application data*. So what is asked is that nothing
@@ -483,22 +577,39 @@ def uninstall(checks: Checks, folder: Path, before: dict[str, str | None], run_i
         # before the install, which passed only on a machine where an earlier
         # run had left the same folder there.
         now = registry(APP_KEY)
-        left = [line.strip() for line in (now or "").splitlines()
-                if line.startswith("    ") and "Installer Language" not in line]
-        known = now is None or now == before[APP_KEY] or (
-            len(left) == 1 and left[0].startswith("(Default)") and left[0].endswith(str(folder)))
-        checks.note(known, "the application's own key holds the install folder and nothing else",
-                    "" if known else flat(now))
+        left = [
+            line.strip()
+            for line in (now or "").splitlines()
+            if line.startswith("    ") and "Installer Language" not in line
+        ]
+        known = (
+            now is None
+            or now == before[APP_KEY]
+            or (
+                len(left) == 1 and left[0].startswith("(Default)") and left[0].endswith(str(folder))
+            )
+        )
+        checks.note(
+            known,
+            "the application's own key holds the install folder and nothing else",
+            "" if known else flat(now),
+        )
         # Then put it back. The installer reads its folder from this key, so
         # the folder of this run stayed the default of the next install: on
         # 2026-10-28 a reinstall after `update_check.py` went silently into
         # `tpdf-update-check`.
         restore_app_key(before[APP_KEY])
-        checks.note(registry(APP_KEY) == before[APP_KEY], "the application's own key is as it was before",
-                    "" if registry(APP_KEY) == before[APP_KEY] else flat(registry(APP_KEY)))
+        checks.note(
+            registry(APP_KEY) == before[APP_KEY],
+            "the application's own key is as it was before",
+            "" if registry(APP_KEY) == before[APP_KEY] else flat(registry(APP_KEY)),
+        )
         left = sorted(str(path.relative_to(folder)) for path in folder.rglob("*") if path.is_file())
-        checks.note(left in ([], ["uninstall.exe"]), "the folder holds nothing but the uninstaller",
-                    ", ".join(left[:12]))
+        checks.note(
+            left in ([], ["uninstall.exe"]),
+            "the folder holds nothing but the uninstaller",
+            ", ".join(left[:12]),
+        )
         if not run_it:
             remove()
     except RanOut as e:
@@ -507,7 +618,8 @@ def uninstall(checks: Checks, folder: Path, before: dict[str, str | None], run_i
     # Keep the uninstaller available for recovery when Windows still lists
     # the installation or its payload is still on disk.
     if registry(UNINSTALL_KEY) is not None or any(
-            path.is_file() and path != remover for path in folder.rglob("*")):
+        path.is_file() and path != remover for path in folder.rglob("*")
+    ):
         print(f"[INFO] preserving the incomplete uninstall in {folder}")
         return
     shutil.rmtree(folder, ignore_errors=True)
@@ -518,12 +630,18 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("installer")
     parser.add_argument("pdf")
-    parser.add_argument("--word", required=True,
-                        help="a word of the document that the tool can remove and prove gone")
+    parser.add_argument(
+        "--word",
+        required=True,
+        help="a word of the document that the tool can remove and prove gone",
+    )
     parser.add_argument("--version", help="when the installer's name does not carry it")
     parser.add_argument("--wait", type=float, default=60, help="seconds to wait for the window")
-    parser.add_argument("--control", choices=sorted(CONTROLS),
-                        help="break one thing on purpose; exit 0 when exactly its checks fail")
+    parser.add_argument(
+        "--control",
+        choices=sorted(CONTROLS),
+        help="break one thing on purpose; exit 0 when exactly its checks fail",
+    )
     args = parser.parse_args()
 
     if sys.platform != "win32":
@@ -586,8 +704,11 @@ def main() -> int:
                 engine_folder = scratch if control == "engine" else folder
                 check_window(checks, folder, opened, scratch, version, args.wait, engine_folder)
             if control == "one-install":
-                checks.note(False, "the installer run over the installed copy ends with exit code 0",
-                            "not run")
+                checks.note(
+                    False,
+                    "the installer run over the installed copy ends with exit code 0",
+                    "not run",
+                )
             elif control != "no-install":
                 # An update runs the installer over an installed copy. That
                 # second run is where the class kept for the uninstall was
@@ -595,8 +716,11 @@ def main() -> int:
                 # `.pdf` check below is read after two installs and not one.
                 limit = 0.2 if control == "time-limit" else 300
                 code = bounded(f'"{installer}" /S /D={folder}', "the installer, run again", limit)
-                checks.note(code == 0, "the installer run over the installed copy ends with exit code 0",
-                            f"exit {code}")
+                checks.note(
+                    code == 0,
+                    "the installer run over the installed copy ends with exit code 0",
+                    f"exit {code}",
+                )
         except (RanOut, RuntimeError, OSError) as e:
             checks.note(False, "every step ends, and within its time limit", str(e))
         finally:
@@ -606,16 +730,24 @@ def main() -> int:
     if control:
         expected = CONTROLS[control][1]
         allowed = expected + MAY_ALSO_FAIL.get(control, [])
-        unexpected = [name for name in checks.failed if not any(name.startswith(e) for e in allowed)]
+        unexpected = [
+            name for name in checks.failed if not any(name.startswith(e) for e in allowed)
+        ]
         missing = [e for e in expected if not any(name.startswith(e) for name in checks.failed)]
         if unexpected or missing:
-            print(f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
-                  f"failed but should not have: {unexpected or 'nothing'}")
+            print(
+                f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
+                f"failed but should not have: {unexpected or 'nothing'}"
+            )
             return 1
-        print(f"[OK] control '{control}': what it is aimed at failed ({len(expected)}), and nothing else")
+        print(
+            f"[OK] control '{control}': what it is aimed at failed ({len(expected)}), and nothing else"
+        )
         return 0
     if checks.failed:
-        print(f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}")
+        print(
+            f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}"
+        )
         return 1
     print(f"[OK] {checks.count}/{checks.count} checks passed on the installed {version}")
     return 0

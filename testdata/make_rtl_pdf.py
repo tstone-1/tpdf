@@ -75,10 +75,13 @@ def build(out: Path, font_path: Path):
         root = pdf.add(b"<< /Type /Catalog /Pages %d 0 R >>" % pages)
         target = out / (label + ".pdf")
         target.write_bytes(pdf.serialize(root))
-        manifest["cases"].append({
-            "file": target.name, "expected": expected,
-            "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
-        })
+        manifest["cases"].append(
+            {
+                "file": target.name,
+                "expected": expected,
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+            }
+        )
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(f"[OK] wrote {len(manifest['cases'])} synthetic text-ordering fixtures")
 

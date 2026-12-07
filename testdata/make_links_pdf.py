@@ -107,8 +107,7 @@ def build_pages(pdf: Pdf, count: int, rotate: "list[int] | None" = None):
     page and a page names its links --- neither can be written first.
     """
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
-        b" /Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     pages = pdf.reserve()
     numbers = []
@@ -122,8 +121,7 @@ def build_pages(pdf: Pdf, count: int, rotate: "list[int] | None" = None):
             pdf.add(
                 b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] /Rotate %d"
                 b" /Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R"
-                b" /Annots %d 0 R >>"
-                % (pages, WIDTH, HEIGHT, turn, font, stream, annot_array)
+                b" /Annots %d 0 R >>" % (pages, WIDTH, HEIGHT, turn, font, stream, annot_array)
             )
         )
     kids = b" ".join(b"%d 0 R" % number for number in numbers)
@@ -139,9 +137,10 @@ def link(rect, body: bytes) -> bytes:
     bit 2 would drop every link in this fixture, loudly.
     """
     return (
-        b"<< /Type /Annot /Subtype /Link /F 4 /Border [0 0 0]"
-        b" /Rect [%d %d %d %d] " % tuple(rect)
-    ) + body + b" >>"
+        (b"<< /Type /Annot /Subtype /Link /F 4 /Border [0 0 0] /Rect [%d %d %d %d] " % tuple(rect))
+        + body
+        + b" >>"
+    )
 
 
 def add_outline(pdf: Pdf, shared: list) -> int:
@@ -184,17 +183,14 @@ def build_links(path: str) -> dict:
 
     def add(page: int, rect, body: bytes, target: dict, note: str) -> None:
         per_page[page].append(link(rect, body))
-        expected.append(
-            {"page": page, "rect": rect, "target": target, "note": note}
-        )
+        expected.append({"page": page, "rect": rect, "target": target, "note": note})
 
     # --- page 0: the ordinary shapes ------------------------------------
     # A `/GoTo` action with an /XYZ destination naming a y coordinate.
     add(
         0,
         row_rect(2),
-        b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>"
-        % (page_objects[3], HEIGHT - 300),
+        b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>" % (page_objects[3], HEIGHT - 300),
         {"kind": "page", "page": 3, "top_pt": 300},
         "GoTo action, XYZ with a y",
     )
@@ -403,10 +399,7 @@ def build_links(path: str) -> dict:
     # Named destinations. The flat dictionary is PDF 1.1 and the name tree is
     # 1.2; both are still written by real producers, and a reader that knows one
     # silently drops every link in the half of the corpus using the other.
-    flat = pdf.add(
-        b"<< /flat-chapter [%d 0 R /XYZ 60 %d 0] >>"
-        % (page_objects[4], HEIGHT - 200)
-    )
+    flat = pdf.add(b"<< /flat-chapter [%d 0 R /XYZ 60 %d 0] >>" % (page_objects[4], HEIGHT - 200))
     leaf = pdf.add(
         b"<< /Limits [(deep-chapter) (deep-chapter)]"
         b" /Names [(deep-chapter) [%d 0 R /Fit]] >>" % page_objects[6]
@@ -507,16 +500,14 @@ def build_rotated(path: str) -> dict:
     first = pdf.add(
         link(
             [60, 600, 360, 640],
-            b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>"
-            % (page_objects[1], HEIGHT - 300),
+            b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>" % (page_objects[1], HEIGHT - 300),
         )
     )
     # And a link *to* the turned page, whose own offset is equally unplaceable.
     second = pdf.add(
         link(
             [60, 600, 360, 640],
-            b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>"
-            % (page_objects[0], HEIGHT - 300),
+            b"/A << /S /GoTo /D [%d 0 R /XYZ 60 %d 0] >>" % (page_objects[0], HEIGHT - 300),
         )
     )
     pdf.put(annot_arrays[0], b"[%d 0 R]" % first)
@@ -572,8 +563,7 @@ def build_cropped(path: str) -> dict:
     """
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
-        b" /Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     pages = pdf.reserve()
     # Written in the page's own space, which the crop box does not move.
@@ -648,26 +638,48 @@ def build_fit_operands(path: str) -> dict:
     utf16 = ("\ufeffhttps://example.invalid/utf16").encode("utf-16-be").hex().encode("ascii")
     utf16_action = pdf.add(b"<< /S /URI /URI <" + utf16 + b"> >>")
     cases = [
-        ("FitH null", b"/Dest [%d 0 R /FitH null]" % page[0],
-         {"kind": "page", "page": 0, "top_pt": None}),
-        ("FitH zero", b"/Dest [%d 0 R /FitH 0]" % page[0],
-         {"kind": "page", "page": 0, "top_pt": HEIGHT}),
-        ("Rotated FitBV null", b"/A << /S /GoTo /D (rotated) >>",
-         {"kind": "page", "page": 1, "top_pt": None}),
-        ("Rotated FitBV zero", b"/Dest [%d 0 R /FitBV 0]" % page[1],
-         {"kind": "page", "page": 1, "top_pt": 0}),
-        ("ASCII URI", b"/A %d 0 R" % ascii_action,
-         {"kind": "web", "host": "example.invalid", "rest": "/ascii"}),
-        ("UTF-16BE URI", b"/A %d 0 R" % utf16_action,
-         {"kind": "web", "host": "example.invalid", "rest": "/utf16"}),
+        (
+            "FitH null",
+            b"/Dest [%d 0 R /FitH null]" % page[0],
+            {"kind": "page", "page": 0, "top_pt": None},
+        ),
+        (
+            "FitH zero",
+            b"/Dest [%d 0 R /FitH 0]" % page[0],
+            {"kind": "page", "page": 0, "top_pt": HEIGHT},
+        ),
+        (
+            "Rotated FitBV null",
+            b"/A << /S /GoTo /D (rotated) >>",
+            {"kind": "page", "page": 1, "top_pt": None},
+        ),
+        (
+            "Rotated FitBV zero",
+            b"/Dest [%d 0 R /FitBV 0]" % page[1],
+            {"kind": "page", "page": 1, "top_pt": 0},
+        ),
+        (
+            "ASCII URI",
+            b"/A %d 0 R" % ascii_action,
+            {"kind": "web", "host": "example.invalid", "rest": "/ascii"},
+        ),
+        (
+            "UTF-16BE URI",
+            b"/A %d 0 R" % utf16_action,
+            {"kind": "web", "host": "example.invalid", "rest": "/utf16"},
+        ),
     ]
     bookmarks = add_outline(pdf, [(title, body) for title, body, _ in cases])
-    links = [pdf.add(link([20, 20 + 25 * i, 80, 40 + 25 * i], body))
-             for i, (_, body, _) in enumerate(cases)]
+    links = [
+        pdf.add(link([20, 20 + 25 * i, 80, 40 + 25 * i], body))
+        for i, (_, body, _) in enumerate(cases)
+    ]
     pdf.put(annots[0], b"[" + b" ".join(b"%d 0 R" % n for n in links) + b"]")
     pdf.put(annots[1], b"[]")
-    catalog = pdf.add(b"<< /Type /Catalog /Pages %d 0 R /Outlines %d 0 R"
-                      b" /Names << /Dests %d 0 R >> >>" % (pages, bookmarks, tree))
+    catalog = pdf.add(
+        b"<< /Type /Catalog /Pages %d 0 R /Outlines %d 0 R"
+        b" /Names << /Dests %d 0 R >> >>" % (pages, bookmarks, tree)
+    )
     with open(path, "wb") as handle:
         handle.write(pdf.serialize(catalog))
     return {

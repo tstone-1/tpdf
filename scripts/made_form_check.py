@@ -38,7 +38,13 @@ MANIFEST = ROOT / "src-tauri" / "Cargo.toml"
 TEST = "save::tests::a_form_of_every_kind_is_made_and_answered_and_left_for_another_reader"
 
 # What `made_form_pdfkit.swift` answers, as `tpdf fields` reports a value.
-ANSWERED = {"Name": "Grace", "Notes": "first\nsecond", "Agree": True, "Colour": "Blue", "Pay": "Bank transfer"}
+ANSWERED = {
+    "Name": "Grace",
+    "Notes": "first\nsecond",
+    "Agree": True,
+    "Colour": "Blue",
+    "Pay": "Bank transfer",
+}
 
 
 def run(command: list[str], **more: object) -> subprocess.CompletedProcess[str]:
@@ -50,11 +56,25 @@ def main() -> int:
         print("[FAIL] PDFKit is macOS's; this check runs there")
         return 2
     kept = len(sys.argv) > 1
-    directory = Path(sys.argv[1]).resolve() if kept else Path(tempfile.mkdtemp(prefix="tpdf-made-form-"))
+    directory = (
+        Path(sys.argv[1]).resolve() if kept else Path(tempfile.mkdtemp(prefix="tpdf-made-form-"))
+    )
     directory.mkdir(parents=True, exist_ok=True)
 
-    made = run(["cargo", "test", "--locked", "--manifest-path", str(MANIFEST), "--lib", TEST, "--", "--exact"],
-               env={**os.environ, "TPDF_MADE_FORM": str(directory)})
+    made = run(
+        [
+            "cargo",
+            "test",
+            "--locked",
+            "--manifest-path",
+            str(MANIFEST),
+            "--lib",
+            TEST,
+            "--",
+            "--exact",
+        ],
+        env={**os.environ, "TPDF_MADE_FORM": str(directory)},
+    )
     if made.returncode != 0 or "1 passed" not in made.stdout:
         print(f"[FAIL] the form was not made: {(made.stdout + made.stderr)[-600:]}")
         return 1
@@ -69,7 +89,9 @@ def main() -> int:
         print(reader.stderr[-600:])
         return 1
 
-    built = run(["cargo", "build", "--locked", "--manifest-path", str(MANIFEST), "--bin", "tpdf-cli"])
+    built = run(
+        ["cargo", "build", "--locked", "--manifest-path", str(MANIFEST), "--bin", "tpdf-cli"]
+    )
     if built.returncode != 0:
         print(f"[FAIL] the command-line tool did not build: {built.stderr[-600:]}")
         return 1
@@ -85,11 +107,17 @@ def main() -> int:
         got = fields.get(name, {}).get("value", "<no such field>")
         good = got == answer
         ok &= good
-        print(f"{'[OK]  ' if good else '[FAIL]'} tpdf reads {name!r} as PDFKit answered it: {got!r}")
+        print(
+            f"{'[OK]  ' if good else '[FAIL]'} tpdf reads {name!r} as PDFKit answered it: {got!r}"
+        )
     only = set(fields) == set(ANSWERED)
     ok &= only
     print(f"{'[OK]  ' if only else '[FAIL]'} and no other field: {sorted(fields)}")
-    print("[OK] the form holds in both directions" if ok else "[FAIL] tpdf and PDFKit disagree about the form")
+    print(
+        "[OK] the form holds in both directions"
+        if ok
+        else "[FAIL] tpdf and PDFKit disagree about the form"
+    )
     return 0 if ok else 1
 
 

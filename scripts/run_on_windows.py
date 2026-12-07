@@ -169,7 +169,9 @@ def tracked_tree() -> str:
                 # A file added with `git add -N` is the other cause, and retrying
                 # cannot help: `stash create` refuses it as "not uptodate".
                 print(f"[FAIL] git stash create: {(error.stderr or '').strip()}")
-                print("[FAIL] a file added with `git add -N` cannot be stashed; stage it with `git add`")
+                print(
+                    "[FAIL] a file added with `git add -N` cannot be stashed; stage it with `git add`"
+                )
                 raise SystemExit(2) from error
             time.sleep(1)
     return ""
@@ -179,9 +181,13 @@ def tree_to_send(rev: str | None) -> tuple[str, str]:
     """The commit to run and how to describe it."""
     if rev:
         return git("rev-parse", "--verify", f"{rev}^{{commit}}"), rev
-    untracked = [line[3:] for line in git("status", "--porcelain").splitlines() if line.startswith("??")]
+    untracked = [
+        line[3:] for line in git("status", "--porcelain").splitlines() if line.startswith("??")
+    ]
     if untracked:
-        print(f"[WARN] {len(untracked)} untracked file(s) are not sent; stage them to include them:")
+        print(
+            f"[WARN] {len(untracked)} untracked file(s) are not sent; stage them to include them:"
+        )
         for name in untracked[:5]:
             print(f"       {name}")
     made = tracked_tree()
@@ -297,21 +303,26 @@ try {
 def powershell(clone: str, sha: str, suite: str) -> str:
     tests = "\n".join(
         f'{command} 2>&1 | Tee-Object -Append "$run\\cargo.txt" | '
-        f'Select-String -CaseSensitive -Pattern \'{SHOWN}\' | ForEach-Object {{ $_.Line.Substring(0, [Math]::Min(600, $_.Line.Length)) }}\n'
+        f"Select-String -CaseSensitive -Pattern '{SHOWN}' | ForEach-Object {{ $_.Line.Substring(0, [Math]::Min(600, $_.Line.Length)) }}\n"
         f"if ($LASTEXITCODE -ne 0) {{ $failed = 1 }}"
         for command in SUITES[suite]
     )
-    return checkout(clone, sha) + """npm run build 2>&1 | Out-Null
+    return (
+        checkout(clone, sha)
+        + """npm run build 2>&1 | Out-Null
 if ($LASTEXITCODE) { Stop-Run "the frontend did not build" 2 }
 python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
 if ($LASTEXITCODE) { Stop-Run "PDFium could not be fetched" 2 }
-""" + FIXTURES + f"""$env:CARGO_BUILD_JOBS = "2"
+"""
+        + FIXTURES
+        + f"""$env:CARGO_BUILD_JOBS = "2"
 Set-Location src-tauri
 Remove-Item "$run\\cargo.txt" -ErrorAction SilentlyContinue
 $failed = 0
 {tests}
 "{MARKER} $failed"
 """
+    )
 
 
 # Before the caller's own `--picture-arg`s, so a later one wins.
@@ -410,9 +421,11 @@ def installer_task(clone: str, job: str, installer: str, more: list[str] | None 
     """
     tree = clone.rstrip("\\/") + "-check"
     run = run_directory(clone)
-    script, extra = {"installed": ("installed_check.py", " testdata\\text-wide.pdf --word Ledger"),
-                     "update": ("update_check.py", " testdata\\text-wide.pdf"),
-                     "updateedit": ("update_edit_check.py", "")}[job]
+    script, extra = {
+        "installed": ("installed_check.py", " testdata\\text-wide.pdf --word Ledger"),
+        "update": ("update_check.py", " testdata\\text-wide.pdf"),
+        "updateedit": ("update_edit_check.py", ""),
+    }[job]
     # Plain words only: they are written into a PowerShell line as they are.
     extra += "".join(f" {arg}" for arg in more or [])
     return f"""$run = '{run}'
@@ -441,21 +454,35 @@ JOBS = {
     "nvda": ("tpdf-nvda", "nvda.txt", "nvda.txt", NVDA_LIMIT, True, True),
     "installed": ("tpdf-installed", "installed.txt", "installed.txt", INSTALLED_LIMIT, True, False),
     "update": ("tpdf-update", "update.txt", "update.txt", UPDATE_LIMIT, True, False),
-    "updateedit": ("tpdf-update-edit", "updateedit.txt", "updateedit.txt", UPDATE_LIMIT, False, False),
+    "updateedit": (
+        "tpdf-update-edit",
+        "updateedit.txt",
+        "updateedit.txt",
+        UPDATE_LIMIT,
+        False,
+        False,
+    ),
 }
 
 
 def powershell_desktop(clone: str, sha: str, job: str) -> str:
     """Builds the checks binary when the job needs it, gets a screen, runs `<job>.ps1` there, locks again."""
     task, shown, progress, limit, fixtures, build = JOBS[job]
-    built = f"""python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
+    built = (
+        f"""python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
 if ($LASTEXITCODE) {{ Stop-Run "PDFium could not be fetched" 2 }}
-""" + (FIXTURES if fixtures else "") + f"""$env:CARGO_BUILD_JOBS = "2"
+"""
+        + (FIXTURES if fixtures else "")
+        + f"""$env:CARGO_BUILD_JOBS = "2"
 npm run tauri build -- --config src-tauri/tauri.checks.conf.json --no-bundle *> "$run\\build.txt"
 if ($LASTEXITCODE) {{ Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the checks build failed" 2 }}
 "[OK] built tpdf.exe " + (Get-Item src-tauri\\target\\release\\tpdf.exe).LastWriteTime
 """
-    return checkout(clone, sha) + (built if build else FIXTURES if fixtures else "") + f"""
+    )
+    return (
+        checkout(clone, sha)
+        + (built if build else FIXTURES if fixtures else "")
+        + f"""
 
 # Runs a script in the desktop session and waits for its marker file. The
 # marker is removed first: one left by an earlier run ends the wait at once
@@ -522,17 +549,28 @@ if ($attached) {{
 }}
 "{MARKER} $code"
 """
+    )
 
 
-def run_desktop(host: str, clone: str, sha: str, bundle: bytes | None, job: str, task: str,
-                timeout: float, send: Path | None = None) -> subprocess.CompletedProcess[str] | str:
+def run_desktop(
+    host: str,
+    clone: str,
+    sha: str,
+    bundle: bytes | None,
+    job: str,
+    task: str,
+    timeout: float,
+    send: Path | None = None,
+) -> subprocess.CompletedProcess[str] | str:
     """`run_under_powershell` for a run in the desktop session: three scripts, one command.
 
     `send` is one more file for the run folder, under its own name: the
     installer an installer run is about.
     """
     if "'" in clone or " " in clone:
-        raise SystemExit("[FAIL] --clone with a quote or a space in it cannot be passed to schtasks")
+        raise SystemExit(
+            "[FAIL] --clone with a quote or a space in it cannot be passed to schtasks"
+        )
     run = run_directory(clone)
     made = ssh_command(
         host,
@@ -559,7 +597,10 @@ def run_desktop(host: str, clone: str, sha: str, bundle: bytes | None, job: str,
             files.append(send)
         copied = subprocess.run(
             ["scp", "-q", *SSH_OPTIONS, *map(str, files), f"{host}:{run.replace(chr(92), '/')}/"],
-            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=600,
         )
     if copied.returncode != 0:
         return copied
@@ -578,15 +619,23 @@ def copy_pictures(host: str, clone: str, folder: Path) -> bool:
     """The pictures into `folder`. The remote folder was emptied before the run."""
     folder.mkdir(parents=True, exist_ok=True)
     source = (run_directory(clone) + "/pictures").replace("\\", "/")
-    got = subprocess.run(["scp", "-q", "-r", *SSH_OPTIONS, f"{host}:{source}/.", str(folder)],
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+    got = subprocess.run(
+        ["scp", "-q", "-r", *SSH_OPTIONS, f"{host}:{source}/.", str(folder)],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=600,
+    )
     return got.returncode == 0
 
 
 def bash(clone: str, sha: str, suite: str, bundle: bytes | None) -> str:
     run = wsl_path(run_directory(clone))
     windows_run = run_directory(clone)
-    lines = [f'mkdir -p {shlex.quote(run)} && cd {shlex.quote(run)} || exit 1', "rm -f result.txt tree.bundle"]
+    lines = [
+        f"mkdir -p {shlex.quote(run)} && cd {shlex.quote(run)} || exit 1",
+        "rm -f result.txt tree.bundle",
+    ]
     if bundle is not None:
         lines += [
             "base64 -d > tree.bundle <<'TPDF_PAYLOAD'",
@@ -611,7 +660,10 @@ def ssh(host: str, script: str, timeout: float) -> subprocess.CompletedProcess[s
     """Runs `script` as the login shell's standard input."""
     return subprocess.run(
         ["ssh", "-T", *SSH_OPTIONS, host],
-        input=script, capture_output=True, text=True, timeout=timeout,
+        input=script,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
     )
 
 
@@ -619,7 +671,10 @@ def ssh_command(host: str, command: str, timeout: float) -> subprocess.Completed
     """Runs one command. Only a PowerShell login shell takes one."""
     return subprocess.run(
         ["ssh", "-T", *SSH_OPTIONS, host, command],
-        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
     )
 
 
@@ -642,17 +697,21 @@ def shell_named(output: str) -> str | None:
     return None
 
 
-def run_under_bash(host: str, clone: str, sha: str, suite: str, bundle: bytes | None,
-                   timeout: float) -> subprocess.CompletedProcess[str] | str:
+def run_under_bash(
+    host: str, clone: str, sha: str, suite: str, bundle: bytes | None, timeout: float
+) -> subprocess.CompletedProcess[str] | str:
     """The result file's text, or the connection that failed."""
     ran = ssh(host, bash(clone, sha, suite, bundle), timeout)
     if ran.returncode != 0:
         return ran
-    return ssh(host, f'cat {shlex.quote(wsl_path(run_directory(clone)) + "/result.txt")}\n', 120).stdout
+    return ssh(
+        host, f"cat {shlex.quote(wsl_path(run_directory(clone)) + '/result.txt')}\n", 120
+    ).stdout
 
 
-def run_under_powershell(host: str, clone: str, sha: str, suite: str, bundle: bytes | None,
-                         timeout: float) -> subprocess.CompletedProcess[str] | str:
+def run_under_powershell(
+    host: str, clone: str, sha: str, suite: str, bundle: bytes | None, timeout: float
+) -> subprocess.CompletedProcess[str] | str:
     """The same run where the login shell is PowerShell: files by `scp`.
 
     Each command ends in `exit 0`: `powershell -c` exits 1 when its last
@@ -678,7 +737,10 @@ def run_under_powershell(host: str, clone: str, sha: str, suite: str, bundle: by
             files[1].write_bytes(bundle)
         copied = subprocess.run(
             ["scp", "-q", *SSH_OPTIONS, *map(str, files), f"{host}:{run.replace(chr(92), '/')}/"],
-            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=600,
         )
     if copied.returncode != 0:
         return copied
@@ -703,38 +765,72 @@ def verdict(output: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--host", default=os.environ.get("TPDF_WINDOWS_HOST"),
-                        help="the SSH host; TPDF_WINDOWS_HOST when not given")
-    parser.add_argument("--clone", default=os.environ.get("TPDF_WINDOWS_CLONE"),
-                        help="the tpdf clone on that host, as a Windows path; TPDF_WINDOWS_CLONE")
+    parser.add_argument(
+        "--host",
+        default=os.environ.get("TPDF_WINDOWS_HOST"),
+        help="the SSH host; TPDF_WINDOWS_HOST when not given",
+    )
+    parser.add_argument(
+        "--clone",
+        default=os.environ.get("TPDF_WINDOWS_CLONE"),
+        help="the tpdf clone on that host, as a Windows path; TPDF_WINDOWS_CLONE",
+    )
     parser.add_argument("--suite", choices=sorted(SUITES), default="cli")
     parser.add_argument("--rev", help="run this commit, not the working tree")
     parser.add_argument("--timeout", type=float, default=5400.0)
-    parser.add_argument("--pictures", type=Path,
-                        help="build the checks binary, run screenshots.py --more there and copy "
-                             "its pictures into this folder, instead of the tests")
-    parser.add_argument("--picture-arg", action="append", default=[],
-                        help="passed to screenshots.py, once for each argument")
-    parser.add_argument("--window-checks", action="store_true",
-                        help="build the checks binary and run window_checks.py there, "
-                             "instead of the tests")
-    parser.add_argument("--only", action="append", default=[],
-                        help="passed to window_checks.py, once for each")
-    parser.add_argument("--nvda", action="store_true",
-                        help="build the checks binary and run nvda_check.py there, "
-                             "instead of the tests")
-    parser.add_argument("--installed", type=Path, metavar="INSTALLER",
-                        help="send the standard or Store x64 installer and run installed_check.py "
-                             "on it there, instead of the tests")
-    parser.add_argument("--update", type=Path, metavar="INSTALLER",
-                        help="send the installer of the release before the published one and run "
-                             "update_check.py on it there, instead of the tests")
-    parser.add_argument("--update-edits", type=Path, metavar="INSTALLER",
-                        help="send the installer of a release before the published one and run "
-                             "update_edit_check.py on it there, instead of the tests")
-    parser.add_argument("--check-arg", action="append", default=[],
-                        help="passed to the installer check, once for each; letters, digits, "
-                             "'-', '=' and '.' only (--control edit-after, for example)")
+    parser.add_argument(
+        "--pictures",
+        type=Path,
+        help="build the checks binary, run screenshots.py --more there and copy "
+        "its pictures into this folder, instead of the tests",
+    )
+    parser.add_argument(
+        "--picture-arg",
+        action="append",
+        default=[],
+        help="passed to screenshots.py, once for each argument",
+    )
+    parser.add_argument(
+        "--window-checks",
+        action="store_true",
+        help="build the checks binary and run window_checks.py there, instead of the tests",
+    )
+    parser.add_argument(
+        "--only", action="append", default=[], help="passed to window_checks.py, once for each"
+    )
+    parser.add_argument(
+        "--nvda",
+        action="store_true",
+        help="build the checks binary and run nvda_check.py there, instead of the tests",
+    )
+    parser.add_argument(
+        "--installed",
+        type=Path,
+        metavar="INSTALLER",
+        help="send the standard or Store x64 installer and run installed_check.py "
+        "on it there, instead of the tests",
+    )
+    parser.add_argument(
+        "--update",
+        type=Path,
+        metavar="INSTALLER",
+        help="send the installer of the release before the published one and run "
+        "update_check.py on it there, instead of the tests",
+    )
+    parser.add_argument(
+        "--update-edits",
+        type=Path,
+        metavar="INSTALLER",
+        help="send the installer of a release before the published one and run "
+        "update_edit_check.py on it there, instead of the tests",
+    )
+    parser.add_argument(
+        "--check-arg",
+        action="append",
+        default=[],
+        help="passed to the installer check, once for each; letters, digits, "
+        "'-', '=' and '.' only (--control edit-after, for example)",
+    )
     args = parser.parse_args()
     if any(not re.fullmatch(r"[A-Za-z0-9=.\-]+", arg) for arg in args.check_arg):
         print("[FAIL] --check-arg takes letters, digits, '-', '=' and '.' only")
@@ -742,15 +838,26 @@ def main() -> int:
     if args.check_arg and not (args.installed or args.update or args.update_edits):
         print("[FAIL] --check-arg is for --installed, --update and --update-edits")
         return 2
-    modes = (args.pictures, args.window_checks, args.nvda, args.installed, args.update, args.update_edits)
+    modes = (
+        args.pictures,
+        args.window_checks,
+        args.nvda,
+        args.installed,
+        args.update,
+        args.update_edits,
+    )
     if sum(map(bool, modes)) > 1:
-        print("[FAIL] --pictures, --window-checks, --nvda, --installed, --update and --update-edits "
-              "are separate runs; ask for one")
+        print(
+            "[FAIL] --pictures, --window-checks, --nvda, --installed, --update and --update-edits "
+            "are separate runs; ask for one"
+        )
         return 2
     installer = args.installed or args.update or args.update_edits
     if installer is not None and not INSTALLER.match(installer.name):
-        print(f"[FAIL] expected tpdf_<version>_x64-setup.exe or "
-              f"tpdf_<version>_store-x64-setup.exe, got {installer.name}")
+        print(
+            f"[FAIL] expected tpdf_<version>_x64-setup.exe or "
+            f"tpdf_<version>_store-x64-setup.exe, got {installer.name}"
+        )
         return 2
     if installer is not None and not installer.is_file():
         print(f"[FAIL] no {installer}")
@@ -762,56 +869,106 @@ def main() -> int:
         print("[FAIL] the clone path cannot contain a quote or newline")
         return 2
     if not args.host or not args.clone:
-        print("[FAIL] name the machine: --host HOST --clone 'C:\\Users\\me\\tpdf', "
-              "or TPDF_WINDOWS_HOST and TPDF_WINDOWS_CLONE")
+        print(
+            "[FAIL] name the machine: --host HOST --clone 'C:\\Users\\me\\tpdf', "
+            "or TPDF_WINDOWS_HOST and TPDF_WINDOWS_CLONE"
+        )
         return 2
 
     print(f"[INFO] remote run directory: {run_directory(args.clone)}")
     sha, what = tree_to_send(args.rev)
     bundle = bundle_of(sha)
     sent = "already on origin/main" if bundle is None else f"{len(bundle):,} bytes of commits sent"
-    job = ("pictures" if args.pictures else "window" if args.window_checks
-           else "nvda" if args.nvda else "installed" if args.installed
-           else "update" if args.update else "updateedit" if args.update_edits else None)
-    doing = {"pictures": "pictures", "window": "window checks", "nvda": "NVDA check",
-             "installed": f"install check of {installer.name if installer else ''}",
-             "update": f"update check from {installer.name if installer else ''}",
-             "updateedit": f"update-with-edits check from {installer.name if installer else ''}"}.get(
-        job or "", f"suite {args.suite}")
+    job = (
+        "pictures"
+        if args.pictures
+        else "window"
+        if args.window_checks
+        else "nvda"
+        if args.nvda
+        else "installed"
+        if args.installed
+        else "update"
+        if args.update
+        else "updateedit"
+        if args.update_edits
+        else None
+    )
+    doing = {
+        "pictures": "pictures",
+        "window": "window checks",
+        "nvda": "NVDA check",
+        "installed": f"install check of {installer.name if installer else ''}",
+        "update": f"update check from {installer.name if installer else ''}",
+        "updateedit": f"update-with-edits check from {installer.name if installer else ''}",
+    }.get(job or "", f"suite {args.suite}")
     print(f"[..] {what} ({sha[:9]}, {sent}) on {args.host}: {doing}")
     try:
         asked = ssh(args.host, SHELL_PROBE, 60)
         shell = shell_named(asked.stdout)
         if shell is None:
-            print(f"[FAIL] {args.host} did not say whether its login shell is bash or PowerShell, "
-                  f"so nothing was sent: {(asked.stderr or asked.stdout).strip()[-400:]}")
+            print(
+                f"[FAIL] {args.host} did not say whether its login shell is bash or PowerShell, "
+                f"so nothing was sent: {(asked.stderr or asked.stdout).strip()[-400:]}"
+            )
             return 2
         if job and shell != "powershell":
-            flag = {"pictures": "--pictures", "window": "--window-checks", "nvda": "--nvda",
-                    "installed": "--installed", "update": "--update",
-                    "updateedit": "--update-edits"}[job]
-            print(f"[FAIL] {flag} needs a PowerShell login shell, and {args.host}'s is bash: "
-                  "the scheduled task that reaches the desktop is started from PowerShell")
+            flag = {
+                "pictures": "--pictures",
+                "window": "--window-checks",
+                "nvda": "--nvda",
+                "installed": "--installed",
+                "update": "--update",
+                "updateedit": "--update-edits",
+            }[job]
+            print(
+                f"[FAIL] {flag} needs a PowerShell login shell, and {args.host}'s is bash: "
+                "the scheduled task that reaches the desktop is started from PowerShell"
+            )
             return 2
         if job == "pictures":
-            read = run_desktop(args.host, args.clone, sha, bundle, job,
-                               pictures_task(args.clone, args.picture_arg), args.timeout)
+            read = run_desktop(
+                args.host,
+                args.clone,
+                sha,
+                bundle,
+                job,
+                pictures_task(args.clone, args.picture_arg),
+                args.timeout,
+            )
         elif job == "window":
-            read = run_desktop(args.host, args.clone, sha, bundle, job,
-                               window_checks_task(args.clone, args.only), args.timeout)
+            read = run_desktop(
+                args.host,
+                args.clone,
+                sha,
+                bundle,
+                job,
+                window_checks_task(args.clone, args.only),
+                args.timeout,
+            )
         elif job == "nvda":
-            read = run_desktop(args.host, args.clone, sha, bundle, job,
-                               nvda_check_task(args.clone), args.timeout)
+            read = run_desktop(
+                args.host, args.clone, sha, bundle, job, nvda_check_task(args.clone), args.timeout
+            )
         elif job in ("installed", "update", "updateedit") and installer is not None:
-            read = run_desktop(args.host, args.clone, sha, bundle, job,
-                               installer_task(args.clone, job, installer.name, args.check_arg), args.timeout,
-                               send=installer)
+            read = run_desktop(
+                args.host,
+                args.clone,
+                sha,
+                bundle,
+                job,
+                installer_task(args.clone, job, installer.name, args.check_arg),
+                args.timeout,
+                send=installer,
+            )
         else:
             run = run_under_bash if shell == "bash" else run_under_powershell
             read = run(args.host, args.clone, sha, args.suite, bundle, args.timeout)
         if not isinstance(read, str):
-            print(f"[FAIL] the connection to {args.host} ended with {read.returncode}: "
-                  f"{(read.stderr or read.stdout).strip()[-400:]}")
+            print(
+                f"[FAIL] the connection to {args.host} ended with {read.returncode}: "
+                f"{(read.stderr or read.stdout).strip()[-400:]}"
+            )
             return 2
     except subprocess.TimeoutExpired:
         print(f"[FAIL] no answer from {args.host} within {args.timeout:.0f} s")
@@ -823,18 +980,25 @@ def main() -> int:
     code = verdict(output)
     if args.pictures:
         if code == 2:
-            print(f"[FAIL] the run on {args.host} did not take the pictures, so none were copied back")
+            print(
+                f"[FAIL] the run on {args.host} did not take the pictures, so none were copied back"
+            )
             return 2
         if not copy_pictures(args.host, args.clone, args.pictures):
             print("[FAIL] the pictures could not be copied back")
             return 2
         count = len(list(args.pictures.glob("*.png")))
-        print(f"[{'OK' if code == 0 else 'FAIL'}] {count} pictures in {args.pictures}; "
-              f"screenshots.py exited {code} on {args.host}")
+        print(
+            f"[{'OK' if code == 0 else 'FAIL'}] {count} pictures in {args.pictures}; "
+            f"screenshots.py exited {code} on {args.host}"
+        )
         return code
     if job in ("installed", "update", "updateedit"):
-        what = {"installed": "installed_check.py", "update": "update_check.py",
-                "updateedit": "update_edit_check.py"}[job]
+        what = {
+            "installed": "installed_check.py",
+            "update": "update_check.py",
+            "updateedit": "update_edit_check.py",
+        }[job]
         if code == 0:
             print(f"[OK] {what} passed on {args.host}")
         elif code == 1:
@@ -843,24 +1007,30 @@ def main() -> int:
             print(f"[FAIL] the {what} run on {args.host} could not start or did not finish")
         return code
     if job == "nvda":
-        verdicts = {0: "[OK] NVDA said what tpdf should on",
-                    1: "[FAIL] NVDA did not say what tpdf should on"}
+        verdicts = {
+            0: "[OK] NVDA said what tpdf should on",
+            1: "[FAIL] NVDA did not say what tpdf should on",
+        }
         print(f"{verdicts.get(code, '[FAIL] the NVDA walk did not finish on')} {args.host}")
         return code
     if job == "window":
         if code == 0:
             print(f"[OK] window_checks.py passed on {args.host}")
         elif code == 1:
-            print(f"[FAIL] window_checks.py failed on {args.host}; "
-                  f"the whole transcript is in {run_directory(args.clone)}\\window.txt there")
+            print(
+                f"[FAIL] window_checks.py failed on {args.host}; "
+                f"the whole transcript is in {run_directory(args.clone)}\\window.txt there"
+            )
         else:
             print(f"[FAIL] the run on {args.host} did not finish, so no window was checked")
         return code
     if code == 0:
         print(f"[OK] the {args.suite} suite passes on {args.host}")
     elif code == 1:
-        print(f"[FAIL] the {args.suite} suite fails on {args.host}; "
-              f"the full output is in {run_directory(args.clone)}\\cargo.txt there")
+        print(
+            f"[FAIL] the {args.suite} suite fails on {args.host}; "
+            f"the full output is in {run_directory(args.clone)}\\cargo.txt there"
+        )
     else:
         print(f"[FAIL] the run on {args.host} did not finish, so nothing was tested")
     return code

@@ -355,7 +355,13 @@ def gates() -> "list[tuple[str, list[str], str]]":
             # would have caught. The workflows generate with these same flags
             # before they run the gates.
             "hosted",
-            [sys.executable, str(ROOT / "scripts" / "ci_fixtures.py"), "--check", "--signed", "--hostile"],
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "ci_fixtures.py"),
+                "--check",
+                "--signed",
+                "--hostile",
+            ],
             "a fixture every runner generates is absent here, so the tests that read it "
             "would skip and pass: run scripts/ci_fixtures.py --signed --hostile",
         ),
@@ -366,7 +372,14 @@ def gates() -> "list[tuple[str, list[str], str]]":
         ),
         (
             "fuzz",
-            ["cargo", "build", "--manifest-path", str(ROOT / "src-tauri" / "fuzz" / "Cargo.toml"), "--locked", "--bins"],
+            [
+                "cargo",
+                "build",
+                "--manifest-path",
+                str(ROOT / "src-tauri" / "fuzz" / "Cargo.toml"),
+                "--locked",
+                "--bins",
+            ],
             "a fuzz target does not build, or its lockfile is stale",
         ),
         (
@@ -384,7 +397,16 @@ def gates() -> "list[tuple[str, list[str], str]]":
         ),
         (
             "api",
-            [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "api" / "python"), "-p", "test_*.py"],
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                str(ROOT / "api" / "python"),
+                "-p",
+                "test_*.py",
+            ],
             "the Python API client or its external CLI workflows failed",
         ),
         (

@@ -69,7 +69,9 @@ def wsl_path(path: pathlib.Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--distro", default="Ubuntu-24.04", help="WSL distribution (default: %(default)s)")
+    parser.add_argument(
+        "--distro", default="Ubuntu-24.04", help="WSL distribution (default: %(default)s)"
+    )
     args = parser.parse_args()
 
     untracked = git("ls-files", "--others", "--exclude-standard")
@@ -111,8 +113,11 @@ python3 scripts/gates.py --gate clippy
         input=script.encode(),
         check=False,
     )
-    print("[OK] the Linux tree passes clippy" if done.returncode == 0
-          else f"[FAIL] the Linux tree does not pass clippy (exit {done.returncode})")
+    print(
+        "[OK] the Linux tree passes clippy"
+        if done.returncode == 0
+        else f"[FAIL] the Linux tree does not pass clippy (exit {done.returncode})"
+    )
     return 0 if done.returncode == 0 else 1
 
 

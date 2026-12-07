@@ -5,6 +5,7 @@ uv run --with pypdf scripts/text_edit_browser_check.py before.pdf after.pdf --co
 Controls change graphics state, clipping, positioning and font data. Distinct
 adjacent float32 values must remain distinguishable; this is not a tolerance test.
 """
+
 import argparse
 import contextlib
 import io
@@ -37,8 +38,17 @@ def controls(before, after, cid_latin1=False, overhang=False, rectangles=False):
         raise AssertionError("browser fixture no longer exercises decimal normalization")
     print("[PASS] exact comparison exposes browser decimal normalization")
     with tempfile.TemporaryDirectory(prefix="tpdf-browser-controls-") as directory:
-        modes = ["alpha", "blend", "mask", "font-number", "font-bytes",
-                 "clip-shift", "clip-removed", "transform-number", "second-line"]
+        modes = [
+            "alpha",
+            "blend",
+            "mask",
+            "font-number",
+            "font-bytes",
+            "clip-shift",
+            "clip-removed",
+            "transform-number",
+            "second-line",
+        ]
         if rectangles:
             modes += ["paint-geometry", "paint-operator", "paint-removed"]
         for mode in modes:
@@ -48,17 +58,22 @@ def controls(before, after, cid_latin1=False, overhang=False, rectangles=False):
             expected = "page resources changed"
             if mode in ("alpha", "blend", "mask"):
                 state = next(iter(resources["/ExtGState"].values())).get_object()
-                key, value = {"alpha": ("/ca", FloatObject(0.5)),
-                              "blend": ("/BM", NameObject("/Multiply")),
-                              "mask": ("/SMask", NameObject("/None"))}[mode]
+                key, value = {
+                    "alpha": ("/ca", FloatObject(0.5)),
+                    "blend": ("/BM", NameObject("/Multiply")),
+                    "mask": ("/SMask", NameObject("/None")),
+                }[mode]
                 state[NameObject(key)] = value
             elif mode in ("font-number", "font-bytes"):
                 font = next(iter(resources["/Font"].values())).get_object()
                 descriptor = font["/DescendantFonts"][0].get_object()["/FontDescriptor"]
                 if mode == "font-number":
-                    descriptor[NameObject("/CapHeight")] = FloatObject(next_float32(descriptor["/CapHeight"]))
+                    descriptor[NameObject("/CapHeight")] = FloatObject(
+                        next_float32(descriptor["/CapHeight"])
+                    )
                 else:
                     from pypdf.generic import DecodedStreamObject
+
                     old = descriptor["/FontFile2"]
                     data = old.get_data()
                     changed = DecodedStreamObject()
@@ -71,26 +86,32 @@ def controls(before, after, cid_latin1=False, overhang=False, rectangles=False):
                 content = ContentStream(page["/Contents"], writer)
                 expected = "expected exactly one changed operand"
                 if mode.startswith("paint"):
-                    index = next(i for i, (_, op) in enumerate(content.operations[:-1])
-                                 if op == b"re" and content.operations[i + 1][1] == b"f")
+                    index = next(
+                        i
+                        for i, (_, op) in enumerate(content.operations[:-1])
+                        if op == b"re" and content.operations[i + 1][1] == b"f"
+                    )
                     if mode == "paint-geometry":
                         values = content.operations[index][0]
                         values[0] = FloatObject(float(values[0]) + 1)
                     elif mode == "paint-operator":
                         content.operations[index + 1] = ([], b"S")
                     else:
-                        del content.operations[index:index + 2]
+                        del content.operations[index : index + 2]
                         expected = "operator count changed"
                 elif mode.startswith("clip"):
-                    index = next(i for i, (_, op) in enumerate(content.operations[:-2])
-                                 if op == b"re" and content.operations[i + 1][1] == b"W*")
+                    index = next(
+                        i
+                        for i, (_, op) in enumerate(content.operations[:-2])
+                        if op == b"re" and content.operations[i + 1][1] == b"W*"
+                    )
                     if mode == "clip-shift":
                         values = content.operations[index][0]
                         values[0] = FloatObject(float(values[0]) + 1)
                     else:
                         assert content.operations[index + 1][1] == b"W*"
                         assert content.operations[index + 2][1] == b"n"
-                        del content.operations[index:index + 3]
+                        del content.operations[index : index + 3]
                         expected = "operator count changed"
                 elif mode == "transform-number":
                     values = next(args for args, op in content.operations if op == b"cm")
@@ -117,7 +138,16 @@ def tagged_controls(before, after, cid_latin1=False, overhang=False):
     from pypdf.generic import ArrayObject, NameObject, NumberObject, TextStringObject
 
     with tempfile.TemporaryDirectory(prefix="tpdf-browser-tags-") as directory:
-        for mode in ("parent", "reverse-parent", "mcid", "role", "language", "actual-text", "next-key", "removed-tree"):
+        for mode in (
+            "parent",
+            "reverse-parent",
+            "mcid",
+            "role",
+            "language",
+            "actual-text",
+            "next-key",
+            "removed-tree",
+        ):
             writer = PdfWriter(clone_from=after)
             root = writer.root_object["/StructTreeRoot"]
             document = root["/K"]
@@ -126,8 +156,9 @@ def tagged_controls(before, after, cid_latin1=False, overhang=False):
             if isinstance(leaf, ArrayObject):
                 # A shaded paragraph owns both a direct background MCID and
                 # the NonStruct text item. Corrupt the latter explicitly.
-                candidates = [item.get_object() for item in leaf
-                              if isinstance(item.get_object(), dict)]
+                candidates = [
+                    item.get_object() for item in leaf if isinstance(item.get_object(), dict)
+                ]
                 assert len(candidates) == 1 and candidates[0]["/S"] == "/NonStruct"
                 leaf = candidates[0]
             if mode == "parent":
@@ -155,7 +186,11 @@ def tagged_controls(before, after, cid_latin1=False, overhang=False):
                 with contextlib.redirect_stdout(io.StringIO()):
                     check(before, target, float32=True, cid_latin1=cid_latin1, overhang=overhang)
             except AssertionError as error:
-                expected = "tagged structure disappeared" if mode == "removed-tree" else "tagged structure or parent references changed"
+                expected = (
+                    "tagged structure disappeared"
+                    if mode == "removed-tree"
+                    else "tagged structure or parent references changed"
+                )
                 assert str(error) == expected, (mode, str(error))
             else:
                 raise AssertionError("tagged corruption control survived: " + mode)
@@ -174,7 +209,9 @@ def flow_controls(before, after, page_index):
             paragraph = root["/K"]["/K"]
             leaf = paragraph["/K"]
             items = leaf["/K"]
-            assert len(items) == 2 and items[1]["/Type"] == "/MCR", "unexpected flow fixture structure"
+            assert len(items) == 2 and items[1]["/Type"] == "/MCR", (
+                "unexpected flow fixture structure"
+            )
             expected = "tagged structure or parent references changed"
             if mode == "mcr-page":
                 items[1][NameObject("/Pg")] = writer.pages[0].indirect_reference
@@ -186,6 +223,7 @@ def flow_controls(before, after, page_index):
                 root["/ParentTree"]["/Nums"][3].get_object()[0] = paragraph.indirect_reference
             else:
                 from pypdf.generic import DecodedStreamObject
+
                 other = writer.pages[1 - page_index]
                 content = DecodedStreamObject()
                 content.set_data(other.get_contents().get_data() + b"\n% changed untouched page\n")
@@ -212,31 +250,61 @@ def main():
     parser.add_argument("--controls", action="store_true")
     parser.add_argument("--tagged", action="store_true")
     variant = parser.add_mutually_exclusive_group()
-    variant.add_argument("--rectangles", action="store_true", help="check painted decorations around the text")
-    variant.add_argument("--latin1", action="store_true", help="check the browser accented-letter fixture")
-    variant.add_argument("--overhang", action="store_true", help="check bounded Arial glyph overhangs")
-    variant.add_argument("--flow", action="store_true", help="check the two-page naturally wrapped fixture")
+    variant.add_argument(
+        "--rectangles", action="store_true", help="check painted decorations around the text"
+    )
+    variant.add_argument(
+        "--latin1", action="store_true", help="check the browser accented-letter fixture"
+    )
+    variant.add_argument(
+        "--overhang", action="store_true", help="check bounded Arial glyph overhangs"
+    )
+    variant.add_argument(
+        "--flow", action="store_true", help="check the two-page naturally wrapped fixture"
+    )
     parser.add_argument("--page", type=int, default=0, help="zero-based edited page")
     args = parser.parse_args()
     assert args.flow or args.page == 0, "page selection requires the flow fixture"
-    assert not (args.flow and args.controls and not args.tagged), "flow controls require tagged input"
+    assert not (args.flow and args.controls and not args.tagged), (
+        "flow controls require tagged input"
+    )
     for path in (args.before, args.after):
         reader = PdfReader(path)
         assert len(reader.pages) == (2 if args.flow else 1), "wrong browser fixture page count"
-        assert ("/StructTreeRoot" in reader.trailer["/Root"]) == args.tagged, "browser fixture tagging differs"
+        assert ("/StructTreeRoot" in reader.trailer["/Root"]) == args.tagged, (
+            "browser fixture tagging differs"
+        )
         if args.rectangles:
             from pypdf.generic import ContentStream
+
             ops = ContentStream(reader.pages[0]["/Contents"], reader).operations
-            assert sum(op == b"re" and ops[i + 1][1] == b"f"
-                       for i, (_, op) in enumerate(ops[:-1])) >= 2, "missing painted decorations"
-    check(args.before, args.after, page_index=args.page, float32=True, cid_latin1=args.latin1, overhang=args.overhang)
+            assert (
+                sum(op == b"re" and ops[i + 1][1] == b"f" for i, (_, op) in enumerate(ops[:-1]))
+                >= 2
+            ), "missing painted decorations"
+    check(
+        args.before,
+        args.after,
+        page_index=args.page,
+        float32=True,
+        cid_latin1=args.latin1,
+        overhang=args.overhang,
+    )
     if args.controls:
         if args.flow:
             flow_controls(args.before, args.after, args.page)
         else:
-            controls(args.before, args.after, cid_latin1=args.latin1, overhang=args.overhang, rectangles=args.rectangles)
+            controls(
+                args.before,
+                args.after,
+                cid_latin1=args.latin1,
+                overhang=args.overhang,
+                rectangles=args.rectangles,
+            )
             if args.tagged:
-                tagged_controls(args.before, args.after, cid_latin1=args.latin1, overhang=args.overhang)
+                tagged_controls(
+                    args.before, args.after, cid_latin1=args.latin1, overhang=args.overhang
+                )
 
 
 if __name__ == "__main__":

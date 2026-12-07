@@ -42,18 +42,28 @@ def read(lib_path: Path, path: Path):
     text_close = bind(lib, "FPDFText_ClosePage", None, ptr)
     count = bind(lib, "FPDFText_CountChars", integer, ptr)
     unicode = bind(lib, "FPDFText_GetUnicode", C.c_uint, ptr, integer)
-    box = bind(lib, "FPDFText_GetCharBox", integer, ptr, integer,
-               *([C.POINTER(C.c_double)] * 4))
-    get_text = bind(lib, "FPDFText_GetText", integer, ptr, integer, integer,
-                    C.POINTER(C.c_ushort))
+    box = bind(lib, "FPDFText_GetCharBox", integer, ptr, integer, *([C.POINTER(C.c_double)] * 4))
+    get_text = bind(lib, "FPDFText_GetText", integer, ptr, integer, integer, C.POINTER(C.c_ushort))
     bitmap_create = bind(lib, "FPDFBitmap_Create", ptr, integer, integer, integer)
-    bitmap_fill = bind(lib, "FPDFBitmap_FillRect", None, ptr, integer, integer,
-                       integer, integer, C.c_uint)
+    bitmap_fill = bind(
+        lib, "FPDFBitmap_FillRect", None, ptr, integer, integer, integer, integer, C.c_uint
+    )
     bitmap_buffer = bind(lib, "FPDFBitmap_GetBuffer", ptr, ptr)
     bitmap_stride = bind(lib, "FPDFBitmap_GetStride", integer, ptr)
     bitmap_destroy = bind(lib, "FPDFBitmap_Destroy", None, ptr)
-    render = bind(lib, "FPDF_RenderPageBitmap", None, ptr, ptr,
-                  integer, integer, integer, integer, integer, integer)
+    render = bind(
+        lib,
+        "FPDF_RenderPageBitmap",
+        None,
+        ptr,
+        ptr,
+        integer,
+        integer,
+        integer,
+        integer,
+        integer,
+        integer,
+    )
     init()
     document = page = text = bitmap = None
     try:
@@ -75,13 +85,12 @@ def read(lib_path: Path, path: Path):
         for index in range(total):
             coords = [C.c_double() for _ in range(4)]
             present = box(text, index, *[C.byref(c) for c in coords])
-            chars.append([unicode(text, index),
-                          [c.value for c in coords] if present else None])
+            chars.append([unicode(text, index), [c.value for c in coords] if present else None])
         utf16 = (C.c_ushort * (total + 1))()
         length = get_text(text, 0, total, utf16)
         if not 0 < length <= total + 1 or utf16[length - 1] != 0:
             raise ValueError("Invalid text buffer result")
-        decoded = bytes(utf16)[:(length - 1) * 2].decode("utf-16-le")
+        decoded = bytes(utf16)[: (length - 1) * 2].decode("utf-16-le")
         bitmap = bitmap_create(600, 200, 0)
         if not bitmap:
             raise ValueError("PDFium could not allocate bitmap")
@@ -89,8 +98,11 @@ def read(lib_path: Path, path: Path):
         render(bitmap, page, 0, 0, 600, 200, 0, 0)
         size = bitmap_stride(bitmap) * 200
         pixels = C.string_at(bitmap_buffer(bitmap), size)
-        return {"text": decoded, "chars": chars,
-                "pixels_sha256": hashlib.sha256(pixels).hexdigest()}
+        return {
+            "text": decoded,
+            "chars": chars,
+            "pixels_sha256": hashlib.sha256(pixels).hexdigest(),
+        }
     finally:
         if bitmap:
             bitmap_destroy(bitmap)
@@ -109,8 +121,12 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--record", type=Path)
     parser.add_argument("--compare", type=Path)
-    parser.add_argument("--case", action="append", default=[],
-                        help="Fixture filename; repeat to select several cases")
+    parser.add_argument(
+        "--case",
+        action="append",
+        default=[],
+        help="Fixture filename; repeat to select several cases",
+    )
     args = parser.parse_args()
     manifest = json.loads((args.fixtures / "manifest.json").read_text())
     previous = json.loads(args.compare.read_text()) if args.compare else None
@@ -140,14 +156,20 @@ def main():
             before = previous[name]
             if before["pixels_sha256"] != result["pixels_sha256"]:
                 problems.append("rendered pixels changed")
-            if Counter(map(json.dumps, before["chars"])) != Counter(map(json.dumps, result["chars"])):
+            if Counter(map(json.dumps, before["chars"])) != Counter(
+                map(json.dumps, result["chars"])
+            ):
                 problems.append("character geometry changed")
         if problems:
             failures.append(name)
-        print(f"[{'FAIL' if problems else 'OK'}] {name}: {', '.join(problems) or 'text, indices and comparison agree'}")
+        print(
+            f"[{'FAIL' if problems else 'OK'}] {name}: {', '.join(problems) or 'text, indices and comparison agree'}"
+        )
         if "text order" in problems:
             # Escaped, so a CI log on any console carries the evidence.
-            print(f"       observed: {ascii(result['text'])}\n       authored: {ascii(case['expected'])}")
+            print(
+                f"       observed: {ascii(result['text'])}\n       authored: {ascii(case['expected'])}"
+            )
     if args.record:
         args.record.write_text(json.dumps(observed, indent=2) + "\n")
     print(f"{len(cases) - len(failures)}/{len(cases)} cases passed")

@@ -110,9 +110,10 @@ LOGS = FUZZ / "logs"
 # Read from the toolchain rather than written down, because a hard-coded triple
 # is right on exactly one machine and silently wrong on the next.
 TRIPLE = (
-    subprocess.run(
-        ["rustc", "-vV"], capture_output=True, text=True, check=False
-    ).stdout.partition("host: ")[2].split("\n")[0].strip()
+    subprocess.run(["rustc", "-vV"], capture_output=True, text=True, check=False)
+    .stdout.partition("host: ")[2]
+    .split("\n")[0]
+    .strip()
     or "aarch64-apple-darwin"
 )
 
@@ -286,9 +287,7 @@ def artifacts_of(target: str) -> "set[str]":
     return {entry.name for entry in directory.iterdir()} if directory.is_dir() else set()
 
 
-def run(
-    target: str, seconds: int, background: bool, fork: bool
-) -> "subprocess.Popen | int":
+def run(target: str, seconds: int, background: bool, fork: bool) -> "subprocess.Popen | int":
     length, _why = TARGETS[target]
     command = [
         str(binary(target)),
@@ -422,10 +421,7 @@ def main() -> int:
     # difference and not a count: `artifacts/` already holds files from earlier
     # runs, and a run that finds nothing must not inherit them as its own.
     before = {name: artifacts_of(name) for name in chosen}
-    started = [
-        (name, run(name, args.seconds, background=True, fork=args.fork))
-        for name in chosen
-    ]
+    started = [(name, run(name, args.seconds, background=True, fork=args.fork)) for name in chosen]
     print(f"[OK] {len(started)} target(s) started; they stop after {args.seconds}s each")
     failed = 0
     for name, process in started:
@@ -446,8 +442,9 @@ def main() -> int:
         for artifact in new_artifacts:
             print(f"       new artifact: artifacts/{name}/{artifact}")
         if new_artifacts:
-            print("       triage it before believing anything else: BUILD.md, "
-                  "'Reading an artifact'")
+            print(
+                "       triage it before believing anything else: BUILD.md, 'Reading an artifact'"
+            )
         failed += bad
     return 1 if failed else 0
 

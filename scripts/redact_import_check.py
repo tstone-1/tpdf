@@ -103,9 +103,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--probe",
-        default=str(
-            ROOT / "src-tauri" / "target" / "debug" / "examples" / "redact-import-probe"
-        ),
+        default=str(ROOT / "src-tauri" / "target" / "debug" / "examples" / "redact-import-probe"),
         help="the redact-import-probe binary (cargo build --example redact-import-probe)",
     )
     args = parser.parse_args()
@@ -113,8 +111,7 @@ def main() -> int:
     probe = Path(args.probe)
     if not probe.exists():
         print(
-            f"[FAIL] no probe at {probe}; build it with "
-            "`cargo build --example redact-import-probe`"
+            f"[FAIL] no probe at {probe}; build it with `cargo build --example redact-import-probe`"
         )
         return 2
     for fixture in (BASE, OTHER):

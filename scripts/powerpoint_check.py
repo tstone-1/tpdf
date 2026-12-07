@@ -81,7 +81,9 @@ if ($pp.Presentations.Count -eq 0) { $pp.Quit() }
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--text", action="append", default=[], help="a text the slide must hold")
-    parser.add_argument("--shapes", type=int, required=True, help="how many shapes the slide must hold")
+    parser.add_argument(
+        "--shapes", type=int, required=True, help="how many shapes the slide must hold"
+    )
     parser.add_argument("--keep", help="a folder to keep slide.pptx and slide.png in")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="tpdf-powerpoint-check-") as temporary:
@@ -91,7 +93,12 @@ def main() -> int:
         script.write_text(SLIDE, encoding="utf-8")
         ran = subprocess.run(
             ["pwsh", "-NoProfile", "-File", str(script), "-Out", str(out)],
-            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+            check=False,
         )
         lines = [line.rstrip() for line in ran.stdout.splitlines() if line.strip()]
         for line in lines:
@@ -108,7 +115,11 @@ def main() -> int:
         (texts == expected, f"the slide's text boxes are {expected}", f"{texts}"),
         (again == expected, "the same after saving and reopening", f"{again}"),
         (count == args.shapes, f"the slide holds {args.shapes} shapes", f"{count}"),
-        (reopened_count == args.shapes, f"the reopened slide holds {args.shapes} shapes", f"{reopened_count}"),
+        (
+            reopened_count == args.shapes,
+            f"the reopened slide holds {args.shapes} shapes",
+            f"{reopened_count}",
+        ),
     ]
     for passed, what, seen in checks:
         print(f"[{'PASS' if passed else 'FAIL'}] {what}" + ("" if passed else f": {seen}"))

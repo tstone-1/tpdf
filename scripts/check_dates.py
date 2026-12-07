@@ -233,9 +233,7 @@ def main(
             print(f"[FAIL] the exemption for {name} ({why}) names a file that is not there")
             return 2
         if when.encode() not in path.read_bytes():
-            print(
-                f"[FAIL] {name} no longer carries {when} ({why}), so the exemption is stale"
-            )
+            print(f"[FAIL] {name} no longer carries {when} ({why}), so the exemption is stale")
             return 2
 
     ahead: "list[str]" = []

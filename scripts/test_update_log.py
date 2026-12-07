@@ -21,7 +21,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from update_log import UpdateAttempt, has_open_tab, offered_button, last_launch, relaunched_answer, served_old  # noqa: E402
+from update_log import (
+    UpdateAttempt,
+    has_open_tab,
+    offered_button,
+    last_launch,
+    relaunched_answer,
+    served_old,
+)  # noqa: E402
 
 CURRENT = "2026-11-15T16:21:42.719Z [update] launch check after 519 ms: current"
 AVAILABLE = "2026-11-15T16:31:12.101Z [update] launch check after 610 ms: available 26.11.9"
@@ -68,14 +75,19 @@ class Relaunch(unittest.TestCase):
                 fallback.write_text(other + "\n" + MANUAL)
                 self.assertIsNone(relaunched_answer((scratch, fallback), since, 42, 0))
                 completed = other.replace("pid 41", "pid 42").replace("available 26.11.9", answer)
-                with patch("update_log.time.sleep", side_effect=lambda _: fallback.write_text(completed)):
+                with patch(
+                    "update_log.time.sleep", side_effect=lambda _: fallback.write_text(completed)
+                ):
                     self.assertEqual(relaunched_answer((scratch, fallback), since, 42, 1), answer)
             # Already published versions wrote the timestamp but no PID.
             fallback.write_text(AVAILABLE)
-            self.assertEqual(relaunched_answer((scratch, fallback), since, 42, 0), "available 26.11.9")
+            self.assertEqual(
+                relaunched_answer((scratch, fallback), since, 42, 0), "available 26.11.9"
+            )
 
     def test_mac_check_refuses_overlap_and_restores_after_a_mount_failure(self):
         import update_check_mac as mac
+
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             session = root / "config" / "session.json"
@@ -84,15 +96,21 @@ class Relaunch(unittest.TestCase):
             dmg, pdf = root / "tpdf_26.10.1_aarch64.dmg", root / "input.pdf"
             dmg.touch()
             pdf.touch()
+
             def external(*args, **kwargs):
                 if args[:2] == ("hdiutil", "attach"):
                     self.assertFalse(session.exists())
                     self.assertEqual(mac.main(), 2)
                     return subprocess.CompletedProcess(args, 1, "", "synthetic mount failure")
                 return subprocess.CompletedProcess(args, 0, "", "")
-            with patch.object(mac, "REAL_SESSION", session), patch.object(mac, "run", side_effect=external), \
-                 patch.object(mac, "offered", return_value="26.10.2"), patch.object(sys, "platform", "darwin"), \
-                 patch.object(sys, "argv", ["check", str(dmg), str(pdf)]):
+
+            with (
+                patch.object(mac, "REAL_SESSION", session),
+                patch.object(mac, "run", side_effect=external),
+                patch.object(mac, "offered", return_value="26.10.2"),
+                patch.object(sys, "platform", "darwin"),
+                patch.object(sys, "argv", ["check", str(dmg), str(pdf)]),
+            ):
                 with redirect_stdout(StringIO()):
                     self.assertEqual(mac.main(), 1)
             self.assertEqual(session.read_bytes(), b"reader tabs")
@@ -137,6 +155,7 @@ class FirstAttempt(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "darwin", "uses macOS process file descriptors")
     def test_mac_requires_the_same_process_to_hold_the_file_and_enable_close(self) -> None:
         from update_check_mac import document_open
+
         with tempfile.TemporaryDirectory() as folder:
             pdf = Path(folder) / "paper.pdf"
             pdf.touch()
@@ -160,9 +179,13 @@ class FirstAttempt(unittest.TestCase):
 class WindowsUpdateChecks(unittest.TestCase):
     def test_close_returns_without_killing_a_process_that_closed_its_window(self) -> None:
         import update_check as check
-        with patch.object(check.ctypes, "WinDLL", create=True) as load, \
-             patch.object(check, "window_titles", return_value=[(123, "tpdf v1")]), \
-             patch.object(check, "processes", return_value=[]), patch.object(check.subprocess, "run") as kill:
+
+        with (
+            patch.object(check.ctypes, "WinDLL", create=True) as load,
+            patch.object(check, "window_titles", return_value=[(123, "tpdf v1")]),
+            patch.object(check, "processes", return_value=[]),
+            patch.object(check.subprocess, "run") as kill,
+        ):
             self.assertEqual(check.close([]), [])
             self.assertEqual(check.close([7]), [])
             post = load.return_value.PostMessageW
@@ -173,6 +196,7 @@ class WindowsUpdateChecks(unittest.TestCase):
 
     def test_session_is_restored_after_failure_and_a_missing_session_stays_missing(self) -> None:
         from update_check import isolated_session
+
         with tempfile.TemporaryDirectory() as folder:
             real = Path(folder) / "app" / "session.json"
             with isolated_session(real):
@@ -189,6 +213,7 @@ class WindowsUpdateChecks(unittest.TestCase):
 
     def test_restore_failure_keeps_original_after_run_temp_directory_is_removed(self) -> None:
         from update_check import isolated_session
+
         with tempfile.TemporaryDirectory() as folder:
             real = Path(folder) / "app" / "session.json"
             real.parent.mkdir()
@@ -204,6 +229,7 @@ class WindowsUpdateChecks(unittest.TestCase):
 
     def test_edit_after_requires_both_turns_at_each_readback(self):
         from update_edit_check import Checks, EDIT_AFTER, check_rotation
+
         for step in (False, True):
             for angle in ("90", "180", "270"):
                 checks = Checks()
@@ -213,14 +239,24 @@ class WindowsUpdateChecks(unittest.TestCase):
 
     def test_localized_edit_save_and_confirmation_controls(self) -> None:
         import update_edit_check as check
+
         with tempfile.TemporaryDirectory() as folder:
             pdf = Path(folder) / "demo.pdf"
             windows = [
-                (check.ENGLISH, ("Pages", "Rotate page clockwise", "Save"), "Unsaved changes",
-                 ("Discard and install", "Keep open"), "Install update"),
-                (check.GERMAN, ("Seiten", "Seite im Uhrzeigersinn drehen", "Speichern"),
-                 "Nicht gespeicherte Änderungen", ("Verwerfen und installieren", "Geöffnet lassen"),
-                 "Update installieren"),
+                (
+                    check.ENGLISH,
+                    ("Pages", "Rotate page clockwise", "Save"),
+                    "Unsaved changes",
+                    ("Discard and install", "Keep open"),
+                    "Install update",
+                ),
+                (
+                    check.GERMAN,
+                    ("Seiten", "Seite im Uhrzeigersinn drehen", "Speichern"),
+                    "Nicht gespeicherte Änderungen",
+                    ("Verwerfen und installieren", "Geöffnet lassen"),
+                    "Update installieren",
+                ),
             ]
             for labels, controls, unsaved, choices, title in windows:
                 with self.subTest(title=title):
@@ -232,19 +268,32 @@ class WindowsUpdateChecks(unittest.TestCase):
                             if press == controls[2]:
                                 os.utime(pdf, ns=(0, 0))
                             return [f"PRESSED|{press}|invoke"]
-                        return [f"Tab|{pdf.name}", f"Text|{unsaved}", *(f"Button|{c}" for c in choices)]
+                        return [
+                            f"Tab|{pdf.name}",
+                            f"Text|{unsaved}",
+                            *(f"Button|{c}" for c in choices),
+                        ]
 
-                    with patch.object(check, "elements", side_effect=elements) as read, \
-                         patch.object(check.time, "sleep"), patch.object(check, "dialog", return_value=0) as dialog, \
-                         patch.object(check.ctypes, "WinDLL", create=True) as win:
+                    with (
+                        patch.object(check, "elements", side_effect=elements) as read,
+                        patch.object(check.time, "sleep"),
+                        patch.object(check, "dialog", return_value=0) as dialog,
+                        patch.object(check.ctypes, "WinDLL", create=True) as win,
+                    ):
                         self.assertTrue(check.edit(pdf, 1, pdf.name, labels)[0])
                         self.assertTrue(check.save(pdf, 1, pdf, labels)[0])
-                        pressed = [call.kwargs["press"] for call in read.call_args_list if "press" in call.kwargs]
+                        pressed = [
+                            call.kwargs["press"]
+                            for call in read.call_args_list
+                            if "press" in call.kwargs
+                        ]
                         self.assertEqual(tuple(pressed), controls)
                         for button, number in [(choices[1], 1001), (choices[0], 1000)]:
                             self.assertTrue(check.answer(check.Checks(), pdf, 1, 2, button, labels))
                             dialog.assert_called_with(1, title, 0.5)
-                            self.assertEqual(win.return_value.PostMessageW.call_args.args[2], number)
+                            self.assertEqual(
+                                win.return_value.PostMessageW.call_args.args[2], number
+                            )
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ handle), so its PID cannot be recycled during enumeration. Only direct children
 with the exact test executable path are inspected. Run --self-test on Windows to
 prove that a live child is rejected and its terminated process is accepted.
 """
+
 from __future__ import annotations
 
 import ctypes
@@ -19,11 +20,16 @@ import time
 
 class PROCESSENTRY32W(ctypes.Structure):
     _fields_ = [
-        ("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
-        ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_size_t),
-        ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
-        ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", wintypes.LONG),
-        ("dwFlags", wintypes.DWORD), ("szExeFile", wintypes.WCHAR * 260),
+        ("dwSize", wintypes.DWORD),
+        ("cntUsage", wintypes.DWORD),
+        ("th32ProcessID", wintypes.DWORD),
+        ("th32DefaultHeapID", ctypes.c_size_t),
+        ("th32ModuleID", wintypes.DWORD),
+        ("cntThreads", wintypes.DWORD),
+        ("th32ParentProcessID", wintypes.DWORD),
+        ("pcPriClassBase", wintypes.LONG),
+        ("dwFlags", wintypes.DWORD),
+        ("szExeFile", wintypes.WCHAR * 260),
     ]
 
 
@@ -35,8 +41,12 @@ def _kernel():
         getattr(api, name).argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
     api.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
     api.OpenProcess.restype = wintypes.HANDLE
-    api.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD,
-                                             wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+    api.QueryFullProcessImageNameW.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
     api.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
     api.WaitForSingleObject.restype = wintypes.DWORD
     api.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -55,7 +65,10 @@ def _children(api, parent: int, name: str) -> tuple[list[int], int]:
         children, seen = [], set()
         while True:
             seen.add(entry.th32ProcessID)
-            if entry.th32ParentProcessID == parent and entry.szExeFile.casefold() == name.casefold():
+            if (
+                entry.th32ParentProcessID == parent
+                and entry.szExeFile.casefold() == name.casefold()
+            ):
                 children.append(entry.th32ProcessID)
             if not api.Process32NextW(snapshot, ctypes.byref(entry)):
                 if ctypes.get_last_error() != 18:  # ERROR_NO_MORE_FILES
@@ -80,7 +93,9 @@ def live_workers(parent: int, binary: Path, timeout: float = 5) -> tuple[list[in
     alive = []
     expected = os.path.normcase(str(binary.resolve()))
     for pid in pids:
-        handle = api.OpenProcess(0x100000 | 0x1000, False, pid)  # SYNCHRONIZE | QUERY_LIMITED_INFORMATION
+        handle = api.OpenProcess(
+            0x100000 | 0x1000, False, pid
+        )  # SYNCHRONIZE | QUERY_LIMITED_INFORMATION
         if not handle:
             if ctypes.get_last_error() == 87:  # process already disappeared
                 continue
@@ -104,7 +119,9 @@ def live_workers(parent: int, binary: Path, timeout: float = 5) -> tuple[list[in
                 raise ctypes.WinError(query_error)
             if os.path.normcase(path.value) != expected:
                 continue
-            result = api.WaitForSingleObject(handle, max(0, int((deadline - time.monotonic()) * 1000)))
+            result = api.WaitForSingleObject(
+                handle, max(0, int((deadline - time.monotonic()) * 1000))
+            )
             if result == 258:  # WAIT_TIMEOUT
                 alive.append(pid)
             elif result != 0:
@@ -122,7 +139,9 @@ def check_worker_exit(process: subprocess.Popen, binary: Path) -> bool:
             raise RuntimeError("application has not exited")
         alive, count = live_workers(process.pid, binary)
         if alive:
-            print(f"[FAIL] workers survived application exit: {alive} ({count} processes enumerated)")
+            print(
+                f"[FAIL] workers survived application exit: {alive} ({count} processes enumerated)"
+            )
             return False
         print(f"[OK] no surviving test workers ({count} processes enumerated)")
         return True
@@ -138,13 +157,17 @@ def self_test() -> None:
         alive, count = live_workers(os.getpid(), binary, timeout=0.05)
         assert child.pid in alive, (alive, child.pid, count)
         # Wrong executable must not match an unrelated process with our parent.
-        wrong, _ = live_workers(os.getpid(), binary.parent / "tpdf-no-such-directory" / binary.name, timeout=0)
+        wrong, _ = live_workers(
+            os.getpid(), binary.parent / "tpdf-no-such-directory" / binary.name, timeout=0
+        )
         assert not wrong, wrong
         child.kill()
         child.wait(timeout=5)
         dead, _ = live_workers(os.getpid(), binary, timeout=0)
         assert child.pid not in dead, dead
-        print("[PASS] worker-exit observer detects live child, ignores unrelated executable, accepts exit")
+        print(
+            "[PASS] worker-exit observer detects live child, ignores unrelated executable, accepts exit"
+        )
     finally:
         if child.poll() is None:
             child.kill()

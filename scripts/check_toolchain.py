@@ -104,8 +104,9 @@ def version_tuple(value: str) -> tuple[int, int, int]:
 def check_macos_images(minimum: str, images: list[Path]) -> None:
     floor = version_tuple(minimum)
     for image in images:
-        output = subprocess.run(["otool", "-arch", "all", "-l", image], text=True,
-                                capture_output=True, check=True).stdout
+        output = subprocess.run(
+            ["otool", "-arch", "all", "-l", image], text=True, capture_output=True, check=True
+        ).stdout
         targets = []
         for command in output.split("Load command ")[1:]:
             if "cmd LC_BUILD_VERSION" in command:
@@ -128,9 +129,11 @@ def check_macos_bundle(bundle: Path, minimum: str) -> None:
         info = plistlib.load(source)
     if info.get("LSMinimumSystemVersion") != minimum:
         raise ValueError(f"packaged Info.plist must declare macOS {minimum}")
-    engine, = contents.rglob("libpdfium.dylib")
-    check_macos_images(minimum, [contents / "MacOS" / info["CFBundleExecutable"],
-                                 contents / "MacOS/tpdf-cli", engine])
+    (engine,) = contents.rglob("libpdfium.dylib")
+    check_macos_images(
+        minimum,
+        [contents / "MacOS" / info["CFBundleExecutable"], contents / "MacOS/tpdf-cli", engine],
+    )
 
 
 def main() -> int:
@@ -262,9 +265,7 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        if rustc_hash and not (
-            other.startswith(rustc_hash) or rustc_hash.startswith(other)
-        ):
+        if rustc_hash and not (other.startswith(rustc_hash) or rustc_hash.startswith(other)):
             print(
                 f"[FAIL] {name} was built from {other} and rustc from "
                 f"{rustc_hash} -- they are different toolchains.",

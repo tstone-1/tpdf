@@ -186,7 +186,7 @@ def block(code: str, opener: str, where: str) -> str:
     if len(found) != 1:
         raise ValueError(f"`{opener}` occurs {len(found)}x in {where}, expected once")
     brace = found[0].end() - 1
-    return code[brace:closing(code, brace) + 1]
+    return code[brace : closing(code, brace) + 1]
 
 
 def keys(body: str) -> list[tuple[str, bool]]:
@@ -326,7 +326,12 @@ def self_test() -> list[str]:
     flat, wrapped = SELF_TEST_SOURCE.split("function wrapped()")
     for name, part in (("written compactly", flat), ("wrapped by a formatter", wrapped)):
         try:
-            found = [key for key, _ in keys(wired_block(blanked(part), "new Planted(area, scoped<PlantedOptions>({"))]
+            found = [
+                key
+                for key, _ in keys(
+                    wired_block(blanked(part), "new Planted(area, scoped<PlantedOptions>({")
+                )
+            ]
         except ValueError as why:
             wrong.append(f"a literal {name} was not found ({why})")
             continue

@@ -121,14 +121,16 @@ def _tolerant(source: str, anchor: str) -> "list[tuple[int, int]]":
     flat, offsets, starts = _flatten(source)
     body = anchor.strip(WHITESPACE)
     lead = anchor[: len(anchor) - len(anchor.lstrip(WHITESPACE))]
-    trail = anchor[len(body) + len(lead):]
+    trail = anchor[len(body) + len(lead) :]
     spans = []
     at = flat.find(needle)
     while at >= 0:
         start = _position(at, offsets, starts)
         end = _position(at + len(needle) - 1, offsets, starts) + 1
         before = lead
-        while before and not (len(before) <= start and source.startswith(before, start - len(before))):
+        while before and not (
+            len(before) <= start and source.startswith(before, start - len(before))
+        ):
             before = before[1:]
         after = trail
         while after and not source.startswith(after, end):
@@ -217,25 +219,33 @@ def self_test(quiet: bool = False) -> int:
     code = "function f(a) {\n  if (a) {\n    go(a, 1);\n  }\n}\n"
     wrapped = "function f(a) {\n  if (a) {\n    go(\n      a,\n      1\n    );\n  }\n}\n"
 
-    check("an anchor that is not there is an error, counted as zero",
-          lambda: raised("stop(a)", code), 0)
-    check("an anchor that is there twice is an error, counted as two",
-          lambda: raised("x;", "x; y; x;"), 2)
-    check("matches are counted overlapping",
-          lambda: raised("aa", "aaa"), 2)
-    check("an anchor of only whitespace is an error of its own",
-          lambda: raised(" \n\t ", code), None)
-    check("an empty anchor is the same error",
-          lambda: raised("", code), None)
-    check("an empty anchor is refused under the exact rule too",
-          lambda: _refused(lambda: locate(code, "", tolerant=False)), True)
+    check(
+        "an anchor that is not there is an error, counted as zero",
+        lambda: raised("stop(a)", code),
+        0,
+    )
+    check(
+        "an anchor that is there twice is an error, counted as two",
+        lambda: raised("x;", "x; y; x;"),
+        2,
+    )
+    check("matches are counted overlapping", lambda: raised("aa", "aaa"), 2)
+    check(
+        "an anchor of only whitespace is an error of its own", lambda: raised(" \n\t ", code), None
+    )
+    check("an empty anchor is the same error", lambda: raised("", code), None)
+    check(
+        "an empty anchor is refused under the exact rule too",
+        lambda: _refused(lambda: locate(code, "", tolerant=False)),
+        True,
+    )
 
     # A no-break space is content: a string holding one renders differently
     # from one holding a space, so the rule must not see them as equal.
-    check("a no-break space is not whitespace",
-          lambda: raised('label = "a b"', 'label = "a b"'), 0)
-    check("and it still matches itself",
-          lambda: raised('label = "a b"', 'label = "a b";'), "resolved")
+    check("a no-break space is not whitespace", lambda: raised('label = "a b"', 'label = "a b"'), 0)
+    check(
+        "and it still matches itself", lambda: raised('label = "a b"', 'label = "a b";'), "resolved"
+    )
 
     # Byte identity with what the harnesses did before, on exact matches with
     # leading and trailing whitespace of every kind the tables use.
@@ -246,34 +256,64 @@ def self_test(quiet: bool = False) -> int:
         ("  }\n}\n", "  }\n"),
         ("function f(a) {\n", ""),
     ):
-        check(f"an exact match replaces as str.replace did: {anchor!r}",
-              lambda: apply(code, anchor, after, tolerant=True), code.replace(anchor, after))
+        check(
+            f"an exact match replaces as str.replace did: {anchor!r}",
+            lambda: apply(code, anchor, after, tolerant=True),
+            code.replace(anchor, after),
+        )
 
     # The point of the rule: the same anchor finds the same code after a rewrap.
-    check("a rewrapped call is found",
-          lambda: apply(wrapped, "go(a, 1);", "go(a, 2);", tolerant=True),
-          "function f(a) {\n  if (a) {\n    go(a, 2);\n  }\n}\n")
-    check("and its leading indentation is kept where the source has it",
-          lambda: apply(wrapped, "    go(a, 1);\n", "    stop();\n", tolerant=True),
-          "function f(a) {\n  if (a) {\n    stop();\n  }\n}\n")
-    check("a multi-line anchor finds the line it was written on",
-          lambda: locate("if (a) { go(a, 1); }", "if (a) {\n    go(a, 1);\n  }", tolerant=True),
-          (0, 20))
-    check("leading whitespace absent from the source is not invented",
-          lambda: locate("x=go(a,1);", "  go(a, 1);", tolerant=True), (2, 10))
+    check(
+        "a rewrapped call is found",
+        lambda: apply(wrapped, "go(a, 1);", "go(a, 2);", tolerant=True),
+        "function f(a) {\n  if (a) {\n    go(a, 2);\n  }\n}\n",
+    )
+    check(
+        "and its leading indentation is kept where the source has it",
+        lambda: apply(wrapped, "    go(a, 1);\n", "    stop();\n", tolerant=True),
+        "function f(a) {\n  if (a) {\n    stop();\n  }\n}\n",
+    )
+    check(
+        "a multi-line anchor finds the line it was written on",
+        lambda: locate("if (a) { go(a, 1); }", "if (a) {\n    go(a, 1);\n  }", tolerant=True),
+        (0, 20),
+    )
+    check(
+        "leading whitespace absent from the source is not invented",
+        lambda: locate("x=go(a,1);", "  go(a, 1);", tolerant=True),
+        (2, 10),
+    )
 
     # No exact-match shortcut: unique by indentation alone is still ambiguous.
-    check("an anchor unique only by its indentation is ambiguous",
-          lambda: raised("    x();\n", "  x();\n    x();\n"), 2)
-    check("the exact rule, for the tables that keep it, says one",
-          lambda: len(spans("  x();\n    x();\n", "    x();\n", tolerant=False)), 1)
-    check("and the exact rule counts as str.count did, without overlap",
-          lambda: len(spans("aaa", "aa", tolerant=False)), "aaa".count("aa"))
-    check("only the two front-end tables are tolerant",
-          lambda: sorted(t for t in ("scripts/mutate_frontend.py", "scripts/mutate_viewer.py",
-                             "scripts/mutate_rust.py", "scripts/mutate_python.py")
-                 if tolerant_for(t)),
-          ["scripts/mutate_frontend.py", "scripts/mutate_viewer.py"])
+    check(
+        "an anchor unique only by its indentation is ambiguous",
+        lambda: raised("    x();\n", "  x();\n    x();\n"),
+        2,
+    )
+    check(
+        "the exact rule, for the tables that keep it, says one",
+        lambda: len(spans("  x();\n    x();\n", "    x();\n", tolerant=False)),
+        1,
+    )
+    check(
+        "and the exact rule counts as str.count did, without overlap",
+        lambda: len(spans("aaa", "aa", tolerant=False)),
+        "aaa".count("aa"),
+    )
+    check(
+        "only the two front-end tables are tolerant",
+        lambda: sorted(
+            t
+            for t in (
+                "scripts/mutate_frontend.py",
+                "scripts/mutate_viewer.py",
+                "scripts/mutate_rust.py",
+                "scripts/mutate_python.py",
+            )
+            if tolerant_for(t)
+        ),
+        ["scripts/mutate_frontend.py", "scripts/mutate_viewer.py"],
+    )
 
     if failures:
         print(f"[FAIL] anchor rule: {len(failures)} self-test check(s) failed")

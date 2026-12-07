@@ -3,6 +3,7 @@
 Pass a separately identified .app when the installed TPDF is open. LaunchServices
 still launches the bundle, while Accessibility and cleanup target its owned PID.
 """
+
 from __future__ import annotations
 
 import atexit
@@ -16,8 +17,9 @@ import time
 
 
 def osa(script: str, timeout: float = 15) -> str:
-    result = subprocess.run(["osascript", "-e", script], capture_output=True,
-                            text=True, timeout=timeout, check=True)
+    result = subprocess.run(
+        ["osascript", "-e", script], capture_output=True, text=True, timeout=timeout, check=True
+    )
     return result.stdout.strip()
 
 
@@ -33,14 +35,18 @@ class MacCheckApp:
         self.started = ""
 
     def _pids(self) -> list[int]:
-        answer = osa('tell application "System Events" to get unix id of '
-                     f'(every process whose bundle identifier is {self.identifier})')
+        answer = osa(
+            'tell application "System Events" to get unix id of '
+            f"(every process whose bundle identifier is {self.identifier})"
+        )
         return [int(part.strip()) for part in answer.split(",") if part.strip()]
 
     def start(self, document: Path | None = None) -> None:
         if self._pids():
-            raise RuntimeError("An application with this bundle identifier is already running; "
-                               "use a separately identified test bundle.")
+            raise RuntimeError(
+                "An application with this bundle identifier is already running; "
+                "use a separately identified test bundle."
+            )
         args = ["open", "-a", str(self.bundle)]
         if document is not None:
             args.append(str(document.resolve()))
@@ -52,9 +58,12 @@ class MacCheckApp:
             if pids:
                 candidate = pids[0]
                 executable = subprocess.check_output(
-                    ["ps", "-p", str(candidate), "-o", "comm="], text=True).strip()
+                    ["ps", "-p", str(candidate), "-o", "comm="], text=True
+                ).strip()
                 if executable != str(self.binary):
-                    raise RuntimeError("LaunchServices opened a different bundle; refusing to drive it")
+                    raise RuntimeError(
+                        "LaunchServices opened a different bundle; refusing to drive it"
+                    )
                 self.pid = candidate
                 self.started = self._stamp()
                 if not self.started:
@@ -65,15 +74,18 @@ class MacCheckApp:
         raise RuntimeError("No test application appeared after launch")
 
     def _stamp(self) -> str:
-        result = subprocess.run(["ps", "-p", str(self.pid), "-o", "lstart=", "-o", "comm="],
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            ["ps", "-p", str(self.pid), "-o", "lstart=", "-o", "comm="],
+            capture_output=True,
+            text=True,
+        )
         return result.stdout.strip() if result.returncode == 0 else ""
 
     @property
     def process(self) -> str:
         if self.pid is None:
             raise RuntimeError("No owned test process")
-        return f'(first process whose unix id is {self.pid})'
+        return f"(first process whose unix id is {self.pid})"
 
     def activate(self) -> None:
         osa(f'tell application "System Events" to tell {self.process} to set frontmost to true')
@@ -89,10 +101,13 @@ class MacCheckApp:
         if self.pid is None or not self.started or self._stamp() != self.started:
             return
         try:
-            osa('use framework "AppKit"\n'
+            osa(
+                'use framework "AppKit"\n'
                 "set targetApp to current application's NSRunningApplication's "
-                f'runningApplicationWithProcessIdentifier:{self.pid}\n'
-                "targetApp's terminate()", timeout=5)
+                f"runningApplicationWithProcessIdentifier:{self.pid}\n"
+                "targetApp's terminate()",
+                timeout=5,
+            )
         except (subprocess.SubprocessError, OSError):
             self.kill()
         for _ in range(20):

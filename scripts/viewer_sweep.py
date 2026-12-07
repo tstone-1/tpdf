@@ -68,8 +68,7 @@ WINDOW_CORPORA: list[tuple[str, str]] = [
     ("vector-heavy", "one page, no extractable text, and no white paper to invert"),
     (
         "vector-multi",
-        "twelve A0 pages: the only one where a thumbnail is slow enough to "
-        "collide with the viewer",
+        "twelve A0 pages: the only one where a thumbnail is slow enough to collide with the viewer",
     ),
     ("rotated-90", "every page at `/Rotate 90`, which nothing else in the corpus has"),
     ("columns", "the only one whose content-stream order is not its reading order"),
@@ -129,7 +128,10 @@ NOT_WINDOW: list[tuple[str, str]] = [
         "out so that everything it marks is in the part of page 1 a window "
         "shows, which is a property of a picture and of nothing a window run checks",
     ),
-    ("textedit-embedded", "single-page synthetic subset for text-edit-probe and tabs_check.py --phase textedit"),
+    (
+        "textedit-embedded",
+        "single-page synthetic subset for text-edit-probe and tabs_check.py --phase textedit",
+    ),
     (
         "textedit-push",
         "single-page synthetic line with a second run on it, for tabs_check.py "
@@ -204,7 +206,10 @@ NOT_WINDOW: list[tuple[str, str]] = [
     ("text-marked", "a text-probe fixture: marked content and text objects"),
     ("rotated", "the uniform rotation fixture the probes read; rotated-90 is its window twin"),
     ("form", "the single-field AcroForm rendering fixture for the progressive probe"),
-    ("form-beside", "two AcroForm fields for Tab navigation between panes in the form-beside window check"),
+    (
+        "form-beside",
+        "two AcroForm fields for Tab navigation between panes in the form-beside window check",
+    ),
     (
         "form-xobject",
         "text inside Form XObjects, for redact-apply-probe: a translating "
@@ -379,7 +384,10 @@ def run_one(app: Path, stem: str, timeout: int, raise_window: bool) -> dict[str,
         # and let the reader pick. See the trap about a static reason turning a
         # failure into a wrong diagnosis.
         failures = [line for line in out.splitlines() if line.startswith("[FAIL]")]
-        tail = "\n".join(f"       | {line}" for line in out.splitlines()[-8:]) or "       | (no output at all)"
+        tail = (
+            "\n".join(f"       | {line}" for line in out.splitlines()[-8:])
+            or "       | (no output at all)"
+        )
         raise SystemExit(
             f"[FAIL] {stem}: the run printed no CHECK-NAMES-JSON line, so its\n"
             "       check names cannot be compared with the other corpora.\n"
@@ -396,9 +404,7 @@ def run_one(app: Path, stem: str, timeout: int, raise_window: bool) -> dict[str,
         # The roll is printed just before the summary, so a roll with no summary
         # after it is a run that died in between. Refused rather than reported
         # with a -1 in the table.
-        raise SystemExit(
-            f"[FAIL] {stem}: the run printed its check names and then no summary."
-        )
+        raise SystemExit(f"[FAIL] {stem}: the run printed its check names and then no summary.")
     ran = int(summary.group(2))
     skipped = int(summary.group(3) or 0)
     if len(names) != ran + skipped:
@@ -454,11 +460,7 @@ def main() -> int:
             print(f"  {stem:<16} {why}")
         print(f"\n=== {len(excluded)} fixtures not run in a window")
         for stem in excluded:
-            why = next(
-                reason
-                for pattern, reason in NOT_WINDOW
-                if fnmatch.fnmatch(stem, pattern)
-            )
+            why = next(reason for pattern, reason in NOT_WINDOW if fnmatch.fnmatch(stem, pattern))
             print(f"  {stem:<24} {why}")
         if missing:
             # Stated, not refused. A machine without the whole set cannot sweep
@@ -466,8 +468,7 @@ def main() -> int:
             # fixture it does have is accounted for, which is what this gate is.
             print(
                 f"\n[INFO] {len(missing)} corpus fixture(s) are not on this "
-                "machine, so a sweep here would cover less than it claims: "
-                + ", ".join(missing)
+                "machine, so a sweep here would cover less than it claims: " + ", ".join(missing)
             )
         return 0
 
@@ -518,10 +519,7 @@ def main() -> int:
     purpose = dict(WINDOW_CORPORA)
     for result in results:
         stem = str(result["stem"])
-        print(
-            f"| `{stem}.pdf` | {result['ran']} | {result['skipped']} | "
-            f"{purpose[stem]} |"
-        )
+        print(f"| `{stem}.pdf` | {result['ran']} | {result['skipped']} | {purpose[stem]} |")
 
     # Where the time went, which is the question a total cannot answer. One A0
     # corpus was 47% of a 721 s sweep, and the only way anyone found that out

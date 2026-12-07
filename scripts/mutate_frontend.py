@@ -267,7 +267,10 @@ def main() -> int:
     # mutations that could not have moved is an hour of somebody waiting.
     # The control run and the name cross-check below still run in full.
     parser.add_argument(
-        "--only", action="append", default=[], help="run mutations whose name contains this; repeatable"
+        "--only",
+        action="append",
+        default=[],
+        help="run mutations whose name contains this; repeatable",
     )
     # `--only` matches names; `--since` selects by the file a mutation
     # edits, without needing a filter per behaviour. See `mutation_since.py` for
@@ -299,11 +302,19 @@ def main() -> int:
     args = parser.parse_args()
     # Match every requested filter. Silently keeping only the last one reports
     # success for a smaller run than the caller requested.
-    missing = [needle for needle in args.only if not any(needle.lower() in m.name.lower() for m in MUTATIONS)]
+    missing = [
+        needle
+        for needle in args.only
+        if not any(needle.lower() in m.name.lower() for m in MUTATIONS)
+    ]
     if missing:
         print(f"[FAIL] no mutation matches {missing!r}")
         return 1
-    chosen = [m for m in MUTATIONS if not args.only or any(needle.lower() in m.name.lower() for needle in args.only)]
+    chosen = [
+        m
+        for m in MUTATIONS
+        if not args.only or any(needle.lower() in m.name.lower() for needle in args.only)
+    ]
     if args.since:
         # No prefix: this table names paths from the repository root already.
         chosen, code = mutation_since.apply(chosen, args.since)
@@ -425,8 +436,7 @@ def main() -> int:
             problems += say(
                 mutation,
                 False,
-                f"[FAIL] {mutation.name}: its {error}, so the mutation is not the "
-                "one described",
+                f"[FAIL] {mutation.name}: its {error}, so the mutation is not the one described",
             )
             continue
         if crlf:
@@ -448,12 +458,7 @@ def main() -> int:
             # nineteen files to find that out cost 5.8 s a time -- 31
             # minutes over this table, measured 2026-08-21 before this.
             aimed = sorted(
-                {
-                    file
-                    for name, files in known.items()
-                    if mutation.expect in name
-                    for file in files
-                }
+                {file for name, files in known.items() if mutation.expect in name for file in files}
             )
             names, counted, red_lines, out = run_tests(aimed or None)
             narrow = bool(aimed)
@@ -491,19 +496,13 @@ def main() -> int:
             )
             continue
         if not names:
-            problems += say(
-                mutation, False, f"[FAIL] {mutation.name}: SURVIVED -- no test noticed"
-            )
+            problems += say(mutation, False, f"[FAIL] {mutation.name}: SURVIVED -- no test noticed")
             continue
         hit = any(mutation.expect in name for name in names)
         mark = "[OK]  " if hit else "[FAIL]"
         # Which files were run, because `1 red` out of one file and `1 red`
         # out of twenty are not the same statement.
-        scope = (
-            ", ".join(Path(f).name for f in aimed)
-            if narrow
-            else f"{len(TEST_FILES)} files"
-        )
+        scope = ", ".join(Path(f).name for f in aimed) if narrow else f"{len(TEST_FILES)} files"
         verdict = [
             f"{mark} {mutation.name}: {counted} red in {scope}"
             + ("" if hit else f", but NOT the expected one ({mutation.expect!r})")

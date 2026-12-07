@@ -91,12 +91,12 @@ def load(path: str):
 #: Only the two forms this tree actually uses --- inventing more would be a
 #: parser with no subject, and a wrong guess here reads as a table defect.
 PLATFORM_GATES = [
-    (re.compile(r'^#\[cfg\(all\(test,\s*windows\)\)\]'), {"windows"}),
+    (re.compile(r"^#\[cfg\(all\(test,\s*windows\)\)\]"), {"windows"}),
     (re.compile(r'^#\[cfg\(all\(test,\s*target_os\s*=\s*"macos"\)\)\]'), {"macos"}),
     (re.compile(r'^#\[cfg\(all\(test,\s*target_os\s*=\s*"linux"\)\)\]'), {"linux"}),
     # `worker_handover.rs`'s, since 2026-10-15: the descriptor shuffle is the
     # same code on both unix platforms and its tests run on both.
-    (re.compile(r'^#\[cfg\(all\(test,\s*unix\)\)\]'), {"macos", "linux"}),
+    (re.compile(r"^#\[cfg\(all\(test,\s*unix\)\)\]"), {"macos", "linux"}),
 ]
 
 
@@ -120,9 +120,9 @@ SHIPPED = frozenset({"macos", "windows", "linux"})
 #: `mutate_rust.py` refuse all 655 on Windows, which is the exact failure the
 #: module scan was written for, one level down. Found by running the harness, not
 #: by this gate.
-FUNCTION_CFG = re.compile(r'^\s*#\[cfg\((?P<expr>.+)\)\]\s*$')
-TEST_ATTR = re.compile(r'^\s*#\[test\]\s*$')
-ATTRIBUTE = re.compile(r'^\s*#\[')
+FUNCTION_CFG = re.compile(r"^\s*#\[cfg\((?P<expr>.+)\)\]\s*$")
+TEST_ATTR = re.compile(r"^\s*#\[test\]\s*$")
+ATTRIBUTE = re.compile(r"^\s*#\[")
 
 
 def _split_top(text: str) -> "list[str]":
@@ -245,7 +245,11 @@ def file_gates(root: pathlib.Path) -> dict[pathlib.Path, set[str]]:
     declared: dict[pathlib.Path, set[str]] = {}
     for source in sorted(root.rglob("*.rs")):
         lines = source.read_text(encoding="utf-8").splitlines()
-        owner = source.parent if source.name in ("lib.rs", "main.rs", "mod.rs") else source.parent / source.stem
+        owner = (
+            source.parent
+            if source.name in ("lib.rs", "main.rs", "mod.rs")
+            else source.parent / source.stem
+        )
         for at, line in enumerate(lines):
             match = MOD_DECLARATION.match(line)
             if not match:
@@ -473,10 +477,13 @@ def main() -> int:
             # different thing from what it guards, the defect described above,
             # only for spaces instead of line endings.
             try:
-                found = len(mutation_anchor.spans(
-                    target.read_text(encoding="utf-8"), mutation.before,
-                    tolerant=mutation_anchor.tolerant_for(path),
-                ))
+                found = len(
+                    mutation_anchor.spans(
+                        target.read_text(encoding="utf-8"),
+                        mutation.before,
+                        tolerant=mutation_anchor.tolerant_for(path),
+                    )
+                )
             except mutation_anchor.AnchorError as error:
                 problems.append(f"{path}: {mutation.name}\n       its {error}")
                 continue
@@ -496,8 +503,10 @@ def main() -> int:
         mark = "[OK]" if intact == checked else "[FAIL]"
         print(f"{mark} {path}: {intact}/{checked} anchors present exactly once")
         if unanchored:
-            print(f"       {len(unanchored)} row(s) with no anchor, not checked here: "
-                  + ", ".join(unanchored))
+            print(
+                f"       {len(unanchored)} row(s) with no anchor, not checked here: "
+                + ", ".join(unanchored)
+            )
 
         # Only the Rust table has platform-gated tests; the frontend ones run
         # under one Node. Scanning the others would be a check with no subject,
@@ -591,7 +600,7 @@ def main() -> int:
                 f"       itself, and only_on is {mutation.only_on!r}.\n"
                 f"       On any other platform that test does not exist, and the\n"
                 f"       harness refuses the WHOLE table over an unknown name.\n"
-                f"       Set only_on=\"{only}\"."
+                f'       Set only_on="{only}".'
             )
         print(f"[OK] {path}: {declared} mutation(s) aimed at platform-gated tests declare it")
 

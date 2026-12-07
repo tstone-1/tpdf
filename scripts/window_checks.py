@@ -53,16 +53,28 @@ CHECKS: list[tuple[str, str, str, list[str]]] = [
     ("tab positions", "tabs_check.py", TEXT, ["--phase", "tabs-position"]),
     ("sides", "tabs_check.py", TEXT, ["--phase", "sides"]),
     ("views", "tabs_check.py", TEXT, ["--phase", "views"]),
-    ("answers", "tabs_check.py", "testdata/outline-simple.pdf",
-     ["--phase", "answers", "--other", "testdata/comments.pdf"]),
+    (
+        "answers",
+        "tabs_check.py",
+        "testdata/outline-simple.pdf",
+        ["--phase", "answers", "--other", "testdata/comments.pdf"],
+    ),
     ("form beside", "tabs_check.py", "testdata/form-beside.pdf", ["--phase", "form-beside"]),
-    ("import", "tabs_check.py", "testdata/text-base14.pdf",
-     ["--phase", "import", "--other", "testdata/links.pdf"]),
+    (
+        "import",
+        "tabs_check.py",
+        "testdata/text-base14.pdf",
+        ["--phase", "import", "--other", "testdata/links.pdf"],
+    ),
     ("fit", "tabs_check.py", "testdata/comments.pdf", ["--phase", "fit"]),
     # A change on disk waits for the message on screen, then is asked about.
     ("disk change", "tabs_check.py", TEXT, ["--phase", "disk-change"]),
-    ("compare", "tabs_check.py", "testdata/text-base14.pdf",
-     ["--phase", "compare", "--other", "testdata/links.pdf"]),
+    (
+        "compare",
+        "tabs_check.py",
+        "testdata/text-base14.pdf",
+        ["--phase", "compare", "--other", "testdata/links.pdf"],
+    ),
     # Page numbers, a watermark and Greek page numbers, read back from disk.
     ("add text", "tabs_check.py", "testdata/links.pdf", ["--phase", "add-text"]),
     # Recognition to a copy from the palette, and of one page from the find
@@ -71,8 +83,12 @@ CHECKS: list[tuple[str, str, str, list[str]]] = [
     ("session", "session_check.py", TEXT, []),
     # Every route a document arrives by, and `--page` with `--zoom` on two of them.
     # And the page counter's printed numbers, on the fixture that states them.
-    ("open", "open_check.py", TEXT,
-     ["--other", "testdata/outline-simple.pdf", "--labels", "testdata/outline-labels.pdf"]),
+    (
+        "open",
+        "open_check.py",
+        TEXT,
+        ["--other", "testdata/outline-simple.pdf", "--labels", "testdata/outline-labels.pdf"],
+    ),
 ]
 
 
@@ -85,17 +101,26 @@ def main() -> int:
     stream_results()
     parser = argparse.ArgumentParser()
     parser.add_argument("binary", nargs="?")
-    parser.add_argument("--only", action="append", default=[], metavar="TEXT",
-                        help="run the checks whose name contains this; repeatable")
+    parser.add_argument(
+        "--only",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="run the checks whose name contains this; repeatable",
+    )
     parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
 
-    unmatched = [text for text in args.only
-                 if not any(text.lower() in name.lower() for name, *_ in CHECKS)]
+    unmatched = [
+        text for text in args.only if not any(text.lower() in name.lower() for name, *_ in CHECKS)
+    ]
     if unmatched:
         parser.error(f"--only matches no check: {', '.join(unmatched)}")
-    chosen = [check for check in CHECKS
-              if not args.only or any(text.lower() in check[0].lower() for text in args.only)]
+    chosen = [
+        check
+        for check in CHECKS
+        if not args.only or any(text.lower() in check[0].lower() for text in args.only)
+    ]
 
     if args.list:
         for name, script, fixture, extra in chosen:
@@ -122,7 +147,8 @@ def main() -> int:
         try:
             code = subprocess.run(
                 [sys.executable, str(ROOT / "scripts" / script), binary, fixture, *extra],
-                cwd=ROOT, check=False,
+                cwd=ROOT,
+                check=False,
             ).returncode
         except OSError as e:
             print(f"[FAIL] {name}: did not start: {e}")

@@ -73,9 +73,7 @@ def modules_of(pid: int) -> list[str]:
     # module list moved underneath the snapshot. Retrying is the documented fix,
     # and this is called precisely while an application is starting up.
     for _ in range(20):
-        snapshot = kernel32.CreateToolhelp32Snapshot(
-            TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid
-        )
+        snapshot = kernel32.CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid)
         if snapshot != INVALID_HANDLE_VALUE:
             break
         if ctypes.get_last_error() != ERROR_BAD_LENGTH:
@@ -106,7 +104,11 @@ def windows_path(path: str) -> str:
 
 
 def mapped_engines(modules: list[str]) -> set[str]:
-    return {windows_path(module) for module in modules if ntpath.basename(module).lower() == "pdfium.dll"}
+    return {
+        windows_path(module)
+        for module in modules
+        if ntpath.basename(module).lower() == "pdfium.dll"
+    }
 
 
 def maps_parser(pid: int) -> tuple[bool, int]:

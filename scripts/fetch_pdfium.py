@@ -260,13 +260,19 @@ def install(key: str, dest: Path, force: bool) -> int:
         # A tree installed before 0be47c6f is complete and unreadable by a
         # worker, and nothing else would ever replace it.
         if not inherits_permissions(dest):
-            reset = subprocess.run(["icacls", str(dest), "/reset", "/T", "/Q"], capture_output=True, text=True)
+            reset = subprocess.run(
+                ["icacls", str(dest), "/reset", "/T", "/Q"], capture_output=True, text=True
+            )
             if reset.returncode:
                 sys.exit(f"[FAIL] could not reset permissions on {dest}: {reset.stderr.strip()}")
             if not inherits_permissions(dest):
-                sys.exit(f"[FAIL] {dest} takes no permission from its folder, and resetting them failed;"
-                         " a worker cannot load the library from it. Run with --force.")
-            print(f"[OK] {dest} now inherits its folder's permissions, so a worker can load the library")
+                sys.exit(
+                    f"[FAIL] {dest} takes no permission from its folder, and resetting them failed;"
+                    " a worker cannot load the library from it. Run with --force."
+                )
+            print(
+                f"[OK] {dest} now inherits its folder's permissions, so a worker can load the library"
+            )
         print(f"[OK] pdfium {TAG} {key} already installed at {dest}")
         return 0
 

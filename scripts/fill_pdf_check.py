@@ -55,20 +55,32 @@ def verify(pdf: str, answers_path: str) -> list:
             continue
         found = field.get("/V")
         raw = field.indirect_reference.get_object()
-        if field.field_type == "/Btn" and int(raw.get_inherited("/Ff") or 0) & (1 << 15) and raw.get_inherited("/Opt") is not None:
+        if (
+            field.field_type == "/Btn"
+            and int(raw.get_inherited("/Ff") or 0) & (1 << 15)
+            and raw.get_inherited("/Opt") is not None
+        ):
             # /Opt is ordered like /Kids. /V and the chosen widget's /AS
             # still hold the appearance name, which can differ from the export.
             options = raw.get_inherited("/Opt").get_object()
             kids = raw["/Kids"] if "/Kids" in raw else [raw]
-            on = [i for i, kid in enumerate(kids) if kid.get_object().get("/AS") not in (None, "/Off")]
-            if len(kids) != len(options) or any(kids[i].get_object().get("/AS") != found for i in on):
+            on = [
+                i for i, kid in enumerate(kids) if kid.get_object().get("/AS") not in (None, "/Off")
+            ]
+            if len(kids) != len(options) or any(
+                kids[i].get_object().get("/AS") != found for i in on
+            ):
                 wrong.append(f"{name}: the widgets disagree with the field value or export list")
             elif on:
                 exports = [str(options[i].get_object()) for i in on]
                 if any(export != value for export in exports):
-                    wrong.append(f"{name}: asked {value!r}, the selected buttons export {exports!r}")
+                    wrong.append(
+                        f"{name}: asked {value!r}, the selected buttons export {exports!r}"
+                    )
             elif value is not None or found not in (None, "/Off"):
-                wrong.append(f"{name}: asked {value!r}, no button is on and the field holds {found!r}")
+                wrong.append(
+                    f"{name}: asked {value!r}, no button is on and the field holds {found!r}"
+                )
             continue
         if not expected(value, found, field.field_type):
             wrong.append(f"{name}: asked {value!r}, pypdf reads {found!r}")

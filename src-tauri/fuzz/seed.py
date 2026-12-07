@@ -163,8 +163,7 @@ def documents() -> list[tuple[str, bytes]]:
     private = TESTDATA / "private"
     if private.is_dir():
         found += [
-            (f"private-{pdf.stem}", pdf.read_bytes())
-            for pdf in sorted(private.rglob("*.pdf"))
+            (f"private-{pdf.stem}", pdf.read_bytes()) for pdf in sorted(private.rglob("*.pdf"))
         ]
     return found
 
@@ -182,7 +181,31 @@ def planned(document: bytes) -> bytes:
     return len(document).to_bytes(4, "little") + document + tail
 
 
-def editable_text(multiline: bool = False, encoding: str = "plain", latin1: bool = False, empty: bool = False, saved_state: bool = False, translated: bool = False, scaled: bool = False, defaults: bool = False, kerning: bool = False, rectangles: bool = False, strokes: bool = False, default_encoding: bool = False, spacing: float = 0., word_spacing: float = 0., image: bool = False, curves: bool = False, print_state: bool = False, stroke_styles: bool = False, rotation: int = 0, continued: bool = False, inline: bool = False, jpeg: str | None = None, leading: bool = False) -> bytes:
+def editable_text(
+    multiline: bool = False,
+    encoding: str = "plain",
+    latin1: bool = False,
+    empty: bool = False,
+    saved_state: bool = False,
+    translated: bool = False,
+    scaled: bool = False,
+    defaults: bool = False,
+    kerning: bool = False,
+    rectangles: bool = False,
+    strokes: bool = False,
+    default_encoding: bool = False,
+    spacing: float = 0.0,
+    word_spacing: float = 0.0,
+    image: bool = False,
+    curves: bool = False,
+    print_state: bool = False,
+    stroke_styles: bool = False,
+    rotation: int = 0,
+    continued: bool = False,
+    inline: bool = False,
+    jpeg: str | None = None,
+    leading: bool = False,
+) -> bytes:
     """A supported seed reaches the text writer instead of only refusal paths."""
     content = b"BT /F1 12 Tf 40 180 Td (ACME SYNTHETIC TEXT) Tj ET"
     if inline:
@@ -192,14 +215,18 @@ def editable_text(multiline: bool = False, encoding: str = "plain", latin1: bool
     if leading:
         content = b"BT /F1 12 Tf 13 TL 20 220 Td 20 -40 TD (ACME SYNTHETIC TEXT) Tj ( SECOND) Tj 0 -40 TD (NEXT LINE) Tj T* (FINAL LINE) Tj ET"
     if rotation:
-        matrix = {90: b"0 1 -1 0 140 40", 180: b"-1 0 0 -1 240 160", 270: b"0 -1 1 0 100 200"}[rotation]
-        content = b"BT /F1 12 Tf 20 TL " + matrix + b" Tm (ACME SYNTHETIC TEXT) Tj T* (SECOND LINE) Tj ET"
+        matrix = {90: b"0 1 -1 0 140 40", 180: b"-1 0 0 -1 240 160", 270: b"0 -1 1 0 100 200"}[
+            rotation
+        ]
+        content = (
+            b"BT /F1 12 Tf 20 TL " + matrix + b" Tm (ACME SYNTHETIC TEXT) Tj T* (SECOND LINE) Tj ET"
+        )
     if kerning:
         content = b"BT /F1 12 Tf 40 180 Td [(ACME) 20 ( SYNTHETIC) -10 ( TEXT)] TJ ET"
     if multiline:
         content = b"1 0 0 1 0 0 cm BT /F1 12 Tf 40 TL ET BT 1 0 0 1 40 180 Tm (ACME SYNTHETIC TEXT) Tj T* (SECOND LINE) Tj T* ET"
     if latin1:
-        content = content.replace(b"ACME SYNTHETIC TEXT", b"ACME \xC4\xD6\xDC \xDF")
+        content = content.replace(b"ACME SYNTHETIC TEXT", b"ACME \xc4\xd6\xdc \xdf")
     if empty:
         content = content.replace(b"ACME SYNTHETIC TEXT", b"")
     if saved_state:
@@ -219,7 +246,9 @@ def editable_text(multiline: bool = False, encoding: str = "plain", latin1: bool
         content += b" 30 30 m 80 50 l 130 30 l h S 30 75 m 80 95 l 130 75 l S"
     if stroke_styles:
         content = b"1 J 1 j 4 M [0 2.972] 0 d " + content
-        content += b" q 2 J 2 j [3 2 1] 2.5 d 30 30 m 80 100 l 130 30 l S Q 30 120 m 260 120 l S [] 0 d"
+        content += (
+            b" q 2 J 2 j [3 2 1] 2.5 d 30 30 m 80 100 l 130 30 l S Q 30 120 m 260 120 l S [] 0 d"
+        )
     if curves:
         content += b" q .2 .3 .4 rg 30 30 m 40 60 60 60 70 30 c 80 10 90 30 v 100 50 110 30 y h 120 30 m 140 30 l 130 50 l f Q"
     if default_encoding:
@@ -238,28 +267,58 @@ def editable_text(multiline: bool = False, encoding: str = "plain", latin1: bool
         if encoding == "ascii85-flate":
             content = zlib.compress(content)
         content = base64.a85encode(content) + b"~>"
-        filters = b" /Filter [/ASCII85Decode" + (b" /FlateDecode" if encoding == "ascii85-flate" else b"") + b"]"
+        filters = (
+            b" /Filter [/ASCII85Decode"
+            + (b" /FlateDecode" if encoding == "ascii85-flate" else b"")
+            + b"]"
+        )
     objects = {
         1: b"<< /Type /Catalog /Pages 2 0 R >>",
         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 240] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        4: b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica" + (b"" if default_encoding else b" /Encoding /WinAnsiEncoding") + b" >>",
-        5: b"<< /Length " + str(len(content)).encode() + filters + b" >>\nstream\n" + content + b"\nendstream",
+        4: b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
+        + (b"" if default_encoding else b" /Encoding /WinAnsiEncoding")
+        + b" >>",
+        5: b"<< /Length "
+        + str(len(content)).encode()
+        + filters
+        + b" >>\nstream\n"
+        + content
+        + b"\nendstream",
     }
     if image or jpeg:
         objects[3] = objects[3].replace(b"/Resources <<", b"/Resources << /XObject << /Im 6 0 R >>")
         data = zlib.compress(bytes(range(48)))
-        objects[6] = b"<< /Subtype /Image /Width 4 /Height 4 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /FlateDecode /Length " + str(len(data)).encode() + b" >>\nstream\n" + data + b"\nendstream"
+        objects[6] = (
+            b"<< /Subtype /Image /Width 4 /Height 4 /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /FlateDecode /Length "
+            + str(len(data)).encode()
+            + b" >>\nstream\n"
+            + data
+            + b"\nendstream"
+        )
         if jpeg:
             data = (ROOT / f"src-tauri/src/textedit/images/synthetic-{jpeg}.jpg").read_bytes()
             space = b"DeviceGray" if jpeg == "gray" else b"DeviceRGB"
-            objects[6] = b"<< /Subtype /Image /Width 8 /Height 8 /BitsPerComponent 8 /ColorSpace /" + space + b" /Filter /DCTDecode /Length " + str(len(data)).encode() + b" >>\nstream\n" + data + b"\nendstream"
+            objects[6] = (
+                b"<< /Subtype /Image /Width 8 /Height 8 /BitsPerComponent 8 /ColorSpace /"
+                + space
+                + b" /Filter /DCTDecode /Length "
+                + str(len(data)).encode()
+                + b" >>\nstream\n"
+                + data
+                + b"\nendstream"
+            )
     if print_state:
-        objects[3] = objects[3].replace(b"/Resources <<", b"/Resources << /ExtGState << /Print << /Type /ExtGState /BM /Normal /CA 1 /ca 1 /OP true /op false /OPM 1 /SA true /SMask /None /AIS false >> >>")
+        objects[3] = objects[3].replace(
+            b"/Resources <<",
+            b"/Resources << /ExtGState << /Print << /Type /ExtGState /BM /Normal /CA 1 /ca 1 /OP true /op false /OPM 1 /SA true /SMask /None /AIS false >> >>",
+        )
     return pdf_objects(objects)
 
 
-def editable_embedded(mac_roman: bool = False, cff: str | None = None, cff_mapping: bool = False) -> bytes:
+def editable_embedded(
+    mac_roman: bool = False, cff: str | None = None, cff_mapping: bool = False
+) -> bytes:
     """A built-in font seed: no fontTools install or generated corpus required."""
     font = (ROOT / "src-tauri/src/textedit/synthetic.ttf").read_bytes()
     if cff:
@@ -268,11 +327,11 @@ def editable_embedded(mac_roman: bool = False, cff: str | None = None, cff_mappi
         font = bytearray(font)
         font[:4] = b"true"
         for start in range(12, 12 + int.from_bytes(font[4:6], "big") * 16, 16):
-            if font[start:start + 4] == b"OS/2":
-                font[start:start + 4] = b"NONE"
-            if font[start:start + 4] == b"cmap":
-                offset = int.from_bytes(font[start + 8:start + 12], "big")
-                font[offset + 4:offset + 8] = b"\x00\x01\x00\x00"
+            if font[start : start + 4] == b"OS/2":
+                font[start : start + 4] = b"NONE"
+            if font[start : start + 4] == b"cmap":
+                offset = int.from_bytes(font[start + 8 : start + 12], "big")
+                font[offset + 4 : offset + 8] = b"\x00\x01\x00\x00"
         font = bytes(font)
     content = b"BT /F1 12 Tf 40 180 Td (AB) Tj ET"
     if cff == "unicode":
@@ -283,34 +342,76 @@ def editable_embedded(mac_roman: bool = False, cff: str | None = None, cff_mappi
         1: b"<< /Type /Catalog /Pages 2 0 R >>",
         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
         3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 240] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
-        4: b"<< /Type /Font /Subtype /TrueType /BaseFont /TPDFSynthetic /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 89 /Widths [" + b"600 " * 58 + b"] /FontDescriptor 6 0 R >>",
-        5: b"<< /Length " + str(len(content)).encode() + b" >>\nstream\n" + content + b"\nendstream",
+        4: b"<< /Type /Font /Subtype /TrueType /BaseFont /TPDFSynthetic /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 89 /Widths ["
+        + b"600 " * 58
+        + b"] /FontDescriptor 6 0 R >>",
+        5: b"<< /Length "
+        + str(len(content)).encode()
+        + b" >>\nstream\n"
+        + content
+        + b"\nendstream",
         6: b"<< /Type /FontDescriptor /FontName /TPDFSynthetic /Flags 32 /FontBBox [0 0 400 700] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 100 /FontFile2 7 0 R >>",
         7: b"<< /Length " + str(len(font)).encode() + b" >>\nstream\n" + font + b"\nendstream",
     }
 
     if cff:
-        objects[4] = objects[4].replace(b"/TrueType", b"/Type1").replace(
-            b"/LastChar 89", b"/LastChar 126"
-        ).replace(b"600 " * 58, b"600 " * 95)
+        objects[4] = (
+            objects[4]
+            .replace(b"/TrueType", b"/Type1")
+            .replace(b"/LastChar 89", b"/LastChar 126")
+            .replace(b"600 " * 58, b"600 " * 95)
+        )
         objects[6] = objects[6].replace(b"/FontFile2", b"/FontFile3")
         objects[7] = objects[7].replace(b"<< /Length", b"<< /Subtype /Type1C /Length", 1)
     if cff_mapping:
         assert cff
-        objects[4] = objects[4].replace(b"/Encoding /WinAnsiEncoding", b"/Encoding << /BaseEncoding /WinAnsiEncoding /Differences [65 /B /A] >> /ToUnicode 8 0 R")
+        objects[4] = objects[4].replace(
+            b"/Encoding /WinAnsiEncoding",
+            b"/Encoding << /BaseEncoding /WinAnsiEncoding /Differences [65 /B /A] >> /ToUnicode 8 0 R",
+        )
         mapping = b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <41> <0042> <42> <0041> endbfchar endcmap CMapName currentdict /CMap defineresource pop end end"
         if cff == "unicode":
-            objects[4] = objects[4].replace(b"/FirstChar 32 /LastChar 126", b"/FirstChar 26 /LastChar 163").replace(b"600 " * 95, b"600 " * 138).replace(b"[65 /B /A]", b"[26 /minus /uni00A0]")
-            mapping = mapping.replace(b"2 beginbfchar <41> <0042> <42> <0041>", b"4 beginbfchar <1a> <2212> <1b> <00a0> <41> <0041> <42> <0042>")
+            objects[4] = (
+                objects[4]
+                .replace(b"/FirstChar 32 /LastChar 126", b"/FirstChar 26 /LastChar 163")
+                .replace(b"600 " * 95, b"600 " * 138)
+                .replace(b"[65 /B /A]", b"[26 /minus /uni00A0]")
+            )
+            mapping = mapping.replace(
+                b"2 beginbfchar <41> <0042> <42> <0041>",
+                b"4 beginbfchar <1a> <2212> <1b> <00a0> <41> <0041> <42> <0042>",
+            )
         if cff == "ligatures":
-            objects[4] = objects[4].replace(b"/FirstChar 32 /LastChar 126", b"/FirstChar 28 /LastChar 126").replace(b"600 " * 95, b"600 " * 99).replace(b"[65 /B /A]", b"[28 /f_l /f_f /f_i /f_f_i]")
-            mapping = mapping.replace(b"<00> <FF>", b"<0000> <FFFF>").replace(b"2 beginbfchar <41> <0042> <42> <0041>", b"6 beginbfchar <1c> <0066006c> <1d> <00660066> <1e> <00660069> <1f> <006600660069> <41> <0041> <42> <0042>")
-        objects[8] = b"<< /Length " + str(len(mapping)).encode() + b" >>\nstream\n" + mapping + b"\nendstream"
+            objects[4] = (
+                objects[4]
+                .replace(b"/FirstChar 32 /LastChar 126", b"/FirstChar 28 /LastChar 126")
+                .replace(b"600 " * 95, b"600 " * 99)
+                .replace(b"[65 /B /A]", b"[28 /f_l /f_f /f_i /f_f_i]")
+            )
+            mapping = mapping.replace(b"<00> <FF>", b"<0000> <FFFF>").replace(
+                b"2 beginbfchar <41> <0042> <42> <0041>",
+                b"6 beginbfchar <1c> <0066006c> <1d> <00660066> <1e> <00660069> <1f> <006600660069> <41> <0041> <42> <0042>",
+            )
+        objects[8] = (
+            b"<< /Length "
+            + str(len(mapping)).encode()
+            + b" >>\nstream\n"
+            + mapping
+            + b"\nendstream"
+        )
     if mac_roman:
-        objects[3] = objects[3].replace(b"/Resources <<", b"/Resources << /ColorSpace << /C [/ICCBased 8 0 R] >>")
+        objects[3] = objects[3].replace(
+            b"/Resources <<", b"/Resources << /ColorSpace << /C [/ICCBased 8 0 R] >>"
+        )
         objects[4] = objects[4].replace(b"WinAnsiEncoding", b"MacRomanEncoding")
         content = b"/DeviceRGB cs q /C cs 0 sc Q 1 0 0 sc " + content
-        objects[5] = b"<< /Length " + str(len(content)).encode() + b" >>\nstream\n" + content + b"\nendstream"
+        objects[5] = (
+            b"<< /Length "
+            + str(len(content)).encode()
+            + b" >>\nstream\n"
+            + content
+            + b"\nendstream"
+        )
         profile = bytearray(132)
         profile[:4] = len(profile).to_bytes(4, "big")
         profile[16:20] = b"GRAY"
@@ -320,8 +421,14 @@ def editable_embedded(mac_roman: bool = False, cff: str | None = None, cff_mappi
     return pdf_objects(objects)
 
 
-
-def editable_composite(reflected: bool = False, tight_clip: bool = False, browser_state: bool = False, latin1: bool = False, ligatures: bool = False, reversed_clip: bool = False) -> bytes:
+def editable_composite(
+    reflected: bool = False,
+    tight_clip: bool = False,
+    browser_state: bool = False,
+    latin1: bool = False,
+    ligatures: bool = False,
+    reversed_clip: bool = False,
+) -> bytes:
     """Identity-H glyph IDs 2/3 are A/B in the original geometric test font."""
     font = (ROOT / "src-tauri/src/textedit/synthetic.ttf").read_bytes()
     content = b"BT /F1 12 Tf 40 180 Td <00020003> Tj ET"
@@ -332,35 +439,66 @@ def editable_composite(reflected: bool = False, tight_clip: bool = False, browse
     if reversed_clip:
         content = b"0 240 300 -240 re W n " + content
     if browser_state:
-        content = b"% retain decimal tokens\n.99999999 0 0 .99999999 0 0 cm 0 0 0 RG /G3 gs " + content
+        content = (
+            b"% retain decimal tokens\n.99999999 0 0 .99999999 0 0 cm 0 0 0 RG /G3 gs " + content
+        )
     graphics = b" /ExtGState << /G3 << /ca 1 /BM /Normal >> >>" if browser_state else b""
-    cmap = (b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
-            b"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
-            b"/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
-            b"1 begincodespacerange <0000> <FFFF> endcodespacerange "
-            b"1 beginbfrange <0002> <0003> <0041> endbfrange "
-            b"endcmap CMapName currentdict /CMap defineresource pop end end")
+    cmap = (
+        b"/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+        b"/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def "
+        b"/CMapName /Adobe-Identity-UCS def /CMapType 2 def "
+        b"1 begincodespacerange <0000> <FFFF> endcodespacerange "
+        b"1 beginbfrange <0002> <0003> <0041> endbfrange "
+        b"endcmap CMapName currentdict /CMap defineresource pop end end"
+    )
     if ligatures:
-        cmap = cmap.replace(b"1 beginbfrange <0002> <0003> <0041> endbfrange", b"2 beginbfchar <0002> <006600660069> <0003> <0066> endbfchar")
+        cmap = cmap.replace(
+            b"1 beginbfrange <0002> <0003> <0041> endbfrange",
+            b"2 beginbfchar <0002> <006600660069> <0003> <0066> endbfchar",
+        )
     if latin1:
         # Existing synthetic glyphs, with two distinct Latin-1 text mappings.
         cmap = cmap.replace(b"<0041>", b"<00e4>")
+
     def stream(data):
         return b"<< /Length " + str(len(data)).encode() + b" >>\nstream\n" + data + b"\nendstream"
-    return pdf_objects({
-        1: b"<< /Type /Catalog /Pages 2 0 R >>",
-        2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 240] /Resources << /Font << /F1 4 0 R >>" + graphics + b" >> /Contents 5 0 R >>",
-        4: b"<< /Type /Font /Subtype /Type0 /BaseFont /TPDFSynthetic /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode 9 0 R >>",
-        5: stream(content),
-        6: b"<< /Type /FontDescriptor /FontName /TPDFSynthetic /Flags 4 /FontBBox [0 0 400 700] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 100 /FontFile2 7 0 R >>",
-        7: stream(font),
-        8: b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TPDFSynthetic /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /CIDToGIDMap /Identity /DW 600 /W [2 3 600] >>",
-        9: stream(cmap),
-    })
+
+    return pdf_objects(
+        {
+            1: b"<< /Type /Catalog /Pages 2 0 R >>",
+            2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            3: b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 240] /Resources << /Font << /F1 4 0 R >>"
+            + graphics
+            + b" >> /Contents 5 0 R >>",
+            4: b"<< /Type /Font /Subtype /Type0 /BaseFont /TPDFSynthetic /Encoding /Identity-H /DescendantFonts [8 0 R] /ToUnicode 9 0 R >>",
+            5: stream(content),
+            6: b"<< /Type /FontDescriptor /FontName /TPDFSynthetic /Flags 4 /FontBBox [0 0 400 700] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 100 /FontFile2 7 0 R >>",
+            7: stream(font),
+            8: b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /TPDFSynthetic /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 6 0 R /CIDToGIDMap /Identity /DW 600 /W [2 3 600] >>",
+            9: stream(cmap),
+        }
+    )
 
 
-def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bool = False, flowing: bool = False, indented: bool = False, nested: bool = False, metadata: bool = False, containers: bool = False, numbered_list: bool = False, nested_list: bool = False, ranges: bool = False, dash: bool = False, span: bool = False, inline_tags: bool = False, table: bool = False, header: bool = False, pptx: bool = False) -> bytes:
+def editable_symbolic(
+    clipped: bool = False,
+    tagged: bool = False,
+    multipage: bool = False,
+    flowing: bool = False,
+    indented: bool = False,
+    nested: bool = False,
+    metadata: bool = False,
+    containers: bool = False,
+    numbered_list: bool = False,
+    nested_list: bool = False,
+    ranges: bool = False,
+    dash: bool = False,
+    span: bool = False,
+    inline_tags: bool = False,
+    table: bool = False,
+    header: bool = False,
+    pptx: bool = False,
+) -> bytes:
     """Remap two synthetic glyphs through PDF bytes 1/2 and a ToUnicode map.
 
     `pptx` draws the table cell the way PowerPoint exports one: TD > Textbox >
@@ -381,11 +519,11 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
     cmap[19:21] = bytes([2, 3])
     offset = len(font)
     for start in range(12, 12 + int.from_bytes(font[4:6], "big") * 16, 16):
-        if font[start:start + 4] == b"OS/2":
-            font[start:start + 4] = b"NONE"
-        if font[start:start + 4] == b"cmap":
-            font[start + 8:start + 12] = offset.to_bytes(4, "big")
-            font[start + 12:start + 16] = len(cmap).to_bytes(4, "big")
+        if font[start : start + 4] == b"OS/2":
+            font[start : start + 4] = b"NONE"
+        if font[start : start + 4] == b"cmap":
+            font[start + 8 : start + 12] = offset.to_bytes(4, "big")
+            font[start + 12 : start + 16] = len(cmap).to_bytes(4, "big")
     font.extend(cmap)
     content = b"BT /F1 12 Tf 40 180 Td [<01> 10 <02>] TJ ET"
     if clipped:
@@ -398,12 +536,22 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
         content = b"BT " + content
     mapping = b"/CIDInit/ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def /CMapName /Adobe-Identity-UCS def /CMapType 2 def 1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <01> <0041> <02> <0042> endbfchar endcmap CMapName currentdict /CMap defineresource pop end end"
     if ranges:
-        mapping = mapping.replace(b"2 beginbfchar <01> <0041> <02> <0042> endbfchar",
-                                  b"1 beginbfrange\n<01> <02> <0041>\nendbfrange")
+        mapping = mapping.replace(
+            b"2 beginbfchar <01> <0041> <02> <0042> endbfchar",
+            b"1 beginbfrange\n<01> <02> <0041>\nendbfrange",
+        )
     if dash:
         mapping = mapping.replace(b"<0042>", b"<2013>")
+
     def stream(data):
-        return b"<< /Length " + str(len(data)).encode() + b" >>\nstream\n" + bytes(data) + b"\nendstream"
+        return (
+            b"<< /Length "
+            + str(len(data)).encode()
+            + b" >>\nstream\n"
+            + bytes(data)
+            + b"\nendstream"
+        )
+
     objects = {
         1: b"<< /Type /Catalog /Pages 2 0 R >>",
         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -411,22 +559,29 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
         4: b"<< /Type /Font /Subtype /TrueType /BaseFont /TPDFSynthetic /FirstChar 0 /LastChar 2 /Widths [0 600 600] /FontDescriptor 6 0 R /ToUnicode 8 0 R >>",
         5: stream(content),
         6: b"<< /Type /FontDescriptor /FontName /TPDFSynthetic /Flags 4 /FontBBox [0 0 400 700] /ItalicAngle 0 /Ascent 800 /Descent -200 /CapHeight 700 /StemV 100 /FontFile2 7 0 R >>",
-        7: stream(font), 8: stream(mapping),
+        7: stream(font),
+        8: stream(mapping),
     }
     if tagged:
         objects[1] = b"<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 9 0 R >>"
         objects[3] = objects[3][:-2] + b" /StructParents 0 >>"
-        objects.update({
-            9: b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R >>",
-            10: b"<< /Type /StructElem /S /Document /P 9 0 R /Pg 3 0 R /K [11 0 R] >>",
-            11: b"<< /Type /StructElem /S /P /P 10 0 R /Pg 3 0 R /K [0] >>",
-            12: b"<< /Nums [0 [11 0 R]] >>",
-        })
+        objects.update(
+            {
+                9: b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R >>",
+                10: b"<< /Type /StructElem /S /Document /P 9 0 R /Pg 3 0 R /K [11 0 R] >>",
+                11: b"<< /Type /StructElem /S /P /P 10 0 R /Pg 3 0 R /K [0] >>",
+                12: b"<< /Nums [0 [11 0 R]] >>",
+            }
+        )
     if metadata:
         assert not multipage and not nested
         objects[9] = b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R /RoleMap 13 0 R >>"
         objects[10] = objects[10].replace(b"/Type /StructElem ", b"")
-        objects[11] = objects[11].replace(b"/Type /StructElem ", b"/A 14 0 R ").replace(b"/S /P ", b"/S /Standard ")
+        objects[11] = (
+            objects[11]
+            .replace(b"/Type /StructElem ", b"/A 14 0 R ")
+            .replace(b"/S /P ", b"/S /Standard ")
+        )
         objects[5] = stream(content.replace(b"/P <<", b"/Standard <<"))
         objects[12] = b"<< /Nums 15 0 R >>"
         objects[13] = b"<< /Standard /P >>"
@@ -434,7 +589,11 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
         objects[15] = b"[0 [11 0 R]]"
     if containers:
         objects[10] = objects[10].replace(b"/K [11 0 R]", b"/K 16 0 R")
-        objects[11] = objects[11].replace(b"/P 10 0 R", b"/P 20 0 R").replace(b"/S /Standard", b"/S /HeadingStyle")
+        objects[11] = (
+            objects[11]
+            .replace(b"/P 10 0 R", b"/P 20 0 R")
+            .replace(b"/S /Standard", b"/S /HeadingStyle")
+        )
         objects[5] = stream(content.replace(b"/P <<", b"/HeadingStyle <<"))
         objects[13] = b"<< /HeadingStyle /H1 /Story /Sect >>"
         for number, tag in enumerate((b"Part", b"Art", b"Story", b"Div", b"NonStruct"), 16):
@@ -452,11 +611,16 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
         objects[11] = objects[11].replace(b"/K [0]", b"/K [0 << /Type /MCR /Pg 13 0 R /MCID 0 >>]")
         objects[12] = b"<< /Nums [0 [11 0 R] 7 [11 0 R]] >>"
     if indented:
-        objects[11] = objects[11].replace(b"/Type /StructElem", b"/A << /O /Layout /Placement /Block /StartIndent 2 /EndIndent 1.6 /SpaceBefore 0.12 /SpaceAfter 4 /TextIndent -1.2 >> /Type /StructElem")
+        objects[11] = objects[11].replace(
+            b"/Type /StructElem",
+            b"/A << /O /Layout /Placement /Block /StartIndent 2 /EndIndent 1.6 /SpaceBefore 0.12 /SpaceAfter 4 /TextIndent -1.2 >> /Type /StructElem",
+        )
     if nested:
         assert not multipage and not flowing
         objects[5] = stream(content.replace(b"/P <<", b"/NonStruct <<"))
-        objects[9] = b"<< /Type /StructTreeRoot /K 10 0 R /ParentTree 12 0 R /ParentTreeNextKey 1 >>"
+        objects[9] = (
+            b"<< /Type /StructTreeRoot /K 10 0 R /ParentTree 12 0 R /ParentTreeNextKey 1 >>"
+        )
         objects[10] = b"<< /Type /StructElem /S /Document /P 9 0 R /Lang (en) /K 11 0 R >>"
         objects[11] = b"<< /Type /StructElem /S /P /P 10 0 R /K 13 0 R >>"
         objects[12] = b"<< /Type /ParentTree /Nums [0 14 0 R] >>"
@@ -467,40 +631,70 @@ def editable_symbolic(clipped: bool = False, tagged: bool = False, multipage: bo
             objects[13] = objects[13].replace(b"/S /NonStruct", b"/S /Span /Lang (de-DE)")
     if table:
         objects[10] = b"<< /S /Document /P 9 0 R /K 13 0 R >>"
-        objects[11] = b"<< /S /TD /P 14 0 R /Pg 3 0 R /K 0 /A [<< /O /Table /Headers [] >> << /O /Table /RowSpan 1 >> << /O /Table /ColSpan 1 >>] >>"
+        objects[11] = (
+            b"<< /S /TD /P 14 0 R /Pg 3 0 R /K 0 /A [<< /O /Table /Headers [] >> << /O /Table /RowSpan 1 >> << /O /Table /ColSpan 1 >>] >>"
+        )
         objects[12] = b"<< /Nums [0 [11 0 R 13 0 R]] >>"
         objects[13] = b"<< /S /Table /P 10 0 R /Pg 3 0 R /K [1 14 0 R] >>"
         objects[14] = b"<< /S /TR /P 13 0 R /K 11 0 R >>"
         border = b"/Table <</MCID 1>> BDC 40 120 100 1 re f EMC "
         objects[5] = stream(border + content.replace(b"/P <<", b"/TD <<"))
     if pptx:
-        objects[9] = b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R /RoleMap << /Textbox /Sect >> >>"
+        objects[9] = (
+            b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R /RoleMap << /Textbox /Sect >> >>"
+        )
         objects[11] = objects[11].replace(b"/K 0 ", b"/K 15 0 R ")
         objects[12] = b"<< /Nums [0 [17 0 R 13 0 R]] >>"
         objects[15] = b"<< /S /Textbox /P 11 0 R /K [16 0 R] >>"
         objects[16] = b"<< /S /P /P 15 0 R /Pg 3 0 R /K [17 0 R] >>"
         objects[17] = b"<< /S /Span /P 16 0 R /Pg 3 0 R /K [0] /ActualText (AB) >>"
         objects[18] = stream(b"\x00\xff\x80\xff\x00\x80")
-        objects[18] = objects[18].replace(b"<< /Length", b"<< /FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [2] /BitsPerSample 8 /Length")
-        objects[19] = b"<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 60 0] /Function 18 0 R >> >>"
-        objects[20] = stream(b"\x80\x40\x20").replace(b"<< /Length", b"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 21 0 R /Length")
-        objects[21] = stream(b"\x80").replace(b"<< /Length", b"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0 0 0] /Length")
-        objects[3] = objects[3].replace(b"/Resources << /Font << /F1 4 0 R >> >>", b"/Resources << /Font << /F1 4 0 R >> /Pattern << /P0 19 0 R >> /XObject << /Im0 20 0 R >> >>")
-        art = (b"q -0.00006 240 m 300 240 l 300 -0.00012 l -0.00006 -0.00006 l W* n "
-               b"/Artifact BMC q /Pattern cs /P0 scn 200 20 60 30 re f Q "
-               b"q 250 60 m 268 57 l 265 39 l 247 42 l 250 60 l h W* n 18 0 0 18 247 42 cm /Im0 Do Q EMC ")
+        objects[18] = objects[18].replace(
+            b"<< /Length",
+            b"<< /FunctionType 0 /Domain [0 1] /Range [0 1 0 1 0 1] /Size [2] /BitsPerSample 8 /Length",
+        )
+        objects[19] = (
+            b"<< /Type /Pattern /PatternType 2 /Shading << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 60 0] /Function 18 0 R >> >>"
+        )
+        objects[20] = stream(b"\x80\x40\x20").replace(
+            b"<< /Length",
+            b"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceRGB /SMask 21 0 R /Length",
+        )
+        objects[21] = stream(b"\x80").replace(
+            b"<< /Length",
+            b"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /Matte [0 0 0] /Length",
+        )
+        objects[3] = objects[3].replace(
+            b"/Resources << /Font << /F1 4 0 R >> >>",
+            b"/Resources << /Font << /F1 4 0 R >> /Pattern << /P0 19 0 R >> /XObject << /Im0 20 0 R >> >>",
+        )
+        art = (
+            b"q -0.00006 240 m 300 240 l 300 -0.00012 l -0.00006 -0.00006 l W* n "
+            b"/Artifact BMC q /Pattern cs /P0 scn 200 20 60 30 re f Q "
+            b"q 250 60 m 268 57 l 265 39 l 247 42 l 250 60 l h W* n 18 0 0 18 247 42 cm /Im0 Do Q EMC "
+        )
         objects[5] = stream(art + border + content.replace(b"/P <<", b"/TD <<") + b" Q")
     if header:
         objects[9] = b"<< /Type /StructTreeRoot /K [10 0 R] /ParentTree 12 0 R /IDTree 17 0 R >>"
-        objects[11] = b"<< /S /TH /P 14 0 R /Pg 3 0 R /K 0 /ID (SYNTHETIC_HEADER) /A << /O /Table /Scope /Column >> >>"
+        objects[11] = (
+            b"<< /S /TH /P 14 0 R /Pg 3 0 R /K 0 /ID (SYNTHETIC_HEADER) /A << /O /Table /Scope /Column >> >>"
+        )
         objects[12] = b"<< /Nums [0 [11 0 R 13 0 R 16 0 R]] >>"
         objects[13] = b"<< /S /Table /P 10 0 R /Pg 3 0 R /K [1 14 0 R 15 0 R] >>"
         objects[15] = b"<< /S /TR /P 13 0 R /K 16 0 R >>"
-        objects[16] = b"<< /S /TD /P 15 0 R /Pg 3 0 R /K 2 /A << /O /Table /Headers [(SYNTHETIC_HEADER)] >> >>"
+        objects[16] = (
+            b"<< /S /TD /P 15 0 R /Pg 3 0 R /K 2 /A << /O /Table /Headers [(SYNTHETIC_HEADER)] >> >>"
+        )
         objects[17] = b"<< /Kids [18 0 R] >>"
-        objects[18] = b"<< /Names [(SYNTHETIC_HEADER) 11 0 R] /Limits [(SYNTHETIC_HEADER) (SYNTHETIC_HEADER)] >>"
+        objects[18] = (
+            b"<< /Names [(SYNTHETIC_HEADER) 11 0 R] /Limits [(SYNTHETIC_HEADER) (SYNTHETIC_HEADER)] >>"
+        )
         first = content.replace(b"/P <<", b"/TH <<")
-        second = content.replace(b"/P <<", b"/TD <<").replace(b"/MCID 0", b"/MCID 2").replace(b"40 180", b"40 140")
+        second = (
+            content.replace(b"/P <<", b"/TD <<")
+            .replace(b"/MCID 0", b"/MCID 2")
+            .replace(b"40 180", b"40 140")
+        )
         objects[5] = stream(border + first + b"\n" + second)
     if numbered_list:
         assert not metadata and not nested and not multipage
@@ -557,28 +751,85 @@ def corpora() -> dict[str, list[tuple[str, bytes]]]:
         "lopdf_load": docs + bombs,
         "annots_scan": docs,
         "forms_scan": docs,
-        "textedit_scan": docs + [("editable-table-header", editable_symbolic(header=True))] + [("editable-table", editable_symbolic(table=True))] + [("editable-pptx", editable_symbolic(pptx=True))] + [("editable-nested-list", editable_symbolic(nested_list=True))] + [("editable-list", editable_symbolic(numbered_list=True))] + [("editable-tag-containers", editable_symbolic(containers=True))] + [("editable-tag-metadata", editable_symbolic(metadata=True))] + [("editable-large-word-spacing", editable_text(word_spacing=12.112, continued=True)), ("editable-large-word-spacing-exact", editable_text(word_spacing=12., continued=True))] + [(f"editable-jpeg-{mode}", editable_text(jpeg=mode)) for mode in ("rgb", "gray", "progressive")] + [("editable-reversed-clip", editable_composite(reversed_clip=True))] + [("editable-cid-ligatures", editable_composite(ligatures=True))] + [("editable-inline", editable_text(inline=True))] + [("editable-continued", editable_text(continued=True))] + [(f"editable-rotation-{turn}", editable_text(rotation=turn)) for turn in (90, 180, 270)] + [("editable-ligatures", editable_embedded(cff="ligatures", cff_mapping=True)), ("editable-stroke-styles", editable_text(strokes=True, stroke_styles=True)), ("editable-cff-unicode", editable_embedded(cff="unicode", cff_mapping=True)), ("editable-cff-mapping", editable_embedded(cff="normal", cff_mapping=True)), ("editable-print-state", editable_text(print_state=True, word_spacing=1., curves=True)), ("editable-curves", editable_text(curves=True)), ("editable-dash", editable_symbolic(dash=True)), ("editable-image", editable_text(image=True)), ("editable-default-encoding", editable_text(default_encoding=True)), ("editable-strokes", editable_text(strokes=True)), ("editable-rectangles", editable_text(rectangles=True)), ("editable-composite-latin1", editable_composite(latin1=True)), ("editable-nested", editable_symbolic(nested=True)), ("editable-browser-state", editable_composite(tight_clip=True, browser_state=True)), ("editable-glyph-clip", editable_composite(tight_clip=True)), ("editable-reflected", editable_composite(reflected=True)), ("editable-composite", editable_composite()), ("editable-indented", editable_symbolic(indented=True)), ("editable-flowing", editable_symbolic(flowing=True)), ("editable-multipage", editable_symbolic(multipage=True)), ("editable-tagged", editable_symbolic(tagged=True)), ("editable-clipped", editable_symbolic(clipped=True)), ("editable-symbolic", editable_symbolic()), ("editable-single-ranges", editable_symbolic(ranges=True)), ("editable-macroman-colour", editable_embedded(mac_roman=True)),
-                                 ("editable-span", editable_symbolic(span=True)),
-                                 ("editable-inline-tags", editable_symbolic(span=True, inline_tags=True)),
-                                 ("editable-leading", editable_text(leading=True)),
-                                 ("editable-kerning", editable_text(kerning=True)),
-                                  ("editable-positive-word-spacing", editable_text(kerning=True, spacing=1., word_spacing=1.)),
-                                  ("editable-negative-word-spacing", editable_text(kerning=True, spacing=-1., word_spacing=-1.)),
-                                  ("editable-positive-spacing", editable_text(kerning=True, spacing=1.)),
-                                  ("editable-negative-spacing", editable_text(kerning=True, spacing=-1.)),
-                                 ("editable-defaults", editable_text(defaults=True)),
-                                 ("editable-scaled", editable_text(scaled=True)),
-                                 ("editable-translated", editable_text(translated=True)),
-                                 ("editable-saved-state", editable_text(saved_state=True)),
-                                 ("editable-empty", editable_text(empty=True)),
-                                 ("editable-cff", editable_embedded(cff="normal")),
-                                 ("cff-restricted", editable_embedded(cff="preview-only")),
-                                 ("cff-broken-space", editable_embedded(cff="broken-space")),
-                                 ("editable-embedded", editable_embedded()),("editable-text", editable_text()),
-                                 ("editable-multiline", editable_text(multiline=True)),
-                                 ("editable-ascii85", editable_text(encoding="ascii85")),
-                                 ("editable-latin1", editable_text(latin1=True, encoding="ascii85-flate")),
-                                 ("editable-ascii85-flate", editable_text(encoding="ascii85-flate"))],
+        "textedit_scan": docs
+        + [("editable-table-header", editable_symbolic(header=True))]
+        + [("editable-table", editable_symbolic(table=True))]
+        + [("editable-pptx", editable_symbolic(pptx=True))]
+        + [("editable-nested-list", editable_symbolic(nested_list=True))]
+        + [("editable-list", editable_symbolic(numbered_list=True))]
+        + [("editable-tag-containers", editable_symbolic(containers=True))]
+        + [("editable-tag-metadata", editable_symbolic(metadata=True))]
+        + [
+            ("editable-large-word-spacing", editable_text(word_spacing=12.112, continued=True)),
+            ("editable-large-word-spacing-exact", editable_text(word_spacing=12.0, continued=True)),
+        ]
+        + [
+            (f"editable-jpeg-{mode}", editable_text(jpeg=mode))
+            for mode in ("rgb", "gray", "progressive")
+        ]
+        + [("editable-reversed-clip", editable_composite(reversed_clip=True))]
+        + [("editable-cid-ligatures", editable_composite(ligatures=True))]
+        + [("editable-inline", editable_text(inline=True))]
+        + [("editable-continued", editable_text(continued=True))]
+        + [(f"editable-rotation-{turn}", editable_text(rotation=turn)) for turn in (90, 180, 270)]
+        + [
+            ("editable-ligatures", editable_embedded(cff="ligatures", cff_mapping=True)),
+            ("editable-stroke-styles", editable_text(strokes=True, stroke_styles=True)),
+            ("editable-cff-unicode", editable_embedded(cff="unicode", cff_mapping=True)),
+            ("editable-cff-mapping", editable_embedded(cff="normal", cff_mapping=True)),
+            (
+                "editable-print-state",
+                editable_text(print_state=True, word_spacing=1.0, curves=True),
+            ),
+            ("editable-curves", editable_text(curves=True)),
+            ("editable-dash", editable_symbolic(dash=True)),
+            ("editable-image", editable_text(image=True)),
+            ("editable-default-encoding", editable_text(default_encoding=True)),
+            ("editable-strokes", editable_text(strokes=True)),
+            ("editable-rectangles", editable_text(rectangles=True)),
+            ("editable-composite-latin1", editable_composite(latin1=True)),
+            ("editable-nested", editable_symbolic(nested=True)),
+            ("editable-browser-state", editable_composite(tight_clip=True, browser_state=True)),
+            ("editable-glyph-clip", editable_composite(tight_clip=True)),
+            ("editable-reflected", editable_composite(reflected=True)),
+            ("editable-composite", editable_composite()),
+            ("editable-indented", editable_symbolic(indented=True)),
+            ("editable-flowing", editable_symbolic(flowing=True)),
+            ("editable-multipage", editable_symbolic(multipage=True)),
+            ("editable-tagged", editable_symbolic(tagged=True)),
+            ("editable-clipped", editable_symbolic(clipped=True)),
+            ("editable-symbolic", editable_symbolic()),
+            ("editable-single-ranges", editable_symbolic(ranges=True)),
+            ("editable-macroman-colour", editable_embedded(mac_roman=True)),
+            ("editable-span", editable_symbolic(span=True)),
+            ("editable-inline-tags", editable_symbolic(span=True, inline_tags=True)),
+            ("editable-leading", editable_text(leading=True)),
+            ("editable-kerning", editable_text(kerning=True)),
+            (
+                "editable-positive-word-spacing",
+                editable_text(kerning=True, spacing=1.0, word_spacing=1.0),
+            ),
+            (
+                "editable-negative-word-spacing",
+                editable_text(kerning=True, spacing=-1.0, word_spacing=-1.0),
+            ),
+            ("editable-positive-spacing", editable_text(kerning=True, spacing=1.0)),
+            ("editable-negative-spacing", editable_text(kerning=True, spacing=-1.0)),
+            ("editable-defaults", editable_text(defaults=True)),
+            ("editable-scaled", editable_text(scaled=True)),
+            ("editable-translated", editable_text(translated=True)),
+            ("editable-saved-state", editable_text(saved_state=True)),
+            ("editable-empty", editable_text(empty=True)),
+            ("editable-cff", editable_embedded(cff="normal")),
+            ("cff-restricted", editable_embedded(cff="preview-only")),
+            ("cff-broken-space", editable_embedded(cff="broken-space")),
+            ("editable-embedded", editable_embedded()),
+            ("editable-text", editable_text()),
+            ("editable-multiline", editable_text(multiline=True)),
+            ("editable-ascii85", editable_text(encoding="ascii85")),
+            ("editable-latin1", editable_text(latin1=True, encoding="ascii85-flate")),
+            ("editable-ascii85-flate", editable_text(encoding="ascii85-flate")),
+        ],
         "links_scan": docs,
         "docinfo_scan": docs + bombs,
         "encoding_scan": docs,
@@ -605,8 +856,7 @@ def main() -> int:
     if args.target:
         if args.target not in plan:
             print(
-                f"[FAIL] no target named {args.target}; known: "
-                f"{', '.join(sorted(plan))}",
+                f"[FAIL] no target named {args.target}; known: {', '.join(sorted(plan))}",
                 file=sys.stderr,
             )
             return 1
@@ -619,8 +869,7 @@ def main() -> int:
     empty = [name for name, seeds in plan.items() if not seeds]
     if empty:
         print(
-            f"[WARN] nothing to seed for {', '.join(empty)}; "
-            f"has scripts/ci_fixtures.py been run?"
+            f"[WARN] nothing to seed for {', '.join(empty)}; has scripts/ci_fixtures.py been run?"
         )
 
     total = 0

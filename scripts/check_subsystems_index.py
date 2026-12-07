@@ -108,8 +108,7 @@ def main() -> int:
     named = [title_of(bullet, known) for bullet in index]
 
     print(
-        f"docs/SUBSYSTEMS.md: {len(titles)} sections; "
-        f"AGENTS.md index: {len(index)} bullets",
+        f"docs/SUBSYSTEMS.md: {len(titles)} sections; AGENTS.md index: {len(index)} bullets",
         flush=True,
     )
 
@@ -129,10 +128,14 @@ def main() -> int:
     listed = set(named)
     for title in titles:
         if title not in listed:
-            problems.append(f"section in {SUBSYSTEMS.name}, missing from the {AGENTS.name} index: {title}")
+            problems.append(
+                f"section in {SUBSYSTEMS.name}, missing from the {AGENTS.name} index: {title}"
+            )
     for title in named:
         if title not in known:
-            problems.append(f"index bullet in {AGENTS.name}, no such section in {SUBSYSTEMS.name}: {title}")
+            problems.append(
+                f"index bullet in {AGENTS.name}, no such section in {SUBSYSTEMS.name}: {title}"
+            )
 
     if not problems and named != titles:
         problems.append(
@@ -152,7 +155,9 @@ def main() -> int:
             print(f"       {problem}", file=sys.stderr)
         return 1
 
-    print(f"[OK] every one of the {len(titles)} sections of docs/SUBSYSTEMS.md is named in AGENTS.md.")
+    print(
+        f"[OK] every one of the {len(titles)} sections of docs/SUBSYSTEMS.md is named in AGENTS.md."
+    )
     return 0
 
 

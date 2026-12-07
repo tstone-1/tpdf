@@ -126,7 +126,9 @@ def too_large(ceiling: int = HARNESS_CEILING) -> tuple[list[str], int, list[str]
             measured += 1
             lines = path.read_text(encoding="utf-8").count("\n")
             if lines > ceiling:
-                over.append(f"{path.relative_to(ROOT).as_posix()} is {lines:,} lines, over {ceiling:,}")
+                over.append(
+                    f"{path.relative_to(ROOT).as_posix()} is {lines:,} lines, over {ceiling:,}"
+                )
     return over, measured, empty
 
 

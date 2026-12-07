@@ -34,7 +34,12 @@ SOFT = HexColor("#5b6570")
 FONT, BOLD, SIZE = "Helvetica", "Helvetica-Bold", 11.0
 
 #: The passages under a black rectangle, in reading order.
-COVERED = ("Jane Example", "12 Sample Street, Example Town", "EX00 0000 0000 0000 0000 00", "4,250.00")
+COVERED = (
+    "Jane Example",
+    "12 Sample Street, Example Town",
+    "EX00 0000 0000 0000 0000 00",
+    "4,250.00",
+)
 
 #: The letter. A `{n}` is where `COVERED[n]` stands, under its rectangle.
 LINES = [
@@ -66,7 +71,11 @@ def build(out: Path) -> None:
     page.setFillColor(SOFT)
     page.drawString(LEFT, HEIGHT - 106, "1 Example Square, Example Town  -  office@example.org")
     page.drawString(LEFT, HEIGHT - 150, "Reference EX-2026-0001  -  17 March 2026")
-    page.drawString(LEFT, HEIGHT - 780, "A made-up letter for trying tpdf. No person, address or account in it is real.")
+    page.drawString(
+        LEFT,
+        HEIGHT - 780,
+        "A made-up letter for trying tpdf. No person, address or account in it is real.",
+    )
     page.setFillColor(INK)
     page.setFont(BOLD, 12)
     page.drawString(LEFT, HEIGHT - 190, "Decision on your application for a housing allowance")

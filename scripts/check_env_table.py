@@ -56,7 +56,13 @@ SHIPPED = ("src-tauri/src", "src", "src-tauri/shellext/src")
 
 #: Where a row may also point: probes, checks, scripts and the client's tests,
 #: which read variables of their own and are documented when they are worth it.
-ELSEWHERE = ("scripts", "src-tauri/examples", "src-tauri/tests", "src-tauri/shellext/examples", "api")
+ELSEWHERE = (
+    "scripts",
+    "src-tauri/examples",
+    "src-tauri/tests",
+    "src-tauri/shellext/examples",
+    "api",
+)
 
 #: Who sets a variable, the table's last column.
 FOR = ("run", "harness", "test")
@@ -83,7 +89,9 @@ def tracked(folders: tuple[str, ...]) -> list[str]:
         check=False,
     )
     if done.returncode != 0:
-        raise SystemExit(f"[FAIL] git ls-files exited {done.returncode}: {done.stderr.decode(errors='replace')}")
+        raise SystemExit(
+            f"[FAIL] git ls-files exited {done.returncode}: {done.stderr.decode(errors='replace')}"
+        )
     return [p for p in done.stdout.decode("utf-8").split("\0") if p]
 
 
@@ -130,7 +138,9 @@ def main() -> int:
         for name in names_in(path):
             required.setdefault(name, path)
     if not required:
-        print(f"[FAIL] no TPDF_* name in {len(shipped_files)} shipped files: the pattern matches nothing")
+        print(
+            f"[FAIL] no TPDF_* name in {len(shipped_files)} shipped files: the pattern matches nothing"
+        )
         return 1
 
     document = ROOT / TABLE
@@ -153,7 +163,9 @@ def main() -> int:
         if who not in FOR:
             problems.append(f"{TABLE}: {name} is for {who!r}, not one of {', '.join(FOR)}")
         if path not in allowed:
-            problems.append(f"{TABLE}: {name} is read in {path}, which is not a tracked file under the scanned folders")
+            problems.append(
+                f"{TABLE}: {name} is read in {path}, which is not a tracked file under the scanned folders"
+            )
         elif name not in names_in(path):
             problems.append(f"{TABLE}: {name} is read in {path}, and that file does not name it")
 

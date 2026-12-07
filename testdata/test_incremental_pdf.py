@@ -1,4 +1,5 @@
 """Deterministic controls for the signed-fixture converter; standard library only."""
+
 from pathlib import Path
 import tempfile
 import unittest
@@ -24,14 +25,18 @@ class SignaturePaddingTests(unittest.TestCase):
                             digits, encoded = digits.upper(), encoded.upper()
                         source.write_bytes(prefix + digits.encode("ascii") + suffix)
                         self.assertTrue(build_ber(str(source), str(target)))
-                        self.assertEqual(target.read_bytes(), prefix + encoded.encode("ascii") + suffix)
+                        self.assertEqual(
+                            target.read_bytes(), prefix + encoded.encode("ascii") + suffix
+                        )
                         self.assertEqual(source.stat().st_size, target.stat().st_size)
 
     def test_outer_lengths_preserve_zero_payload_and_reject_nonzero_padding(self):
         for payload in (b"\0", bytes(128), bytes(260)):
             length = len(payload)
             encoded = length.to_bytes((length.bit_length() + 7) // 8, "big")
-            tag = b"\x04" + (bytes([length]) if length < 128 else bytes([0x80 | len(encoded)]) + encoded)
+            tag = b"\x04" + (
+                bytes([length]) if length < 128 else bytes([0x80 | len(encoded)]) + encoded
+            )
             der = tag + payload
             self.assertEqual(to_indefinite(der), der)
             self.assertEqual(to_indefinite(der + bytes(32), padded=True), der)

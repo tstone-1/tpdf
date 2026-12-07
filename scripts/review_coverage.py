@@ -61,11 +61,18 @@ def clean_revision(report):
     for label in ("Revision", "Scope"):
         match = re.search(rf"^\*\*{label}\*\*(.*)$", report, re.MULTILINE)
         if match:
-            snapshot = re.split(r"\b(previous|prior|preceding|compared|since)\b", match[1],
-                                maxsplit=1, flags=re.IGNORECASE)[0]
+            snapshot = re.split(
+                r"\b(previous|prior|preceding|compared|since)\b",
+                match[1],
+                maxsplit=1,
+                flags=re.IGNORECASE,
+            )[0]
             commit = re.search(r"`([a-f0-9]{7,40})`", snapshot)
-            dirty = re.search(r"\b(not clean|dirty|unstaged|uncommitted|modified files)\b",
-                              snapshot, re.IGNORECASE)
+            dirty = re.search(
+                r"\b(not clean|dirty|unstaged|uncommitted|modified files)\b",
+                snapshot,
+                re.IGNORECASE,
+            )
             if commit and not dirty and re.search(r"\bclean\b", snapshot, re.IGNORECASE):
                 return commit[1]
     return None
@@ -83,13 +90,17 @@ def review_history(record):
             raise ValueError(f"{path.name}: {error}") from error
         entry = None
         if groups:
-            entry = {"revision": clean_revision(report),
-                     "full": sorted(groups["full"]), "sampled": sorted(groups["sampled"])}
+            entry = {
+                "revision": clean_revision(report),
+                "full": sorted(groups["full"]),
+                "sampled": sorted(groups["sampled"]),
+            }
         if path.name in history and history[path.name] != entry:
             raise ValueError(f"{path.name}: saved inventory differs from local report")
         history[path.name] = entry
     if record:
         from tempfile import NamedTemporaryFile
+
         with NamedTemporaryFile("w", encoding="utf-8", dir=ledger.parent, delete=False) as out:
             json.dump(history, out, indent=1, sort_keys=True, ensure_ascii=False)
             out.write("\n")
@@ -100,9 +111,16 @@ def review_history(record):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--since", type=date.fromisoformat, help="include reviews from this date")
-    parser.add_argument("--list", choices=["remaining", "revisit"],
-                        help="list application files without a full read, or needing a fresh one")
-    parser.add_argument("--record", action="store_true", help="save local inventories in the tracked coverage history")
+    parser.add_argument(
+        "--list",
+        choices=["remaining", "revisit"],
+        help="list application files without a full read, or needing a fresh one",
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="save local inventories in the tracked coverage history",
+    )
     args = parser.parse_args()
     tracked = {p for p in paths_from_git("ls-files") if (ROOT / p).is_file()}
     app = {p for p in tracked if p.startswith(APP_DIRS) and Path(p).suffix in APP_TYPES}
@@ -132,15 +150,24 @@ def main():
         else:
             unknown_revision += 1
 
-    print(f"{inventories} dated inventories, {skipped} reports without per-file inventories. Only named files count.")
-    print(f"{unknown_revision} inventories without an identifiable clean revision count only historically.")
-    for label, files in [("Application and client source/tests", app),
-                         ("Repository code including tooling and tests", code),
-                         ("All tracked files", tracked)]:
+    print(
+        f"{inventories} dated inventories, {skipped} reports without per-file inventories. Only named files count."
+    )
+    print(
+        f"{unknown_revision} inventories without an identifiable clean revision count only historically."
+    )
+    for label, files in [
+        ("Application and client source/tests", app),
+        ("Repository code including tooling and tests", code),
+        ("All tracked files", tracked),
+    ]:
         print(f"\n{label} ({len(files)} files)")
-        for state, members in [("Fully read at least once", full), ("Full read, matching current contents", current),
-                               ("Only skimmed or searched", sampled - full),
-                               ("No recorded inspection", files - full - sampled)]:
+        for state, members in [
+            ("Fully read at least once", full),
+            ("Full read, matching current contents", current),
+            ("Only skimmed or searched", sampled - full),
+            ("No recorded inspection", files - full - sampled),
+        ]:
             count = len(files & members)
             fraction = f"{100 * count / len(files):.1f}%" if files else "n/a"
             print(f"  {state}: {count}/{len(files)} ({fraction})")

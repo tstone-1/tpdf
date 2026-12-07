@@ -112,9 +112,7 @@ def screen_is_locked() -> bool:
     """
     if sys.platform != "darwin":
         return False
-    result = subprocess.run(
-        ["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True
-    )
+    result = subprocess.run(["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True)
     marker = "<key>CGSSessionScreenIsLocked</key>"
     index = result.stdout.find(marker)
     return index >= 0 and "<true/>" in result.stdout[index : index + 120]
@@ -143,8 +141,7 @@ def print_timeline(runs: "list[list[tuple[str, float]]]", purged: bool) -> None:
     # what the table says.
     first_label, rest_label = ("cold 1", "cold med") if purged else ("run 1", "warm med")
     header = (
-        f"{'milestone':<30} {first_label:>9} {rest_label:>9} "
-        f"{'min':>9} {'max':>9} {'delta':>9}"
+        f"{'milestone':<30} {first_label:>9} {rest_label:>9} {'min':>9} {'max':>9} {'delta':>9}"
     )
     print(header)
     print("-" * len(header))

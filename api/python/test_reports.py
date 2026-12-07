@@ -180,18 +180,29 @@ class ReportsMatchSamples(unittest.TestCase):
         self.assertEqual(unseen, [])
 
     def test_released_schema_one_reports_fit_current_types(self) -> None:
-        for version, command in (("26.10.7", "ocr"), ("26.10.1", "verify"),
-                                 ("26.9.24", "redact"), ("26.9.24", "edit"),
-                                 ("26.9.24", "identities"), ("26.9.24", "sign")):
+        for version, command in (
+            ("26.10.7", "ocr"),
+            ("26.10.1", "verify"),
+            ("26.9.24", "redact"),
+            ("26.9.24", "edit"),
+            ("26.9.24", "identities"),
+            ("26.9.24", "sign"),
+        ):
             path = Path(__file__).parent / "testdata" / f"v{version}-{command}.json"
             with self.subTest(sample=path.name):
                 walk = Walk()
-                walk.check(json.loads(path.read_text(encoding="utf-8")), reports.REPORTS[command], command)
+                walk.check(
+                    json.loads(path.read_text(encoding="utf-8")), reports.REPORTS[command], command
+                )
                 self.assertEqual(walk.errors, [])
 
     def test_verify_coverage_is_unknown_when_an_older_cli_omits_it(self) -> None:
         # The unmodified schema-1 report shipped with v26.11.9.
-        previous = json.loads((Path(__file__).parent / "testdata" / "v26.11.9-verify.json").read_text(encoding="utf-8"))
+        previous = json.loads(
+            (Path(__file__).parent / "testdata" / "v26.11.9-verify.json").read_text(
+                encoding="utf-8"
+            )
+        )
         current = json.loads((SAMPLES / "verify.json").read_text(encoding="utf-8"))
         for sample in (previous, current):
             walk = Walk()
@@ -204,7 +215,11 @@ class ReportsMatchSamples(unittest.TestCase):
         # v26.10.23 compare side, and the signature/appendix keys that
         # v26.10.17 and v26.10.13 respectively did not yet emit.
         side = {"path": "survey-v1.pdf", "pages": 3, "pages_without_text": [3], "words": 412}
-        previous = json.loads((Path(__file__).parent / "testdata" / "v26.11.9-verify.json").read_text(encoding="utf-8"))
+        previous = json.loads(
+            (Path(__file__).parent / "testdata" / "v26.11.9-verify.json").read_text(
+                encoding="utf-8"
+            )
+        )
         for file in previous["files"]:
             for signature in file["signatures"]:
                 del signature["lock"]

@@ -107,11 +107,15 @@ def _empty(flag: str, ref: str, sources, label: str, root: Path) -> int:
     if sources is not None and no_source_changed(ref, sources, root):
         print(f"[OK] no {label} changed since {ref}; nothing to mutate", flush=True)
         return 0
-    print(f"[FAIL] {flag} {ref} selected no mutation, so there is nothing to run -- which is not a pass")
+    print(
+        f"[FAIL] {flag} {ref} selected no mutation, so there is nothing to run -- which is not a pass"
+    )
     return 1
 
 
-def select(mutations, ref: str, prefix: str = "", root: Path = ROOT) -> "tuple[list, list[str]] | None":
+def select(
+    mutations, ref: str, prefix: str = "", root: Path = ROOT
+) -> "tuple[list, list[str]] | None":
     """The mutations `ref` could have moved, and the lines to print about them.
 
     `prefix` turns a table's paths into repo-relative ones: `mutate_rust.py`
@@ -161,8 +165,9 @@ def select(mutations, ref: str, prefix: str = "", root: Path = ROOT) -> "tuple[l
     return chosen, report
 
 
-def apply(mutations, ref: str, prefix: str = "", sources=None, label: str = "source",
-          root: Path = ROOT) -> "tuple[list, int] | None":
+def apply(
+    mutations, ref: str, prefix: str = "", sources=None, label: str = "source", root: Path = ROOT
+) -> "tuple[list, int] | None":
     """`select`, printed, with the exit code a caller should use on refusal.
 
     Returns `None` to mean *carry on with what you had*, so a caller writes one
@@ -211,7 +216,11 @@ def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int
     """
     done = subprocess.run(
         ["git", "diff", "-U0", "--no-color", ref, "--"],
-        cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if done.returncode != 0:
         return None
@@ -228,7 +237,9 @@ def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int
                 out.setdefault(path, []).append((first, first + max(count, 1) - 1))
     untracked = subprocess.run(
         ["git", "ls-files", "--others", "--exclude-standard"],
-        cwd=root, capture_output=True, text=True,
+        cwd=root,
+        capture_output=True,
+        text=True,
     )
     if untracked.returncode != 0:
         return None
@@ -294,8 +305,9 @@ def _holds_tests(path: str) -> bool:
     )
 
 
-def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINES,
-              tolerant: bool = False) -> list:
+def pick_near(
+    mutations, changed, read, prefix: str = "", reach: int = NEAR_LINES, tolerant: bool = False
+) -> list:
     """The mutations whose target is within `reach` lines of a change, or whose test changed.
 
     `changed` is `changed_lines`' answer and `read` gives a file's text by its
@@ -334,8 +346,11 @@ def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINE
         if ranges and tolerant:
             text = text_of(path)
             try:
-                found = (mutation_anchor.locate(text, mutation.before, tolerant=True)
-                         if text is not None else None)
+                found = (
+                    mutation_anchor.locate(text, mutation.before, tolerant=True)
+                    if text is not None
+                    else None
+                )
             except mutation_anchor.AnchorError:
                 found = None
             if found is None:
@@ -348,7 +363,9 @@ def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINE
                 # the anchor's own text, whatever whitespace it was written with.
                 start, end = found
                 body = text[start:end].strip(mutation_anchor.WHITESPACE)
-                lead = len(text[start:end]) - len(text[start:end].lstrip(mutation_anchor.WHITESPACE))
+                lead = len(text[start:end]) - len(
+                    text[start:end].lstrip(mutation_anchor.WHITESPACE)
+                )
                 low = text.count("\n", 0, start + lead) + 1
                 near = _overlaps(ranges, low, low + body.count("\n"), reach)
         elif ranges:
@@ -370,8 +387,15 @@ def pick_near(mutations, changed, read, prefix: str = "", reach: int = NEAR_LINE
     return chosen
 
 
-def apply_near(mutations, ref: str, prefix: str = "", sources=None, label: str = "source",
-               root: Path = ROOT, tolerant: bool = False) -> "tuple[list, int]":
+def apply_near(
+    mutations,
+    ref: str,
+    prefix: str = "",
+    sources=None,
+    label: str = "source",
+    root: Path = ROOT,
+    tolerant: bool = False,
+) -> "tuple[list, int]":
     """`pick_near` against git, printed, with the exit code to use on refusal,
     and `apply`'s meaning for an empty list with code 0."""
     changed = changed_lines(ref, root)
@@ -439,9 +463,19 @@ def self_test() -> int:
         M(name="26 below", path="src/code.rs", before="line 126\n", expect="other"),
         M(name="25 above", path="src/code.rs", before="line 75\n", expect="other"),
         M(name="26 above", path="src/code.rs", before="line 74\n", expect="other"),
-        M(name="spans to it", path="src/code.rs", before="line 72\nline 73\nline 74\nline 75\n", expect="other"),
+        M(
+            name="spans to it",
+            path="src/code.rs",
+            before="line 72\nline 73\nline 74\nline 75\n",
+            expect="other",
+        ),
         M(name="far, test changed", path="src/code.rs", before="line 10\n", expect="far_one"),
-        M(name="far, titled test changed", path="src/code.rs", before="line 11\n", expect="reads a title"),
+        M(
+            name="far, titled test changed",
+            path="src/code.rs",
+            before="line 11\n",
+            expect="reads a title",
+        ),
         M(name="gone", path="src/code.rs", before="no such text", expect="other"),
         M(name="another file", path="src/untouched.rs", before="x", expect="other"),
     ]
@@ -450,7 +484,8 @@ def self_test() -> int:
     only_code = {"src/code.rs": [(100, 100)]}
     check(
         "a mutation is selected within the reach of a change, on either side, and not one line past it",
-        names(pick_near(table, only_code, read)) == ["at the change", "25 below", "25 above", "spans to it", "gone"],
+        names(pick_near(table, only_code, read))
+        == ["at the change", "25 below", "25 above", "spans to it", "gone"],
         str(names(pick_near(table, only_code, read))),
     )
     check(
@@ -476,8 +511,15 @@ def self_test() -> int:
     )
     check(
         "a prefix turns a table's path into the repository's",
-        names(pick_near([M(name="in crate", path="code.rs", before="line 100\n", expect="other")],
-                        only_code, read, prefix="src/")) == ["in crate"],
+        names(
+            pick_near(
+                [M(name="in crate", path="code.rs", before="line 100\n", expect="other")],
+                only_code,
+                read,
+                prefix="src/",
+            )
+        )
+        == ["in crate"],
     )
     check("nothing changed selects nothing", pick_near(table, {}, read) == [])
     # The same text as the test file, where it is not a test: a table that
@@ -492,14 +534,26 @@ def self_test() -> int:
         )
     check(
         "and a Python file that is no table can hold a changed test",
-        names(pick_near(table, {"scripts/test_x.py": [(5, 5)]},
-                        dict(files, **{"scripts/test_x.py": tests}).get)) == ["far, test changed"],
+        names(
+            pick_near(
+                table,
+                {"scripts/test_x.py": [(5, 5)]},
+                dict(files, **{"scripts/test_x.py": tests}).get,
+            )
+        )
+        == ["far, test changed"],
     )
 
     # A table whose anchors are matched ignoring whitespace: the target is placed
     # where its harness places it. `go(` is on line 100 and `);` on 103.
-    wrapped = "\n".join([f"line {n}" for n in range(1, 100)] + ["go(", "  a,", "  b", ");"]
-                        + [f"line {n}" for n in range(104, 201)]) + "\n"
+    wrapped = (
+        "\n".join(
+            [f"line {n}" for n in range(1, 100)]
+            + ["go(", "  a,", "  b", ");"]
+            + [f"line {n}" for n in range(104, 201)]
+        )
+        + "\n"
+    )
     soft = {"src/view.ts": wrapped}.get
     rewrapped = [M(name="rewrapped", path="src/view.ts", before="go(a, b);", expect="other")]
     far = {"src/view.ts": [(10, 10)]}
@@ -513,19 +567,32 @@ def self_test() -> int:
         names(pick_near(rewrapped, far, soft)) == ["rewrapped"],
     )
     for line, want in ((99, []), (100, ["rewrapped"]), (103, ["rewrapped"]), (104, [])):
-        got = names(pick_near(rewrapped, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True))
-        check(f"its lines are the ones it was matched on: a change at line {line}", got == want, str(got))
+        got = names(
+            pick_near(rewrapped, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True)
+        )
+        check(
+            f"its lines are the ones it was matched on: a change at line {line}",
+            got == want,
+            str(got),
+        )
     # An anchor that starts with a line break: the break is the end of line 139,
     # and the text it names is on line 140 alone.
     leading = [M(name="leading break", path="src/view.ts", before="\nline 140\n", expect="other")]
     for line, want in ((139, []), (140, ["leading break"])):
-        got = names(pick_near(leading, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True))
-        check(f"a leading line break reaches no further: a change at line {line}", got == want, str(got))
+        got = names(
+            pick_near(leading, {"src/view.ts": [(line, line)]}, soft, reach=0, tolerant=True)
+        )
+        check(
+            f"a leading line break reaches no further: a change at line {line}",
+            got == want,
+            str(got),
+        )
     # "line5" without its space is in line 5 and in lines 50 to 59.
     blurred = [M(name="ambiguous", path="src/view.ts", before="line 5\n", expect="other")]
     check(
         "an anchor that is ambiguous ignoring whitespace is run, not placed",
-        names(pick_near(blurred, {"src/view.ts": [(190, 190)]}, soft, tolerant=True)) == ["ambiguous"],
+        names(pick_near(blurred, {"src/view.ts": [(190, 190)]}, soft, tolerant=True))
+        == ["ambiguous"],
     )
     check(
         "though the exact rule places it on line 5, far from the change",
@@ -536,8 +603,12 @@ def self_test() -> int:
         root = Path(scratch)
 
         def git(*args: str) -> None:
-            subprocess.run(["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args],
-                           cwd=root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
 
         git("init", "-q", "-b", "main")
         (root / "a.txt").write_text("".join(f"{n}\n" for n in range(1, 21)))
@@ -556,7 +627,10 @@ def self_test() -> int:
             got == {"a.txt": [(5, 5), (10, 11)], "gone.txt": [(1, 1)], "fresh.txt": [(1, 10**9)]},
             str(got),
         )
-        check("an unknown ref is no answer, not an empty one", changed_lines("no-such-ref", root) is None)
+        check(
+            "an unknown ref is no answer, not an empty one",
+            changed_lines("no-such-ref", root) is None,
+        )
 
     # An empty selection: an answer when the table's sources did not change,
     # a refusal when one did and no mutation is near it.
@@ -567,8 +641,12 @@ def self_test() -> int:
         root = Path(scratch)
 
         def git(*args: str) -> None:
-            subprocess.run(["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args],
-                           cwd=root, check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args],
+                cwd=root,
+                check=True,
+                capture_output=True,
+            )
 
         (root / "crate").mkdir()
         (root / "crate/a.rs").write_text("".join(f"line {n}\n" for n in range(1, 201)))
@@ -589,32 +667,59 @@ def self_test() -> int:
         (root / "notes.md").write_text("changed\n")
         for fn, flag in ((apply, "--since"), (apply_near, "--near")):
             chosen, code, out = run(fn, sources=rust, label="Rust source")
-            check(f"{flag}: no Rust source changed is exit 0, and says so",
-                  chosen == [] and code == 0 and "[OK] no Rust source changed since HEAD; nothing to mutate" in out,
-                  f"{code} {out!r}")
+            check(
+                f"{flag}: no Rust source changed is exit 0, and says so",
+                chosen == []
+                and code == 0
+                and "[OK] no Rust source changed since HEAD; nothing to mutate" in out,
+                f"{code} {out!r}",
+            )
             chosen, code, out = run(fn)
-            check(f"{flag}: without sources an empty selection is still refused",
-                  chosen == [] and code == 1 and "[FAIL]" in out, f"{code} {out!r}")
+            check(
+                f"{flag}: without sources an empty selection is still refused",
+                chosen == [] and code == 1 and "[FAIL]" in out,
+                f"{code} {out!r}",
+            )
         (root / "crate/b.rs").write_text("fn b() { 1 }\n")
         for fn, flag in ((apply, "--since"), (apply_near, "--near")):
             chosen, code, out = run(fn, sources=rust, label="Rust source")
-            check(f"{flag}: a Rust source changed with no mutation on it is refused",
-                  chosen == [] and code == 1 and "[FAIL]" in out and "[OK] no" not in out, f"{code} {out!r}")
+            check(
+                f"{flag}: a Rust source changed with no mutation on it is refused",
+                chosen == [] and code == 1 and "[FAIL]" in out and "[OK] no" not in out,
+                f"{code} {out!r}",
+            )
         (root / "crate/b.rs").write_text("fn t() {}\n")
         chosen, code, out = run(apply_near)
-        check("--near: a changed test selects an unchanged target and accounts for it once",
-              chosen == rows and code == 0 and "0 more are in changed files" in out
-              and "0 others are in files that did not change" in out, out)
+        check(
+            "--near: a changed test selects an unchanged target and accounts for it once",
+            chosen == rows
+            and code == 0
+            and "0 more are in changed files" in out
+            and "0 others are in files that did not change" in out,
+            out,
+        )
         git("checkout", "-q", "--", "crate/b.rs")
         (root / "crate/new.rs").write_text("fn new() {}\n")
         chosen, code, out = run(apply_near, sources=rust, label="Rust source")
-        check("--near: a new, untracked Rust file is a change too", code == 1 and "[FAIL]" in out, f"{code} {out!r}")
+        check(
+            "--near: a new, untracked Rust file is a change too",
+            code == 1 and "[FAIL]" in out,
+            f"{code} {out!r}",
+        )
         (root / "crate/new.rs").unlink()
-        (root / "crate/a.rs").write_text((root / "crate/a.rs").read_text().replace("line 100\n", "line 100 changed\n"))
+        (root / "crate/a.rs").write_text(
+            (root / "crate/a.rs").read_text().replace("line 100\n", "line 100 changed\n")
+        )
         chosen, code, out = run(apply, sources=rust, label="Rust source")
-        check("--since: a change a mutation aims at is still selected", [m.name for m in chosen] == ["in a"] and code == 0,
-              f"{code} {out!r}")
-        check("an unknown ref is not 'no source changed'", not no_source_changed("no-such-ref", rust, root))
+        check(
+            "--since: a change a mutation aims at is still selected",
+            [m.name for m in chosen] == ["in a"] and code == 0,
+            f"{code} {out!r}",
+        )
+        check(
+            "an unknown ref is not 'no source changed'",
+            not no_source_changed("no-such-ref", rust, root),
+        )
 
     print(f"\n{'[OK] self-test passed' if not failures else f'[FAIL] {len(failures)} checks'}")
     return 1 if failures else 0

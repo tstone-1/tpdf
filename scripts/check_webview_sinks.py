@@ -260,7 +260,7 @@ def check_target_arm() -> "list[str]":
     arm = WEB_ARM.search(text)
     if not arm:
         return [
-            f"{TARGET_UNION.name}: no `| {{ kind: \"web\"; ... }}` arm found. Either "
+            f'{TARGET_UNION.name}: no `| {{ kind: "web"; ... }}` arm found. Either '
             "the arm is gone, or the union was rewritten into a shape this check "
             "cannot see -- which is not the same as it being safe."
         ]
@@ -400,7 +400,11 @@ def scan(text: str) -> Scan:
         found += [
             name
             for name, pattern in RULES
-            if (any(pattern.search(call) for call in calls) if name in CALL_RULES else pattern.search(line))
+            if (
+                any(pattern.search(call) for call in calls)
+                if name in CALL_RULES
+                else pattern.search(line)
+            )
         ]
 
         if found:
@@ -504,7 +508,9 @@ def self_test() -> "list[str]":
         result = scan(text)
         got = [hit.split("  |  ")[0] for hit in result.hits]
         if got != hits or result.exempted != exempted:
-            wrong.append(f"{what}: hits {got}, {result.exempted} exempted; wanted {hits}, {exempted}")
+            wrong.append(
+                f"{what}: hits {got}, {result.exempted} exempted; wanted {hits}, {exempted}"
+            )
     return wrong
 
 

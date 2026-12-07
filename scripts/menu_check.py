@@ -82,16 +82,34 @@ SEPARATOR = "missing value"
 #: means the control is the failure itself rather than a synthetic stand-in that
 #: a rewrite of the rule could accidentally be shaped around.
 BEFORE_FIX = [
-    "About tpdf", SEPARATOR, "About tpdf", "Check for updates",
-    "Install update and restart", SEPARATOR, "Services", SEPARATOR,
-    "Hide tpdf", "Hide Others", "Show All", SEPARATOR,
-    "Quit tpdf", "Quit and Keep Windows",
+    "About tpdf",
+    SEPARATOR,
+    "About tpdf",
+    "Check for updates",
+    "Install update and restart",
+    SEPARATOR,
+    "Services",
+    SEPARATOR,
+    "Hide tpdf",
+    "Hide Others",
+    "Show All",
+    SEPARATOR,
+    "Quit tpdf",
+    "Quit and Keep Windows",
 ]
 AFTER_FIX = [
-    "About tpdf", "Check for updates", "Install update and restart",
-    SEPARATOR, "Services", SEPARATOR,
-    "Hide tpdf", "Hide Others", "Show All", SEPARATOR,
-    "Quit tpdf", "Quit and Keep Windows",
+    "About tpdf",
+    "Check for updates",
+    "Install update and restart",
+    SEPARATOR,
+    "Services",
+    SEPARATOR,
+    "Hide tpdf",
+    "Hide Others",
+    "Show All",
+    SEPARATOR,
+    "Quit tpdf",
+    "Quit and Keep Windows",
 ]
 
 #: One record per line, menu name first, then its items, tab separated. The
@@ -170,7 +188,10 @@ def declared_menus() -> list[str]:
 def read_menus() -> list[list[str]]:
     """The live bar, or an exit with the reason it could not be read."""
     done = subprocess.run(
-        ["osascript", "-e", SCRIPT.replace("{process}", APP.process)], capture_output=True, text=True, timeout=60
+        ["osascript", "-e", SCRIPT.replace("{process}", APP.process)],
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     if done.returncode != 0:
         why = done.stderr.strip()
@@ -284,9 +305,14 @@ def main() -> int:
     for _ in range(20):
         time.sleep(1)
         done = subprocess.run(
-            ["osascript", "-e", f'tell application "System Events" to tell {APP.process} '
-             'to count of menu bar items of menu bar 1'],
-            capture_output=True, text=True,
+            [
+                "osascript",
+                "-e",
+                f'tell application "System Events" to tell {APP.process} '
+                "to count of menu bar items of menu bar 1",
+            ],
+            capture_output=True,
+            text=True,
         )
         if done.returncode == 0 and done.stdout.strip().isdigit() and int(done.stdout) > 2:
             break

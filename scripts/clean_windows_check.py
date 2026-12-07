@@ -35,6 +35,7 @@ No HTTPS and no browser run in the sandbox before the signings. Windows fetches
 roots for either. Installing the release fetches Certum's, which is none of these.
 Nothing is changed outside the sandbox and a temporary folder.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -139,7 +140,9 @@ def configuration(kit: Path) -> str:
 
 def common_faults(lines: list[str]) -> list[str]:
     """What makes a report worthless whatever it says about tpdf."""
-    wrong = [f"the sandbox was not clean: it holds {l[10:]}" for l in lines if l.startswith("NOT-CLEAN ")]
+    wrong = [
+        f"the sandbox was not clean: it holds {l[10:]}" for l in lines if l.startswith("NOT-CLEAN ")
+    ]
     wrong += [f"the script failed: {l[6:]}" for l in lines if l.startswith("ERROR ")]
     if "END" not in lines:
         wrong.append("the report has no end")
@@ -215,11 +218,15 @@ def main() -> int:
     parser.add_argument("--expect-refused", action="store_true")
     args = parser.parse_args()
     if not SANDBOX.exists():
-        print("[FAIL] Windows Sandbox is not installed: enable the feature Containers-DisposableClientVM")
+        print(
+            "[FAIL] Windows Sandbox is not installed: enable the feature Containers-DisposableClientVM"
+        )
         return 2
     already = running_sandboxes()
     if already:
-        print(f"[FAIL] a sandbox is running and this one would attach to it: wsb stop --id {already[0]}")
+        print(
+            f"[FAIL] a sandbox is running and this one would attach to it: wsb stop --id {already[0]}"
+        )
         return 2
     signing = one_sandbox(args, reading=False)
     if not signing:
@@ -230,7 +237,9 @@ def main() -> int:
     if not args.expect_refused:
         reading = one_sandbox(args, reading=True)
         if not reading:
-            print(f"[FAIL] no report within {LIMIT_SECONDS} s: the sandbox did not run the reading check")
+            print(
+                f"[FAIL] no report within {LIMIT_SECONDS} s: the sandbox did not run the reading check"
+            )
             return 2
         wrong += read_verdict(reading)
         said += "; reading fetched nothing until asked, then the authority's root"

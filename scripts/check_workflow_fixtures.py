@@ -75,8 +75,10 @@ def generated() -> dict[str, set[str]]:
         # that found the defect would report a stack and the reader learn
         # nothing.
         raise SystemExit(f"[FAIL] could not read {FIXTURES.name}: {why!r}")
-    return {table: {stem for artifact, _ in getattr(module, table) for stem in PATH.findall(artifact)}
-            for table in ("FIXTURES", "SIGNED", "HOSTILE")}
+    return {
+        table: {stem for artifact, _ in getattr(module, table) for stem in PATH.findall(artifact)}
+        for table in ("FIXTURES", "SIGNED", "HOSTILE")
+    }
 
 
 def wanted(path: Path, groups: dict[str, set[str]]):
@@ -87,7 +89,9 @@ def wanted(path: Path, groups: dict[str, set[str]]):
         command = command.strip()
         if not command or command.startswith("#"):
             return
-        match = re.fullmatch(r"(?:python3?|py)(?: -u)? scripts/ci_fixtures\.py(?:\s+(.*))?", command)
+        match = re.fullmatch(
+            r"(?:python3?|py)(?: -u)? scripts/ci_fixtures\.py(?:\s+(.*))?", command
+        )
         if match:
             flags = shlex.split(match[1] or "", comments=True)
             if "--check" not in flags:

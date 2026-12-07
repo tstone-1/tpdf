@@ -126,7 +126,7 @@ def steps(block: list[str]) -> list[str]:
                 value = match[2].strip()
                 if value in ("|", ">", ">-", "|-"):
                     body = []
-                    for part in step[i + 1:]:
+                    for part in step[i + 1 :]:
                         if part.strip() and not part.startswith("          "):
                             break
                         body.append(part.strip())
@@ -236,8 +236,7 @@ def credentials(workflow: str, whole: str) -> list[str]:
         # ever stops matching, this check has to say so rather than certify a
         # file it never looked at.
         wrong.append(
-            f"{workflow}: no actions/checkout step found at all -- this check "
-            f"scanned nothing"
+            f"{workflow}: no actions/checkout step found at all -- this check scanned nothing"
         )
     return wrong
 
@@ -251,6 +250,7 @@ def authority(workflow: str, block: list[str], whole: str) -> list[str]:
     interpreter and PyYAML is not a dependency here.
     """
     wrong: list[str] = []
+
     # 1. Read-only, declared either on this job or on the workflow. Job level
     #    wins where both exist -- what must not happen is
     #    inheriting `contents: write` because nothing said otherwise.
@@ -267,7 +267,7 @@ def authority(workflow: str, block: list[str], whole: str) -> list[str]:
                 return value == "read-all"
             else:
                 entries = []
-                for entry in lines[i + 1:]:
+                for entry in lines[i + 1 :]:
                     if not entry.strip() or entry.lstrip().startswith("#"):
                         continue
                     if not entry.startswith(prefix + "  "):
@@ -277,10 +277,15 @@ def authority(workflow: str, block: list[str], whole: str) -> list[str]:
             for entry in entries:
                 name, _, access = entry.partition("#")[0].partition(":")
                 grants[name.strip()] = access.strip()
-            return grants.get("contents") == "read" and all(v in ("read", "none") for v in grants.values())
+            return grants.get("contents") == "read" and all(
+                v in ("read", "none") for v in grants.values()
+            )
         return None
 
-    if any(re.match(r"^    continue-on-error:", line) and line.partition(":")[2].strip() != "false" for line in block):
+    if any(
+        re.match(r"^    continue-on-error:", line) and line.partition(":")[2].strip() != "false"
+        for line in block
+    ):
         wrong.append(f"{workflow}: the gates job must fail when a gate fails")
 
     effective = permissions(block, 4)
@@ -391,8 +396,9 @@ def restored_caches() -> tuple[list[str], int]:
         text = path.read_text(encoding="utf-8")
         name = str(path.relative_to(ROOT))
         for job in job_names(text):
-            block = "\n".join(line for line in job_block(text, job)
-                               if not line.lstrip().startswith("#"))
+            block = "\n".join(
+                line for line in job_block(text, job) if not line.lstrip().startswith("#")
+            )
             secrets = set(re.findall(r"secrets\.([A-Za-z0-9_]+)", block)) - {"GITHUB_TOKEN"}
             if not secrets and not re.search(r"(?m)^    environment:", block):
                 continue
@@ -401,8 +407,10 @@ def restored_caches() -> tuple[list[str], int]:
                 wrong.append(f"{name}: job '{job}' holds a secret and restores a Rust build cache")
             fetched = [what for what, pattern in FETCHES if re.search(pattern, block)]
             if fetched and not ("SSIGN_SHA256" in block and "Get-FileHash" in block):
-                wrong.append(f"{name}: job '{job}' holds a secret and {' and '.join(fetched)} "
-                             "without comparing a recorded digest")
+                wrong.append(
+                    f"{name}: job '{job}' holds a secret and {' and '.join(fetched)} "
+                    "without comparing a recorded digest"
+                )
     pins: dict[str, list[str]] = {}
     for workflow in SIGNING:
         text = (ROOT / workflow).read_text(encoding="utf-8")
@@ -423,21 +431,24 @@ def packaged_api(text: str) -> list[str]:
     This intentionally recognises one simple, unconditional step. Conditional
     execution or shell wrappers need an explicit review of this assertion.
     """
-    block = '\n'.join(job_block(text, 'release'))
-    parts = re.split(r'(?m)^      - ', block)[1:]
-    command = ('python scripts/check_packaged_api.py --bundle-dir '
-               '"${{ matrix.bundle-dir }}" --updater --report scratch/packaged-api.json')
-    found = [part for part in parts if re.search(
-        r'(?m)^        run: ' + re.escape(command) + r'$', part)]
+    block = "\n".join(job_block(text, "release"))
+    parts = re.split(r"(?m)^      - ", block)[1:]
+    command = (
+        "python scripts/check_packaged_api.py --bundle-dir "
+        '"${{ matrix.bundle-dir }}" --updater --report scratch/packaged-api.json'
+    )
+    found = [
+        part for part in parts if re.search(r"(?m)^        run: " + re.escape(command) + r"$", part)
+    ]
     if len(found) != 1:
-        return ['release: expected one unconditional packaged CLI/API check']
-    if not found[0].startswith(f'name: {PACKAGE_STEP}\n'):
-        return ['release: packaged CLI/API step name differs from the publication guard']
-    if re.search(r'(?m)^        (if|continue-on-error):', found[0]):
-        return ['release: packaged CLI/API check must run unconditionally and fail the job']
+        return ["release: expected one unconditional packaged CLI/API check"]
+    if not found[0].startswith(f"name: {PACKAGE_STEP}\n"):
+        return ["release: packaged CLI/API step name differs from the publication guard"]
+    if re.search(r"(?m)^        (if|continue-on-error):", found[0]):
+        return ["release: packaged CLI/API check must run unconditionally and fail the job"]
     # A job-level continue-on-error defeats an otherwise strict step.
-    if re.search(r'(?m)^    continue-on-error:', block):
-        return ['release: continue-on-error would bypass packaged CLI/API failures']
+    if re.search(r"(?m)^    continue-on-error:", block):
+        return ["release: continue-on-error would bypass packaged CLI/API failures"]
     return []
 
 
@@ -462,7 +473,9 @@ def leg_counts() -> list[str]:
         for number in re.findall(r'"(\d+) true"', path.read_text(encoding="utf-8")):
             seen += 1
             if int(number) != legs:
-                wrong.append(f'{path.name} asks for "{number} true" but ci.yml has {legs} gate legs')
+                wrong.append(
+                    f'{path.name} asks for "{number} true" but ci.yml has {legs} gate legs'
+                )
     if not seen:
         wrong.append('no workflow tests a CI run\'s legs ("N true") -- the scan found nothing')
     return wrong
@@ -480,11 +493,16 @@ def issue_titles() -> list[str]:
     wrong = []
     for name in ("audit.yml", "pdfium.yml"):
         lines = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8").splitlines()
-        titles = [ISSUE_TITLE, 'if [ "$REHEARSE" = true ]; then title="Rehearsal, nothing to do: $title"; fi']
+        titles = [
+            ISSUE_TITLE,
+            'if [ "$REHEARSE" = true ]; then title="Rehearsal, nothing to do: $title"; fi',
+        ]
         for title in titles:
             count = sum(line.strip() == title for line in lines)
             if count != 1:
-                wrong.append(f"{name} builds the candidate issue's title {count} times as `{title}`, not once")
+                wrong.append(
+                    f"{name} builds the candidate issue's title {count} times as `{title}`, not once"
+                )
     return wrong
 
 
@@ -536,7 +554,7 @@ def main() -> int:
             print(f"[FAIL] {workflow}'s '{JOB}' job has no steps -- the scan found nothing")
             return 1
         wrong = authority(workflow, block, path.read_text(encoding="utf-8"))
-        if workflow.endswith('/release.yml'):
+        if workflow.endswith("/release.yml"):
             wrong.extend(packaged_api(whole))
         if wrong:
             for line in wrong:
@@ -548,8 +566,10 @@ def main() -> int:
         print(f"[OK]   both '{JOB}' jobs run the same {len(left)} steps, in the same order")
         print(f"[OK]   both read-only, both installing {PINNED_TOOLS}")
         print("[OK]   audit.yml and pdfium.yml name a PDFium candidate's issue with the same line")
-        print(f"[OK]   none of the {secret_jobs} jobs that hold a secret restores an unchecked cache, "
-              "and the signing client's pins agree")
+        print(
+            f"[OK]   none of the {secret_jobs} jobs that hold a secret restores an unchecked cache, "
+            "and the signing client's pins agree"
+        )
         print(
             f"[OK]   all {checked_out} checkout(s) across {len(WORKFLOWS) + len(others)} "
             f"workflows persist no credential"
@@ -570,8 +590,8 @@ def main() -> int:
             at = next((n for n, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
             start = max(0, at - 40)
             print(f"->     they part at character {at}:")
-            print(f"->       {WORKFLOWS[0]}: ...{a[start:at + 60]}")
-            print(f"->       {WORKFLOWS[1]}: ...{b[start:at + 60]}")
+            print(f"->       {WORKFLOWS[0]}: ...{a[start : at + 60]}")
+            print(f"->       {WORKFLOWS[1]}: ...{b[start : at + 60]}")
     return 1
 
 

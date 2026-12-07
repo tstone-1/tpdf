@@ -67,12 +67,38 @@ import time
 import urllib.request
 from pathlib import Path
 
-from installed_check import (APP_KEY, NAME, PDF_CLASS, UNINSTALL_KEY, WM_CLOSE, Checks, RanOut,
-                             already_installed, bounded, descendants, installed_engine, processes,
-                             registry, tool, uninstall, window_titles)
+from installed_check import (
+    APP_KEY,
+    NAME,
+    PDF_CLASS,
+    UNINSTALL_KEY,
+    WM_CLOSE,
+    Checks,
+    RanOut,
+    already_installed,
+    bounded,
+    descendants,
+    installed_engine,
+    processes,
+    registry,
+    tool,
+    uninstall,
+    window_titles,
+)
 from live_output import stream_results
 from win_modules import mapped_engines
-from update_log import isolated_session, log_timestamp, relaunched_answer, SECOND_START_S, UpdateAttempt, explain, has_open_tab, last_launch, offered_button, served_old
+from update_log import (
+    isolated_session,
+    log_timestamp,
+    relaunched_answer,
+    SECOND_START_S,
+    UpdateAttempt,
+    explain,
+    has_open_tab,
+    last_launch,
+    offered_button,
+    served_old,
+)
 
 LATEST = "https://github.com/tstone-1/tpdf/releases/latest/download/latest.json"
 
@@ -116,13 +142,28 @@ foreach ($button in $root.FindAll([System.Windows.Automation.TreeScope]::Descend
 
 def buttons(script: Path, window: int, press: str = "") -> list[str]:
     """What the automation script printed for one window."""
-    command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-               "-Window", str(window)]
+    command = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-Window",
+        str(window),
+    ]
     if press:
         command += ["-Press", press]
     try:
-        ran = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=60, check=False)
+        ran = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=60,
+            check=False,
+        )
     except subprocess.TimeoutExpired as e:
         raise RanOut("the window's buttons could not be read within 60 s") from e
     return [line.strip() for line in ran.stdout.splitlines() if line.strip()]
@@ -179,8 +220,9 @@ def close(pids: list[int]) -> list[int]:
     return killed
 
 
-def start(folder: Path, pdf: Path, env: dict[str, str], scratch: Path, old: str,
-          wait: float) -> tuple[subprocess.Popen[bytes], int]:
+def start(
+    folder: Path, pdf: Path, env: dict[str, str], scratch: Path, old: str, wait: float
+) -> tuple[subprocess.Popen[bytes], int]:
     """Starts the installed old copy on the document; its window, or 0 when none came."""
     app = subprocess.Popen([str(folder / "tpdf.exe"), str(pdf)], env=env, cwd=str(scratch))
     window = 0
@@ -206,8 +248,17 @@ def offers(script: Path, window: int, version: str, wait: float) -> list[str]:
     return seen
 
 
-def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new: str,
-           wait: float, press: bool, attempt: UpdateAttempt) -> None:
+def update(
+    checks: Checks,
+    folder: Path,
+    pdf: Path,
+    scratch: Path,
+    old: str,
+    new: str,
+    wait: float,
+    press: bool,
+    attempt: UpdateAttempt,
+) -> None:
     """`attempt` receives the first launch's answer and the outcome of a retry."""
     from win_modules import modules_of
 
@@ -228,9 +279,11 @@ def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new
         attempt.answer = last_launch(log)
         if not offer and served_old(log):
             attempt.second_offer = False
-            print(f"[INFO] {old} was told it is current ({explain(log)}), while latest.json "
-                  f"offers {new}; it asks once per launch, so it is started again in "
-                  f"{SECOND_START_S} s, once")
+            print(
+                f"[INFO] {old} was told it is current ({explain(log)}), while latest.json "
+                f"offers {new}; it asks once per launch, so it is started again in "
+                f"{SECOND_START_S} s, once"
+            )
             close([app.pid])
             time.sleep(SECOND_START_S)
             app, window = start(folder, pdf, env, scratch, old, wait)
@@ -238,8 +291,11 @@ def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new
             seen = offers(script, window, new, wait) if window else []
             offer = offered_button(seen, new)
             attempt.second_offer = bool(offer)
-        checks.note(bool(offer), f"the window offers version {new}",
-                    f"{len(seen)} buttons read" if seen else "no button could be read")
+        checks.note(
+            bool(offer),
+            f"the window offers version {new}",
+            f"{len(seen)} buttons read" if seen else "no button could be read",
+        )
         if not offer:
             print(f"[INFO] the application's own update checks: {explain(scratch / 'tpdf.log')}")
             return
@@ -269,8 +325,12 @@ def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new
         while time.monotonic() < deadline:
             again = [pid for pid in copies(folder) if pid != app.pid]
             started.extend(pid for pid in again if pid not in started)
-            windows = [(hwnd, pid) for pid in again for hwnd, caption in window_titles(pid)
-                       if caption.startswith(title)]
+            windows = [
+                (hwnd, pid)
+                for pid in again
+                for hwnd, caption in window_titles(pid)
+                if caption.startswith(title)
+            ]
             for root in again:
                 for pid in descendants(root):
                     if paths := mapped_engines(modules_of(pid)):
@@ -279,15 +339,24 @@ def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new
             if windows and installed_engine(workers, engine) and named:
                 break
             time.sleep(0.3)
-        checks.note(bool(again), "the installer starts the application again",
-                    f"from {folder}" if again else "no copy from the install folder is running")
-        checks.note(bool(windows), f"a window titled '{title}' is shown",
-                    "" if windows else f"saw {[t for p in again for _, t in window_titles(p)]}")
-        checks.note(bool(named), "the document is open again, from under a folder with a space",
-                    str(pdf))
-        checks.note(installed_engine(workers, engine),
-                    "a worker of the new copy has the installed PDFium mapped",
-                    ", ".join(sorted(set().union(*workers.values()))))
+        checks.note(
+            bool(again),
+            "the installer starts the application again",
+            f"from {folder}" if again else "no copy from the install folder is running",
+        )
+        checks.note(
+            bool(windows),
+            f"a window titled '{title}' is shown",
+            "" if windows else f"saw {[t for p in again for _, t in window_titles(p)]}",
+        )
+        checks.note(
+            bool(named), "the document is open again, from under a folder with a space", str(pdf)
+        )
+        checks.note(
+            installed_engine(workers, engine),
+            "a worker of the new copy has the installed PDFium mapped",
+            ", ".join(sorted(set().union(*workers.values()))),
+        )
         said = tool(folder / "tpdf-cli.exe", "--version").stdout.strip()
         checks.note(said.endswith(new), f"the installed tool is version {new}", said)
 
@@ -301,10 +370,15 @@ def update(checks: Checks, folder: Path, pdf: Path, scratch: Path, old: str, new
             while not now and time.monotonic() < asked_until:
                 now = buttons(script, windows[0][0])
                 time.sleep(1)
-            checks.note(completed == "current" and any(line.startswith("BUTTON ") for line in now) and not any(
-                            line.startswith(("BUTTON Update to ", "BUTTON Update auf ")) for line in now),
-                        "the new copy offers no update",
-                        f"launch check: {completed or 'no answer'}; {len(now)} buttons read")
+            checks.note(
+                completed == "current"
+                and any(line.startswith("BUTTON ") for line in now)
+                and not any(
+                    line.startswith(("BUTTON Update to ", "BUTTON Update auf ")) for line in now
+                ),
+                "the new copy offers no update",
+                f"launch check: {completed or 'no answer'}; {len(now)} buttons read",
+            )
     finally:
         running = [pid for pid in copies(folder)]
         close(sorted(set(running) | ({app.pid} if app.poll() is None else set())))
@@ -316,8 +390,11 @@ def main() -> int:
     parser.add_argument("installer", help="the installer of the release before the published one")
     parser.add_argument("pdf")
     parser.add_argument("--wait", type=float, default=60, help="seconds to wait for a window")
-    parser.add_argument("--control", choices=["no-press"],
-                        help="break one thing on purpose; exit 0 when exactly its checks fail")
+    parser.add_argument(
+        "--control",
+        choices=["no-press"],
+        help="break one thing on purpose; exit 0 when exactly its checks fail",
+    )
     args = parser.parse_args()
 
     if sys.platform != "win32":
@@ -341,7 +418,9 @@ def main() -> int:
         print(f"[ERROR] {e}")
         return 2
     if new == old:
-        print(f"[ERROR] latest.json offers {new}, which is the installer given; give the one before")
+        print(
+            f"[ERROR] latest.json offers {new}, which is the installer given; give the one before"
+        )
         return 2
     listing = registry(UNINSTALL_KEY)
     if listing is not None:
@@ -375,8 +454,17 @@ def main() -> int:
                 checks.note(code == 0, "the installer ends with exit code 0", f"exit {code}")
                 said = tool(folder / "tpdf-cli.exe", "--version").stdout.strip()
                 checks.note(said.endswith(old), f"the installed tool is version {old}", said)
-                update(checks, folder, document, scratch, old, new, args.wait,
-                       press=control != "no-press", attempt=attempt)
+                update(
+                    checks,
+                    folder,
+                    document,
+                    scratch,
+                    old,
+                    new,
+                    args.wait,
+                    press=control != "no-press",
+                    attempt=attempt,
+                )
             except (RanOut, RuntimeError, OSError) as e:
                 checks.note(False, "every step ends, and within its time limit", str(e))
             finally:
@@ -388,15 +476,23 @@ def main() -> int:
         unexpected = [n for n in checks.failed if not any(n.startswith(e) for e in NO_PRESS)]
         missing = [e for e in NO_PRESS if not any(n.startswith(e) for n in checks.failed)]
         if unexpected or missing:
-            print(f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
-                  f"failed but should not have: {unexpected or 'nothing'}")
+            print(
+                f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
+                f"failed but should not have: {unexpected or 'nothing'}"
+            )
             return 1
-        print(f"[OK] control '{control}': what it is aimed at failed ({len(NO_PRESS)}), and nothing else")
+        print(
+            f"[OK] control '{control}': what it is aimed at failed ({len(NO_PRESS)}), and nothing else"
+        )
         return 0
     if checks.failed:
-        print(f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {first}")
+        print(
+            f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {first}"
+        )
         return 1
-    print(f"[OK] {checks.count}/{checks.count} checks passed: {old} updated itself to {new}; {first}")
+    print(
+        f"[OK] {checks.count}/{checks.count} checks passed: {old} updated itself to {new}; {first}"
+    )
     return 0
 
 

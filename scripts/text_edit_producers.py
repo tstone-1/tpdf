@@ -20,6 +20,7 @@ header cells; the independent structure comparison covers their IDTree and links
 make_textedit_embedded.py --check <before> <after> --float32 also
 compares the complete tag graph, accounting for the writer's numeric precision.
 """
+
 import argparse
 from collections import Counter
 import hashlib
@@ -63,31 +64,57 @@ def inventory(path):
         for name, ref in page.get("/Resources", {}).get("/Font", {}).items():
             font = ref.get_object()
             descendants = [child.get_object() for child in font.get("/DescendantFonts", [])]
-            fonts.append({
-                "resource": str(name), "subtype": str(font.get("/Subtype", "")),
-                "encoding": str(font.get("/Encoding", "")),
-                "to_unicode": "/ToUnicode" in font,
-                "descendants": [{"subtype": str(child.get("/Subtype", "")),
-                                 "cid_to_gid": str(child.get("/CIDToGIDMap", ""))}
-                                for child in descendants],
-            })
+            fonts.append(
+                {
+                    "resource": str(name),
+                    "subtype": str(font.get("/Subtype", "")),
+                    "encoding": str(font.get("/Encoding", "")),
+                    "to_unicode": "/ToUnicode" in font,
+                    "descendants": [
+                        {
+                            "subtype": str(child.get("/Subtype", "")),
+                            "cid_to_gid": str(child.get("/CIDToGIDMap", "")),
+                        }
+                        for child in descendants
+                    ],
+                }
+            )
         content = page.get_contents()
-        operators = Counter(op.decode("ascii") for _, op in ContentStream(content, reader).operations) if content is not None else Counter()
+        operators = (
+            Counter(op.decode("ascii") for _, op in ContentStream(content, reader).operations)
+            if content is not None
+            else Counter()
+        )
         # No document text or metadata is emitted in the report.
         text = " ".join(page.extract_text().split())
         if text not in ("", "SYNTHETIC FIRST SYNTHETIC SECOND"):
             raise ValueError("expected the two synthetic lines or a blank control")
-        pages.append({"fonts": fonts, "operators": dict(sorted(operators.items())),
-                      "synthetic_text": bool(text)})
-    return {"pages": pages, "tagged": "/StructTreeRoot" in root,
-            "roles": dict(sorted(roles.items())), "structure_keys": sorted(attributes)}
+        pages.append(
+            {
+                "fonts": fonts,
+                "operators": dict(sorted(operators.items())),
+                "synthetic_text": bool(text),
+            }
+        )
+    return {
+        "pages": pages,
+        "tagged": "/StructTreeRoot" in root,
+        "roles": dict(sorted(roles.items())),
+        "structure_keys": sorted(attributes),
+    }
 
 
 def survey(path, probe):
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     measured = inventory(path)
-    run = subprocess.run([str(probe), "--inspect", str(path)], capture_output=True,
-                         text=True, encoding="utf-8", timeout=60, check=True)
+    run = subprocess.run(
+        [str(probe), "--inspect", str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+        check=True,
+    )
     verdict = json.loads(run.stdout)
     if verdict.get("page") != 0 or verdict.get("status") not in ("editable", "refused", "no_runs"):
         raise ValueError("invalid worker inspection verdict")

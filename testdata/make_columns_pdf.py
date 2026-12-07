@@ -163,8 +163,7 @@ def build(path: str) -> "list[dict]":
     """Writes the three-page fixture and returns what each page should read as."""
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     pages_ref = pdf.reserve()
 

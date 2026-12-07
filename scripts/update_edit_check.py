@@ -75,17 +75,31 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from installed_check import (APP_KEY, NAME, PDF_CLASS, UNINSTALL_KEY, Checks, RanOut,
-                             already_installed, bounded, processes, registry, tool, uninstall,
-                             window_titles)
+from installed_check import (
+    APP_KEY,
+    NAME,
+    PDF_CLASS,
+    UNINSTALL_KEY,
+    Checks,
+    RanOut,
+    already_installed,
+    bounded,
+    processes,
+    registry,
+    tool,
+    uninstall,
+    window_titles,
+)
 from live_output import stream_results
-from update_check import (buttons, close, copies, offered, offers, isolated_session,
-                          start)
+from update_check import buttons, close, copies, offered, offers, isolated_session, start
 from update_log import SECOND_START_S, explain, offered_button, served_old
 
 # The checks a `--control edit-after` run must fail, and the one that a copy
 # before 26.11.10 fails in every run (it said nothing when a download broke).
-EDIT_AFTER = ["the saved page reads /Rotate 90", "after the update the saved page still reads /Rotate 90"]
+EDIT_AFTER = [
+    "the saved page reads /Rotate 90",
+    "after the update the saved page still reads /Rotate 90",
+]
 SAYS_FAILURE = "the copy says the update was not installed"
 SAYS_FROM = (26, 11, 10)
 
@@ -137,21 +151,37 @@ foreach ($e in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,
 
 
 def elements(script: Path, window: int, press: str = "", expandable: bool = False) -> list[str]:
-    command = ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-               "-Window", str(window)]
+    command = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        str(script),
+        "-Window",
+        str(window),
+    ]
     if press:
         command += ["-Press", press]
     if expandable:
         command += ["-Expandable"]
     try:
-        ran = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
-                             errors="replace", timeout=90, check=False)
+        ran = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=90,
+            check=False,
+        )
     except subprocess.TimeoutExpired as e:
         raise RanOut("the window's elements could not be read within 90 s") from e
     return [line.strip() for line in ran.stdout.splitlines() if line.strip()]
 
 
 # --- The document --------------------------------------------------------------------------
+
 
 def one_page_pdf() -> bytes:
     """A one-page document with no `/Rotate`, its cross-reference table computed."""
@@ -172,7 +202,10 @@ def one_page_pdf() -> bytes:
     xref = len(out)
     out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
     out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
-    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objects) + 1, xref)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (
+        len(objects) + 1,
+        xref,
+    )
     return bytes(out)
 
 
@@ -184,6 +217,7 @@ def rotation(pdf: Path) -> str:
 
 # --- The proxy ----------------------------------------------------------------------------
 
+
 class Tunnels(socketserver.ThreadingTCPServer):
     """A CONNECT proxy that can pace and cut what comes back."""
 
@@ -192,12 +226,12 @@ class Tunnels(socketserver.ThreadingTCPServer):
 
     def __init__(self) -> None:
         super().__init__(("127.0.0.1", 0), Tunnel)
-        self.mode = "open"          # "open", or "slow" to pace and cut
-        self.rate = 150 * 1024      # bytes a second, in "slow"
-        self.cut_after = 3 << 20    # bytes back on one tunnel, in "slow"
+        self.mode = "open"  # "open", or "slow" to pace and cut
+        self.rate = 150 * 1024  # bytes a second, in "slow"
+        self.cut_after = 3 << 20  # bytes back on one tunnel, in "slow"
         self.hosts: list[str] = []
-        self.largest = 0            # the most bytes one tunnel carried back
-        self.cut = 0                # tunnels cut
+        self.largest = 0  # the most bytes one tunnel carried back
+        self.cut = 0  # tunnels cut
         self.lock = threading.Lock()
 
 
@@ -261,9 +295,14 @@ class Tunnel(socketserver.BaseRequestHandler):
 
 # --- The run ------------------------------------------------------------------------------
 
+
 def header(script: Path, window: int) -> list[str]:
     """The names of the window's buttons."""
-    return [line.removeprefix("BUTTON ") for line in buttons(script, window) if line.startswith("BUTTON ")]
+    return [
+        line.removeprefix("BUTTON ")
+        for line in buttons(script, window)
+        if line.startswith("BUTTON ")
+    ]
 
 
 def dialog(pid: int, title: str, wait: float) -> int:
@@ -289,11 +328,28 @@ class Labels:
     failure: str
 
 
-ENGLISH = Labels("Pages", "Rotate page clockwise", "Unsaved changes", "Save", "Install update",
-                 "Discard and install", "Keep open", "Downloading update", "could not be installed")
-GERMAN = Labels("Seiten", "Seite im Uhrzeigersinn drehen", "Nicht gespeicherte Änderungen", "Speichern",
-                "Update installieren", "Verwerfen und installieren", "Geöffnet lassen",
-                "Update wird heruntergeladen", "konnte nicht installiert werden")
+ENGLISH = Labels(
+    "Pages",
+    "Rotate page clockwise",
+    "Unsaved changes",
+    "Save",
+    "Install update",
+    "Discard and install",
+    "Keep open",
+    "Downloading update",
+    "could not be installed",
+)
+GERMAN = Labels(
+    "Seiten",
+    "Seite im Uhrzeigersinn drehen",
+    "Nicht gespeicherte Änderungen",
+    "Speichern",
+    "Update installieren",
+    "Verwerfen und installieren",
+    "Geöffnet lassen",
+    "Update wird heruntergeladen",
+    "konnte nicht installiert werden",
+)
 
 
 def turn(script: Path, window: int, labels: Labels) -> str:
@@ -311,7 +367,10 @@ def turn(script: Path, window: int, labels: Labels) -> str:
     time.sleep(0.5)
     pressed = elements(script, window, press=labels.rotate)
     found = next((line for line in pressed if line.startswith(("PRESSED|", "REFUSED|"))), None)
-    return found or f"{labels.rotate} not found; page controls: {[l for l in pressed if labels.rotate in l][:12]}"
+    return (
+        found
+        or f"{labels.rotate} not found; page controls: {[l for l in pressed if labels.rotate in l][:12]}"
+    )
 
 
 def check_rotation(checks: Checks, angle: str, after_update: bool, control: str | None) -> None:
@@ -329,7 +388,9 @@ def edit(script: Path, window: int, name: str, labels: Labels) -> tuple[bool, st
     nothing said so. So the tab must be there first, and the marker after.
     """
     deadline = time.monotonic() + 30
-    while time.monotonic() < deadline and not any(name in line for line in elements(script, window)):
+    while time.monotonic() < deadline and not any(
+        name in line for line in elements(script, window)
+    ):
         time.sleep(1)
     said = turn(script, window, labels)
     if not said.startswith("PRESSED|"):
@@ -345,7 +406,9 @@ def save(script: Path, window: int, pdf: Path, labels: Labels) -> tuple[bool, st
     """Presses the header's Save; whether the file was then written."""
     before = pdf.stat().st_mtime_ns
     pressed = elements(script, window, press=labels.save)
-    said = next((line for line in pressed if line.startswith(("PRESSED|", "REFUSED|"))), "Save not found")
+    said = next(
+        (line for line in pressed if line.startswith(("PRESSED|", "REFUSED|"))), "Save not found"
+    )
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline and pdf.stat().st_mtime_ns == before:
         time.sleep(0.3)
@@ -384,25 +447,46 @@ def answer(checks: Checks, script: Path, pid: int, asked: int, choice: str, labe
     gone_by = time.monotonic() + 10
     while dialog(pid, labels.title, 0.5) and time.monotonic() < gone_by:
         pass
-    return checks.note(not dialog(pid, labels.title, 0.5), f"{choice} closes the question",
-                       f"button {choices[choice]} posted")
+    return checks.note(
+        not dialog(pid, labels.title, 0.5),
+        f"{choice} closes the question",
+        f"button {choices[choice]} posted",
+    )
 
 
 def version_of(name: str) -> tuple[int, ...]:
     return tuple(int(part) for part in name.split("."))
 
 
-def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, old: str, new: str,
-        wait: float, control: str | None, result: dict[str, str]) -> None:
+def run(
+    checks: Checks,
+    proxy: Tunnels,
+    folder: Path,
+    pdf: Path,
+    scratch: Path,
+    old: str,
+    new: str,
+    wait: float,
+    control: str | None,
+    result: dict[str, str],
+) -> None:
     script = scratch / "buttons.ps1"
     from update_check import AUTOMATION
+
     script.write_text(AUTOMATION, encoding="utf-8")
     everything = scratch / "elements.ps1"
     everything.write_text(ELEMENTS, encoding="utf-8")
     log = scratch / "tpdf.log"
     address = f"http://127.0.0.1:{proxy.server_address[1]}"
-    env = dict(os.environ, TPDF_SESSION_FILE=str(scratch / "session.json"), TPDF_LOG_FILE=str(log),
-               HTTPS_PROXY=address, HTTP_PROXY=address, ALL_PROXY=address, NO_PROXY="")
+    env = dict(
+        os.environ,
+        TPDF_SESSION_FILE=str(scratch / "session.json"),
+        TPDF_LOG_FILE=str(log),
+        HTTPS_PROXY=address,
+        HTTP_PROXY=address,
+        ALL_PROXY=address,
+        NO_PROXY="",
+    )
 
     print(f"--- {old} opens the document, through the proxy at {address} ---")
     app, window = start(folder, pdf, env, scratch, old, wait)
@@ -412,7 +496,9 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
             return
         seen = offers(script, window, new, wait)
         if not offered_button(seen, new) and served_old(log):
-            print(f"[INFO] {old} was told it is current ({explain(log)}); started again in {SECOND_START_S} s")
+            print(
+                f"[INFO] {old} was told it is current ({explain(log)}); started again in {SECOND_START_S} s"
+            )
             close([app.pid])
             time.sleep(SECOND_START_S)
             app, window = start(folder, pdf, env, scratch, old, wait)
@@ -420,8 +506,11 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         offer = offered_button(seen, new)
         checks.note(bool(offer), f"the window offers version {new}")
         through = sorted(set(proxy.hosts))
-        if not checks.note(any("github" in h for h in through),
-                           "the updater's requests went through the proxy", ", ".join(through) or "none"):
+        if not checks.note(
+            any("github" in h for h in through),
+            "the updater's requests went through the proxy",
+            ", ".join(through) or "none",
+        ):
             return
         if not offer:
             return
@@ -432,7 +521,9 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         # which installs without asking, cannot finish an install either.
         proxy.mode = "slow"
         turned, said = edit(everything, window, pdf.name, labels)
-        if not checks.note(turned, f"{labels.rotate} turns the page, and the tab marks unsaved changes", said):
+        if not checks.note(
+            turned, f"{labels.rotate} turns the page, and the tab marks unsaved changes", said
+        ):
             return
         pressed = buttons(script, window, press=offer)
         checks.note(f"PRESSED {offer}" in pressed, "the offer is pressed")
@@ -440,16 +531,23 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         if not checks.note(bool(asked), "the question 'Install update' comes"):
             return
         said = elements(everything, asked)
-        checks.note(any(pdf.name in line for line in said), "the question names the document",
-                    "; ".join(said[:6]))
+        checks.note(
+            any(pdf.name in line for line in said),
+            "the question names the document",
+            "; ".join(said[:6]),
+        )
         if not answer(checks, everything, app.pid, asked, labels.keep, labels):
             return
         time.sleep(1)
-        checks.note(app.poll() is None and offer in header(script, window),
-                    "after Keep open the copy runs and the offer is still there")
+        checks.note(
+            app.poll() is None and offer in header(script, window),
+            "after Keep open the copy runs and the offer is still there",
+        )
 
-        print(f"--- the question answered Discard and install; the proxy paces to "
-              f"{proxy.rate // 1024} KB/s and cuts at {proxy.cut_after >> 20} MB ---")
+        print(
+            f"--- the question answered Discard and install; the proxy paces to "
+            f"{proxy.rate // 1024} KB/s and cuts at {proxy.cut_after >> 20} MB ---"
+        )
         buttons(script, window, press=offer)
         asked = dialog(app.pid, labels.title, 20)
         if not checks.note(bool(asked), "the question comes again, so the edit is still unsaved"):
@@ -461,18 +559,24 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         while time.monotonic() < deadline and not downloading:
             downloading = [b for b in header(script, window) if b.startswith(labels.downloading)]
             time.sleep(0.5)
-        checks.note(bool(downloading), "the header says the update is downloading", ", ".join(downloading))
+        checks.note(
+            bool(downloading), "the header says the update is downloading", ", ".join(downloading)
+        )
         if control != "edit-after":
             during = [turn(everything, window, labels) for _ in range(2)]
             still = any(b.startswith(labels.downloading) for b in header(script, window))
-            checks.note(still, "the download still runs after two tries to turn the page",
-                        "; ".join(during))
+            checks.note(
+                still, "the download still runs after two tries to turn the page", "; ".join(during)
+            )
             # `REFUSED|<name>|disabled` and not any refusal: a press refused
             # because the control has no Invoke, or threw, is not the edit
             # commands being disabled, and would pass this with the download
             # not holding them at all.
-            checks.note(all(said.startswith("REFUSED|") and said.endswith("|disabled") for said in during),
-                        "the edit commands are disabled while the download runs", "; ".join(during))
+            checks.note(
+                all(said.startswith("REFUSED|") and said.endswith("|disabled") for said in during),
+                "the edit commands are disabled while the download runs",
+                "; ".join(during),
+            )
 
         print("--- the proxy cuts the download ---")
         deadline = time.monotonic() + wait * 3
@@ -481,7 +585,9 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
             if not any(b.startswith(labels.downloading) for b in now):
                 break
             time.sleep(1)
-        checks.note(proxy.cut > 0, "the proxy cut the download", f"largest tunnel {proxy.largest:,} bytes")
+        checks.note(
+            proxy.cut > 0, "the proxy cut the download", f"largest tunnel {proxy.largest:,} bytes"
+        )
         checks.note(app.poll() is None, "the copy keeps running after the download broke")
         if app.poll() is not None:
             return
@@ -493,7 +599,9 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         if control == "edit-after":
             for n in range(2):
                 pressed = turn(everything, window, labels)
-                checks.note(pressed.startswith("PRESSED|"), f"control rotation {n + 1} is pressed", pressed)
+                checks.note(
+                    pressed.startswith("PRESSED|"), f"control rotation {n + 1} is pressed", pressed
+                )
 
         print("--- the reader saves ---")
         written, said = save(everything, window, pdf, labels)
@@ -506,9 +614,11 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         # Gone is not enough: `close` kills a copy still there after 20 s,
         # which is exactly what a copy that asked would be.
         killed = close([app.pid])
-        checks.note(app.poll() is not None and not killed,
-                    "the copy closes without asking, nothing being unsaved",
-                    f"killed after 20 s: {killed}" if killed else "")
+        checks.note(
+            app.poll() is not None and not killed,
+            "the copy closes without asking, nothing being unsaved",
+            f"killed after 20 s: {killed}" if killed else "",
+        )
         app, window = start(folder, pdf, env, scratch, old, wait)
         seen = offers(script, window, new, wait) if window else []
         if not checks.note(f"BUTTON {offer}" in seen, f"the second start offers '{offer}'"):
@@ -525,12 +635,16 @@ def run(checks: Checks, proxy: Tunnels, folder: Path, pdf: Path, scratch: Path, 
         windows: list[tuple[int, str]] = []
         deadline = time.monotonic() + wait * 3
         while time.monotonic() < deadline and not windows:
-            windows = [t for pid in copies(folder) for t in window_titles(pid) if t[1].startswith(title)]
+            windows = [
+                t for pid in copies(folder) for t in window_titles(pid) if t[1].startswith(title)
+            ]
             time.sleep(0.5)
         checks.note(bool(windows), f"the installer starts '{title}'")
         said = tool(folder / "tpdf-cli.exe", "--version").stdout.strip()
         checks.note(said.endswith(new), f"the installed tool is version {new}", said)
-        result["eventual"] = f"installed {new} on the second attempt" if windows else "not installed"
+        result["eventual"] = (
+            f"installed {new} on the second attempt" if windows else "not installed"
+        )
         check_rotation(checks, rotation(pdf), True, control)
     finally:
         running = copies(folder)
@@ -542,10 +656,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("installer", help="the installer of a release before the published one")
     parser.add_argument("--wait", type=float, default=60, help="seconds to wait for a window")
-    parser.add_argument("--rate", type=int, default=150, help="KB/s the proxy passes the download at")
+    parser.add_argument(
+        "--rate", type=int, default=150, help="KB/s the proxy passes the download at"
+    )
     parser.add_argument("--cut-after", type=int, default=3, help="MB after which the proxy cuts it")
-    parser.add_argument("--control", choices=["edit-after"],
-                        help="break one thing on purpose; exit 0 when exactly its checks fail")
+    parser.add_argument(
+        "--control",
+        choices=["edit-after"],
+        help="break one thing on purpose; exit 0 when exactly its checks fail",
+    )
     args = parser.parse_args()
 
     if sys.platform != "win32":
@@ -602,7 +721,18 @@ def main() -> int:
                 print(f"--- latest.json offers {new}; installing {old} into {folder} ---")
                 code = bounded(f'"{installer}" /S /D={folder}', "the installer", 300)
                 checks.note(code == 0, "the installer ends with exit code 0", f"exit {code}")
-                run(checks, proxy, folder, document, scratch, old, new, args.wait, args.control, result)
+                run(
+                    checks,
+                    proxy,
+                    folder,
+                    document,
+                    scratch,
+                    old,
+                    new,
+                    args.wait,
+                    args.control,
+                    result,
+                )
             except (RanOut, RuntimeError, OSError) as e:
                 checks.note(False, "every step ends, and within its time limit", str(e))
             finally:
@@ -620,13 +750,17 @@ def main() -> int:
         unexpected = [n for n in checks.failed if n not in EDIT_AFTER and n not in known]
         missing = [n for n in EDIT_AFTER if n not in checks.failed]
         if unexpected or missing:
-            print(f"[FAIL] control: did not fail but should have: {missing or 'nothing'}; "
-                  f"failed but should not have: {unexpected or 'nothing'}")
+            print(
+                f"[FAIL] control: did not fail but should have: {missing or 'nothing'}; "
+                f"failed but should not have: {unexpected or 'nothing'}"
+            )
             return 1
         print(f"[OK] control: what it is aimed at failed ({len(EDIT_AFTER)}), and nothing else")
         return 0
     if checks.failed:
-        print(f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {summary}")
+        print(
+            f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {summary}"
+        )
         return 1
     print(f"[OK] {checks.count}/{checks.count} checks passed; {summary}")
     return 0

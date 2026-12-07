@@ -57,7 +57,6 @@ def main() -> int:
     if not require_visible_session():
         return 1
 
-
     env = dict(os.environ, TPDF_SCROLLBENCH=args.pdf)
     for assignment in args.set:
         key, _, value = assignment.partition("=")

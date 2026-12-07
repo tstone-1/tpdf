@@ -25,13 +25,21 @@ them wrong the other way round: the Latin word in place, the Hebrew words
 reversed. Upstream keeps the Hebrew phrase intact and moves the Latin word to
 the far end, so a Hebrew phrase in such a line stays searchable.
 """
+
 import argparse
 import json
 from pathlib import Path
 
 ORDINARY = {
-    "arabic.pdf", "arabic-forms.pdf", "arabic-shaped.pdf", "arabic-latin.pdf",
-    "hebrew.pdf", "hebrew-latin.pdf", "arabic-numbers.pdf", "latin.pdf", "latin-hebrew.pdf",
+    "arabic.pdf",
+    "arabic-forms.pdf",
+    "arabic-shaped.pdf",
+    "arabic-latin.pdf",
+    "hebrew.pdf",
+    "hebrew-latin.pdf",
+    "arabic-numbers.pdf",
+    "latin.pdf",
+    "latin-hebrew.pdf",
 }
 # Known wrong extractions, pinned exactly (escaped, so the source stays ASCII).
 LIMITATIONS = {
@@ -66,14 +74,23 @@ def verify(manifest, observed):
             raise ValueError(f"{name}: text and character indices disagree")
         if name in LIMITATIONS:
             if seen["text"] == case["expected"]:
-                raise ValueError(f"{name}: known limitation now extracts correctly; move it to ORDINARY")
+                raise ValueError(
+                    f"{name}: known limitation now extracts correctly; move it to ORDINARY"
+                )
             if seen["text"] != LIMITATIONS[name]:
-                raise ValueError(f"{name}: known limitation changed{shown(seen['text'], LIMITATIONS[name], case['expected'])}")
+                raise ValueError(
+                    f"{name}: known limitation changed{shown(seen['text'], LIMITATIONS[name], case['expected'])}"
+                )
         elif seen["text"] != case["expected"]:
-            raise ValueError(f"{name}: extracted text differs from the authored text"
-                             f"{shown(seen['text'], case['expected'])}")
-    return {"cases": len(inventory), "ordinary_correct": len(ORDINARY),
-            "known_limitations_unchanged": len(LIMITATIONS)}
+            raise ValueError(
+                f"{name}: extracted text differs from the authored text"
+                f"{shown(seen['text'], case['expected'])}"
+            )
+    return {
+        "cases": len(inventory),
+        "ordinary_correct": len(ORDINARY),
+        "known_limitations_unchanged": len(LIMITATIONS),
+    }
 
 
 def main():
@@ -81,8 +98,10 @@ def main():
     parser.add_argument("--fixtures", type=Path, required=True)
     parser.add_argument("--observed", type=Path, required=True)
     args = parser.parse_args()
-    result = verify(json.loads((args.fixtures / "manifest.json").read_text(encoding="utf-8")),
-                    json.loads(args.observed.read_text(encoding="utf-8")))
+    result = verify(
+        json.loads((args.fixtures / "manifest.json").read_text(encoding="utf-8")),
+        json.loads(args.observed.read_text(encoding="utf-8")),
+    )
     print("[OK] " + json.dumps(result, sort_keys=True))
 
 

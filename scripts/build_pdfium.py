@@ -22,6 +22,7 @@ upstream's text tests are emitted. The source is built unpatched: until
 8066-tpdf.1 a control and a patched candidate were built and compared, and
 pdfium_verify.py says why that ended. This script neither publishes nor changes vendor/pdfium.
 """
+
 import argparse
 import gzip
 import hashlib
@@ -53,10 +54,17 @@ def write_json(path, value):
 
 def run(args, cwd, env=None, *, capture=False, timeout=7200):
     print("[..] " + str(args[0]) + " " + " ".join(map(str, args[1:3])), flush=True)
-    result = subprocess.run(list(map(str, args)), cwd=cwd, env=env,
-                            text=True, encoding="utf-8", errors="replace", timeout=timeout,
-                            stdout=subprocess.PIPE if capture else None,
-                            stderr=subprocess.STDOUT if capture else None)
+    result = subprocess.run(
+        list(map(str, args)),
+        cwd=cwd,
+        env=env,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=timeout,
+        stdout=subprocess.PIPE if capture else None,
+        stderr=subprocess.STDOUT if capture else None,
+    )
     if capture and result.returncode:
         print(result.stdout, flush=True)
     result.check_returncode()
@@ -85,20 +93,34 @@ def fixtures(work, pins, env):
     download(pins["font_url"], pins["font_archive_sha256"], archive)
     # Extract only the two known regular members, never arbitrary archive paths.
     with tarfile.open(archive) as bundle:
-        for member_name, local_name in [("ttf/DejaVuSans.ttf", "DejaVuSans.ttf"),
-                                        ("LICENSE", "DejaVu-LICENSE.txt")]:
+        for member_name, local_name in [
+            ("ttf/DejaVuSans.ttf", "DejaVuSans.ttf"),
+            ("LICENSE", "DejaVu-LICENSE.txt"),
+        ]:
             member = bundle.getmember("dejavu-fonts-ttf-2.37/" + member_name)
             if not member.isfile() or member.size > 2_000_000:
                 raise ValueError("Unexpected font archive member")
             with bundle.extractfile(member) as inp, (work / local_name).open("wb") as out:
                 shutil.copyfileobj(inp, out)
-    run([sys.executable, ROOT / "testdata/make_rtl_pdf.py", work / "fixtures",
-         "--font", work / "DejaVuSans.ttf"], ROOT, env)
+    run(
+        [
+            sys.executable,
+            ROOT / "testdata/make_rtl_pdf.py",
+            work / "fixtures",
+            "--font",
+            work / "DejaVuSans.ttf",
+        ],
+        ROOT,
+        env,
+    )
 
 
 def canonical_archive(tree, dest):
     """Stable archive metadata; identical input bytes yield identical archives."""
-    with dest.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as zipped:
+    with (
+        dest.open("wb") as raw,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as zipped,
+    ):
         with tarfile.open(fileobj=zipped, mode="w", format=tarfile.PAX_FORMAT) as bundle:
             for path in sorted(tree.rglob("*")):
                 if path.is_symlink():
@@ -129,9 +151,13 @@ def complete_licenses(source, stage, log):
     # is not the current form refuses, so a third spelling cannot pass unread.
     for line in log.splitlines():
         line = line.strip()
-        if not re.match(r"(?i)(::warning|::error|warning:)", line) and not re.search(r"(?i)unknown? library", line):
+        if not re.match(r"(?i)(::warning|::error|warning:)", line) and not re.search(
+            r"(?i)unknown? library", line
+        ):
             continue
-        match = re.fullmatch(r"::warning file=steps/08-licenses\.sh::Unknown library ([\w.+-]+)", line)
+        match = re.fullmatch(
+            r"::warning file=steps/08-licenses\.sh::Unknown library ([\w.+-]+)", line
+        )
         if not match or match[1] not in supplements:
             raise ValueError("License inventory incomplete: " + line)
         src, name = supplements[match[1]]
@@ -148,13 +174,21 @@ def check_upstream_report(path, expected):
     if expected is None:
         # A platform's count is pinned from its first build, so the first build
         # says what it ran instead of guessing; the pin is then checked.
-        raise ValueError(f"No upstream text test count is pinned for this platform; this build "
-                         f"ran {report.get('tests')} with {report.get('failures')} failures")
-    if (report.get("tests") != expected or report.get("failures") != 0
-            or report.get("disabled") != 0 or report.get("errors", 0) != 0):
+        raise ValueError(
+            f"No upstream text test count is pinned for this platform; this build "
+            f"ran {report.get('tests')} with {report.get('failures')} failures"
+        )
+    if (
+        report.get("tests") != expected
+        or report.get("failures") != 0
+        or report.get("disabled") != 0
+        or report.get("errors", 0) != 0
+    ):
         raise ValueError("Unexpected upstream text test count or failures")
     tests = [test for suite in report["testsuites"] for test in suite["testsuite"]]
-    if len(tests) != expected or any(t.get("status") != "RUN" or t.get("result") != "COMPLETED" for t in tests):
+    if len(tests) != expected or any(
+        t.get("status") != "RUN" or t.get("result") != "COMPLETED" for t in tests
+    ):
         raise ValueError("Upstream text tests were skipped or not completed")
 
 
@@ -170,8 +204,11 @@ def windows_bash(git):
 
 def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_python=None):
     pins = json.loads(CONFIG.read_text(encoding="utf-8"))
-    key = {("darwin", "arm64"): "mac-arm64", ("win32", "amd64"): "win-x64",
-           ("linux", "x86_64"): "linux-x64"}.get((sys.platform, platform.machine().lower()))
+    key = {
+        ("darwin", "arm64"): "mac-arm64",
+        ("win32", "amd64"): "win-x64",
+        ("linux", "x86_64"): "linux-x64",
+    }.get((sys.platform, platform.machine().lower()))
     if key is None:
         raise ValueError("Build on a native mac-arm64, win-x64 or linux-x64 host")
     if linux_arm64_python is not None:
@@ -186,8 +223,13 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
     windows = key == "win-x64"
     linux = key.startswith("linux-")
     target_os, target_cpu = key.split("-")
-    env = dict(os.environ, DEPOT_TOOLS_UPDATE="0", DEPOT_TOOLS_WIN_TOOLCHAIN="0",
-               VPYTHON_BYPASS="", GCLIENT_PY3="1")
+    env = dict(
+        os.environ,
+        DEPOT_TOOLS_UPDATE="0",
+        DEPOT_TOOLS_WIN_TOOLCHAIN="0",
+        VPYTHON_BYPASS="",
+        GCLIENT_PY3="1",
+    )
     git = shutil.which("git")
     if not git:
         raise ValueError("Git is absent")
@@ -199,19 +241,39 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
     # No signing credentials or repository tokens are needed by any build step.
     builder, depot = work / "builder", work / "depot_tools"
     checkout("https://github.com/bblanchon/pdfium-binaries.git", pins["builder"], builder)
-    checkout("https://chromium.googlesource.com/chromium/tools/depot_tools.git", pins["depot_tools"], depot)
+    checkout(
+        "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+        pins["depot_tools"],
+        depot,
+    )
     env["PATH"] = str(depot) + os.pathsep + env["PATH"]
     sdk = {}
     if windows:
-        sdk_root = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Windows Kits/10"
+        sdk_root = (
+            Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Windows Kits/10"
+        )
         sdk_bin = sdk_root / "bin" / pins["windows_sdk_version"] / "x64"
         if install_sdk:
             installer = work / "winsdksetup.exe"
             download(pins["windows_sdk_url"], pins["windows_sdk_installer_sha256"], installer)
-            run([installer, "/features", "OptionId.DesktopCPPx64", "OptionId.WindowsDesktopDebuggers",
-                 "/ceip", "off", "/quiet", "/norestart"], work, env)
+            run(
+                [
+                    installer,
+                    "/features",
+                    "OptionId.DesktopCPPx64",
+                    "OptionId.WindowsDesktopDebuggers",
+                    "/ceip",
+                    "off",
+                    "/quiet",
+                    "/norestart",
+                ],
+                work,
+                env,
+            )
         if not (sdk_bin / "rc.exe").is_file():
-            raise ValueError("Pinned Windows SDK is absent; use --install-windows-sdk on a disposable runner")
+            raise ValueError(
+                "Pinned Windows SDK is absent; use --install-windows-sdk on a disposable runner"
+            )
         env["PATH"] = str(sdk_bin) + os.pathsep + env["PATH"]
         env["WINDOWSSDKDIR"] = str(sdk_root)
         sdk["windows_sdk"] = pins["windows_sdk_version"]
@@ -225,10 +287,22 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
         env["PATH"] = str(shim) + os.pathsep + env["PATH"]
     elif not linux:
         sdk["xcode"] = run(["xcodebuild", "-version"], work, env, capture=True).strip()
-        sdk["macos_sdk"] = run(["xcrun", "--sdk", "macosx", "--show-sdk-version"], work, env, capture=True).strip()
+        sdk["macos_sdk"] = run(
+            ["xcrun", "--sdk", "macosx", "--show-sdk-version"], work, env, capture=True
+        ).strip()
     client = depot / ("gclient.bat" if windows else "gclient")
-    run([client, "config", "--unmanaged", "https://pdfium.googlesource.com/pdfium.git",
-         "--custom-var", "checkout_configuration=minimal"], work, env)
+    run(
+        [
+            client,
+            "config",
+            "--unmanaged",
+            "https://pdfium.googlesource.com/pdfium.git",
+            "--custom-var",
+            "checkout_configuration=minimal",
+        ],
+        work,
+        env,
+    )
     if linux_arm64_python is not None:
         # Parallel DEPS downloads can outlast depot_tools' 30-second lock on
         # the first gsutil install. Finish that bootstrap before starting them.
@@ -244,19 +318,34 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
         # build packages, then the system root the library links against.
         if install_linux_deps:
             run(["bash", "build/install-build-deps.sh", "--no-prompt"], source, env)
-        run([sys.executable, "build/linux/sysroot_scripts/install-sysroot.py", f"--arch={target_cpu}"], source, env)
+        run(
+            [
+                sys.executable,
+                "build/linux/sysroot_scripts/install-sysroot.py",
+                f"--arch={target_cpu}",
+            ],
+            source,
+            env,
+        )
         sdk["glibc_host"] = run(["ldd", "--version"], work, env, capture=True).splitlines()[0]
         if linux_arm64_python is not None:
             # GN builds some tools for the x64 host too.
-            run([sys.executable, "build/linux/sysroot_scripts/install-sysroot.py", "--arch=x64"], source, env)
+            run(
+                [sys.executable, "build/linux/sysroot_scripts/install-sysroot.py", "--arch=x64"],
+                source,
+                env,
+            )
             # Chromium's link sysroot contains stripped loader stubs. Execute
             # against the Ubuntu ARM64 runtime, as the application will.
             runtime = env.get("QEMU_LD_PREFIX", "/usr/aarch64-linux-gnu")
             target_runner = ["qemu-aarch64-static", "-L", runtime]
             run([*target_runner, linux_arm64_python, "-c", "import ctypes"], work, env)
         sdk["sysroot"] = sorted(p.name for p in (source / "build/linux").glob("*-sysroot"))
-    patches = [("shared_library.patch", source), ("public_headers.patch", source),
-               ("clang_rt.patch", source / "build")]
+    patches = [
+        ("shared_library.patch", source),
+        ("public_headers.patch", source),
+        ("clang_rt.patch", source / "build"),
+    ]
     # The builder has no Linux build patch: its Linux recipe patches only V8,
     # which this build leaves out.
     if not linux:
@@ -273,20 +362,43 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
         # from. It was the literal 8066 until 2026-10-10, which a later pin would have kept.
         branch, _, build = pins["version"].partition("-tpdf.")
         if not (branch.isdigit() and build.isdigit()):
-            raise SystemExit(f"[FAIL] the pinned version {pins['version']!r} is not <branch>-tpdf.<n>")
-        resource = resource.replace("$VERSION_CSV", f"0,0,{branch},{build}").replace("$VERSION", f"0.0.{branch}.{build}")
-        resource = resource.replace("$YEAR", "2026").replace("compiled by github.com/bblanchon", "tpdf compatibility build")
+            raise SystemExit(
+                f"[FAIL] the pinned version {pins['version']!r} is not <branch>-tpdf.<n>"
+            )
+        resource = resource.replace("$VERSION_CSV", f"0,0,{branch},{build}").replace(
+            "$VERSION", f"0.0.{branch}.{build}"
+        )
+        resource = resource.replace("$YEAR", "2026").replace(
+            "compiled by github.com/bblanchon", "tpdf compatibility build"
+        )
         (source / "resources.rc").write_text(resource, encoding="utf-8")
     build_dir = source / "out/Release"
     build_dir.mkdir(parents=True)
-    gn_args = '\n'.join([
-        'clang_use_chrome_plugins = false', 'is_component_build = false', 'is_debug = false',
-        'pdf_enable_v8 = false', 'pdf_enable_xfa = false', 'pdf_is_standalone = true',
-        'pdf_use_partition_alloc = false', f'target_cpu = "{target_cpu}"',
-        f'target_os = "{target_os}"', 'treat_warnings_as_errors = false',
-    ]) + '\n'
+    gn_args = (
+        "\n".join(
+            [
+                "clang_use_chrome_plugins = false",
+                "is_component_build = false",
+                "is_debug = false",
+                "pdf_enable_v8 = false",
+                "pdf_enable_xfa = false",
+                "pdf_is_standalone = true",
+                "pdf_use_partition_alloc = false",
+                f'target_cpu = "{target_cpu}"',
+                f'target_os = "{target_os}"',
+                "treat_warnings_as_errors = false",
+            ]
+        )
+        + "\n"
+    )
     (build_dir / "args.gn").write_text(gn_args, encoding="utf-8")
-    gn = source / ("buildtools/win/gn.exe" if windows else "buildtools/linux64/gn" if linux else "buildtools/mac/gn")
+    gn = source / (
+        "buildtools/win/gn.exe"
+        if windows
+        else "buildtools/linux64/gn"
+        if linux
+        else "buildtools/mac/gn"
+    )
     ninja = source / ("third_party/ninja/ninja.exe" if windows else "third_party/ninja/ninja")
     run([gn, "gen", "out/Release"], source, env)
     deps = run([gn, "desc", "out/Release", "//:pdfium", "deps", "--all"], source, env, capture=True)
@@ -304,17 +416,40 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
     if windows:
         # This platform-specific test is disabled in the upstream source.
         test_filter += "-FPDFTextEmbedderTest.DISABLED_TextSearchLatinExtended"
-    run([*target_runner, build_dir / ("pdfium_embeddertests.exe" if windows else "pdfium_embeddertests"),
-         f"--gtest_filter={test_filter}", f"--gtest_output=json:{test_report}"], source, env)
+    run(
+        [
+            *target_runner,
+            build_dir / ("pdfium_embeddertests.exe" if windows else "pdfium_embeddertests"),
+            f"--gtest_filter={test_filter}",
+            f"--gtest_output=json:{test_report}",
+        ],
+        source,
+        env,
+    )
     check_upstream_report(test_report, pins["upstream_text_tests"].get(key))
     record = work / "observed.json"
-    probe = subprocess.run([*target_runner, linux_arm64_python or sys.executable, str(ROOT / "scripts/pdfium_rtl_check.py"),
-                            "--lib", str(library_dir / filename), "--fixtures", str(work / "fixtures"),
-                            "--record", str(record)], cwd=ROOT, env=env, timeout=120)
+    probe = subprocess.run(
+        [
+            *target_runner,
+            linux_arm64_python or sys.executable,
+            str(ROOT / "scripts/pdfium_rtl_check.py"),
+            "--lib",
+            str(library_dir / filename),
+            "--fixtures",
+            str(work / "fixtures"),
+            "--record",
+            str(record),
+        ],
+        cwd=ROOT,
+        env=env,
+        timeout=120,
+    )
     if probe.returncode != 1:
         raise ValueError("Probe did not report the expected known limitations")
-    verdict = verify(json.loads((work / "fixtures/manifest.json").read_text(encoding="utf-8")),
-                     json.loads(record.read_text(encoding="utf-8")))
+    verdict = verify(
+        json.loads((work / "fixtures/manifest.json").read_text(encoding="utf-8")),
+        json.loads(record.read_text(encoding="utf-8")),
+    )
     stage = builder / "staging"
     stage.mkdir()
     libdir = stage / ("bin" if windows else "lib")
@@ -326,14 +461,23 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
     shutil.copytree(source / "public", stage / "include")
     shutil.copy2(builder / "LICENSE", stage / "LICENSE")
     shutil.copy2(build_dir / "args.gn", stage / "args.gn")
-    license_env = dict(env, PDFium_SOURCE_DIR=source.as_posix(), PDFium_BUILD_DIR=build_dir.as_posix(), PDFium_ENABLE_V8="false")
+    license_env = dict(
+        env,
+        PDFium_SOURCE_DIR=source.as_posix(),
+        PDFium_BUILD_DIR=build_dir.as_posix(),
+        PDFium_ENABLE_V8="false",
+    )
     # Explicit flags: invoking bash does not apply the script's shebang -eu.
     license_log = run([shell, "-eu", "steps/08-licenses.sh"], builder, license_env, capture=True)
     complete_licenses(source, stage, license_log)
     # The engine archive is also distributed independently of the application,
     # and its build scripts and packaging are tpdf's, under tpdf's licence.
     shutil.copy2(ROOT / "LICENSE", stage / "licenses/tpdf.txt")
-    clang = source / "third_party/llvm-build/Release+Asserts/bin" / ("clang-cl.exe" if windows else "clang")
+    clang = (
+        source
+        / "third_party/llvm-build/Release+Asserts/bin"
+        / ("clang-cl.exe" if windows else "clang")
+    )
     sdk["clang"] = run([clang, "--version"], source, env, capture=True).splitlines()[0]
     if windows:
         # The environment block is generated by GN from vcvarsall. Record the
@@ -343,20 +487,38 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
         if len(versions) != 1:
             raise ValueError("Could not identify the actual MSVC CRT toolset")
         sdk["msvc_crt"] = versions.pop()
-    provenance = {"schema": 1, "version": pins["version"], "platform": key,
-                  "pdfium": pins["pdfium"], "builder": pins["builder"], "depot_tools": pins["depot_tools"],
-                  "packaging_patches": applied, "toolchain": sdk,
-                  "inputs_sha256": {name: digest(ROOT / name) for name in (
-                      "LICENSE", ".github/workflows/pdfium.yml", "scripts/build_pdfium.py",
-                      "scripts/pdfium_build.json", "scripts/pdfium_verify.py",
-                      "scripts/pdfium_rtl_check.py", "scripts/pdfium-fixture-tools.txt",
-                      "testdata/make_rtl_pdf.py", "testdata/make_multilingual_pdf.py", "testdata/make_text_pdf.py")},
-                  "gn_args": gn_args, "library_sha256": digest(libdir / filename),
-                  "verification": verdict,
-                  "upstream_tests": pins["upstream_text_tests"][key],
-                  "runner_image": os.environ.get("ImageVersion"),
-                  "repository_commit": os.environ.get("GITHUB_SHA"),
-                  "workflow_run": os.environ.get("GITHUB_RUN_ID")}
+    provenance = {
+        "schema": 1,
+        "version": pins["version"],
+        "platform": key,
+        "pdfium": pins["pdfium"],
+        "builder": pins["builder"],
+        "depot_tools": pins["depot_tools"],
+        "packaging_patches": applied,
+        "toolchain": sdk,
+        "inputs_sha256": {
+            name: digest(ROOT / name)
+            for name in (
+                "LICENSE",
+                ".github/workflows/pdfium.yml",
+                "scripts/build_pdfium.py",
+                "scripts/pdfium_build.json",
+                "scripts/pdfium_verify.py",
+                "scripts/pdfium_rtl_check.py",
+                "scripts/pdfium-fixture-tools.txt",
+                "testdata/make_rtl_pdf.py",
+                "testdata/make_multilingual_pdf.py",
+                "testdata/make_text_pdf.py",
+            )
+        },
+        "gn_args": gn_args,
+        "library_sha256": digest(libdir / filename),
+        "verification": verdict,
+        "upstream_tests": pins["upstream_text_tests"][key],
+        "runner_image": os.environ.get("ImageVersion"),
+        "repository_commit": os.environ.get("GITHUB_SHA"),
+        "workflow_run": os.environ.get("GITHUB_RUN_ID"),
+    }
     write_json(stage / "PROVENANCE.json", provenance)
     dependencies = json.loads((work / "dependencies.json").read_text(encoding="utf-8"))
     if len(dependencies) < 10 or dependencies.get("pdfium", {}).get("rev") != pins["pdfium"]:
@@ -367,7 +529,9 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
     canonical_archive(stage, asset)
     # LF on every host: text mode on Windows writes CRLF, and `shasum -c` elsewhere then looks
     # for a file named "pdfium-win-x64.tgz\r". Both sidecars of 8044-tpdf.1 and 8066-tpdf.1 did.
-    (output / (asset.name + ".sha256")).write_text(f"{digest(asset)}  {asset.name}\n", encoding="ascii", newline="\n")
+    (output / (asset.name + ".sha256")).write_text(
+        f"{digest(asset)}  {asset.name}\n", encoding="ascii", newline="\n"
+    )
     shutil.copy2(stage / "PROVENANCE.json", output / "PROVENANCE.json")
     for name in ("observed.json", "upstream.json", "pdfium-deps.txt"):
         shutil.copy2(work / name, output / name)
@@ -384,8 +548,13 @@ def main():
     parser.add_argument("--install-linux-deps", action="store_true")
     parser.add_argument("--linux-arm64-python", type=Path)
     args = parser.parse_args()
-    build(args.work.resolve(), args.output.resolve(), args.install_windows_sdk, args.install_linux_deps,
-          args.linux_arm64_python)
+    build(
+        args.work.resolve(),
+        args.output.resolve(),
+        args.install_windows_sdk,
+        args.install_linux_deps,
+        args.linux_arm64_python,
+    )
 
 
 if __name__ == "__main__":

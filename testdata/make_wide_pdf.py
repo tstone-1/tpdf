@@ -75,8 +75,7 @@ def build_wide(path: str) -> None:
     """Writes the wide fixture: Helvetica, no embedded font, no subsetting."""
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     content = ""
     for index, line in enumerate(LINES):

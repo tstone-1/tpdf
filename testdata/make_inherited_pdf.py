@@ -78,8 +78,7 @@ def build(path: str) -> None:
         (
             "<< /Type /Pages /Parent 2 0 R /Kids [%s] /Count %d "
             "/MediaBox [0 0 %d %d] /Rotate %d "
-            "/Resources << /Font << /F1 4 0 R >> >> >>"
-            % (kids, len(PAGES), WIDTH, HEIGHT, ROTATE)
+            "/Resources << /Font << /F1 4 0 R >> >> >>" % (kids, len(PAGES), WIDTH, HEIGHT, ROTATE)
         ).encode("ascii"),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]

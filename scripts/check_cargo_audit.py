@@ -58,7 +58,9 @@ CONFIG = Path(".cargo/audit.toml")
 ALLOWED_YANKED: dict[tuple[str, str], str] = {}
 
 
-def findings(report: dict, allowed: dict[tuple[str, str], str]) -> tuple[list[str], set[tuple[str, str]]]:
+def findings(
+    report: dict, allowed: dict[tuple[str, str], str]
+) -> tuple[list[str], set[tuple[str, str]]]:
     """What fails in one cargo-audit JSON report, and which allowances it used.
 
     A report without the keys this reads, or with no dependencies, is a
@@ -95,7 +97,10 @@ def findings(report: dict, allowed: dict[tuple[str, str], str]) -> tuple[list[st
 def advisory_ids(report: dict) -> set[str]:
     """Every advisory id one cargo-audit JSON report names, vulnerabilities and
     warnings alike. A yank has no id and adds nothing."""
-    ids = {(v.get("advisory") or {}).get("id") for v in report.get("vulnerabilities", {}).get("list", [])}
+    ids = {
+        (v.get("advisory") or {}).get("id")
+        for v in report.get("vulnerabilities", {}).get("list", [])
+    }
     for items in report.get("warnings", {}).values():
         ids |= {(w.get("advisory") or {}).get("id") for w in items}
     return ids - {None}
@@ -116,7 +121,9 @@ def configured_ignores(config: Path = CONFIG) -> list[str]:
     empty list: the audit would then have run without the project's config."""
     if not config.is_file():
         raise SystemExit(f"{config} not found; run from the repository root")
-    return list(tomllib.loads(config.read_text(encoding="utf-8")).get("advisories", {}).get("ignore", []))
+    return list(
+        tomllib.loads(config.read_text(encoding="utf-8")).get("advisories", {}).get("ignore", [])
+    )
 
 
 def audit(lockfile: str, cwd: str | None = None, fetch: bool = True) -> dict:
@@ -141,8 +148,12 @@ def audit(lockfile: str, cwd: str | None = None, fetch: bool = True) -> dict:
         raise SystemExit(f"cargo audit printed no JSON for {lockfile}")
 
 
-def check(reports: dict[str, dict], allowed: dict[tuple[str, str], str],
-          ignores: list[str] = (), raw: dict[str, dict] | None = None) -> list[str]:
+def check(
+    reports: dict[str, dict],
+    allowed: dict[tuple[str, str], str],
+    ignores: list[str] = (),
+    raw: dict[str, dict] | None = None,
+) -> list[str]:
     """Everything that fails: the findings of each report, an allowance no
     lockfile used, and an ignore that no lockfile's unfiltered report needs.
     `raw` is None only where no ignore is under test."""
@@ -153,13 +164,17 @@ def check(reports: dict[str, dict], allowed: dict[tuple[str, str], str],
         used |= u
         failures += [f"{name}: {f}" for f in found]
     for key in sorted(set(allowed) - used):
-        failures.append(f"ALLOWED_YANKED names {key[0]} {key[1]}, which no lockfile has yanked; remove it")
+        failures.append(
+            f"ALLOWED_YANKED names {key[0]} {key[1]}, which no lockfile has yanked; remove it"
+        )
     if ignores:
         if raw is None:
             failures.append("ignores were given without the reports to check them against")
         else:
             for i in stale_ignores(list(ignores), raw):
-                failures.append(f"{CONFIG.as_posix()} ignores {i}, which no lockfile's audit reports; remove it")
+                failures.append(
+                    f"{CONFIG.as_posix()} ignores {i}, which no lockfile's audit reports; remove it"
+                )
     return failures
 
 
@@ -168,45 +183,93 @@ def self_test() -> int:
         return {
             "lockfile": {"dependency-count": 10},
             "vulnerabilities": {"found": bool(vulns), "count": len(vulns), "list": list(vulns)},
-            "warnings": {k: [{"package": {"name": n, "version": v}, "kind": k} for n, v in items] for k, items in warnings.items()},
+            "warnings": {
+                k: [{"package": {"name": n, "version": v}, "kind": k} for n, v in items]
+                for k, items in warnings.items()
+            },
         }
 
     def raw(vulns=(), unmaintained=()):
         """An unfiltered report: what the audit says before any ignore."""
-        r = report([{"advisory": {"id": i}, "package": {"name": "x", "version": "1.0.0"}} for i in vulns])
+        r = report(
+            [{"advisory": {"id": i}, "package": {"name": "x", "version": "1.0.0"}} for i in vulns]
+        )
         r["warnings"]["unmaintained"] = [
-            {"advisory": {"id": i}, "package": {"name": "y", "version": "1.0.0"}, "kind": "unmaintained"}
-            for i in unmaintained]
+            {
+                "advisory": {"id": i},
+                "package": {"name": "y", "version": "1.0.0"},
+                "kind": "unmaintained",
+            }
+            for i in unmaintained
+        ]
         return r
 
     allowed = {("zip", "4.6.1"): "test"}
     vuln = {"advisory": {"id": "RUSTSEC-0000-0000"}, "package": {"name": "x", "version": "1.0.0"}}
     cases = [
         ("the allowed yank alone passes", {"a": report(yanked=[("zip", "4.6.1")])}, False),
-        ("another yanked crate fails", {"a": report(yanked=[("zip", "4.6.1"), ("other", "1.0.0")])}, True),
+        (
+            "another yanked crate fails",
+            {"a": report(yanked=[("zip", "4.6.1"), ("other", "1.0.0")])},
+            True,
+        ),
         ("the same crate at another version fails", {"a": report(yanked=[("zip", "4.6.0")])}, True),
         ("a vulnerability fails", {"a": report([vuln], yanked=[("zip", "4.6.1")])}, True),
-        ("an unmaintained warning fails", {"a": report(yanked=[("zip", "4.6.1")], unmaintained=[("y", "2.0.0")])}, True),
+        (
+            "an unmaintained warning fails",
+            {"a": report(yanked=[("zip", "4.6.1")], unmaintained=[("y", "2.0.0")])},
+            True,
+        ),
         ("an allowance no lockfile uses fails", {"a": report()}, True),
-        ("one lockfile using it is enough", {"a": report(), "b": report(yanked=[("zip", "4.6.1")])}, False),
+        (
+            "one lockfile using it is enough",
+            {"a": report(), "b": report(yanked=[("zip", "4.6.1")])},
+            False,
+        ),
         ("a report of another shape fails", {"a": {"error": "x"}}, True),
-        ("an empty lockfile fails", {"a": {**report(yanked=[("zip", "4.6.1")]), "lockfile": {"dependency-count": 0}}}, True),
+        (
+            "an empty lockfile fails",
+            {"a": {**report(yanked=[("zip", "4.6.1")]), "lockfile": {"dependency-count": 0}}},
+            True,
+        ),
     ]
     used = {"a": report(yanked=[("zip", "4.6.1")])}
     ignores = ["RUSTSEC-2023-0071", "RUSTSEC-2026-0192"]
     ignore_cases = [
-        ("ignores the unfiltered audit reports pass",
-         used, ignores, {"a": raw(["RUSTSEC-2023-0071"], ["RUSTSEC-2026-0192"])}, False),
-        ("an ignore one lockfile reports is enough",
-         used, ignores, {"a": raw(["RUSTSEC-2023-0071"]), "b": raw(unmaintained=["RUSTSEC-2026-0192"])}, False),
-        ("an ignore no lockfile reports fails",
-         used, ignores, {"a": raw(["RUSTSEC-2023-0071"])}, True),
+        (
+            "ignores the unfiltered audit reports pass",
+            used,
+            ignores,
+            {"a": raw(["RUSTSEC-2023-0071"], ["RUSTSEC-2026-0192"])},
+            False,
+        ),
+        (
+            "an ignore one lockfile reports is enough",
+            used,
+            ignores,
+            {"a": raw(["RUSTSEC-2023-0071"]), "b": raw(unmaintained=["RUSTSEC-2026-0192"])},
+            False,
+        ),
+        (
+            "an ignore no lockfile reports fails",
+            used,
+            ignores,
+            {"a": raw(["RUSTSEC-2023-0071"])},
+            True,
+        ),
         ("ignores with no unfiltered report at all fail", used, ignores, {}, True),
         ("ignores without the reports to check them fail", used, ignores, None, True),
-        ("an ignore matched by a yank only fails",
-         used, ["RUSTSEC-2023-0071"], {"a": report(yanked=[("zip", "4.6.1")])}, True),
+        (
+            "an ignore matched by a yank only fails",
+            used,
+            ["RUSTSEC-2023-0071"],
+            {"a": report(yanked=[("zip", "4.6.1")])},
+            True,
+        ),
     ]
-    cases = [(n, r, s, (), None) for n, r, s in cases] + [(n, r, s, i, w) for n, r, i, w, s in ignore_cases]
+    cases = [(n, r, s, (), None) for n, r, s in cases] + [
+        (n, r, s, i, w) for n, r, i, w, s in ignore_cases
+    ]
     bad = 0
     for name, reports, should_fail, ign, unfiltered in cases:
         failed = bool(check(reports, allowed, ign, unfiltered))
@@ -238,7 +301,9 @@ def main() -> int:
     for (name, version), why in ALLOWED_YANKED.items():
         print(f"[OK] yanked {name} {version} allowed: {why}")
     print(f"[OK] {len(args.lockfiles)} lockfile(s): no vulnerability, no other warning")
-    print(f"[OK] each of the {len(ignores)} ignores in {CONFIG.as_posix()} matches an advisory a lockfile reports")
+    print(
+        f"[OK] each of the {len(ignores)} ignores in {CONFIG.as_posix()} matches an advisory a lockfile reports"
+    )
     return 0
 
 

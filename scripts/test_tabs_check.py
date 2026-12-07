@@ -57,18 +57,32 @@ class SigningDeadline(unittest.TestCase):
         fixture = Path(room.name) / "input.pdf"
         fixture.write_bytes(PDF)
         for extra, seconds in [([], 900), (["--timeout", "327.5"], 327.5)]:
-            with self.subTest(seconds=seconds), patch("sys.argv", [
-                "tabs_check.py", "test-viewer", str(fixture), "--phase", "sign",
-                "--identity", "test-certificate", *extra,
-            ]), patch("tabs_check.subprocess.Popen") as launch, patch(
-                "tabs_check.signed_files", return_value=True
-            ), patch("tabs_check.report", return_value=True), patch(
-                "tabs_check.check_worker_exit", return_value=True
+            with (
+                self.subTest(seconds=seconds),
+                patch(
+                    "sys.argv",
+                    [
+                        "tabs_check.py",
+                        "test-viewer",
+                        str(fixture),
+                        "--phase",
+                        "sign",
+                        "--identity",
+                        "test-certificate",
+                        *extra,
+                    ],
+                ),
+                patch("tabs_check.subprocess.Popen") as launch,
+                patch("tabs_check.signed_files", return_value=True),
+                patch("tabs_check.report", return_value=True),
+                patch("tabs_check.check_worker_exit", return_value=True),
             ):
                 launch.return_value.wait.return_value = 0
                 self.assertEqual(main(), 0)
-                self.assertEqual(launch.call_args.kwargs["env"]["TPDF_OPENCHECK_TIMEOUT"],
-                                 "900" if not extra else "328")
+                self.assertEqual(
+                    launch.call_args.kwargs["env"]["TPDF_OPENCHECK_TIMEOUT"],
+                    "900" if not extra else "328",
+                )
                 launch.return_value.wait.assert_called_once_with(timeout=seconds)
 
 
@@ -76,6 +90,7 @@ class SigningDeadline(unittest.TestCase):
 class StrayProcesses(unittest.TestCase):
     def test_cleanup_signals_only_the_owned_instance_with_its_original_start_stamp(self):
         from mac_check_app import MacCheckApp
+
         app = object.__new__(MacCheckApp)
         app.pid = 101
         app.started = "first launch"
@@ -88,23 +103,27 @@ class StrayProcesses(unittest.TestCase):
                 app.kill()
             self.assertEqual([call.args[0] for call in kill.call_args_list], [101])
 
-
     def test_only_the_viewer_executable_is_selected(self):
         viewer = Path("/bin/sleep").resolve()
         children = []
         try:
             children.append(subprocess.Popen([str(viewer), "20"]))
-            children.append(subprocess.Popen(
-                [f"{viewer}-cli", "-f", "/dev/null"], executable="/usr/bin/tail",
-                stdout=subprocess.DEVNULL,
-            ))
-            children.append(subprocess.Popen(
-                [sys.executable, "-c", "import time; time.sleep(20)", str(viewer)]
-            ))
+            children.append(
+                subprocess.Popen(
+                    [f"{viewer}-cli", "-f", "/dev/null"],
+                    executable="/usr/bin/tail",
+                    stdout=subprocess.DEVNULL,
+                )
+            )
+            children.append(
+                subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)", str(viewer)])
+            )
             with patch.object(stray, "_end") as end:
                 stray.clear_strays(viewer)
             selected = {call.args[0] for call in end.call_args_list}
-            self.assertEqual(selected.intersection(child.pid for child in children), {children[0].pid})
+            self.assertEqual(
+                selected.intersection(child.pid for child in children), {children[0].pid}
+            )
         finally:
             for child in children:
                 child.kill()
@@ -130,7 +149,9 @@ class AnswerRewrites(unittest.TestCase):
         code, after = self.run_page(0)
         self.assertEqual(code, 0)
         self.assertTrue(after.startswith(PDF), "the copy's own bytes are kept")
-        self.assertEqual(after[len(PDF):], b"\n% tpdf disk-change check 1\n\n% tpdf disk-change check 2\n")
+        self.assertEqual(
+            after[len(PDF) :], b"\n% tpdf disk-change check 1\n\n% tpdf disk-change check 2\n"
+        )
 
     def test_the_app_exit_code_is_returned(self) -> None:
         self.assertEqual(self.run_page(3)[0], 3)
@@ -165,7 +186,9 @@ class GeneratedFixtures(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "write.py").write_text("from pathlib import Path\nPath('first').write_bytes(b'new')\n")
+            (root / "write.py").write_text(
+                "from pathlib import Path\nPath('first').write_bytes(b'new')\n"
+            )
             (root / "second").write_bytes(b"old")
             wanted = [(name, ["write.py"]) for name in ("first", "second")]
             output = StringIO()
@@ -185,19 +208,36 @@ class MacReceiver(unittest.TestCase):
             runs = Path(str(clone) + "-check-run")
 
             def receive(run_id):
-                return RECEIVE.format(clone=remote_path(str(clone)), run_id=run_id,
-                                      sha="revision", capture="", marker="RESULT") + 'echo "RESULT 0"'
+                return (
+                    RECEIVE.format(
+                        clone=remote_path(str(clone)),
+                        run_id=run_id,
+                        sha="revision",
+                        capture="",
+                        marker="RESULT",
+                    )
+                    + 'echo "RESULT 0"'
+                )
 
-            with subprocess.Popen(["zsh", "-c", receive("first")], stdin=subprocess.PIPE,
-                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) as first:
+            with subprocess.Popen(
+                ["zsh", "-c", receive("first")],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            ) as first:
                 try:
                     bundle = runs / "first/tree.bundle"
                     deadline = time.monotonic() + 5
                     while not bundle.exists() and time.monotonic() < deadline:
                         time.sleep(0.01)
                     self.assertTrue(bundle.exists())
-                    second = subprocess.run(["zsh", "-c", receive("second")], input=b"second",
-                                            capture_output=True, timeout=5, check=True)
+                    second = subprocess.run(
+                        ["zsh", "-c", receive("second")],
+                        input=b"second",
+                        capture_output=True,
+                        timeout=5,
+                        check=True,
+                    )
                     self.assertIn(b"RESULT 2", second.stdout)
                     self.assertFalse((runs / "second").exists())
                     output, _ = first.communicate(b"first", timeout=5)
@@ -206,8 +246,13 @@ class MacReceiver(unittest.TestCase):
                 finally:
                     if first.poll() is None:
                         first.kill()
-            retry = subprocess.run(["zsh", "-c", receive("retry")], input=b"retry",
-                                   capture_output=True, timeout=5, check=True)
+            retry = subprocess.run(
+                ["zsh", "-c", receive("retry")],
+                input=b"retry",
+                capture_output=True,
+                timeout=5,
+                check=True,
+            )
             self.assertIn(b"RESULT 0", retry.stdout)
             self.assertEqual((runs / "retry/tree.bundle").read_bytes(), b"retry")
 
@@ -234,18 +279,20 @@ class RemoteInputsAndTimeout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             room = Path(scratch)
             clone, tree = room / "clone", room / "check"
-            for folder in (clone,tree):
+            for folder in (clone, tree):
                 (folder / "testdata").mkdir(parents=True)
-            subprocess.run(["git","init","-q","-b","main",str(tree)],check=True)
+            subprocess.run(["git", "init", "-q", "-b", "main", str(tree)], check=True)
             name = "testdata/example.pdf"
-            script = REMOTE[REMOTE.index("phase_input={phase_input}"):REMOTE.index("# Rebuild the window")].format(phase_input=name)
-            cmd = ["zsh","-c",'stop() { exit 2; }; clone=$1\n' + script, "stage",str(clone)]
+            script = REMOTE[
+                REMOTE.index("phase_input={phase_input}") : REMOTE.index("# Rebuild the window")
+            ].format(phase_input=name)
+            cmd = ["zsh", "-c", "stop() { exit 2; }; clone=$1\n" + script, "stage", str(clone)]
             (clone / name).write_bytes(PDF)
-            subprocess.run(cmd,cwd=tree,check=True,capture_output=True)
-            self.assertEqual((tree/name).read_bytes(),PDF)
+            subprocess.run(cmd, cwd=tree, check=True, capture_output=True)
+            self.assertEqual((tree / name).read_bytes(), PDF)
             (clone / name).unlink()
-            subprocess.run(cmd,cwd=tree,check=True,capture_output=True)
-            self.assertFalse((tree/name).exists())
+            subprocess.run(cmd, cwd=tree, check=True, capture_output=True)
+            self.assertFalse((tree / name).exists())
 
 
 if __name__ == "__main__":

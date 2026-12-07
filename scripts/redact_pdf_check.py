@@ -115,14 +115,20 @@ def self_test():
     def fixture(kind):
         writer = PdfWriter()
         page = writer.add_blank_page(width=300, height=300)
-        font = writer._add_object(DictionaryObject({
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        }))
-        page[NameObject("/Resources")] = DictionaryObject({
-            NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
-        })
+        font = writer._add_object(
+            DictionaryObject(
+                {
+                    NameObject("/Type"): NameObject("/Font"),
+                    NameObject("/Subtype"): NameObject("/Type1"),
+                    NameObject("/BaseFont"): NameObject("/Helvetica"),
+                }
+            )
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {
+                NameObject("/Font"): DictionaryObject({NameObject("/F1"): font}),
+            }
+        )
         content = DecodedStreamObject()
         word = "ACME-SECRET" if kind in {"page", "secret-without-control"} else "CONTROL-KEEP"
         if kind == "page":
@@ -132,21 +138,33 @@ def self_test():
         content.set_data(f"BT /F1 12 Tf 20 200 Td ({word}) Tj ET".encode())
         page[NameObject("/Contents")] = writer._add_object(content)
         if kind == "field":
-            field = writer._add_object(DictionaryObject({
-                NameObject("/FT"): NameObject("/Tx"),
-                NameObject("/T"): TextStringObject("ACME.field"),
-                NameObject("/V"): TextStringObject("ACME-SECRET"),
-            }))
-            writer._root_object[NameObject("/AcroForm")] = DictionaryObject({
-                NameObject("/Fields"): ArrayObject([field]),
-            })
+            field = writer._add_object(
+                DictionaryObject(
+                    {
+                        NameObject("/FT"): NameObject("/Tx"),
+                        NameObject("/T"): TextStringObject("ACME.field"),
+                        NameObject("/V"): TextStringObject("ACME-SECRET"),
+                    }
+                )
+            )
+            writer._root_object[NameObject("/AcroForm")] = DictionaryObject(
+                {
+                    NameObject("/Fields"): ArrayObject([field]),
+                }
+            )
         if kind == "appearance":
             ap = DecodedStreamObject()
             ap.set_data(b"BT /F1 12 Tf (ACME-SECRET) Tj ET")
-            widget = writer._add_object(DictionaryObject({
-                NameObject("/Subtype"): NameObject("/Widget"),
-                NameObject("/AP"): DictionaryObject({NameObject("/N"): writer._add_object(ap)}),
-            }))
+            widget = writer._add_object(
+                DictionaryObject(
+                    {
+                        NameObject("/Subtype"): NameObject("/Widget"),
+                        NameObject("/AP"): DictionaryObject(
+                            {NameObject("/N"): writer._add_object(ap)}
+                        ),
+                    }
+                )
+            )
             page[NameObject("/Annots")] = ArrayObject([widget])
         if kind == "orphan":
             writer._add_object(TextStringObject("ACME-SECRET"))
@@ -163,7 +181,9 @@ def self_test():
     assert not survivors and missing and not rejected_as_expected(survivors, missing)
     survivors, missing = inspect(fixture("secret-without-control"), expected)
     assert survivors and missing and not rejected_as_expected(survivors, missing)
-    print("[PASS] page, field, appearance and orphan survivors rejected; clean output accepted; lost control fails")
+    print(
+        "[PASS] page, field, appearance and orphan survivors rejected; clean output accepted; lost control fails"
+    )
     return 0
 
 
@@ -187,7 +207,9 @@ def main() -> int:
         print(f"[FAIL] {problem}")
     if expect_fail:
         if rejected_as_expected(survivors, missing):
-            print(f"[PASS] surviving secret rejected, with every control kept: {len(survivors)} finding(s)")
+            print(
+                f"[PASS] surviving secret rejected, with every control kept: {len(survivors)} finding(s)"
+            )
             return 0
         print("[FAIL] negative control needs a surviving secret and every kept control")
         return 1

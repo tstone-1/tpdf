@@ -110,11 +110,31 @@ ELSEWHERE = {
 }
 
 NUMBERS = {
-    2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
-    7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
-    13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
-    17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
-    **{20 + n: f"twenty-{w}" for n, w in enumerate(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], 1)},
+    2: "two",
+    3: "three",
+    4: "four",
+    5: "five",
+    6: "six",
+    7: "seven",
+    8: "eight",
+    9: "nine",
+    10: "ten",
+    11: "eleven",
+    12: "twelve",
+    13: "thirteen",
+    14: "fourteen",
+    15: "fifteen",
+    16: "sixteen",
+    17: "seventeen",
+    18: "eighteen",
+    19: "nineteen",
+    20: "twenty",
+    **{
+        20 + n: f"twenty-{w}"
+        for n, w in enumerate(
+            ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], 1
+        )
+    },
     30: "thirty",
 }
 
@@ -185,9 +205,7 @@ def free_functions(source: str) -> dict[str, str]:
     """
     commands = {
         m.group(1)
-        for m in re.finditer(
-            r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)", source
-        )
+        for m in re.finditer(r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)", source)
     }
     bodies = {}
     for match in re.finditer(r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)", source, re.M):
@@ -287,14 +305,14 @@ def main() -> int:
     # empty sets agree.
     missing = [t for t in TERMINAL if f"fn {t}" not in save]
     missing += [
-        path for path, file in ELSEWHERE.items()
+        path
+        for path, file in ELSEWHERE.items()
         if f"fn {path.split('::')[-1]}" not in (ROOT / file).read_text(encoding="utf-8")
     ]
     ok &= say(
         not missing,
         f"all {len(TERMINAL)} terminal writers still exist across {len(save_files)}"
-        " file(s) of save"
-        + (f" -- missing {missing}" if missing else ""),
+        " file(s) of save" + (f" -- missing {missing}" if missing else ""),
     )
     if missing:
         return 1
@@ -310,9 +328,7 @@ def main() -> int:
     # stopped matching gives an empty set, and an empty set agrees with an empty
     # list; a file list that stopped finding files does the same thing one layer
     # up, and looks exactly like a tree with no commands in it.
-    registered = len(
-        re.findall(r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+\w+", lib)
-    )
+    registered = len(re.findall(r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+\w+", lib))
     ok &= say(
         registered > 0,
         f"{registered} registered command(s) across {len(command_sources)} file(s):"
@@ -329,8 +345,7 @@ def main() -> int:
     stale = sorted(listed - writes)
     ok &= say(
         not stale,
-        "every name in the §3 list reaches a writer"
-        + (f" -- {stale} do not" if stale else ""),
+        "every name in the §3 list reaches a writer" + (f" -- {stale} do not" if stale else ""),
     )
 
     # The count in the boundary row, which is the number that went stale twice.

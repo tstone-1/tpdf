@@ -32,8 +32,10 @@ def verify_list_rows(appearance, reader):
     assert len(rectangles) == 2, "two row backgrounds required"
     for label, shaded in [("First label", 1), ("Second label", 0), ("Third label", 1)]:
         x, y = labels[label]
-        count = sum(left <= x <= left + width and bottom <= y <= bottom + height
-                    for left, bottom, width, height in rectangles)
+        count = sum(
+            left <= x <= left + width and bottom <= y <= bottom + height
+            for left, bottom, width, height in rectangles
+        )
         assert count == shaded, f"{label} has {count} backgrounds"
 
 
@@ -69,7 +71,9 @@ def verify(path: str) -> None:
                 choices += 1
                 content = widget["/AP"]["/N"].get_object().get_data()
                 if name == "delivery_choice":
-                    assert b"5365636f6e64206c6162656c" in content, "dropdown appearance must draw Second label"
+                    assert b"5365636f6e64206c6162656c" in content, (
+                        "dropdown appearance must draw Second label"
+                    )
                 else:
                     verify_list_rows(widget["/AP"]["/N"], reader)
     assert buttons == 2 and choices == 2, "widget coverage"

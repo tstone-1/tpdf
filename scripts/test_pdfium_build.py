@@ -1,4 +1,5 @@
 """Failure controls for the source-build artifact boundary. Standard library only."""
+
 from copy import deepcopy
 import json
 import os
@@ -7,7 +8,13 @@ import tarfile
 import tempfile
 import unittest
 
-from build_pdfium import canonical_archive, check_upstream_report, complete_licenses, digest, windows_bash
+from build_pdfium import (
+    canonical_archive,
+    check_upstream_report,
+    complete_licenses,
+    digest,
+    windows_bash,
+)
 from fetch_pdfium import read_stamp
 from pdfium_verify import LIMITATIONS, ORDINARY, verify
 
@@ -21,6 +28,7 @@ def observation():
     def seen(text):
         chars = [[ord(ch), [float(i), float(i + 1), 0.0, 1.0]] for i, ch in enumerate(text)]
         return {"text": text, "chars": chars, "pixels_sha256": "a" * 64}
+
     return manifest, {name: seen(LIMITATIONS.get(name, "AB")) for name in names}
 
 
@@ -142,13 +150,25 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(digest(root / "first.tgz"), digest(root / "second.tgz"))
             with tarfile.open(root / "first.tgz") as archive:
                 self.assertEqual(archive.getnames(), ["lib/libpdfium.dylib"])
-                self.assertEqual(archive.extractfile("lib/libpdfium.dylib").read(), b"synthetic-library")
+                self.assertEqual(
+                    archive.extractfile("lib/libpdfium.dylib").read(), b"synthetic-library"
+                )
 
     def test_no_skipped_or_missing_upstream_tests(self):
-        valid = {"tests": 2, "failures": 0, "disabled": 0, "errors": 0,
-                 "testsuites": [{"testsuite": [
-                     {"status": "RUN", "result": "COMPLETED"},
-                     {"status": "RUN", "result": "COMPLETED"}]}]}
+        valid = {
+            "tests": 2,
+            "failures": 0,
+            "disabled": 0,
+            "errors": 0,
+            "testsuites": [
+                {
+                    "testsuite": [
+                        {"status": "RUN", "result": "COMPLETED"},
+                        {"status": "RUN", "result": "COMPLETED"},
+                    ]
+                }
+            ],
+        }
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "tests.json"
             path.write_text(json.dumps(valid))
@@ -202,7 +222,9 @@ class ArtifactTests(unittest.TestCase):
             source = root / "third_party/libyuv/LICENSE"
             source.parent.mkdir(parents=True)
             source.write_text("Synthetic libyuv license fixture")
-            complete_licenses(root, root, "::warning file=steps/08-licenses.sh::Unknown library libyuv")
+            complete_licenses(
+                root, root, "::warning file=steps/08-licenses.sh::Unknown library libyuv"
+            )
             self.assertEqual((root / "licenses/libyuv.txt").read_bytes(), source.read_bytes())
 
     def test_brotli_notice_is_copied_from_its_license_file(self):
@@ -213,7 +235,9 @@ class ArtifactTests(unittest.TestCase):
             source = root / "third_party/brotli/LICENSE"
             source.parent.mkdir(parents=True)
             source.write_text("Synthetic brotli license fixture")
-            complete_licenses(root, root, "::warning file=steps/08-licenses.sh::Unknown library brotli")
+            complete_licenses(
+                root, root, "::warning file=steps/08-licenses.sh::Unknown library brotli"
+            )
             self.assertEqual((root / "licenses/brotli.txt").read_bytes(), source.read_bytes())
 
 

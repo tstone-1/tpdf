@@ -5,6 +5,7 @@ uv run --with pillow --with fonttools --with pypdf testdata/make_textedit_jpeg.p
 The four 8x8 JPEGs also regenerate src-tauri/src/textedit/images/synthetic-*.jpg.
 Worker/native readback uses the ordinary textedit mode; PDFKit uses --image.
 """
+
 from io import BytesIO
 from pathlib import Path
 import argparse
@@ -23,10 +24,21 @@ def main():
     root = args.output
     root.mkdir(parents=True, exist_ok=True)
     base = root / "base.pdf"
-    subprocess.run([sys.executable, str(Path(__file__).with_name("make_textedit_symbolic.py")),
-                    str(base), "--image"], check=True)
-    for name, mode, progressive in [("rgb", "RGB", False), ("gray", "L", False),
-                                    ("progressive", "RGB", True), ("cmyk", "CMYK", False)]:
+    subprocess.run(
+        [
+            sys.executable,
+            str(Path(__file__).with_name("make_textedit_symbolic.py")),
+            str(base),
+            "--image",
+        ],
+        check=True,
+    )
+    for name, mode, progressive in [
+        ("rgb", "RGB", False),
+        ("gray", "L", False),
+        ("progressive", "RGB", True),
+        ("cmyk", "CMYK", False),
+    ]:
         pixels = Image.new("RGB", (8, 8))
         pixels.putdata([(x * 31, y * 31, 90) for y in range(8) for x in range(8)])
         output = BytesIO()
@@ -36,13 +48,23 @@ def main():
         writer = PdfWriter(clone_from=PdfReader(base))
         resources = writer.pages[0]["/Resources"]
         image = EncodedStreamObject()
-        image.update({NameObject(k): value for k, value in {
-            "/Type": NameObject("/XObject"), "/Subtype": NameObject("/Image"),
-            "/Width": NumberObject(8), "/Height": NumberObject(8),
-            "/BitsPerComponent": NumberObject(8), "/Filter": NameObject("/DCTDecode"),
-            "/ColorSpace": NameObject("/" + {"RGB": "DeviceRGB", "L": "DeviceGray", "CMYK": "DeviceCMYK"}[mode]),
-            "/Name": NameObject("/AuthoredImage"),
-        }.items()})
+        image.update(
+            {
+                NameObject(k): value
+                for k, value in {
+                    "/Type": NameObject("/XObject"),
+                    "/Subtype": NameObject("/Image"),
+                    "/Width": NumberObject(8),
+                    "/Height": NumberObject(8),
+                    "/BitsPerComponent": NumberObject(8),
+                    "/Filter": NameObject("/DCTDecode"),
+                    "/ColorSpace": NameObject(
+                        "/" + {"RGB": "DeviceRGB", "L": "DeviceGray", "CMYK": "DeviceCMYK"}[mode]
+                    ),
+                    "/Name": NameObject("/AuthoredImage"),
+                }.items()
+            }
+        )
         image._data = data
         resources["/XObject"][NameObject("/Image1")] = writer._add_object(image)
         writer.write(root / f"{name}.pdf")

@@ -215,8 +215,7 @@ class Page:
             self.number,
             b"<< /Type /Page /Parent %d 0 R /MediaBox [ 0 0 %d %d ]%s "
             b"/Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R "
-            b"/Annots %s >>"
-            % (self.pages, WIDTH, HEIGHT, rotate, self.font, self.content, array),
+            b"/Annots %s >>" % (self.pages, WIDTH, HEIGHT, rotate, self.font, self.content, array),
         )
         return self.number
 
@@ -262,8 +261,11 @@ def build(path: str) -> dict:
     # The print probe compares this explicit printable appearance with marks disabled.
     ordinary.annot(
         b"<< /Type /Annot /Subtype /Square /F 4 /Rect [ 380 500 500 560 ] "
-        b"/AP << /N %d 0 R >> /C [ 1 0 0 ] " % appearance
-        + b"/Contents " + literal(b"Boxed for discussion.") + b" "
+        b"/AP << /N %d 0 R >> /C [ 1 0 0 ] "
+        % appearance
+        + b"/Contents "
+        + literal(b"Boxed for discussion.")
+        + b" "
         b"/T " + literal(b"Timo") + b" /M (D:20260812101700Z) >>"
     )
     # A mark with no words, and the only annotation in the corpus that is both
@@ -282,7 +284,9 @@ def build(path: str) -> dict:
         b"<< /Type /Annot /Subtype /Underline /Rect [ 70 %d 500 %d ] "
         b"/QuadPoints [ 70 %d 500 %d 70 %d 500 %d ] "
         % (band[0], band[1], band[1], band[1], band[0], band[0])
-        + b"/T " + literal(b"Timo") + b" /M (D:20260812101800Z) >>"
+        + b"/T "
+        + literal(b"Timo")
+        + b" /M (D:20260812101800Z) >>"
     )
     # Neither of these is a comment, and both carry text that would look like
     # one to a scan that keys on `/Contents` alone.

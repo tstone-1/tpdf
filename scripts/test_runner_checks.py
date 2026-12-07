@@ -1,4 +1,5 @@
 """Controls for the remote checkout and for observations used by platform checks."""
+
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, timedelta
 import io
@@ -38,7 +39,11 @@ class SourceGates(unittest.TestCase):
             today = date.today()
             path.write_text((today + timedelta(days=1)).isoformat())
             subprocess.run(["git", "-C", temp, "add", "--", name], check=True)
-            with patch.object(check_dates, "ROOT", root), patch.object(check_dates, "EXEMPT", {}), redirect_stdout(io.StringIO()) as output:
+            with (
+                patch.object(check_dates, "ROOT", root),
+                patch.object(check_dates, "EXEMPT", {}),
+                redirect_stdout(io.StringIO()) as output,
+            ):
                 self.assertEqual(check_dates.main(today, today), 1)
                 self.assertIn(name + ":1", output.getvalue())
                 path.write_text(today.isoformat())
@@ -47,12 +52,21 @@ class SourceGates(unittest.TestCase):
                 self.assertEqual(check_dates.main(today, today), 2)
 
     def test_command_families_must_match_in_both_directions(self):
-        family = 'id: `edit.sample.${sample}`'
+        family = "id: `edit.sample.${sample}`"
         single = 'id: "edit.one"'
         for registered, probed, expected in [(True, True, 0), (True, False, 1), (False, True, 1)]:
             registry = single + (family if registered else "")
-            harness = "const probes: Probe[] = [" + single + (family if probed else "") + "]; const registered = registry.all()"
-            with patch.object(check_classified, "read", side_effect=[registry, harness]), redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            harness = (
+                "const probes: Probe[] = ["
+                + single
+                + (family if probed else "")
+                + "]; const registered = registry.all()"
+            )
+            with (
+                patch.object(check_classified, "read", side_effect=[registry, harness]),
+                redirect_stdout(io.StringIO()),
+                redirect_stderr(io.StringIO()),
+            ):
                 self.assertEqual(check_classified.main(), expected)
 
     def test_an_unbound_final_comment_in_typescript_and_svelte(self):
@@ -71,7 +85,13 @@ class ReviewCoverage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             (root / "src").mkdir()
-            files = {"src/read.ts", "src/edited.ts", "src/skim.ts", "src/new.ts", "src-tauri/tests/cli.rs"}
+            files = {
+                "src/read.ts",
+                "src/edited.ts",
+                "src/skim.ts",
+                "src/new.ts",
+                "src-tauri/tests/cli.rs",
+            }
             for name in files:
                 (root / name).parent.mkdir(parents=True, exist_ok=True)
                 (root / name).touch()
@@ -86,19 +106,31 @@ class ReviewCoverage(unittest.TestCase):
             )
             for day in (21, 22):
                 (reports / f"2026-11-{day}_0900_codebase_deep.md").write_text(report)
-            with patch.object(review_coverage, "ROOT", root), patch.object(
-                review_coverage, "paths_from_git", side_effect=[files, {"src/edited.ts"}, {"src/edited.ts"}]
-            ), patch.object(sys, "argv", ["coverage", "--list", "revisit"]), redirect_stdout(io.StringIO()) as output:
+            with (
+                patch.object(review_coverage, "ROOT", root),
+                patch.object(
+                    review_coverage,
+                    "paths_from_git",
+                    side_effect=[files, {"src/edited.ts"}, {"src/edited.ts"}],
+                ),
+                patch.object(sys, "argv", ["coverage", "--list", "revisit"]),
+                redirect_stdout(io.StringIO()) as output,
+            ):
                 review_coverage.main()
             result = output.getvalue()
-            application = result.split("Application and client source/tests", 1)[1].split("Repository code", 1)[0]
+            application = result.split("Application and client source/tests", 1)[1].split(
+                "Repository code", 1
+            )[0]
             self.assertIn("Fully read at least once: 2/5 (40.0%)", application)
             self.assertIn("Full read, matching current contents: 1/5 (20.0%)", application)
             self.assertIn("Only skimmed or searched: 1/5 (20.0%)", application)
             self.assertTrue(result.endswith("Application paths (revisit): 1\nsrc/edited.ts\n"))
 
     def test_record_survives_a_checkout_without_local_reports(self):
-        with tempfile.TemporaryDirectory() as temp, patch.object(review_coverage, "ROOT", Path(temp)):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(review_coverage, "ROOT", Path(temp)),
+        ):
             folder = Path(temp) / "docs" / "reviews"
             folder.mkdir(parents=True)
             report = folder / "2026-11-25_2103_codebase_deep.md"
@@ -117,15 +149,22 @@ class ReviewCoverage(unittest.TestCase):
     def test_a_prior_clean_revision_does_not_certify_a_dirty_review(self):
         scope = "**Scope** main at `1234abcd` with unstaged edits. The previous review was clean."
         self.assertIsNone(review_coverage.clean_revision(scope))
-        self.assertIsNone(review_coverage.clean_revision("**Scope** main at `1234abcd`, not clean."))
+        self.assertIsNone(
+            review_coverage.clean_revision("**Scope** main at `1234abcd`, not clean.")
+        )
         with self.assertRaisesRegex(ValueError, "paths do not match"):
-            review_coverage.inventory("<summary>Read in full (2)</summary>\n- `src/one.ts`\n</details>")
+            review_coverage.inventory(
+                "<summary>Read in full (2)</summary>\n- `src/one.ts`\n</details>"
+            )
 
 
 class Observations(unittest.TestCase):
     def test_uninstall_preserves_recovery_files_until_the_installation_is_gone(self):
         for registered, payload, code in [(True, False, 7), (False, True, 0), (False, False, 0)]:
-            with self.subTest(registered=registered, payload=payload), tempfile.TemporaryDirectory() as temp:
+            with (
+                self.subTest(registered=registered, payload=payload),
+                tempfile.TemporaryDirectory() as temp,
+            ):
                 folder = Path(temp) / "install"
                 folder.mkdir()
                 remover = folder / "uninstall.exe"
@@ -135,9 +174,12 @@ class Observations(unittest.TestCase):
                 registry = {installed_check.UNINSTALL_KEY: "installed" if registered else None}
                 before = {installed_check.APP_KEY: None, installed_check.PDF_CLASS: None}
                 checks = installed_check.Checks()
-                with patch.object(installed_check, "bounded", return_value=code), \
-                     patch.object(installed_check, "registry", side_effect=registry.get), \
-                     patch.object(installed_check, "restore_app_key"), redirect_stdout(io.StringIO()) as output:
+                with (
+                    patch.object(installed_check, "bounded", return_value=code),
+                    patch.object(installed_check, "registry", side_effect=registry.get),
+                    patch.object(installed_check, "restore_app_key"),
+                    redirect_stdout(io.StringIO()) as output,
+                ):
                     installed_check.uninstall(checks, folder, before, run_it=True)
                 self.assertEqual(remover.is_file(), registered or payload)
                 self.assertEqual("the uninstaller succeeds" in checks.failed, bool(code))
@@ -160,19 +202,29 @@ class Observations(unittest.TestCase):
         denied = subprocess.CompletedProcess([], 5, "", "access denied")
         explicit = subprocess.CompletedProcess([], 0, "explicit ACE", "")
         for replies in ([denied], [explicit, denied]):
-            with patch.object(fetch_pdfium.os, "name", "nt"), patch.object(fetch_pdfium, "installed_complete", return_value=True), \
-                 patch.object(fetch_pdfium.subprocess, "run", side_effect=replies), self.assertRaisesRegex(SystemExit, "access denied"):
+            with (
+                patch.object(fetch_pdfium.os, "name", "nt"),
+                patch.object(fetch_pdfium, "installed_complete", return_value=True),
+                patch.object(fetch_pdfium.subprocess, "run", side_effect=replies),
+                self.assertRaisesRegex(SystemExit, "access denied"),
+            ):
                 fetch_pdfium.install("win-x64", folder, False)
 
     def test_windows_stray_query_and_kill_failures_stay_visible(self):
         with patch.object(stray.sys, "platform", "win32"), redirect_stdout(io.StringIO()):
-            with patch.object(stray.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "CIM")) as query:
+            with patch.object(
+                stray.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "CIM")
+            ) as query:
                 self.assertEqual(stray.main(["test-app"]), 2)
                 self.assertTrue(query.call_args.kwargs["check"])
-            with patch.object(stray.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "")):
+            with patch.object(
+                stray.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "")
+            ):
                 self.assertEqual(stray.main(["test-app"]), 0)
             for code, expected in [(0, True), (3, False), (1, None)]:
-                with patch.object(stray.subprocess, "run", return_value=subprocess.CompletedProcess([], code)):
+                with patch.object(
+                    stray.subprocess, "run", return_value=subprocess.CompletedProcess([], code)
+                ):
                     if expected is None:
                         with self.assertRaises(subprocess.CalledProcessError):
                             stray._end(99, "test-app")
@@ -184,9 +236,15 @@ class Observations(unittest.TestCase):
             scratch = Path(room)
             original = scratch / "original"
             original.write_text("reader data")
-            with patch.dict(os.environ, TPDF_SESSION_FILE=str(original)), patch.object(nvda_check, "running", return_value=True), \
-                 patch.object(nvda_check.time, "sleep"), patch.object(nvda_check.subprocess, "run"), \
-                 patch.object(nvda_check.subprocess, "Popen", side_effect=InterruptedError) as launch:
+            with (
+                patch.dict(os.environ, TPDF_SESSION_FILE=str(original)),
+                patch.object(nvda_check, "running", return_value=True),
+                patch.object(nvda_check.time, "sleep"),
+                patch.object(nvda_check.subprocess, "run"),
+                patch.object(
+                    nvda_check.subprocess, "Popen", side_effect=InterruptedError
+                ) as launch,
+            ):
                 with self.assertRaises(InterruptedError):
                     nvda_check.walk(Path("tpdf"), scratch / "sample.pdf", scratch)
                 env = launch.call_args.kwargs["env"]
@@ -196,8 +254,13 @@ class Observations(unittest.TestCase):
 
     def test_clipboard_filename_is_an_applescript_argument(self):
         icon = Path('folder "with quotes"/icon.png')
-        with patch.object(mark_check.sys, "platform", "darwin"), patch.object(mark_check, "ICON", icon), \
-             patch.object(mark_check.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as called:
+        with (
+            patch.object(mark_check.sys, "platform", "darwin"),
+            patch.object(mark_check, "ICON", icon),
+            patch.object(
+                mark_check.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)
+            ) as called,
+        ):
             self.assertTrue(mark_check.seed_clipboard())
         args = called.call_args.args[0]
         self.assertNotIn(str(icon), args[2])
@@ -208,15 +271,34 @@ class Observations(unittest.TestCase):
             file = Path(room) / "session"
             pdf = str(Path(room).resolve() / "test.pdf")
             for zoom, good in [(99, False), (1.25, True)]:
-                place = dict(path=pdf, page=session_check.EXPECTED_PAGE, turns=session_check.EXPECTED_TURNS,
-                             fit="none", zoom=zoom, sidebar=True)
+                place = dict(
+                    path=pdf,
+                    page=session_check.EXPECTED_PAGE,
+                    turns=session_check.EXPECTED_TURNS,
+                    fit="none",
+                    zoom=zoom,
+                    sidebar=True,
+                )
                 file.write_text(json.dumps({"places": [place]}))
                 self.assertEqual(session_check.check_recorded_file(file, pdf), good)
 
 
 def git(folder, *args):
-    return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                                   "-c", "core.hooksPath=/dev/null", "-C", folder, *args], text=True).strip()
+    return subprocess.check_output(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-C",
+            folder,
+            *args,
+        ],
+        text=True,
+    ).strip()
 
 
 class RemoteCheckout(unittest.TestCase):
@@ -224,8 +306,11 @@ class RemoteCheckout(unittest.TestCase):
         for name in ("tpdf_12.3.4_x64-setup.exe", "tpdf_12.3.4_store-x64-setup.exe"):
             with self.subTest(name=name):
                 self.assertEqual(windows.INSTALLER.fullmatch(name).group(1), "12.3.4")
-        for name in ("tpdf_store-x64-setup.exe", "tpdf_12.3.4_store-arm64-setup.exe",
-                     "tpdf_12.3.4_store-x64-setup.exe.bak"):
+        for name in (
+            "tpdf_store-x64-setup.exe",
+            "tpdf_12.3.4_store-arm64-setup.exe",
+            "tpdf_12.3.4_store-x64-setup.exe.bak",
+        ):
             with self.subTest(name=name):
                 self.assertIsNone(windows.INSTALLER.fullmatch(name))
 
@@ -252,8 +337,19 @@ class RemoteCheckout(unittest.TestCase):
     def powershell(self, script):
         path = self.root / "probe.ps1"
         path.write_text(script, encoding="utf-8-sig")
-        done = subprocess.run([shutil.which("pwsh") or "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                               "-File", path], capture_output=True, text=True, timeout=30)
+        done = subprocess.run(
+            [
+                shutil.which("pwsh") or "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                path,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
         return done.stdout + done.stderr
 
     def check_cases(self, run):
@@ -269,67 +365,106 @@ class RemoteCheckout(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("pwsh") or os.name == "nt", "PowerShell required")
     def test_windows_checkout_refuses_stale_and_unrelated_trees(self):
-        self.check_cases(lambda: windows.verdict(self.powershell(self.script(f'"{windows.MARKER} 0"'))))
+        self.check_cases(
+            lambda: windows.verdict(self.powershell(self.script(f'"{windows.MARKER} 0"')))
+        )
 
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_interrupted_mac_check_restores_visible_apps(self):
         script = run_on_mac.REMOTE.split('cat >"$run/hide.applescript"', 1)[1]
-        script = ('cat >"$run/hide.applescript"' + script.split("printf '#!/bin/zsh", 1)[0]).format()
+        script = (
+            'cat >"$run/hide.applescript"' + script.split("printf '#!/bin/zsh", 1)[0]
+        ).format()
         # Simulate the OS recording and changing visibility. No desktop is touched.
-        setup = r'''run=$1; owned_app="$run/staged"; mkdir "$owned_app"
+        setup = r"""run=$1; owned_app="$run/staged"; mkdir "$owned_app"
 osascript() {
   if [[ $1 == *hide.applescript ]]; then print -l 'App One' 'App Two'
   elif [[ $1 == *show.applescript ]]; then print -r -- "shown $2" >> "$run/events"
   else print -r -- "hidden ${argv[-1]}" >> "$run/events"; fi
 }
-'''
-        done = subprocess.run(["zsh", "-c", setup + script + 'kill -TERM $$', "check", self.run],
-                              capture_output=True, timeout=8)
+"""
+        done = subprocess.run(
+            ["zsh", "-c", setup + script + "kill -TERM $$", "check", self.run],
+            capture_output=True,
+            timeout=8,
+        )
         self.assertEqual(done.returncode, 2)
-        self.assertEqual((self.run / "events").read_text().splitlines(),
-                         ["hidden App One", "hidden App Two", "shown App One", "shown App Two"])
+        self.assertEqual(
+            (self.run / "events").read_text().splitlines(),
+            ["hidden App One", "hidden App Two", "shown App One", "shown App Two"],
+        )
         self.assertFalse((self.run / "staged").exists())
 
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_interrupt_after_bootstrap_unloads_only_the_owned_job(self):
-        args = SimpleNamespace(only=[], pictures=False, phase=None, voiceover=False,
-                               clone="repo", timeout=15, wrap="")
+        args = SimpleNamespace(
+            only=[], pictures=False, phase=None, voiceover=False, clone="repo", timeout=15, wrap=""
+        )
         receiver = run_on_mac.remote(args, "abc", "", "test-run")
-        block = receiver[receiver.index('hidden=""'):receiver.index('if [[ -f "$run/timed-out"')]
-        setup = r'''run=$1; tree=$run; owned_app="$run/app"; app=$owned_app
+        block = receiver[receiver.index('hidden=""') : receiver.index('if [[ -f "$run/timed-out"')]
+        setup = r"""run=$1; tree=$run; owned_app="$run/app"; app=$owned_app
 job="com.tpdf.windowchecks.test-run"
 mkdir "$app"
 osascript() { return 0; }
 launchctl() { print -r -- "$*" >> "$run/events"; }
 sleep() { kill -TERM $$; }
 stop() { exit 3; }
-'''
-        done = subprocess.run(["zsh", "-c", setup + block, "check", self.run],
-                              capture_output=True, timeout=8)
+"""
+        done = subprocess.run(
+            ["zsh", "-c", setup + block, "check", self.run], capture_output=True, timeout=8
+        )
         self.assertEqual(done.returncode, 2, done.stderr)
         domain = f"gui/{os.getuid()}"
-        self.assertEqual((self.run / "events").read_text().splitlines(), [
-            f"bootstrap {domain} {self.run}/job.plist", f"bootout {domain}/com.tpdf.windowchecks.test-run"])
+        self.assertEqual(
+            (self.run / "events").read_text().splitlines(),
+            [
+                f"bootstrap {domain} {self.run}/job.plist",
+                f"bootout {domain}/com.tpdf.windowchecks.test-run",
+            ],
+        )
         self.assertFalse((self.run / "app").exists())
 
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_mac_checkout_refuses_stale_and_unrelated_trees(self):
         start = run_on_mac.REMOTE.index('[ -d "$tree" ] || git worktree')
         end = run_on_mac.REMOTE.index('echo "[OK] $tree')
-        guard = run_on_mac.REMOTE[start:end].format(verify_worktree=(windows.ROOT / "scripts/check_worktree.py").read_text())
+        guard = run_on_mac.REMOTE[start:end].format(
+            verify_worktree=(windows.ROOT / "scripts/check_worktree.py").read_text()
+        )
         script = 'clone=$1; tree=$2; sha=$3; cd "$clone" || exit 2; stop() { exit 2; }\n' + guard
-        self.check_cases(lambda: subprocess.run(["zsh", "-c", script, "run", self.clone, self.tree, self.sha],
-                                                capture_output=True, timeout=10).returncode)
+        self.check_cases(
+            lambda: (
+                subprocess.run(
+                    ["zsh", "-c", script, "run", self.clone, self.tree, self.sha],
+                    capture_output=True,
+                    timeout=10,
+                ).returncode
+            )
+        )
 
     @unittest.skipUnless(shutil.which("pwsh") or os.name == "nt", "PowerShell required")
     def test_a_second_windows_check_cannot_acquire_the_first_ones_lock(self):
         lock = self.run.parent / "worktree.lock"
         # A separate process owns the actual FileShare.None handle through the second checkout.
         owner = self.root / "owner.ps1"
-        owner.write_text(f"$lock = [IO.File]::Open('{lock}', 'OpenOrCreate', 'ReadWrite', 'None')\n"
-                         "[Console]::WriteLine('locked')\n$null = [Console]::ReadLine()\n", encoding="utf-8-sig")
-        with subprocess.Popen([shutil.which("pwsh") or "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                               "-File", owner], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as held:
+        owner.write_text(
+            f"$lock = [IO.File]::Open('{lock}', 'OpenOrCreate', 'ReadWrite', 'None')\n"
+            "[Console]::WriteLine('locked')\n$null = [Console]::ReadLine()\n",
+            encoding="utf-8-sig",
+        )
+        with subprocess.Popen(
+            [
+                shutil.which("pwsh") or "powershell",
+                "-NoProfile",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                owner,
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        ) as held:
             try:
                 self.assertEqual(held.stdout.readline().strip(), "locked")
                 self.assertIn("cannot lock", self.powershell(self.script()))
@@ -350,14 +485,19 @@ stop() { exit 3; }
         (self.tree / ".gitignore").write_text("testdata/*\n")
         scripts = self.tree / "scripts"
         scripts.mkdir()
-        (scripts / "ci_fixtures.py").write_text("from pathlib import Path\nPath('testdata/local.pdf').write_bytes(b'generated')\n")
+        (scripts / "ci_fixtures.py").write_text(
+            "from pathlib import Path\nPath('testdata/local.pdf').write_bytes(b'generated')\n"
+        )
         (inputs / "local.pdf").write_bytes(b"external")
         (fixtures / "withdrawn.pdf").write_bytes(b"legacy")
-        prepare = f"""Set-Alias python '{sys.executable}'
+        prepare = (
+            f"""Set-Alias python '{sys.executable}'
 function Stop-Run($why, $code) {{ throw $why }}
 $clone = '{self.clone}'; $run = '{self.run}'; $runs = '{self.run.parent}'
 Set-Location -LiteralPath '{self.tree}'
-""" + windows.FIXTURES
+"""
+            + windows.FIXTURES
+        )
         for version in [b"old", b"updated", None]:
             for name in ["borrowed.pdf", "borrowed.json"]:
                 if version:

@@ -122,7 +122,9 @@ mkdir "$run" || stop "cannot make $run"
 cat >"$run/tree.bundle" || stop "cannot receive the bundle"
 """
 
-REMOTE = RECEIVE + r"""
+REMOTE = (
+    RECEIVE
+    + r"""
 if ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q '<true/>'; then
   stop "the session on this Mac is locked, so no window can be checked. The screen saver locks it: defaults -currentHost write com.apple.screensaver idleTime -int 0, then unlock it once"
 fi
@@ -270,11 +272,13 @@ capture_ready
 code=$(sed -n 's/^EXIT //p' "$run/checks.log" | tail -1)
 echo "{marker} ${{code:-2}}"
 """
+)
 
 
 def git(*args: str) -> str:
-    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True,
-                          check=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True
+    ).stdout.strip()
 
 
 def tracked_tree() -> str:
@@ -292,7 +296,9 @@ def tracked_tree() -> str:
                 # A file added with `git add -N` is the other cause, and retrying
                 # cannot help: `stash create` refuses it as "not uptodate".
                 print(f"[FAIL] git stash create: {(error.stderr or '').strip()}")
-                print("[FAIL] a file added with `git add -N` cannot be stashed; stage it with `git add`")
+                print(
+                    "[FAIL] a file added with `git add -N` cannot be stashed; stage it with `git add`"
+                )
                 raise SystemExit(2) from error
             time.sleep(1)
     return ""
@@ -304,7 +310,9 @@ def tree_to_send(rev: str | None) -> str:
         return git("rev-parse", "--verify", f"{rev}^{{commit}}")
     untracked = git("ls-files", "--others", "--exclude-standard")
     if untracked:
-        print(f"[NOTE] {len(untracked.splitlines())} untracked file(s) are not sent; stage them first")
+        print(
+            f"[NOTE] {len(untracked.splitlines())} untracked file(s) are not sent; stage them first"
+        )
     return tracked_tree() or git("rev-parse", "HEAD")
 
 
@@ -338,13 +346,15 @@ def remote(args: argparse.Namespace, sha: str, capture: str, run_id: str) -> str
     start = 'owns_job=1\nlaunchctl bootstrap "gui/$(id -u)" "$run/job.plist"'
     if args.pictures:
         extra = " ".join(shlex.quote(text) for text in args.picture_arg)
-        job = (f'mkdir "$run/{capture}" && '
-               'uv run --with reportlab --with pillow scripts/screenshots.py '
-               f'"$app/Contents/MacOS/tpdf" --more --out "$run/{capture}" {extra}')
-        show = 'grep -v \'^EXIT\' "$run/checks.log"'
+        job = (
+            f'mkdir "$run/{capture}" && '
+            "uv run --with reportlab --with pillow scripts/screenshots.py "
+            f'"$app/Contents/MacOS/tpdf" --more --out "$run/{capture}" {extra}'
+        )
+        show = "grep -v '^EXIT' \"$run/checks.log\""
     elif args.voiceover:
         job = 'python3 scripts/voiceover_check.py "$app" --keep "$run/voiceover"'
-        show = 'grep -v \'^EXIT\' "$run/checks.log"'
+        show = "grep -v '^EXIT' \"$run/checks.log\""
         # From this SSH session, not from launchd: VoiceOver answers an
         # AppleEvent from the first and lets one from a `gui/<uid>` job time
         # out (-1712), measured 2026-11-15. `open` puts the app on the
@@ -352,21 +362,43 @@ def remote(args: argparse.Namespace, sha: str, capture: str, run_id: str) -> str
         start = f'python3 -c {shlex.quote(VOICEOVER_DRIVER)} "$run" {float(args.timeout)}'
     elif args.phase:
         phase, fixture = args.phase
-        job = (f'uv run scripts/tabs_check.py "$app/Contents/MacOS/tpdf" {shlex.quote(fixture)} '
-               f'--phase {shlex.quote(phase)}')
-        show = ('grep -E \'\\[FAIL\\]|\\[NOTE\\]|checks passed|Error\' "$run/checks.log" '
-                '| grep -v \'^EXIT\'')
+        job = (
+            f'uv run scripts/tabs_check.py "$app/Contents/MacOS/tpdf" {shlex.quote(fixture)} '
+            f"--phase {shlex.quote(phase)}"
+        )
+        show = (
+            "grep -E '\\[FAIL\\]|\\[NOTE\\]|checks passed|Error' \"$run/checks.log\" "
+            "| grep -v '^EXIT'"
+        )
     else:
         job = f'python3 scripts/window_checks.py "$app/Contents/MacOS/tpdf" {only}'
-        show = ('grep -E \'^\\[FAIL\\]|\\[NOTE\\]|not made\' "$run/checks.log"\n'
-                'sed -n \'/^=== summary/,$p\' "$run/checks.log" | grep -v \'^EXIT\'')
+        show = (
+            "grep -E '^\\[FAIL\\]|\\[NOTE\\]|not made' \"$run/checks.log\"\n"
+            "sed -n '/^=== summary/,$p' \"$run/checks.log\" | grep -v '^EXIT'"
+        )
     phase_input = PurePosixPath(args.phase[1]) if args.phase else None
-    borrow = (phase_input is not None and phase_input.parts[:1] == ("testdata",)
-              and phase_input.parts[:2] != ("testdata", "private") and ".." not in phase_input.parts)
-    return REMOTE.format(verify_worktree=(ROOT / "scripts/check_worktree.py").read_text(), clone=remote_path(args.clone), sha=shlex.quote(sha), marker=f"{MARKER} {run_id}",
-                         phase_input=shlex.quote(str(phase_input) if borrow else ""),
-                         ref=f"refs/tpdf-check/{run_id}", run_id=run_id, capture=capture, wrap=args.wrap, app=APP, job=job, show=show,
-                         limit=int(args.timeout), start=start)
+    borrow = (
+        phase_input is not None
+        and phase_input.parts[:1] == ("testdata",)
+        and phase_input.parts[:2] != ("testdata", "private")
+        and ".." not in phase_input.parts
+    )
+    return REMOTE.format(
+        verify_worktree=(ROOT / "scripts/check_worktree.py").read_text(),
+        clone=remote_path(args.clone),
+        sha=shlex.quote(sha),
+        marker=f"{MARKER} {run_id}",
+        phase_input=shlex.quote(str(phase_input) if borrow else ""),
+        ref=f"refs/tpdf-check/{run_id}",
+        run_id=run_id,
+        capture=capture,
+        wrap=args.wrap,
+        app=APP,
+        job=job,
+        show=show,
+        limit=int(args.timeout),
+        start=start,
+    )
 
 
 def remote_path(path: str) -> str:
@@ -379,20 +411,38 @@ def remote_path(path: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", required=True)
-    parser.add_argument("--clone", required=True, help="the clone on the other Mac; may begin with ~")
+    parser.add_argument(
+        "--clone", required=True, help="the clone on the other Mac; may begin with ~"
+    )
     parser.add_argument("--wrap", default="", help="a command put before the build and the signing")
     parser.add_argument("--rev", help="run this commit, not the tree as it is here")
     parser.add_argument("--only", action="append", default=[], help="passed to window_checks.py")
-    parser.add_argument("--timeout", type=float, default=900,
-                        help="seconds the window checks may take, after the build")
-    parser.add_argument("--pictures", type=Path,
-                        help="run screenshots.py --more there and copy its pictures into this folder")
-    parser.add_argument("--picture-arg", action="append", default=[],
-                        help="passed to screenshots.py, once for each argument")
-    parser.add_argument("--phase", nargs=2, metavar=("PHASE", "FIXTURE"),
-                        help="run tabs_check.py FIXTURE --phase PHASE there instead")
-    parser.add_argument("--voiceover", action="store_true",
-                        help="run voiceover_check.py there instead")
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=900,
+        help="seconds the window checks may take, after the build",
+    )
+    parser.add_argument(
+        "--pictures",
+        type=Path,
+        help="run screenshots.py --more there and copy its pictures into this folder",
+    )
+    parser.add_argument(
+        "--picture-arg",
+        action="append",
+        default=[],
+        help="passed to screenshots.py, once for each argument",
+    )
+    parser.add_argument(
+        "--phase",
+        nargs=2,
+        metavar=("PHASE", "FIXTURE"),
+        help="run tabs_check.py FIXTURE --phase PHASE there instead",
+    )
+    parser.add_argument(
+        "--voiceover", action="store_true", help="run voiceover_check.py there instead"
+    )
     args = parser.parse_args()
     if sum(map(bool, (args.phase, args.pictures, args.voiceover))) > 1:
         parser.error("--phase, --pictures and --voiceover are different runs; pass one")
@@ -416,8 +466,13 @@ def main() -> int:
         command = "zsh -c " + shlex.quote(remote(args, sha, capture, run_id))
         try:
             with (bundle if bundle.exists() else Path(os.devnull)).open("rb") as payload:
-                ran = subprocess.run(["ssh", "-T", *quiet, args.host, command], stdin=payload,
-                                     capture_output=True, timeout=args.timeout + 3600, check=False)
+                ran = subprocess.run(
+                    ["ssh", "-T", *quiet, args.host, command],
+                    stdin=payload,
+                    capture_output=True,
+                    timeout=args.timeout + 3600,
+                    check=False,
+                )
         except subprocess.TimeoutExpired:
             print("[FAIL] the run on the other Mac did not return")
             return 2
@@ -449,15 +504,20 @@ def main() -> int:
         if any(dest.iterdir()):
             dest = Path(tempfile.mkdtemp(prefix="capture-", dir=dest))
         folder = f"{args.clone}-check-run/{run_id}/{capture}"
-        got = subprocess.run(["scp", "-q", "-r", *quiet, f"{args.host}:{folder}/.", str(dest)],
-                             check=False)
+        got = subprocess.run(
+            ["scp", "-q", "-r", *quiet, f"{args.host}:{folder}/.", str(dest)], check=False
+        )
         if got.returncode != 0:
             print(f"[FAIL] the pictures could not be copied back from {folder}")
             return 2
-        cleanup = 'clone=' + remote_path(args.clone) + f'; rm -r "$clone-check-run/{run_id}/{capture}"'
+        cleanup = (
+            "clone=" + remote_path(args.clone) + f'; rm -r "$clone-check-run/{run_id}/{capture}"'
+        )
         if subprocess.run(["ssh", "-T", *quiet, args.host, cleanup], check=False).returncode:
             print(f"[WARN] could not remove the copied capture at {folder}")
-        print(f"[{'OK' if code == '0' else 'FAIL'}] {len(list(dest.glob('*.png')))} pictures in {dest}")
+        print(
+            f"[{'OK' if code == '0' else 'FAIL'}] {len(list(dest.glob('*.png')))} pictures in {dest}"
+        )
     elif args.pictures and code == "0":
         print("[FAIL] the picture run returned without a capture")
         return 2

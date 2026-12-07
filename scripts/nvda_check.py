@@ -111,13 +111,24 @@ ULONG_PTR = ctypes.c_size_t
 
 
 class KEYBDINPUT(ctypes.Structure):
-    _fields_ = [("wVk", w.WORD), ("wScan", w.WORD), ("dwFlags", w.DWORD),
-                ("time", w.DWORD), ("dwExtraInfo", ULONG_PTR)]
+    _fields_ = [
+        ("wVk", w.WORD),
+        ("wScan", w.WORD),
+        ("dwFlags", w.DWORD),
+        ("time", w.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
 
 
 class MOUSEINPUT(ctypes.Structure):
-    _fields_ = [("dx", w.LONG), ("dy", w.LONG), ("mouseData", w.DWORD),
-                ("dwFlags", w.DWORD), ("time", w.DWORD), ("dwExtraInfo", ULONG_PTR)]
+    _fields_ = [
+        ("dx", w.LONG),
+        ("dy", w.LONG),
+        ("mouseData", w.DWORD),
+        ("dwFlags", w.DWORD),
+        ("time", w.DWORD),
+        ("dwExtraInfo", ULONG_PTR),
+    ]
 
 
 class _INPUTUNION(ctypes.Union):
@@ -129,7 +140,16 @@ class INPUT(ctypes.Structure):
 
 
 KEYUP, UNICODE, EXTENDED = 0x2, 0x4, 0x1
-VK = {"ctrl": 0x11, "alt": 0x12, "enter": 0x0D, "esc": 0x1B, "pgdn": 0x22, "a": 0x41, "k": 0x4B, "f4": 0x73}
+VK = {
+    "ctrl": 0x11,
+    "alt": 0x12,
+    "enter": 0x0D,
+    "esc": 0x1B,
+    "pgdn": 0x22,
+    "a": 0x41,
+    "k": 0x4B,
+    "f4": 0x73,
+}
 # Page Down is an extended key; sent without the flag it is the keypad's 3.
 EXTENDED_KEYS = {0x22}
 
@@ -170,8 +190,13 @@ if ($e) { "$($e.Current.ControlType.ProgrammaticName)|$($e.Current.Name)" } else
 
 def focused() -> str:
     """The focused element as UI Automation sees it: `ControlType.Edit|Run a command`."""
-    got = subprocess.run(["powershell", "-NoProfile", "-Command", FOCUS_PS],
-                         capture_output=True, text=True, timeout=30, check=False)
+    got = subprocess.run(
+        ["powershell", "-NoProfile", "-Command", FOCUS_PS],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
     return got.stdout.strip()
 
 
@@ -203,9 +228,13 @@ def utterances(log: str, day: datetime) -> list[tuple[float, str]]:
         if not head or not lines[index + 1].startswith("Speaking ["):
             continue
         hour, minute, second, fraction = head.groups()
-        stamp = day.replace(hour=int(hour), minute=int(minute), second=int(second),
-                            microsecond=int(fraction.ljust(6, "0")[:6])).timestamp()
-        body = COMMAND.sub("", lines[index + 1][len("Speaking ["):])
+        stamp = day.replace(
+            hour=int(hour),
+            minute=int(minute),
+            second=int(second),
+            microsecond=int(fraction.ljust(6, "0")[:6]),
+        ).timestamp()
+        body = COMMAND.sub("", lines[index + 1][len("Speaking [") :])
         words = [single or double for single, double in QUOTED.findall(body)]
         text = " ".join(word.replace("\\n", " ").strip() for word in words).strip()
         if text:
@@ -227,7 +256,9 @@ def judge(steps: list[Step], said: list[tuple[float, str]], end: float) -> list[
         for unwanted in step.forbid:
             spoken = [text for text in heard if unwanted in text]
             if spoken:
-                failures.append(f"{step.name}: {unwanted!r} heard after it should be gone: {spoken!r}")
+                failures.append(
+                    f"{step.name}: {unwanted!r} heard after it should be gone: {spoken!r}"
+                )
             else:
                 print(f"[OK]   {step.name}: nothing naming {unwanted!r}")
     return failures
@@ -235,9 +266,14 @@ def judge(steps: list[Step], said: list[tuple[float, str]], end: float) -> list[
 
 # --- The run -----------------------------------------------------------------------------
 
+
 def running(image: str) -> bool:
-    got = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH"],
-                         capture_output=True, text=True, check=False)
+    got = subprocess.run(
+        ["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     return image.lower() in got.stdout.lower()
 
 
@@ -253,8 +289,20 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
     log = scratch / "nvda.log"
     # Through `start`, which is ShellExecute: the installed nvda.exe has
     # uiAccess, and CreateProcess refuses it with WinError 740.
-    subprocess.run(["cmd", "/c", "start", "", str(NVDA), "-m", f"--config-path={config}",
-                    f"--log-file={log}", "--log-level=12"], check=True)
+    subprocess.run(
+        [
+            "cmd",
+            "/c",
+            "start",
+            "",
+            str(NVDA),
+            "-m",
+            f"--config-path={config}",
+            f"--log-file={log}",
+            "--log-level=12",
+        ],
+        check=True,
+    )
     steps: list[Step] = []
     app: subprocess.Popen[bytes] | None = None
     try:
@@ -262,8 +310,10 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
         if not running("nvda.exe"):
             raise Lost("NVDA did not start")
         steps.append(Step("open", time.time(), expect=["Page 1 of 8, printed as i"]))
-        app = subprocess.Popen([str(binary), str(pdf)],
-                               env={**os.environ, "TPDF_SESSION_FILE": str(scratch / "session.json")})
+        app = subprocess.Popen(
+            [str(binary), str(pdf)],
+            env={**os.environ, "TPDF_SESSION_FILE": str(scratch / "session.json")},
+        )
         # A foreground window can still be loading. Sending the palette shortcut
         # then loses it, and the subsequent Enter can open the page's text editor.
         opening = steps[-1]
@@ -293,7 +343,9 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
         steps.append(Step("preview", time.time(), expect=["Extract 2 pages · printed as 1–2"]))
         type_text("3-4")
         time.sleep(3)
-        steps.append(Step("preview more", time.time(), expect=["Extract 3 pages · printed as 1–2, App-A"]))
+        steps.append(
+            Step("preview more", time.time(), expect=["Extract 3 pages · printed as 1–2, App-A"])
+        )
         type_text(",7")
         time.sleep(3)
         ensure_front()
@@ -361,23 +413,32 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("binary", nargs="?", type=Path, default=DEFAULT_BINARY)
-    parser.add_argument("--pdf", type=Path, default=DEFAULT_PDF,
-                        help="a document labelled i, ii, 1-4, App-A, App-B (the fixture)")
+    parser.add_argument(
+        "--pdf",
+        type=Path,
+        default=DEFAULT_PDF,
+        help="a document labelled i, ii, 1-4, App-A, App-B (the fixture)",
+    )
     parser.add_argument("--keep", type=Path, help="keep the speech log and the copy in this folder")
     args = parser.parse_args()
 
     if sys.platform != "win32":
         print("[FAIL] NVDA runs on Windows only")
         return 2
-    for path, what in ((NVDA, "NVDA (winget install NVAccess.NVDA)"), (args.binary, "the tpdf binary"),
-                       (args.pdf, "the fixture (scripts/ci_fixtures.py makes the testdata)")):
+    for path, what in (
+        (NVDA, "NVDA (winget install NVAccess.NVDA)"),
+        (args.binary, "the tpdf binary"),
+        (args.pdf, "the fixture (scripts/ci_fixtures.py makes the testdata)"),
+    ):
         if not path.is_file():
             print(f"[FAIL] {what} is not at {path}")
             return 2
     for image in ("nvda.exe", args.binary.name):
         if running(image):
-            print(f"[FAIL] {image} is already running; quit it first, or its speech and "
-                  "its window are not this run's")
+            print(
+                f"[FAIL] {image} is already running; quit it first, or its speech and "
+                "its window are not this run's"
+            )
             return 2
 
     scratch = Path(tempfile.mkdtemp(prefix="tpdf-nvda-"))

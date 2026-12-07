@@ -110,9 +110,9 @@ def build() -> bytes:
     ).encode("latin-1")
 
     # Page 2 draws one form twice, at two positions.
-    page2_content = (
-        "q 1 0 0 1 60 700 cm /Fm3 Do Q\nq 1 0 0 1 60 600 cm /Fm3 Do Q\n"
-    ).encode("latin-1")
+    page2_content = ("q 1 0 0 1 60 700 cm /Fm3 Do Q\nq 1 0 0 1 60 600 cm /Fm3 Do Q\n").encode(
+        "latin-1"
+    )
 
     # Page 3 draws the one form whose two children are far apart.
     page3_content = "q 1 0 0 1 60 700 cm /Fm4 Do Q\n".encode("latin-1")
@@ -170,9 +170,7 @@ def build() -> bytes:
     out += b"0000000000 65535 f \n"
     for num in range(1, top):
         out += f"{offsets[num]:010d} 00000 n \n".encode("latin-1")
-    out += f"trailer\n<< /Size {top} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode(
-        "latin-1"
-    )
+    out += f"trailer\n<< /Size {top} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode("latin-1")
     return bytes(out)
 
 

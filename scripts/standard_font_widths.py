@@ -129,7 +129,7 @@ def render():
         values = widths(font)
         lines.append(f'    (b"{font}", [')
         for start in range(0, len(values), 16):
-            chunk = ", ".join(str(v) for v in values[start:start + 16])
+            chunk = ", ".join(str(v) for v in values[start : start + 16])
             lines.append(f"        {chunk},")
         lines.append("    ]),")
     lines.append("];")
@@ -148,7 +148,7 @@ def render():
         values = symbolic_widths(font, encoding)
         lines.append(f'    (b"{font}", [')
         for start in range(0, len(values), 16):
-            chunk = ", ".join(str(v) for v in values[start:start + 16])
+            chunk = ", ".join(str(v) for v in values[start : start + 16])
             lines.append(f"        {chunk},")
         lines.append(f"    ], [{', '.join(str(v) for v in box(font))}]),")
     lines.append("];")
@@ -194,8 +194,10 @@ def main():
         print(f"[OK] {OUT.name} matches both sources")
         return
     OUT.write_text(text, encoding="utf-8", newline="\n")
-    print(f"[OK] wrote {OUT.name}: {len(FONTS)} fonts x {len(CODES)} codes and boxes, "
-          f"{len(SYMBOLIC)} symbolic fonts x 256 codes")
+    print(
+        f"[OK] wrote {OUT.name}: {len(FONTS)} fonts x {len(CODES)} codes and boxes, "
+        f"{len(SYMBOLIC)} symbolic fonts x 256 codes"
+    )
 
 
 main()

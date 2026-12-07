@@ -106,8 +106,7 @@ def skeleton(
     because a fixture may reserve numbers before calling this.
     """
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
-        b" /Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -348,8 +347,7 @@ def build_stale(path: str) -> "list[dict]":
 
     pdf = Pdf()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
-        b" /Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     first = pdf.stream(
         b"<< >>",
@@ -370,8 +368,7 @@ def build_stale(path: str) -> "list[dict]":
     )
     pdf.put(
         page,
-        page_dict
-        % (pages, WIDTH, HEIGHT, font, b"%d 0 R %d 0 R" % (first, second)),
+        page_dict % (pages, WIDTH, HEIGHT, font, b"%d 0 R %d 0 R" % (first, second)),
     )
     pdf.put(pages, b"<< /Type /Pages /Kids [%d 0 R] /Count 1 >>" % page)
     catalog = pdf.add(b"<< /Type /Catalog /Pages %d 0 R >>" % pages)
@@ -484,8 +481,7 @@ def build_attachment(path: str) -> "list[dict]":
         ("%s\n" % text).encode("latin-1"),
     )
     filespec = pdf.add(
-        b"<< /Type /Filespec /F (secret.txt) /UF (secret.txt)"
-        b" /EF << /F %d 0 R >> >>" % embedded
+        b"<< /Type /Filespec /F (secret.txt) /UF (secret.txt) /EF << /F %d 0 R >> >>" % embedded
     )
     pdf.put(names, b"<< /Names [(secret.txt) %d 0 R] >>" % filespec)
     write(path, pdf.serialize(catalog))
@@ -526,9 +522,7 @@ def build_metadata(path: str) -> "list[dict]":
             compress=False,
         ),
     )
-    info = pdf.add(
-        b"<< /Title (%s) /Producer (tpdf spike 0.4 fixture) >>" % escape(info_text)
-    )
+    info = pdf.add(b"<< /Title (%s) /Producer (tpdf spike 0.4 fixture) >>" % escape(info_text))
     write(path, pdf.serialize(catalog, info=info))
     return [
         carrier(info_text, "/Info /Title", "survives"),
@@ -586,8 +580,10 @@ def build_nested_form(path: str) -> "list[dict]":
         pdf,
         visible_content(
             "nested-form",
-            ("A form inside a form inside a form. Only the outer one is named",
-             "by the page, and every level below it is document content."),
+            (
+                "A form inside a form inside a form. Only the outer one is named",
+                "by the page, and every level below it is document content.",
+            ),
         )
         + "q 1 0 0 1 60 560 cm /Fx1 Do Q\n",
         resources=b" /XObject << /Fx1 %d 0 R >>" % outer,
@@ -653,8 +649,10 @@ def build_ocg(path: str) -> "list[dict]":
         pdf,
         visible_content(
             "ocg",
-            ("The line below this one is in an optional content group whose",
-             "default state is OFF, so no reader draws it. It is still here."),
+            (
+                "The line below this one is in an optional content group whose",
+                "default state is OFF, so no reader draws it. It is still here.",
+            ),
         )
         + "/OC /MC0 BDC\n"
         + "BT /F1 11 Tf 60 560 Td (%s) Tj ET\n" % escape(hidden).decode("latin-1")
@@ -670,7 +668,9 @@ def build_ocg(path: str) -> "list[dict]":
     write(path, pdf.serialize(catalog))
     return [
         carrier(hidden, "page content inside an optional content group that is off", "survives"),
-        carrier(named, "the /Name string of an OCG, reached only through /OCProperties", "survives"),
+        carrier(
+            named, "the /Name string of an OCG, reached only through /OCProperties", "survives"
+        ),
     ]
 
 
@@ -695,8 +695,10 @@ def build_structure(path: str) -> "list[dict]":
         pdf,
         visible_content(
             "structure",
-            ("This page is tagged, and the tag carries its own copy of the text",
-             "in /ActualText and /Alt.",),
+            (
+                "This page is tagged, and the tag carries its own copy of the text",
+                "in /ActualText and /Alt.",
+            ),
         ),
         page_extra=b" /StructParents 0",
         catalog_extra=b" /StructTreeRoot %d 0 R" % root,

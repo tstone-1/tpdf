@@ -21,24 +21,33 @@ for name, start, count in (("WIDTHS", 32, 95), ("LATIN1_WIDTHS", 160, 96)):
     assert len(bodies) == 1, f"expected one {name} table"
     body = re.sub(r"//[^\n]*", "", bodies[0])
     values = [int(value) for value in re.findall(r"\d+", body)]
-    expected = [widthsByFontGlyph["Helvetica"][encodings["WinAnsiEncoding"][code]]
-                for code in range(start, start + count)]
+    expected = [
+        widthsByFontGlyph["Helvetica"][encodings["WinAnsiEncoding"][code]]
+        for code in range(start, start + count)
+    ]
     assert values == expected, f"{name} differs from independent Helvetica metrics"
 print("[PASS] all 191 supported Helvetica advances match independent metrics")
 
 root = Path(sys.argv[1])
 root.mkdir(parents=True, exist_ok=True)
-for mode, wrapped in (("separate", False), ("multiline", False),
-                      ("separate-ascii85", True), ("multiline-ascii85", True),
-                      ("saved-state-ascii85", True), ("translated-ascii85", True),
-                      ("scaled-ascii85", True), ("defaults-ascii85", True),
-                      ("latin1", True), ("painted-rectangles", True), ("stroked-lines", True),
-                      ("stroke-styles", True)):
+for mode, wrapped in (
+    ("separate", False),
+    ("multiline", False),
+    ("separate-ascii85", True),
+    ("multiline-ascii85", True),
+    ("saved-state-ascii85", True),
+    ("translated-ascii85", True),
+    ("scaled-ascii85", True),
+    ("defaults-ascii85", True),
+    ("latin1", True),
+    ("painted-rectangles", True),
+    ("stroked-lines", True),
+    ("stroke-styles", True),
+):
     # True is ReportLab's normal wrapper for compressed page content; keep the
     # Flate-only layouts as controls over the extra decoding stage.
     rl_config.useA85 = wrapped
-    canvas = Canvas(str(root / f"{mode}.pdf"), pagesize=(300, 240),
-                    pageCompression=1, invariant=1)
+    canvas = Canvas(str(root / f"{mode}.pdf"), pagesize=(300, 240), pageCompression=1, invariant=1)
     if mode == "painted-rectangles":
         canvas.setFillColorRGB(0.85, 0.93, 1)
         canvas.rect(35, 175, 220, 20, stroke=0, fill=1)

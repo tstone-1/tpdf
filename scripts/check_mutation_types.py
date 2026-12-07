@@ -256,7 +256,13 @@ def js_sources() -> "list[Path]":
         for p in (ROOT / "src").rglob(pattern)
         if "node_modules" not in p.parts
     ]
-    for name in ("tsconfig.json", "package.json", "package-lock.json", "svelte.config.js", "vite.config.ts"):
+    for name in (
+        "tsconfig.json",
+        "package.json",
+        "package-lock.json",
+        "svelte.config.js",
+        "vite.config.ts",
+    ):
         if (ROOT / name).exists():
             files.append(ROOT / name)
     return sorted(set(files))
@@ -640,7 +646,7 @@ def attribute(items: "list[Item]", spots: "list[tuple[str, int, str]]", tree: Tr
         text = tree.text[path]
         out, last, spans = [], 0, []
         for index, item in sorted(group, key=lambda pair: pair[1].start):
-            out.append(text[last:item.start])
+            out.append(text[last : item.start])
             at = sum(len(chunk) for chunk in out)
             out.append(item.mutation.after)
             spans.append((at, at + len(item.mutation.after), index))
@@ -703,9 +709,7 @@ def sweep(
         compiles += 1
         tree.apply(edits_for(group))
         try:
-            ok, spots, soft, out = checker.run(
-                any(i.path.endswith(".svelte") for i in group)
-            )
+            ok, spots, soft, out = checker.run(any(i.path.endswith(".svelte") for i in group))
         finally:
             tree.restore()
         if soft:
@@ -978,9 +982,13 @@ def main() -> int:
 
     if args.list:
         for group in groups:
-            print(f"{group}: {len(items[group])} mutation(s), {len(batched(items[group]))} batch(es)")
+            print(
+                f"{group}: {len(items[group])} mutation(s), {len(batched(items[group]))} batch(es)"
+            )
         for suffix, count in sorted(unverifiable.items()):
-            print(f"unverifiable {suffix or '(no path)'}: {count} -- {UNVERIFIABLE.get(suffix, 'no checker')}")
+            print(
+                f"unverifiable {suffix or '(no path)'}: {count} -- {UNVERIFIABLE.get(suffix, 'no checker')}"
+            )
         return 0
 
     cache = read_cache()
@@ -1029,7 +1037,7 @@ def main() -> int:
         # a run with no mutation to blame.
         refused = [line for line in notes if line.startswith("[FAIL]")]
         if refused:
-            refusals.extend(line[len("[FAIL] "):] for line in refused)
+            refusals.extend(line[len("[FAIL] ") :] for line in refused)
             continue
         if softly:
             print(
@@ -1056,9 +1064,13 @@ def main() -> int:
     seconds = time.monotonic() - started
     print()
     for suffix, count in sorted(unverifiable.items()):
-        print(f"[INFO] {count} mutation(s) in {suffix or '(no path)'}: {UNVERIFIABLE.get(suffix, 'no checker')}")
+        print(
+            f"[INFO] {count} mutation(s) in {suffix or '(no path)'}: {UNVERIFIABLE.get(suffix, 'no checker')}"
+        )
     if elsewhere:
-        print(f"[INFO] {len(elsewhere)} mutation(s) skipped: another platform's, and this is {HERE}")
+        print(
+            f"[INFO] {len(elsewhere)} mutation(s) skipped: another platform's, and this is {HERE}"
+        )
     for line in unresolved + refusals:
         print(f"[FAIL] {line}")
     if problems:
@@ -1173,7 +1185,12 @@ def self_test() -> int:
             continue
         planted = Item(
             table,
-            Broken("control: a replacement that cannot type-check", host.path, host.mutation.before, breakage),
+            Broken(
+                "control: a replacement that cannot type-check",
+                host.path,
+                host.mutation.before,
+                breakage,
+            ),
             host.path,
             host.start,
             host.end,
@@ -1192,7 +1209,9 @@ def self_test() -> int:
             failures += 1
         alongside = [i for i in real if i.key in broken]
         if alongside:
-            print(f"[FAIL] {group}: {len(alongside)} healthy mutation(s) reported too: {[i.name for i in alongside]}")
+            print(
+                f"[FAIL] {group}: {len(alongside)} healthy mutation(s) reported too: {[i.name for i in alongside]}"
+            )
             failures += 1
         elif len(verified) == len(real):
             print(f"[OK]   {group}: the {len(real)} healthy mutation(s) beside it came back clean")
@@ -1225,8 +1244,12 @@ def self_test() -> int:
             "control",
             # Resolves, assigns, and is wrong. esbuild strips the annotation and
             # runs it, which is exactly the population this gate must not fail.
-            Broken("control: a type error that still runs", host.path, host.mutation.before,
-                   "const _tpdfSoftControl: number = 'not a number';"),
+            Broken(
+                "control: a type error that still runs",
+                host.path,
+                host.mutation.before,
+                "const _tpdfSoftControl: number = 'not a number';",
+            ),
             host.path,
             host.start,
             host.end,
@@ -1237,11 +1260,15 @@ def self_test() -> int:
         for line in notes:
             print(line, flush=True)
         if planted.key in broken:
-            print(f"[FAIL] soft: reported as broken -- {broken[planted.key]}; the exemption is not working")
+            print(
+                f"[FAIL] soft: reported as broken -- {broken[planted.key]}; the exemption is not working"
+            )
             failures += 1
         elif planted.key not in softly:
-            print("[FAIL] soft: passed without being counted as a soft diagnostic, "
-                  "so this control cannot tell an exemption from a checker that saw nothing")
+            print(
+                "[FAIL] soft: passed without being counted as a soft diagnostic, "
+                "so this control cannot tell an exemption from a checker that saw nothing"
+            )
             failures += 1
         else:
             print("[OK]   soft: passed, and counted -- the exemption is deliberate and visible")

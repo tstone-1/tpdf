@@ -162,7 +162,10 @@ def page_two() -> "list[Block]":
             "control-two",
             BODY_X,
             HEIGHT - 180,
-            ["So a reader that believes the tags and one that", "believes the geometry agree here."],
+            [
+                "So a reader that believes the tags and one that",
+                "believes the geometry agree here.",
+            ],
         ),
     ]
 
@@ -183,8 +186,7 @@ def build(path: str) -> None:
     pages_ref = pdf.reserve()
     struct_root = pdf.reserve()
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-        b"/Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
 
     page_refs = [pdf.reserve() for _ in range(2)]
@@ -199,8 +201,7 @@ def build(path: str) -> None:
             page_ref,
             b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 %d %d] "
             b"/Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R "
-            b"/StructParents %d >>"
-            % (pages_ref, WIDTH, HEIGHT, font, stream, index),
+            b"/StructParents %d >>" % (pages_ref, WIDTH, HEIGHT, font, stream, index),
         )
         # One struct element per block, in the order the document means them to
         # be read --- which for page 1 is *not* the order they were emitted in

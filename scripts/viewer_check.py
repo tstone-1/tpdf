@@ -116,7 +116,9 @@ CHECK-NAMES-JSON ["a document is open", "a second window"]
 #: forwarded launch produces --- and it is on stderr, which is what kept it from
 #: ever being counted as a check by the harnesses above. It must not be counted
 #: as one here either.
-CONTAINMENT = "[OK]   the app process never mapped the PDF parser 45 modules at peak over 12 samples\n"
+CONTAINMENT = (
+    "[OK]   the app process never mapped the PDF parser 45 modules at peak over 12 samples\n"
+)
 
 
 def self_test() -> int:
@@ -190,20 +192,55 @@ def _validation_self_test() -> bool:
         # (name, accepted, transcript, signed document given, files beside the stem)
         cases = [
             ("nothing beside the scratch path is accepted", True, GREEN, False, {}),
-            ("the signed copy, checked and unchanged, is accepted", True, recorded, True,
-             {"-signed.pdf": b"%PDF-1.7 signed"}),
-            ("an output a refusal left behind is refused", False, GREEN, False,
-             {"-validation-unsigned.pdf": b"%PDF"}),
-            ("an output under a name nobody listed is refused", False, recorded, True,
-             {"-signed.pdf": b"%PDF-1.7 signed", "-anything.pdf": b""}),
-            ("a signed document whose check skipped is refused", False,
-             recorded.replace("[OK]  ", "[SKIP]"), True, {"-signed.pdf": b"%PDF-1.7 signed"}),
-            ("a signed document whose check is not in the transcript is refused", False,
-             GREEN, True, {"-signed.pdf": b"%PDF-1.7 signed"}),
-            ("a signed copy that changed is refused", False, recorded, True,
-             {"-signed.pdf": b"%PDF-1.7 signed, and more"}),
-            ("another run's file, whose pid begins with this one's, is not this run's", True,
-             GREEN, False, {"4-validation-unsigned.pdf": b"%PDF"}),
+            (
+                "the signed copy, checked and unchanged, is accepted",
+                True,
+                recorded,
+                True,
+                {"-signed.pdf": b"%PDF-1.7 signed"},
+            ),
+            (
+                "an output a refusal left behind is refused",
+                False,
+                GREEN,
+                False,
+                {"-validation-unsigned.pdf": b"%PDF"},
+            ),
+            (
+                "an output under a name nobody listed is refused",
+                False,
+                recorded,
+                True,
+                {"-signed.pdf": b"%PDF-1.7 signed", "-anything.pdf": b""},
+            ),
+            (
+                "a signed document whose check skipped is refused",
+                False,
+                recorded.replace("[OK]  ", "[SKIP]"),
+                True,
+                {"-signed.pdf": b"%PDF-1.7 signed"},
+            ),
+            (
+                "a signed document whose check is not in the transcript is refused",
+                False,
+                GREEN,
+                True,
+                {"-signed.pdf": b"%PDF-1.7 signed"},
+            ),
+            (
+                "a signed copy that changed is refused",
+                False,
+                recorded,
+                True,
+                {"-signed.pdf": b"%PDF-1.7 signed, and more"},
+            ),
+            (
+                "another run's file, whose pid begins with this one's, is not this run's",
+                True,
+                GREEN,
+                False,
+                {"4-validation-unsigned.pdf": b"%PDF"},
+            ),
         ]
         for name, accept, out, given, files in cases:
             for path in glob.glob(glob.escape(stem) + "*"):
@@ -240,8 +277,9 @@ def main() -> int:
     # unattended run hanging forever, and belongs well clear of the slowest
     # corpus rather than next to it.
     parser.add_argument("--timeout", type=float, default=900.0)
-    parser.add_argument("--signed", metavar="PDF",
-                        help="a document whose signer this computer does not trust")
+    parser.add_argument(
+        "--signed", metavar="PDF", help="a document whose signer this computer does not trust"
+    )
     args = parser.parse_args()
     # As `window_checks.py` hands it over. A relative path with forward slashes,
     # which is how a shell on Windows completes it, is refused by CreateProcess
@@ -354,9 +392,7 @@ def main() -> int:
 
     try:
         stdout, stderr = process.communicate(timeout=args.timeout)
-        completed = subprocess.CompletedProcess(
-            [args.binary], process.returncode, stdout, stderr
-        )
+        completed = subprocess.CompletedProcess([args.binary], process.returncode, stdout, stderr)
     except subprocess.TimeoutExpired as expired:
         # Diagnosed *before* the kill, because the observable is the live
         # process's CPU time and there is none to sample afterwards. Two seconds
@@ -427,7 +463,9 @@ def main() -> int:
             "an oversized page is drawn past page 1's width",
         ):
             if outcome_of(completed.stdout, name) != "OK":
-                print(f"[FAIL] {geometry} requires a passing geometry check: {name}", file=sys.stderr)
+                print(
+                    f"[FAIL] {geometry} requires a passing geometry check: {name}", file=sys.stderr
+                )
                 return 1
     refusal = _validation(completed.stdout or "", stem, args.signed)
     if refusal is not None:
@@ -546,14 +584,17 @@ def _validation(out: str, stem: str, fixture: "str | None") -> "str | None":
     signed = f"{stem}-signed.pdf"
     left = [path for path in _beside(stem) if path != signed]
     if left:
-        return ("[FAIL] add_validation_data refused, and left a file behind: "
-                + ", ".join(os.path.basename(path) for path in left))
+        return "[FAIL] add_validation_data refused, and left a file behind: " + ", ".join(
+            os.path.basename(path) for path in left
+        )
     if fixture is None:
         return None
     outcome = outcome_of(out, UNTRUSTED)
     if outcome != "OK":
-        return (f"[FAIL] a signed document was supplied, and `{UNTRUSTED}` "
-                f"is {outcome or 'not recorded'}")
+        return (
+            f"[FAIL] a signed document was supplied, and `{UNTRUSTED}` "
+            f"is {outcome or 'not recorded'}"
+        )
     try:
         with open(signed, "rb") as copy, open(fixture, "rb") as original:
             same = copy.read() == original.read()

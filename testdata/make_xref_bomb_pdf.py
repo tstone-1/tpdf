@@ -69,7 +69,9 @@ def build() -> bytes:
     stream = (
         b"4 0 obj\n<< /Type /XRef /Size 5 "
         b"/W [1 4 " + str(BOMB_WIDTH).encode("ascii") + b"] "
-        b"/Root 1 0 R /Length " + str(len(payload)).encode("ascii") + b" >>\nstream\n"
+        b"/Root 1 0 R /Length "
+        + str(len(payload)).encode("ascii")
+        + b" >>\nstream\n"
         + payload
         + b"\nendstream\nendobj\n"
     )

@@ -1,4 +1,5 @@
 """Verify the remote runner's reusable checkout before replacing its tracked files."""
+
 import os
 from pathlib import Path
 import subprocess
@@ -11,7 +12,9 @@ def git(folder: Path, *args: str) -> bytes:
 
 def verify(clone: Path, tree: Path) -> bool:
     def reported(folder: Path, arg: str) -> Path:
-        return Path(os.fsdecode(git(folder, "rev-parse", "--path-format=absolute", arg).rstrip(b"\r\n"))).resolve()
+        return Path(
+            os.fsdecode(git(folder, "rev-parse", "--path-format=absolute", arg).rstrip(b"\r\n"))
+        ).resolve()
 
     clone = clone.resolve(strict=True)
     expected = clone.with_name(clone.name + "-check")
@@ -26,8 +29,13 @@ def verify(clone: Path, tree: Path) -> bool:
         return False
     for record in git(clone, "worktree", "list", "--porcelain", "-z").split(b"\0\0"):
         fields = record.split(b"\0")
-        if fields[0].startswith(b"worktree ") and Path(os.fsdecode(fields[0][9:])).resolve() == expected:
-            return b"detached" in fields and not any(field.startswith(b"prunable") for field in fields)
+        if (
+            fields[0].startswith(b"worktree ")
+            and Path(os.fsdecode(fields[0][9:])).resolve() == expected
+        ):
+            return b"detached" in fields and not any(
+                field.startswith(b"prunable") for field in fields
+            )
     return False
 
 

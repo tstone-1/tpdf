@@ -244,7 +244,11 @@ def blanked(source: str) -> str:
             i = template_text(i + 1)
             last, last_word = "`", ""
             continue
-        if c == "/" and (last in "(,=:[!&|?{};+-*%<>~^" or last == "" or last_word in ("return", "typeof", "case")):
+        if c == "/" and (
+            last in "(,=:[!&|?{};+-*%<>~^"
+            or last == ""
+            or last_word in ("return", "typeof", "case")
+        ):
             j = i + 1
             in_class = False
             while j < n and source[j] != "\n":
@@ -273,7 +277,11 @@ def blanked(source: str) -> str:
             depth -= 1
         if not c.isspace():
             if c.isalnum() or c in "_$":
-                last_word = last_word + c if (last.isalnum() or last in "_$") and source[i - 1] == last else c
+                last_word = (
+                    last_word + c
+                    if (last.isalnum() or last in "_$") and source[i - 1] == last
+                    else c
+                )
             else:
                 last_word = ""
             last = c
@@ -302,7 +310,7 @@ def closing(code: str, at: int) -> int:
 def script_of(source: str) -> tuple[str, int]:
     """The component's script and the offset it starts at."""
     start = source.index('<script lang="ts">') + len('<script lang="ts">')
-    return source[start:source.index("\n</script>", start)], start
+    return source[start : source.index("\n</script>", start)], start
 
 
 #: A key of the table, read from just after the table's own brace or a comma
@@ -340,7 +348,7 @@ def slot_names(code: str) -> list[str]:
         value = key.end()
         while value < end and code[value].isspace():
             value += 1
-        if code[value:value + 1] == "{" and re.match(r"\{\s*get\s*:", code[value:]):
+        if code[value : value + 1] == "{" and re.match(r"\{\s*get\s*:", code[value:]):
             names.append(key.group(1))
     return names
 
@@ -369,7 +377,11 @@ def functions_in(code: str) -> list[Function]:
             k += 1
         if k >= len(code):
             continue
-        found.append(Function(match.group(1) or "(anonymous)", (open_paren, close_paren), (k, closing(code, k))))
+        found.append(
+            Function(
+                match.group(1) or "(anonymous)", (open_paren, close_paren), (k, closing(code, k))
+            )
+        )
     for match in re.finditer(r"=>", code):
         # The parameters: a bracketed list, perhaps with a return type, or one name.
         k = match.start() - 1
@@ -446,11 +458,11 @@ def loop_bodies(code: str) -> list[tuple[int, int]]:
 
 def declared_in(code: str, function: Function, name: str) -> bool:
     """Whether `function` declares a local, a parameter or a `catch` binding called `name`."""
-    params = code[function.params[0]:function.params[1] + 1]
+    params = code[function.params[0] : function.params[1] + 1]
     # A parameter is a name followed by its type, a default, a comma or the end.
     if re.search(r"(?<![\w.$])" + re.escape(name) + r"\s*(?:\?)?\s*(?=[:,)=]|$)", params):
         return True
-    body = code[function.body[0]:function.body[1] + 1]
+    body = code[function.body[0] : function.body[1] + 1]
     word = r"(?<![\w.$])" + re.escape(name) + r"(?![\w$])"
     if re.search(r"\b(?:const|let|var)\s+" + word, body):
         return True
@@ -464,7 +476,7 @@ def declared_in(code: str, function: Function, name: str) -> bool:
         pattern = re.match(r"\s*[\[{]", declaration)
         if pattern:
             opened = match.start(1) + declaration.index(declaration.strip()[0])
-            inside = body[opened:closing(body, opened)]
+            inside = body[opened : closing(body, opened)]
             if re.search(word, inside):
                 return True
     return False
@@ -477,7 +489,10 @@ def top_level_names(code: str) -> dict[int, str]:
     line_start = 0
     for line in code.splitlines(keepends=True):
         if depth == 0:
-            match = re.match(r"\s*(?:export\s+)?(?:async\s+)?(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)", line)
+            match = re.match(
+                r"\s*(?:export\s+)?(?:async\s+)?(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)",
+                line,
+            )
             if match:
                 names[line_start] = match.group(1)
         for c in line:
@@ -516,7 +531,11 @@ def owner_of(code: str, names: dict[int, str], functions: list["Function"], at: 
     start = max((begin for begin in statement_starts(code) if begin <= at), default=0)
     if start in names:
         return names[start]
-    named = [f for f in functions if f.name not in ("(arrow)", "(anonymous)") and f.body[0] <= at <= f.body[1]]
+    named = [
+        f
+        for f in functions
+        if f.name not in ("(arrow)", "(anonymous)") and f.body[0] <= at <= f.body[1]
+    ]
     if named:
         return max(named, key=lambda f: f.body[1] - f.body[0]).name
     return f"the statement at line {1 + code.count(chr(10), 0, start)} of the script (give its function a name)"
@@ -526,7 +545,9 @@ def line_of(code: str, at: int, first_line: int) -> int:
     return first_line + code.count("\n", 0, at)
 
 
-def after_await(code: str, slots: list[str], first_line: int = 1) -> tuple[dict[str, list[str]], list[str]]:
+def after_await(
+    code: str, slots: list[str], first_line: int = 1
+) -> tuple[dict[str, list[str]], list[str]]:
     """Rule 1. Findings by top-level declaration, and the other failures."""
     functions = functions_in(code)
     guards = guard_spans(code)
@@ -583,11 +604,11 @@ def after_await(code: str, slots: list[str], first_line: int = 1) -> tuple[dict[
     # An edit asked for after a wait names the view it is for: left out,
     # `applyEdit` takes the document in the variables, like any other read.
     for scope, begin in starts.values():
-        for match in re.finditer(r"(?<![\w.$])applyEdit\(", code[:scope.body[1]]):
+        for match in re.finditer(r"(?<![\w.$])applyEdit\(", code[: scope.body[1]]):
             at = match.start()
             if at < begin or guarded(at):
                 continue
-            inside = code[match.end():closing(code, match.end() - 1)]
+            inside = code[match.end() : closing(code, match.end() - 1)]
             depth = 0
             commas = 0
             for c in inside:
@@ -612,9 +633,16 @@ def after_await(code: str, slots: list[str], first_line: int = 1) -> tuple[dict[
             before = code[:at].rstrip()
             if before.endswith("."):
                 continue  # a property of something else
-            if code[match.end():match.end() + 1] == ":" and code[match.end():match.end() + 2] != "::":
+            if (
+                code[match.end() : match.end() + 1] == ":"
+                and code[match.end() : match.end() + 2] != "::"
+            ):
                 continue  # an object key or a label
-            enclosing = [f for f in functions if f.body[0] <= at <= f.body[1] or f.params[0] <= at <= f.params[1]]
+            enclosing = [
+                f
+                for f in functions
+                if f.body[0] <= at <= f.body[1] or f.params[0] <= at <= f.params[1]
+            ]
             if any(declared_in(code, f, name) for f in enclosing):
                 continue
             seen.add((at, name))
@@ -653,7 +681,9 @@ def top_level_lets(code: str) -> list[str]:
                     # After the first, only a piece that reads as `name =` or
                     # `name:` is a declarator; the rest is an initialiser that
                     # went on over the line.
-                    if name and (index == 0 or re.match(r"\s*[A-Za-z_$][\w$]*\s*(?:[:=;]|$)", declarator)):
+                    if name and (
+                        index == 0 or re.match(r"\s*[A-Za-z_$][\w$]*\s*(?:[:=;]|$)", declarator)
+                    ):
                         found.append(name.group(1))
         for c in line:
             if c in "([{":
@@ -663,7 +693,9 @@ def top_level_lets(code: str) -> list[str]:
     return found
 
 
-def check(source: str, allowed: dict[str, str], per_window: dict[str, str], first_line: int = 1) -> list[str]:
+def check(
+    source: str, allowed: dict[str, str], per_window: dict[str, str], first_line: int = 1
+) -> list[str]:
     """Every failure in one script, as the lines to print."""
     code = blanked(source)
     failures: list[str] = []
@@ -691,7 +723,9 @@ def check(source: str, allowed: dict[str, str], per_window: dict[str, str], firs
             "or name the function in ALLOWED with the reason"
         )
     for owner in sorted(set(allowed) - set(findings)):
-        failures.append(f"{owner} is in ALLOWED and touches no document variable after an `await` any more")
+        failures.append(
+            f"{owner} is in ALLOWED and touches no document variable after an `await` any more"
+        )
 
     lets = top_level_lets(code)
     if not lets:
@@ -707,7 +741,9 @@ def check(source: str, allowed: dict[str, str], per_window: dict[str, str], firs
     for name in sorted(set(per_window) - set(lets)):
         failures.append(f"`{name}` is named in PER_WINDOW and is not a top-level `let` any more")
     for name in sorted(set(slots) - set(lets)):
-        failures.append(f"`{name}` is a slot and no top-level `let` declares it -- the scan is broken")
+        failures.append(
+            f"`{name}` is a slot and no top-level `let` declares it -- the scan is broken"
+        )
     return failures
 
 
@@ -985,7 +1021,9 @@ def shared_cases(say) -> int:
     for case in cases:
         code = blanked(case["source"])
         bad = [f"code {t!r} lost" for t in case["code"] if t not in code]
-        bad += [f"{kind} {t!r} kept" for kind in ("comment", "literal") for t in case[kind] if t in code]
+        bad += [
+            f"{kind} {t!r} kept" for kind in ("comment", "literal") for t in case[kind] if t in code
+        ]
         if bad:
             wrong += 1
             print(f"[FAIL] self-test: shared lexer case {case['name']!r}: {'; '.join(bad)}")
@@ -999,8 +1037,13 @@ def self_test(quiet: bool = False) -> int:
     say = (lambda line: None) if quiet else print
     wrong = shared_cases(say)
     for what, body, allowed, expected in SELF_TESTS:
-        failures = check(SELF_TEST_HEAD + body + "\n  async function waits2(): Promise<void> { await settle(); }\n",
-                         allowed, {"markColor": "the reader's colour"})
+        failures = check(
+            SELF_TEST_HEAD
+            + body
+            + "\n  async function waits2(): Promise<void> { await settle(); }\n",
+            allowed,
+            {"markColor": "the reader's colour"},
+        )
         missing = [word for word in expected if not any(word in failure for failure in failures)]
         extra = [failure for failure in failures if not any(word in failure for word in expected)]
         if missing or extra:
@@ -1025,8 +1068,11 @@ def self_test(quiet: bool = False) -> int:
         say("[OK] self-test: a table wrapped over several lines reads as its four slots")
     # The two lists below it are held to the real file by `main`; here the
     # controls: a PER_WINDOW entry for a slot, and one for a variable that is gone.
-    failures = check(SELF_TEST_HEAD + "\n  async function waits(): Promise<void> { await settle(); }\n",
-                     {}, {"markColor": "x", "viewer": "x", "longGone": "x"})
+    failures = check(
+        SELF_TEST_HEAD + "\n  async function waits(): Promise<void> { await settle(); }\n",
+        {},
+        {"markColor": "x", "viewer": "x", "longGone": "x"},
+    )
     for word in ("`viewer` is a slot and is also named", "`longGone` is named in PER_WINDOW"):
         if not any(word in failure for failure in failures):
             wrong += 1

@@ -137,8 +137,7 @@ def body_line(row: int, page_index: int) -> str:
 def build_pages(pdf: Pdf, count: int) -> "tuple[int, list[int]]":
     """Adds `count` numbered pages and returns the page tree and page objects."""
     font = pdf.add(
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica"
-        b" /Encoding /WinAnsiEncoding >>"
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
     )
     pages = pdf.reserve()
     numbers = []
@@ -366,21 +365,17 @@ def build_hostile(path: str) -> dict:
     #
     # A's /Next points at B and B's /Next points back at A, so the child list of
     # "Sibling cycle" has no end.
-    pdf.objects[cycle_b.number - 1] = (
-        pdf.objects[cycle_b.number - 1].replace(b" >>", b" /Next %d 0 R >>" % cycle_a.number)
+    pdf.objects[cycle_b.number - 1] = pdf.objects[cycle_b.number - 1].replace(
+        b" >>", b" /Next %d 0 R >>" % cycle_a.number
     )
     # The child's /First points at its own grandparent, so descending never
     # gets deeper --- it gets back to where it started.
-    pdf.objects[ancestor_child.number - 1] = pdf.objects[
-        ancestor_child.number - 1
-    ].replace(
+    pdf.objects[ancestor_child.number - 1] = pdf.objects[ancestor_child.number - 1].replace(
         b" >>",
         b" /First %d 0 R /Last %d 0 R /Count 1 >>" % (roots[1].number, roots[1].number),
     )
 
-    root = pdf.add(
-        b"<< /Type /Catalog /Pages %d 0 R /Outlines %d 0 R >>" % (pages, outlines)
-    )
+    root = pdf.add(b"<< /Type /Catalog /Pages %d 0 R /Outlines %d 0 R >>" % (pages, outlines))
     with open(path, "wb") as handle:
         handle.write(pdf.serialize(root))
 
@@ -452,15 +447,9 @@ def main() -> int:
 
     os.makedirs(args.outdir, exist_ok=True)
     manifest = {
-        "outline-simple.pdf": build_simple(
-            os.path.join(args.outdir, "outline-simple.pdf")
-        ),
-        "outline-hostile.pdf": build_hostile(
-            os.path.join(args.outdir, "outline-hostile.pdf")
-        ),
-        "outline-labels.pdf": build_labels(
-            os.path.join(args.outdir, "outline-labels.pdf")
-        ),
+        "outline-simple.pdf": build_simple(os.path.join(args.outdir, "outline-simple.pdf")),
+        "outline-hostile.pdf": build_hostile(os.path.join(args.outdir, "outline-hostile.pdf")),
+        "outline-labels.pdf": build_labels(os.path.join(args.outdir, "outline-labels.pdf")),
     }
     path = os.path.join(args.outdir, "outline-manifest.json")
     with open(path, "w", encoding="utf-8") as handle:

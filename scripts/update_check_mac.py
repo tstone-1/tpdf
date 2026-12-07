@@ -63,7 +63,16 @@ import time
 import urllib.request
 from pathlib import Path
 
-from update_log import isolated_session, log_timestamp, relaunched_answer, SECOND_START_S, UpdateAttempt, explain, last_launch, served_old
+from update_log import (
+    isolated_session,
+    log_timestamp,
+    relaunched_answer,
+    SECOND_START_S,
+    UpdateAttempt,
+    explain,
+    last_launch,
+    served_old,
+)
 
 LATEST = "https://github.com/tstone-1/tpdf/releases/latest/download/latest.json"
 NAME = re.compile(r"^tpdf_(\d+\.\d+\.\d+)_aarch64\.dmg$")
@@ -95,9 +104,13 @@ class Checks:
 
 def run(*command: str, timeout: float = 60) -> subprocess.CompletedProcess[str]:
     try:
-        return subprocess.run(list(command), capture_output=True, text=True, timeout=timeout, check=False)
+        return subprocess.run(
+            list(command), capture_output=True, text=True, timeout=timeout, check=False
+        )
     except subprocess.TimeoutExpired:
-        return subprocess.CompletedProcess(list(command), 124, "", f"no answer within {timeout:g} s")
+        return subprocess.CompletedProcess(
+            list(command), 124, "", f"no answer within {timeout:g} s"
+        )
 
 
 def offered() -> str:
@@ -130,7 +143,9 @@ def menu(pid: int, item: str, press: bool = False) -> str:
         "Restart to finish update": (2, "Neu starten, um das Update abzuschließen"),
         "Close tab": (3, "Tab schließen"),
     }[item]
-    act = 'click targetItem\nreturn "pressed"' if press else 'return (enabled of targetItem) as text'
+    act = (
+        'click targetItem\nreturn "pressed"' if press else "return (enabled of targetItem) as text"
+    )
     script = f'''tell application "System Events" to tell (first process whose unix id is {pid})
         tell menu 1 of menu bar item {index} of menu bar 1
             if exists menu item "{item}" then
@@ -165,13 +180,27 @@ def document_open(pid: int, document: Path) -> bool:
     The app retains the source handle for the deferred edit fingerprint. A recent
     path has no such handle. lsof intersects the PID and the file with -a.
     """
-    held = run("/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-Fp", "--", str(document), timeout=10)
-    return (held.returncode == 0 and f"p{pid}" in held.stdout.splitlines()
-            and menu(pid, "Close tab") == "enabled")
+    held = run(
+        "/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-Fp", "--", str(document), timeout=10
+    )
+    return (
+        held.returncode == 0
+        and f"p{pid}" in held.stdout.splitlines()
+        and menu(pid, "Close tab") == "enabled"
+    )
 
 
-def update(checks: Checks, app: Path, document: Path, scratch: Path, old: str, new: str,
-           wait: float, press: bool, attempt: UpdateAttempt) -> None:
+def update(
+    checks: Checks,
+    app: Path,
+    document: Path,
+    scratch: Path,
+    old: str,
+    new: str,
+    wait: float,
+    press: bool,
+    attempt: UpdateAttempt,
+) -> None:
     """`attempt` receives the first launch's answer and the outcome of a retry."""
     binary = app / "Contents/MacOS/tpdf"
     cli = app / "Contents/MacOS/tpdf-cli"
@@ -188,9 +217,11 @@ def update(checks: Checks, app: Path, document: Path, scratch: Path, old: str, n
         attempt.answer = last_launch(log)
         if offer != "enabled" and served_old(log):
             attempt.second_offer = False
-            print(f"[INFO] {old} was told it is current ({explain(log)}), while latest.json "
-                  f"offers {new}; it asks once per launch, so it is started again in "
-                  f"{SECOND_START_S} s, once")
+            print(
+                f"[INFO] {old} was told it is current ({explain(log)}), while latest.json "
+                f"offers {new}; it asks once per launch, so it is started again in "
+                f"{SECOND_START_S} s, once"
+            )
             stop(binary)
             time.sleep(SECOND_START_S)
             pid, opened = start(app, binary, document, session, log, wait)
@@ -201,7 +232,9 @@ def update(checks: Checks, app: Path, document: Path, scratch: Path, old: str, n
             print(f"[INFO] the application's own update checks: {explain(scratch / 'tpdf.log')}")
             return
         if press:
-            checks.note(menu(pid, "Install update", press=True) == "pressed", "Install update is chosen")
+            checks.note(
+                menu(pid, "Install update", press=True) == "pressed", "Install update is chosen"
+            )
         else:
             checks.note(False, "Install update is chosen", "not chosen")
         ready = wait_for(pid, "Restart to finish update", "enabled", wait * 3 if press else 10)
@@ -227,28 +260,47 @@ def update(checks: Checks, app: Path, document: Path, scratch: Path, old: str, n
         checks.note(bool(again), "the application comes back, from the same bundle")
         said = run(str(cli), "--version").stdout.strip()
         checks.note(said.endswith(new), f"the tool in the bundle is version {new}", said)
-        checks.note(bool(named), "the document is open again, from under a folder with a space",
-                    str(document))
+        checks.note(
+            bool(named),
+            "the document is open again, from under a folder with a space",
+            str(document),
+        )
         if again:
             default_log = Path.home() / "Library/Logs/com.timostein.tpdf/tpdf.log"
             completed = relaunched_answer((log, default_log), restart_after, again[0], wait)
             now = menu(again[0], "Install update")
-            checks.note(completed == "current" and now == "disabled", "the new copy offers no update",
-                        f"launch check: {completed or 'no answer'}; menu: {now}")
+            checks.note(
+                completed == "current" and now == "disabled",
+                "the new copy offers no update",
+                f"launch check: {completed or 'no answer'}; menu: {now}",
+            )
         else:
             checks.note(False, "the new copy offers no update", "no new copy to ask")
         gate = run("spctl", "-a", "-vv", str(app))
-        checks.note("Notarized Developer ID" in gate.stderr, "the bundle on disk is notarized Developer ID",
-                    " ".join(gate.stderr.split())[:160])
+        checks.note(
+            "Notarized Developer ID" in gate.stderr,
+            "the bundle on disk is notarized Developer ID",
+            " ".join(gate.stderr.split())[:160],
+        )
     finally:
         stop(binary)
 
 
-def start(app: Path, binary: Path, document: Path, session: Path, log: Path,
-          wait: float) -> tuple[int, str]:
+def start(
+    app: Path, binary: Path, document: Path, session: Path, log: Path, wait: float
+) -> tuple[int, str]:
     """Starts the old copy on the document: its pid, or 0 and what `open` said."""
-    opened = run("open", "-n", "-a", str(app), str(document),
-                 "--env", f"TPDF_SESSION_FILE={session}", "--env", f"TPDF_LOG_FILE={log}")
+    opened = run(
+        "open",
+        "-n",
+        "-a",
+        str(app),
+        str(document),
+        "--env",
+        f"TPDF_SESSION_FILE={session}",
+        "--env",
+        f"TPDF_LOG_FILE={log}",
+    )
     first: list[int] = []
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline and not first:
@@ -305,7 +357,10 @@ def main() -> int:
     attempt = UpdateAttempt()
     # Resolved, because `ps` prints the path without the `/var` link in it.
     try:
-        with isolated_session(REAL_SESSION), tempfile.TemporaryDirectory(prefix="tpdf-update-check-") as tmp:
+        with (
+            isolated_session(REAL_SESSION),
+            tempfile.TemporaryDirectory(prefix="tpdf-update-check-") as tmp,
+        ):
             scratch = Path(tmp).resolve()
             mount = scratch / "image"
             spaced = scratch / "a folder with a space"
@@ -313,16 +368,38 @@ def main() -> int:
             document = spaced / pdf.name
             shutil.copyfile(pdf, document)
             print(f"--- latest.json offers {new}; taking {old} out of {dmg.name} ---")
-            attached = run("hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mount), str(dmg),
-                           timeout=120)
+            attached = run(
+                "hdiutil",
+                "attach",
+                "-nobrowse",
+                "-readonly",
+                "-mountpoint",
+                str(mount),
+                str(dmg),
+                timeout=120,
+            )
             app = scratch / "tpdf.app"
-            copied = attached.returncode == 0 and run("ditto", str(mount / "tpdf.app"), str(app),
-                                                       timeout=120).returncode == 0
+            copied = (
+                attached.returncode == 0
+                and run("ditto", str(mount / "tpdf.app"), str(app), timeout=120).returncode == 0
+            )
             run("hdiutil", "detach", "-quiet", str(mount))
-            if checks.note(copied, "the application is copied out of the disk image",
-                           "" if copied else attached.stderr.strip()):
-                update(checks, app, document, scratch, old, new, args.wait, press=control != "no-press",
-                       attempt=attempt)
+            if checks.note(
+                copied,
+                "the application is copied out of the disk image",
+                "" if copied else attached.stderr.strip(),
+            ):
+                update(
+                    checks,
+                    app,
+                    document,
+                    scratch,
+                    old,
+                    new,
+                    args.wait,
+                    press=control != "no-press",
+                    attempt=attempt,
+                )
     except (OSError, RuntimeError) as exc:
         print(f"[ERROR] {exc}")
         return 2
@@ -333,15 +410,23 @@ def main() -> int:
         unexpected = [n for n in checks.failed if not any(n.startswith(e) for e in NO_PRESS)]
         missing = [e for e in NO_PRESS if not any(n.startswith(e) for n in checks.failed)]
         if unexpected or missing:
-            print(f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
-                  f"failed but should not have: {unexpected or 'nothing'}")
+            print(
+                f"[FAIL] control '{control}': did not fail but should have: {missing or 'nothing'}; "
+                f"failed but should not have: {unexpected or 'nothing'}"
+            )
             return 1
-        print(f"[OK] control '{control}': what it is aimed at failed ({len(NO_PRESS)}), and nothing else")
+        print(
+            f"[OK] control '{control}': what it is aimed at failed ({len(NO_PRESS)}), and nothing else"
+        )
         return 0
     if checks.failed:
-        print(f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {first}")
+        print(
+            f"[FAIL] {len(checks.failed)} of {checks.count} checks failed: {'; '.join(checks.failed)}; {first}"
+        )
         return 1
-    print(f"[OK] {checks.count}/{checks.count} checks passed: {old} updated itself to {new}; {first}")
+    print(
+        f"[OK] {checks.count}/{checks.count} checks passed: {old} updated itself to {new}; {first}"
+    )
     return 0
 
 

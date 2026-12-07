@@ -49,7 +49,10 @@ def content_stream(segments: int) -> bytes:
         out.append(f"{x:.2f} {y:.2f} m")
         for _ in range(random.randint(3, 12)):
             if random.random() < 0.4:
-                pts = [f"{random.uniform(0, WIDTH):.2f} {random.uniform(0, HEIGHT):.2f}" for _ in range(3)]
+                pts = [
+                    f"{random.uniform(0, WIDTH):.2f} {random.uniform(0, HEIGHT):.2f}"
+                    for _ in range(3)
+                ]
                 out.append(f"{' '.join(pts)} c")
             else:
                 out.append(f"{random.uniform(0, WIDTH):.2f} {random.uniform(0, HEIGHT):.2f} l")
@@ -73,9 +76,7 @@ def build(path: str, segments: int, pages: int = 1) -> None:
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         ("<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, pages)).encode("ascii"),
-        b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream)
-        + stream
-        + b"\nendstream",
+        b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream) + stream + b"\nendstream",
     ] + [page_object] * pages
 
     body = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
