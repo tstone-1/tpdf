@@ -172,6 +172,7 @@ def main() -> int:
         env=env,
         capture_output=not args.verbose,
         text=True,
+        check=False,
     )
     if result.returncode != 0:
         if not args.verbose:

@@ -13,11 +13,11 @@ Four image fixtures, each beside the same two editable text runs:
 Worker/native readback uses the ordinary textedit mode; PDFKit uses --image.
 """
 
-from pathlib import Path
 import argparse
 import subprocess
 import sys
 import zlib
+from pathlib import Path
 
 WIDTH, HEIGHT = 24, 8
 PACKET = (

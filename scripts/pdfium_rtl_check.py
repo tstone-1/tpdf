@@ -15,10 +15,10 @@ Windows accepts the full path to pdfium.dll instead of a dylib.
 """
 
 import argparse
-from collections import Counter
 import ctypes as C
 import hashlib
 import json
+from collections import Counter
 from pathlib import Path
 
 
@@ -167,9 +167,7 @@ def main():
         )
         if "text order" in problems:
             # Escaped, so a CI log on any console carries the evidence.
-            print(
-                f"       observed: {ascii(result['text'])}\n       authored: {ascii(case['expected'])}"
-            )
+            print(f"       observed: {result['text']!a}\n       authored: {case['expected']!a}")
     if args.record:
         args.record.write_text(json.dumps(observed, indent=2) + "\n")
     print(f"{len(cases) - len(failures)}/{len(cases)} cases passed")

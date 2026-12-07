@@ -162,6 +162,7 @@ def collect(npx: str) -> dict[str, list[str]]:
         encoding="utf-8",
         errors="replace",
         timeout=300,
+        check=False,
     )
     if done.returncode != 0:
         print(f"[FAIL] vitest list exited {done.returncode}")

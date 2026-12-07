@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Carrying a mutation table's verdicts across a run that did not finish.
 
 WHY THIS EXISTS. Twice on 2026-08-30 a backgrounded `mutate_frontend.py` was
@@ -156,14 +157,14 @@ def key_of(mutation) -> str:
     return digest("\0".join(parts).encode("utf-8"))
 
 
-def tree_fingerprint(root: Path = ROOT, also: "list[Path] | None" = None) -> "str | None":
+def tree_fingerprint(root: Path = ROOT, also: list[Path] | None = None) -> str | None:
     """A digest of the tracked tree, or `None` when git could not answer.
 
     `None` is *unknown*, never *unchanged*: an unresolvable repository and a
     clean one both produce empty output, and only one of them makes a stored
     verdict meaningful. Every caller treats it as a refusal to reuse.
     """
-    parts: "list[str]" = [f"v{VERSION}"]
+    parts: list[str] = [f"v{VERSION}"]
     listed = ""
     for cmd, decode in (
         (["git", "rev-parse", "HEAD"], True),
@@ -184,7 +185,7 @@ def tree_fingerprint(root: Path = ROOT, also: "list[Path] | None" = None) -> "st
         (["git", "diff", "HEAD", "--binary"], False),
         (["git", "ls-files", "--others", "--exclude-standard"], True),
     ):
-        done = subprocess.run(cmd, cwd=root, capture_output=True)
+        done = subprocess.run(cmd, cwd=root, capture_output=True, check=False)
         if done.returncode != 0:
             return None
         if decode:
@@ -233,7 +234,7 @@ class Resume:
     """
 
     def __init__(
-        self, harness: str, reuse: bool, root: Path = ROOT, also: "list[Path] | None" = None
+        self, harness: str, reuse: bool, root: Path = ROOT, also: list[Path] | None = None
     ) -> None:
         self.reuse = reuse
         self.root = root
@@ -242,14 +243,14 @@ class Resume:
         self.path = self.dir / f"{harness}.json"
         self.backup = self.dir / f"{harness}.bak"
         self.state = self._load()
-        self.reused: "dict[str, Verdict]" = {}
+        self.reused: dict[str, Verdict] = {}
         #: The mutation currently on the tree, as `begin` recorded it. Kept in
         #: memory as well as in the file because `record` clears the file's copy
         #: as soon as a verdict is filed, and a caller may legitimately do that
         #: before restoring -- see `restore`.
-        self.inflight: "dict | None" = None
+        self.inflight: dict | None = None
         self.ran = 0
-        self.fingerprint: "str | None" = None
+        self.fingerprint: str | None = None
 
     # --- the file -------------------------------------------------------
 
@@ -344,7 +345,7 @@ class Resume:
         self.begin(mutation, target, clean, mutated)
         write_newer(Path(target), mutated)
 
-    def restore(self) -> "tuple[bool, list[str]]":
+    def restore(self) -> tuple[bool, list[str]]:
         """Take the applied mutation back off the tree. Whether it worked, and lines.
 
         Call it in a `finally`, unconditionally: it does nothing when no mutation
@@ -370,14 +371,18 @@ class Resume:
             return True, []
         if what == "missing":
             return False, [
-                f"[FAIL] {path} held the mutation {pending['name']!r} and is now missing "
-                "entirely -- nothing here can put it back"
+                (
+                    f"[FAIL] {path} held the mutation {pending['name']!r} and is now missing "
+                    "entirely -- nothing here can put it back"
+                )
             ]
         if what == "edited":
             return False, [
-                f"[FAIL] {path} is neither the file this run started from nor the mutation "
-                f"it wrote ({pending['name']}), so something changed it while the checks "
-                "ran -- refusing to touch it"
+                (
+                    f"[FAIL] {path} is neither the file this run started from nor the mutation "
+                    f"it wrote ({pending['name']}), so something changed it while the checks "
+                    "ran -- refusing to touch it"
+                )
             ]
         return False, [
             f"[FAIL] {path} still holds the mutation {pending['name']!r} and the backup "
@@ -391,7 +396,7 @@ class Resume:
 
     # --- recovery, which is not optional --------------------------------
 
-    def recover(self) -> "tuple[int, list[str]]":
+    def recover(self) -> tuple[int, list[str]]:
         """Put back a mutation a killed run left in the tree. Exit code and lines.
 
         Runs before the fingerprint is taken, and must: a tree still holding a
@@ -403,43 +408,55 @@ class Resume:
         what = self._put_back(pending)
         if what == "missing":
             return 1, [
-                f"[FAIL] {pending['path']} was mutated by a run that did not finish and is "
-                "now missing entirely -- restore it before running anything here"
+                (
+                    f"[FAIL] {pending['path']} was mutated by a run that did not finish and is "
+                    "now missing entirely -- restore it before running anything here"
+                )
             ]
         if what == "clean":
             # The kill landed between recording the intent and writing the
             # bytes. Nothing to undo, and saying so is worth a line: silence
             # here is indistinguishable from this module not having run.
             return 0, [
-                f"[OK]   a run of this harness did not finish, and {pending['path']} was "
-                "not left mutated"
+                (
+                    f"[OK]   a run of this harness did not finish, and {pending['path']} was "
+                    "not left mutated"
+                )
             ]
         if what == "edited":
             return 1, [
-                f"[FAIL] {pending['path']} is neither the file the killed run started from "
-                f"nor the mutation it wrote ({pending['name']}), so somebody has edited it "
-                "since -- refusing to touch it. Check it, then delete "
-                f"{self.path.relative_to(self.root)}"
+                (
+                    f"[FAIL] {pending['path']} is neither the file the killed run started from "
+                    f"nor the mutation it wrote ({pending['name']}), so somebody has edited it "
+                    "since -- refusing to touch it. Check it, then delete "
+                    f"{self.path.relative_to(self.root)}"
+                )
             ]
         if what == "nobackup":
             return 1, [
-                f"[FAIL] {pending['path']} still holds the mutation {pending['name']!r} and "
-                f"the backup beside it is gone -- `git checkout -- {pending['path']}` if it "
-                "is tracked and unmodified otherwise"
+                (
+                    f"[FAIL] {pending['path']} still holds the mutation {pending['name']!r} and "
+                    f"the backup beside it is gone -- `git checkout -- {pending['path']}` if it "
+                    "is tracked and unmodified otherwise"
+                )
             ]
         if what == "badbackup":
             return 1, [
-                f"[FAIL] the backup for {pending['path']} is not the file the run started "
-                "from, so restoring from it would put back something else"
+                (
+                    f"[FAIL] the backup for {pending['path']} is not the file the run started "
+                    "from, so restoring from it would put back something else"
+                )
             ]
         return 0, [
-            f"[OK]   restored {pending['path']}, left mutated by a run that did not finish "
-            f"({pending['name']})"
+            (
+                f"[OK]   restored {pending['path']}, left mutated by a run that did not finish "
+                f"({pending['name']})"
+            )
         ]
 
     # --- reuse ----------------------------------------------------------
 
-    def open(self, table) -> "list[str]":
+    def open(self, table) -> list[str]:
         """Decide what may be reused, and say it. Call after the tree is settled.
 
         Returns the lines to print. It never refuses: a fingerprint that cannot
@@ -467,7 +484,7 @@ class Resume:
         kept = dict(stored) if matches else {}
         usable = {k: v for k, v in kept.items() if k in known}
 
-        lines: "list[str]" = []
+        lines: list[str] = []
         if self.reuse:
             if self.fingerprint is None:
                 lines.append(
@@ -513,7 +530,7 @@ class Resume:
         self._save()
         return lines
 
-    def done(self, mutation) -> "Verdict | None":
+    def done(self, mutation) -> Verdict | None:
         """The stored verdict for this mutation, if one may be reused."""
         return self.reused.get(key_of(mutation))
 
@@ -546,13 +563,15 @@ class Resume:
             )
         self._save()
 
-    def closing(self) -> "list[str]":
+    def closing(self) -> list[str]:
         """What the summary must say about where the verdicts came from."""
         if not self.reused:
             return []
         return [
-            f"[INFO] {len(self.reused)} of those verdicts came from an earlier process and "
-            f"{self.ran} ran now; --resume reused them because the tracked tree had not moved"
+            (
+                f"[INFO] {len(self.reused)} of those verdicts came from an earlier process and "
+                f"{self.ran} ran now; --resume reused them because the tracked tree had not moved"
+            )
         ]
 
 
@@ -606,7 +625,7 @@ def _repo(tmp: Path) -> Path:
 def self_test() -> int:
     import tempfile
 
-    failures: "list[str]" = []
+    failures: list[str] = []
 
     def check(name: str, got, want) -> None:
         # Printed as it happens, both ways. The failures used to be collected
@@ -808,7 +827,7 @@ def self_test() -> int:
         pristine = tree_fingerprint(root)
         odd.write_bytes(b"a\x81\x8d\x90\x9d c\n")  # dirty, so it is in the diff
 
-        def taken() -> "str | None":
+        def taken() -> str | None:
             try:
                 return tree_fingerprint(root)
             except UnicodeDecodeError as why:

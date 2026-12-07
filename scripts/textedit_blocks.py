@@ -39,16 +39,16 @@ reported as one.
 """
 
 import argparse
-from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
-from pathlib import Path
 import statistics
 import subprocess
 import tempfile
 import time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 TRIALS = ["grow10", "grow25", "grow50"]
 
@@ -160,6 +160,7 @@ def measure(probe, source, agree_every):
         text=True,
         encoding="utf-8",
         timeout=7200,
+        check=False,
     )
     if digest(source) != before:
         raise RuntimeError(f"measurement changed its source: {source}")
@@ -819,7 +820,7 @@ def fixture(path):
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "testdata"))
-    from make_text_pdf import Pdf  # noqa: E402
+    from make_text_pdf import Pdf
 
     pdf = Pdf()
     pages_ref = pdf.reserve()

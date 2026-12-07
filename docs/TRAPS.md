@@ -788,6 +788,7 @@ hop through the index.
 - A key pressed at a machine running the window checks moved the open check's page
 - Driving NVDA from a script: three mistakes in the driver read as tpdf defects first
 - VoiceOver answers AppleScript from an SSH session and times out for a launchd job
+- Ruff's formatter rewrites the Python blocks of a Markdown file
 
 ## Windows and portability
 - The gates had never run on the platform where they fail
@@ -27909,3 +27910,27 @@ the lines a change touched: the change that made the row redundant was in `markp
 row's target in `viewer.ts`. Only a whole run of the table reports a row like this.
 
 Paid for on 2026-12-06.
+
+### Ruff's formatter rewrites the Python blocks of a Markdown file
+
+`ruff format .` in the trial for the `ruff` gate reported 179 files reformatted where the tree
+holds 193 Python files, and three of the 179 were `README.md`, `docs/TRAPS.md` and
+`docs/VERIFICATION.md`. Ruff 0.17.6 formats a fenced `python` block inside a Markdown file as
+it formats a `.py` file, and nothing in `ruff.toml` had asked for it. The client example in
+`README.md` came back wrapped over four lines.
+
+Nothing went red. No gate compares those blocks with anything, and a count of reformatted
+files reads as a count of Python files unless it is compared with `git ls-files '*.py'`. The
+second run showed it, because that one started from a tree where the first had not been fully
+undone, and `git status` listed three documents nobody had meant to touch.
+
+`ruff.toml` now has `extend-exclude = ["*.md"]`. The same trial found the other exclusion: the
+formatter's layout made the mutation tables under `scripts/mutation_rows/` four times as long,
+and the `mutations` gate refused five of them for their length, so they are linted and not
+formatted.
+
+What to take from it: after a formatter's first run over a tree, read the list of changed
+files by extension before reading any diff, and compare its count with the count of files of
+the language it was meant for.
+
+Paid for on 2026-12-07.

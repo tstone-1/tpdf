@@ -32,7 +32,7 @@ from typing import Callable, NamedTuple
 
 #: The reporters' last line: `N/M checks passed`. Matched at the start of a line
 #: rather than anywhere, because a detail string can quote one.
-SUMMARY = re.compile(r"^(\d+)/(\d+) checks passed", re.M)
+SUMMARY = re.compile(r"^(\d+)/(\d+) checks passed", re.MULTILINE)
 
 #: One recorded check. The detail is whatever follows the name, and the split is
 #: on the label alone --- see `outcome_of`.
@@ -64,7 +64,7 @@ class Run(NamedTuple):
 
 
 def run_app(
-    command: list[str], env: "dict[str, str] | None" = None, timeout: "float | None" = None
+    command: list[str], env: dict[str, str] | None = None, timeout: float | None = None
 ) -> Run:
     """Runs one launch to completion and collects both streams.
 
@@ -99,13 +99,14 @@ def run_app(
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         return Run(1, TIMED_OUT, True)
     return Run(done.returncode, done.stdout + done.stderr, False)
 
 
-def outcome_of(out: str, name: str) -> "str | None":
+def outcome_of(out: str, name: str) -> str | None:
     """The verdict recorded for a named check, or None when it is absent.
 
     Found by splitting on the label and matching the rest of the line, never by a
@@ -125,8 +126,8 @@ def outcome_of(out: str, name: str) -> "str | None":
 def report(
     out: str,
     code: int,
-    phase: "str | None" = None,
-    extra: "Callable[[str], str | None] | None" = None,
+    phase: str | None = None,
+    extra: Callable[[str], str | None] | None = None,
     announce: bool = False,
 ) -> bool:
     """Prints a run's transcript, and says whether it is readable and green.

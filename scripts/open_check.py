@@ -63,7 +63,6 @@ from live_output import stream_results
 from stray import clear_strays
 from webview_guard import require_visible_session
 
-
 COLD_CLICK = "double-click (Apple Event, cold)"
 """The cold-launch phase's name, written once.
 
@@ -417,8 +416,8 @@ def running_phase(
     #
     # A file has no EOF to wait for: the process is waited on, then the file is read.
     log = room / f"running-{place}.log"
-    second_ended: "str | None" = None
-    second_failed: "str | None" = None
+    second_ended: str | None = None
+    second_failed: str | None = None
     handle = log.open("w", encoding="utf-8", errors="replace")
     app = subprocess.Popen([str(binary)], env=env, stdout=handle, stderr=subprocess.STDOUT)
     try:
@@ -437,7 +436,9 @@ def running_phase(
         # on Windows it terminates on its own, and blocking on it would be waiting for
         # the process whose job is to disappear.
         if sys.platform == "darwin" and not place:
-            subprocess.run(["open", "-a", str(bundle), pdf], capture_output=True, timeout=30)
+            subprocess.run(
+                ["open", "-a", str(bundle), pdf], capture_output=True, timeout=30, check=False
+            )
         else:
             second = subprocess.Popen(
                 [str(binary), pdf, *(PLACE if place else [])],

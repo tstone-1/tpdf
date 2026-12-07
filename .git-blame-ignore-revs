@@ -3,3 +3,6 @@
 
 # Format the frontend sources with Prettier (2026-12-06)
 7f5f1c05bbe9e98c08fe0dd7b98016ab8313f3b8
+
+# Format the Python files with Ruff (2026-12-07)
+25ef3ab06568809bd3801fbc1ddb8912ab1ff9d1

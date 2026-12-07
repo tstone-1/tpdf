@@ -65,7 +65,7 @@ def main(argv: list[str]) -> int:
     floor = stated(README.read_text(encoding="utf-8"), marker)
     failed = False
     for binary in args.binaries:
-        run = subprocess.run(["objdump", "-T", binary], capture_output=True, text=True)
+        run = subprocess.run(["objdump", "-T", binary], capture_output=True, text=True, check=False)
         need = needed(run.stdout) if run.returncode == 0 else None
         # A binary with no GLIBC_ version at all was not read: objdump refuses
         # a non-ELF file and prints nothing to match for a static one. That is

@@ -73,7 +73,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 # Every needle starts with this, so one scan can find any of them and a hit can
 # be attributed to a carrier without a second lookup.
@@ -132,12 +132,11 @@ def visible_content(title: str, lines: "tuple[str, ...]" = ()) -> str:
     parts = [
         "q 0.90 0.94 0.99 rg 40 700 515 90 re f Q\n",
         "q 0.10 0.35 0.75 RG 2 w 40 690 m 555 690 l S Q\n",
-        "BT /F1 15 Tf 60 740 Td (%s) Tj ET\n" % escape(title).decode("latin-1"),
+        f"BT /F1 15 Tf 60 740 Td ({escape(title).decode('latin-1')}) Tj ET\n",
     ]
     for index, line in enumerate(lines):
         parts.append(
-            "BT /F1 11 Tf 60 %d Td (%s) Tj ET\n"
-            % (650 - index * 20, escape(line).decode("latin-1"))
+            f"BT /F1 11 Tf 60 {650 - index * 20} Td ({escape(line).decode('latin-1')}) Tj ET\n"
         )
     return "".join(parts)
 
@@ -214,7 +213,7 @@ def serialize_with_xref_stream(
     size = xref_number + 1
 
     out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
-    entries: "dict[int, tuple[int, int, int]]" = {}
+    entries: dict[int, tuple[int, int, int]] = {}
 
     for number, body in enumerate(bodies, start=1):
         if number in packed:
@@ -293,7 +292,7 @@ def build_orphan(path: str) -> "list[dict]":
     # byte scan of the file will not find it -- only a decode of every stream.
     pdf.stream(
         b"<< /Type /XObject /Subtype /Form /BBox [0 0 300 40] >>",
-        ("BT /F1 12 Tf 0 0 Td (%s) Tj ET" % text).encode("latin-1"),
+        f"BT /F1 12 Tf 0 0 Td ({text}) Tj ET".encode("latin-1"),
     )
     write(path, pdf.serialize(catalog))
     return [carrier(text, "unreachable Form XObject stream", "removed")]
@@ -351,14 +350,12 @@ def build_stale(path: str) -> "list[dict]":
     )
     first = pdf.stream(
         b"<< >>",
-        visible_content("stale", ("Secret: %s" % overwritten,)).encode("latin-1"),
+        visible_content("stale", (f"Secret: {overwritten}",)).encode("latin-1"),
         compress=False,
     )
     second = pdf.stream(
         b"<< >>",
-        ("BT /F1 11 Tf 60 600 Td (%s) Tj ET\n" % escape(orphaned).decode("latin-1")).encode(
-            "latin-1"
-        ),
+        f"BT /F1 11 Tf 60 600 Td ({escape(orphaned).decode('latin-1')}) Tj ET\n".encode("latin-1"),
     )
     page = pdf.reserve()
     pages = pdf.reserve()
@@ -478,7 +475,7 @@ def build_attachment(path: str) -> "list[dict]":
     )
     embedded = pdf.stream(
         b"<< /Type /EmbeddedFile /Subtype /text#2Fplain >>",
-        ("%s\n" % text).encode("latin-1"),
+        f"{text}\n".encode("latin-1"),
     )
     filespec = pdf.add(
         b"<< /Type /Filespec /F (secret.txt) /UF (secret.txt) /EF << /F %d 0 R >> >>" % embedded
@@ -506,11 +503,11 @@ def build_metadata(path: str) -> "list[dict]":
         '<x:xmpmeta xmlns:x="adobe:ns:meta/">\n'
         ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n'
         '  <rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
-        "   <dc:title><rdf:Alt><rdf:li>%s</rdf:li></rdf:Alt></dc:title>\n"
+        f"   <dc:title><rdf:Alt><rdf:li>{xmp_text}</rdf:li></rdf:Alt></dc:title>\n"
         "  </rdf:Description>\n"
         " </rdf:RDF>\n"
         "</x:xmpmeta>\n"
-        '<?xpacket end="w"?>\n' % xmp_text
+        '<?xpacket end="w"?>\n'
     )
     # Uncompressed on purpose: the spec wants an XMP packet readable by a tool
     # that does not parse PDF at all.
@@ -548,7 +545,7 @@ def build_unused_form(path: str) -> "list[dict]":
         stream_body(
             b"<< /Type /XObject /Subtype /Form /BBox [0 0 300 40]"
             b" /Resources << /Font << /F1 %d 0 R >> >> >>" % font,
-            ("BT /F1 12 Tf 0 0 Td (%s) Tj ET" % text).encode("latin-1"),
+            f"BT /F1 12 Tf 0 0 Td ({text}) Tj ET".encode("latin-1"),
         ),
     )
     write(path, pdf.serialize(catalog))
@@ -604,7 +601,7 @@ def build_nested_form(path: str) -> "list[dict]":
             b"<< /Type /XObject /Subtype /Form /BBox [0 0 400 40]"
             b" /Resources << /Font << /F1 %d 0 R >> /XObject << /Fz1 %d 0 R >> >> >>"
             % (font, deepest),
-            ("BT /F1 12 Tf 0 10 Td (%s) Tj ET" % drawn).encode("latin-1"),
+            f"BT /F1 12 Tf 0 10 Td ({drawn}) Tj ET".encode("latin-1"),
         ),
     )
     # Depth 3: listed by the level above and never invoked -- the shape of
@@ -614,7 +611,7 @@ def build_nested_form(path: str) -> "list[dict]":
         stream_body(
             b"<< /Type /XObject /Subtype /Form /BBox [0 0 400 40]"
             b" /Resources << /Font << /F1 %d 0 R >> >> >>" % font,
-            ("BT /F1 12 Tf 0 0 Td (%s) Tj ET" % deep).encode("latin-1"),
+            f"BT /F1 12 Tf 0 0 Td ({deep}) Tj ET".encode("latin-1"),
         ),
     )
     write(path, pdf.serialize(catalog))
@@ -655,7 +652,7 @@ def build_ocg(path: str) -> "list[dict]":
             ),
         )
         + "/OC /MC0 BDC\n"
-        + "BT /F1 11 Tf 60 560 Td (%s) Tj ET\n" % escape(hidden).decode("latin-1")
+        + f"BT /F1 11 Tf 60 560 Td ({escape(hidden).decode('latin-1')}) Tj ET\n"
         + "EMC\n",
         resources=b" /Properties << /MC0 %d 0 R >>" % group,
         catalog_extra=b" /OCProperties << /OCGs [%d 0 R] /D << /BaseState /ON"
@@ -726,7 +723,7 @@ def build_bomb(path: str) -> "list[dict]":
         visible_content(
             "bomb",
             (
-                "A reachable image inflates to %d MiB." % (BOMB_BYTES >> 20),
+                f"A reachable image inflates to {BOMB_BYTES >> 20} MiB.",
                 "Nothing can decode it under a sane bound, so nothing can verify it.",
             ),
         ),
@@ -797,7 +794,7 @@ def build_filters(path: str) -> "list[dict]":
         resources=b" /XObject << /Fx1 %d 0 R /Ix1 %d 0 R >>" % (form, image),
     )
 
-    drawn = ("BT /F1 11 Tf 0 0 Td (%s) Tj ET" % hex_text).encode("latin-1")
+    drawn = f"BT /F1 11 Tf 0 0 Td ({hex_text}) Tj ET".encode("latin-1")
     pdf.put(
         form,
         stream_body(
@@ -933,7 +930,7 @@ def build_encrypted(path: str) -> "list[dict]":
     )
     pdf.stream(
         b"<< /Type /XObject /Subtype /Form /BBox [0 0 300 40] >>",
-        ("BT /F1 12 Tf 0 0 Td (%s) Tj ET" % text).encode("latin-1"),
+        f"BT /F1 12 Tf 0 0 Td ({text}) Tj ET".encode("latin-1"),
     )
 
     plain = path + ".plain"

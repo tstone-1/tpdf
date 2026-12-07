@@ -28,11 +28,13 @@ always ours.
 become someone else's mystery --- if a run needed this, the transcript should say so.
 """
 
+from __future__ import annotations
+
 import ctypes
-from functools import cache
 import os
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 
@@ -72,9 +74,11 @@ def _running(path: str) -> list[int]:
                 "powershell",
                 "-NoProfile",
                 "-Command",
-                "Get-CimInstance Win32_Process -ErrorAction Stop | "
-                "Where-Object { $_.ExecutablePath -ne $null } | "
-                'ForEach-Object { "$($_.ProcessId)|$($_.ExecutablePath)" }',
+                (
+                    "Get-CimInstance Win32_Process -ErrorAction Stop | "
+                    "Where-Object { $_.ExecutablePath -ne $null } | "
+                    'ForEach-Object { "$($_.ProcessId)|$($_.ExecutablePath)" }'
+                ),
             ],
             capture_output=True,
             check=True,
@@ -137,6 +141,7 @@ try {
             ["powershell", "-NoProfile", "-Command", script],
             timeout=30,
             env={**os.environ, "TPDF_STRAY_PID": str(pid), "TPDF_STRAY_PATH": path},
+            check=False,
         )
         if ended.returncode == 3:
             return False
@@ -151,7 +156,7 @@ try {
     return True
 
 
-def main(argv: "list[str]") -> int:
+def main(argv: list[str]) -> int:
     """Reports whether anything is holding the single-instance slot.
 
     **This module had no entry point until 2026-09-07, and that was a defect

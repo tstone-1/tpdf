@@ -46,10 +46,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+
 import tomllib
 
 CONFIG = Path(".cargo/audit.toml")
@@ -137,6 +138,7 @@ def audit(lockfile: str, cwd: str | None = None, fetch: bool = True) -> dict:
         capture_output=True,
         text=True,
         cwd=cwd,
+        check=False,
     )
     if run.returncode not in (0, 1):
         sys.stderr.write(run.stderr)

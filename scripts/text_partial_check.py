@@ -33,9 +33,14 @@ def fixture():
     descriptor = DictionaryObject(
         {
             NameObject("/" + key): NumberObject(number)
-            for key, number in dict(
-                Flags=32, ItalicAngle=0, Ascent=800, Descent=-200, CapHeight=700, StemV=100
-            ).items()
+            for key, number in {
+                "Flags": 32,
+                "ItalicAngle": 0,
+                "Ascent": 800,
+                "Descent": -200,
+                "CapHeight": 700,
+                "StemV": 100,
+            }.items()
         }
     )
     descriptor.update(
@@ -49,12 +54,12 @@ def fixture():
     font = DictionaryObject(
         {
             NameObject("/" + key): NameObject("/" + name)
-            for key, name in dict(
-                Type="Font",
-                Subtype="TrueType",
-                BaseFont="TPDFSynthetic",
-                Encoding="WinAnsiEncoding",
-            ).items()
+            for key, name in {
+                "Type": "Font",
+                "Subtype": "TrueType",
+                "BaseFont": "TPDFSynthetic",
+                "Encoding": "WinAnsiEncoding",
+            }.items()
         }
     )
     font.update(
@@ -115,7 +120,7 @@ def run(probe, directory):
         ),
         "logical-layout": (
             "BT /F1 12 Tf 40 180 Td /Span << /ActualText (FIRST) >> BDC (FIRST) Tj EMC (SECOND) Tj ET",
-            dict(width=36, height=20, size=12, wrap=False, font="original"),
+            {"width": 36, "height": 20, "size": 12, "wrap": False, "font": "original"},
             "IN",
         ),
         "logical-delete": (
@@ -153,7 +158,7 @@ def run(probe, directory):
             tagged_table(writer)
         source = directory / (name + ".pdf")
         writer.write(source)
-        request = dict(page=0, contains="FIRST", replacement=replacement)
+        request = {"page": 0, "contains": "FIRST", "replacement": replacement}
         if layout:
             request["layout"] = layout
         requests = directory / (name + ".json")

@@ -81,13 +81,13 @@ class AnchorError(ValueError):
     the "anchor occurs Nx" wording the `anchors` gate has always printed.
     """
 
-    def __init__(self, found: "int | None", message: str) -> None:
+    def __init__(self, found: int | None, message: str) -> None:
         super().__init__(message)
         self.found = found
 
 
 @functools.lru_cache(maxsize=16)
-def _flatten(source: str) -> "tuple[str, list[int], list[int]]":
+def _flatten(source: str) -> tuple[str, list[int], list[int]]:
     """The source with its whitespace removed, and how to get back.
 
     Kept as runs of non-whitespace rather than one index per character: a
@@ -97,7 +97,7 @@ def _flatten(source: str) -> "tuple[str, list[int], list[int]]":
     """
     runs = [(m.start(), m.end()) for m in _INK.finditer(source)]
     flat = "".join(source[start:end] for start, end in runs)
-    offsets: "list[int]" = []
+    offsets: list[int] = []
     total = 0
     for start, end in runs:
         offsets.append(total)
@@ -105,13 +105,13 @@ def _flatten(source: str) -> "tuple[str, list[int], list[int]]":
     return flat, offsets, [start for start, _ in runs]
 
 
-def _position(flat_index: int, offsets: "list[int]", starts: "list[int]") -> int:
+def _position(flat_index: int, offsets: list[int], starts: list[int]) -> int:
     """The source index of the character at `flat_index` in the flattened text."""
     run = bisect.bisect_right(offsets, flat_index) - 1
     return starts[run] + flat_index - offsets[run]
 
 
-def _tolerant(source: str, anchor: str) -> "list[tuple[int, int]]":
+def _tolerant(source: str, anchor: str) -> list[tuple[int, int]]:
     needle = "".join(ch for ch in anchor if ch not in WHITESPACE)
     if not needle:
         raise AnchorError(
@@ -141,7 +141,7 @@ def _tolerant(source: str, anchor: str) -> "list[tuple[int, int]]":
     return spans
 
 
-def _exact(source: str, anchor: str) -> "list[tuple[int, int]]":
+def _exact(source: str, anchor: str) -> list[tuple[int, int]]:
     """`str.count`'s answer as spans: non-overlapping, as it always counted."""
     if not anchor:
         raise AnchorError(None, "anchor is empty, so it would match everywhere")
@@ -153,7 +153,7 @@ def _exact(source: str, anchor: str) -> "list[tuple[int, int]]":
     return spans
 
 
-def spans(source: str, anchor: str, *, tolerant: bool) -> "list[tuple[int, int]]":
+def spans(source: str, anchor: str, *, tolerant: bool) -> list[tuple[int, int]]:
     """Every place `anchor` matches in `source`, as (start, end) to replace.
 
     Raises `AnchorError` only for an anchor that could match everywhere; zero
@@ -162,7 +162,7 @@ def spans(source: str, anchor: str, *, tolerant: bool) -> "list[tuple[int, int]]
     return _tolerant(source, anchor) if tolerant else _exact(source, anchor)
 
 
-def locate(source: str, anchor: str, *, tolerant: bool) -> "tuple[int, int]":
+def locate(source: str, anchor: str, *, tolerant: bool) -> tuple[int, int]:
     """The one span `anchor` names, or an `AnchorError` saying why there is none."""
     found = spans(source, anchor, tolerant=tolerant)
     if len(found) != 1:
@@ -191,7 +191,7 @@ def self_test(quiet: bool = False) -> int:
     `quiet` prints only failures and the verdict, for the `anchors` gate, which
     runs this before trusting the rule with the whole table.
     """
-    failures: "list[str]" = []
+    failures: list[str] = []
 
     def check(name: str, measure, want) -> None:
         # `measure` is called here, and a raise is a reading rather than the end
@@ -209,7 +209,7 @@ def self_test(quiet: bool = False) -> int:
         elif not quiet:
             print(f"[OK]   {name}", flush=True)
 
-    def raised(anchor: str, source: str) -> "int | None | str":
+    def raised(anchor: str, source: str) -> int | None | str:
         try:
             locate(source, anchor, tolerant=True)
         except AnchorError as error:
@@ -258,7 +258,7 @@ def self_test(quiet: bool = False) -> int:
     ):
         check(
             f"an exact match replaces as str.replace did: {anchor!r}",
-            lambda: apply(code, anchor, after, tolerant=True),
+            lambda anchor=anchor, after=after: apply(code, anchor, after, tolerant=True),
             code.replace(anchor, after),
         )
 

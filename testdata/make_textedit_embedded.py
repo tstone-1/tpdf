@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from text_edit_fonts import make_font, pdf_round_trip
 
-
 # Text state a layout save may restate around its show (ISO 32000-1 Table 105),
 # and the line operators it may replay afterwards to put the line matrix back.
 STATE = (b"Tf", b"Tc", b"Tw", b"Tz", b"TL", b"Ts", b"Tm")
@@ -246,7 +245,7 @@ def check(
     """
     spoken = ("SYNTHETIC FIRST", "EDITED FIRST") if pptx else None
     from pypdf import PdfReader
-    from pypdf.generic import ContentStream, DictionaryObject, StreamObject, FloatObject
+    from pypdf.generic import ContentStream, DictionaryObject, FloatObject, StreamObject
 
     def value(obj):
         if isinstance(obj, tuple):
@@ -650,6 +649,7 @@ def tagged_controls(before, after, page_index=0, wrapped=False):
     import contextlib
     import io
     import tempfile
+
     from pypdf import PdfWriter
     from pypdf.generic import DecodedStreamObject, NameObject, NumberObject, TextStringObject
 
@@ -748,8 +748,9 @@ def layout_controls(before, after, page_index=0, wrapped=False, **options):
     import contextlib
     import io
     import tempfile
+
     from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import ArrayObject, ContentStream, FloatObject, NameObject, NumberObject
+    from pypdf.generic import ContentStream, FloatObject, NameObject, NumberObject
 
     check(before, after, page_index, wrapped, **options)
     source = ContentStream(
@@ -884,6 +885,7 @@ def layout_controls(before, after, page_index=0, wrapped=False, **options):
 def named_mapping(target):
     """Synthetic WinAnsi font with agreeing Mac/Windows maps and ToUnicode."""
     import io
+
     from fontTools.ttLib import TTFont
     from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
     from pypdf import PdfReader, PdfWriter
@@ -963,22 +965,22 @@ def main():
                 raise SystemExit(
                     "expected --page=N (zero based), --wrapped, --float32, --default-encoding, --cff-unicode, --cff-ligatures, --cid-ligatures, --dash, --agenda, --factsheet, --factsheet-body, --pptx, --passport, --list, --nested-list, --nested-list-child or --w3c-dummy (--check only)"
                 )
-        options = dict(
-            float32=float32,
-            default_encoding=default_encoding,
-            w3c=w3c,
-            dash=dash,
-            agenda=agenda,
-            cff_unicode=cff_unicode,
-            cff_ligatures=cff_ligatures,
-            passport=passport,
-            cid_ligatures=cid_ligatures,
-            numbered_list=numbered_list,
-            nested_list=nested_list,
-            list_child=list_child,
-            factsheet=factsheet,
-            pptx=pptx,
-        )
+        options = {
+            "float32": float32,
+            "default_encoding": default_encoding,
+            "w3c": w3c,
+            "dash": dash,
+            "agenda": agenda,
+            "cff_unicode": cff_unicode,
+            "cff_ligatures": cff_ligatures,
+            "passport": passport,
+            "cid_ligatures": cid_ligatures,
+            "numbered_list": numbered_list,
+            "nested_list": nested_list,
+            "list_child": list_child,
+            "factsheet": factsheet,
+            "pptx": pptx,
+        }
         if sys.argv[1] == "--layout-controls":
             layout_controls(*sys.argv[2:4], page, wrapped, **options)
             return

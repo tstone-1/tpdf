@@ -19,7 +19,6 @@ from pathlib import Path
 
 from make_text_pdf import Pdf, escape
 
-
 WIDTH, HEIGHT = 595, 842
 VALUE = "VISIBLE FORM VALUE"
 

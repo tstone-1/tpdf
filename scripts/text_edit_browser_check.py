@@ -9,10 +9,10 @@ adjacent float32 values must remain distinguishable; this is not a tolerance tes
 import argparse
 import contextlib
 import io
-from pathlib import Path
 import struct
 import sys
 import tempfile
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "testdata"))
 from make_textedit_embedded import check

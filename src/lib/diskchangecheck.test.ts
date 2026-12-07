@@ -13,7 +13,7 @@ import { WATCH_INTERVAL_MS } from "./diskwatch";
 describe("the request for a change on disk", () => {
   // The script's own pattern, compiled here: a request it does not match is
   // never answered, and the phase then fails as a window that saw nothing.
-  const pattern = /REWRITE_REQUEST = re\.compile\(r"(.+?)", re\.M\)/.exec(script)?.[1];
+  const pattern = /REWRITE_REQUEST = re\.compile\(r"(.+?)", re\.MULTILINE\)/.exec(script)?.[1];
 
   it("is the line tabs_check.py answers, and only as a whole line", () => {
     expect(pattern).toBeDefined();

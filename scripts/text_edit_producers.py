@@ -22,11 +22,11 @@ compares the complete tag graph, accounting for the writer's numeric precision.
 """
 
 import argparse
-from collections import Counter
 import hashlib
 import json
-from pathlib import Path
 import subprocess
+from collections import Counter
+from pathlib import Path
 
 from pypdf import PdfReader
 from pypdf.generic import ContentStream

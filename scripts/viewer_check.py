@@ -25,6 +25,8 @@ phase's check of it must then have run rather than skipped. With or without
 it, a file one of those refusals left behind fails the run: see `_validation`.
 """
 
+from __future__ import annotations
+
 import argparse
 import atexit
 import glob
@@ -94,7 +96,9 @@ def _kill_tree(pid: int) -> None:
             timeout=REAP_TIMEOUT,
             check=False,
         )
-    except Exception:
+    # Best effort, as the docstring says: a missing taskkill, a timeout or any
+    # other failure here must not turn into the harness's own failure.
+    except Exception:  # noqa: BLE001, S110
         pass
 
 
@@ -561,7 +565,7 @@ def _beside(stem: str) -> list[str]:
     return sorted(glob.glob(glob.escape(stem) + "-*"))
 
 
-def _validation(out: str, stem: str, fixture: "str | None") -> "str | None":
+def _validation(out: str, stem: str, fixture: str | None) -> str | None:
     """Why a green run must not be read as one in which `add_validation_data`
     wrote nothing, or `None` if it may.
 
@@ -613,7 +617,7 @@ def _discard(path: str) -> None:
         pass
 
 
-def _watch_modules(process: "subprocess.Popen[str]"):
+def _watch_modules(process: subprocess.Popen[str]):
     """Samples the app's loaded modules for as long as it runs. Windows only.
 
     A thread rather than one look, because the parser is mapped at the moment a

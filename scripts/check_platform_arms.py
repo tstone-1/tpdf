@@ -80,10 +80,10 @@ MARKER_REACH = 6
 PLATFORMS = {"macos", "windows", "linux"}
 HEADS = re.compile(r"#!?\[cfg\(|#!?\[cfg_attr\(|\bcfg!\(")
 MARKER = re.compile(r"linux-difference:\s*([a-z0-9-]+)")
-BLOCK = re.compile(r"<!-- linux-differences\b.*?-->(.*?)<!-- /linux-differences -->", re.S)
+BLOCK = re.compile(r"<!-- linux-differences\b.*?-->(.*?)<!-- /linux-differences -->", re.DOTALL)
 WIN_MARKER = re.compile(r"windows-only:\s*([a-z0-9-]+)")
-WIN_BLOCK = re.compile(r"<!-- windows-only-list\b.*?-->(.*?)<!-- /windows-only-list -->", re.S)
-STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.S)
+WIN_BLOCK = re.compile(r"<!-- windows-only-list\b.*?-->(.*?)<!-- /windows-only-list -->", re.DOTALL)
+STRING = re.compile(r'"((?:[^"\\]|\\.)*)"', re.DOTALL)
 REFUSAL = re.compile(
     r"\b(?:supported|available|implemented)\b[^.;]{0,40}?\bon\b[^.;]{0,20}?\b(?:macOS|Windows)\b"
     r"|\b(?:macOS|Windows)\b(?:\s+(?:and|or)\s+(?:macOS|Windows))?\s+only\b"

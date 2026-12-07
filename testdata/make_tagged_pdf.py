@@ -56,7 +56,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 #: Left edge of the body column and of the margin note, in points.
 BODY_X = 170
@@ -191,7 +191,7 @@ def build(path: str) -> None:
 
     page_refs = [pdf.reserve() for _ in range(2)]
     pages = [page_one(), page_two()]
-    elements: "list[list[int]]" = []
+    elements: list[list[int]] = []
     manifest = {"pages": []}
 
     for index, (page_ref, blocks) in enumerate(zip(page_refs, pages)):

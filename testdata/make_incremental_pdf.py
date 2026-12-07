@@ -78,7 +78,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 # 300 dpi over US Letter. One page is 2550 * 3300 bytes = 8.0 MiB uncompressed,
 # which is what a real grayscale scan of a page costs before anyone compresses
@@ -259,12 +259,13 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
     except ImportError:
         return False
 
+    from datetime import datetime, timedelta, timezone
+
     from asn1crypto import keys as asn1_keys
     from asn1crypto import x509 as asn1_x509
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import rsa
-    from datetime import datetime, timedelta, timezone
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "tpdf spike 0.6 test signer")])
@@ -1083,7 +1084,7 @@ def main(argv: "list[str] | None" = None) -> int:
     args = parser.parse_args(argv)
     os.makedirs(args.outdir, exist_ok=True)
 
-    manifest: "dict[str, dict[str, object]]" = {}
+    manifest: dict[str, dict[str, object]] = {}
 
     for pages in args.scan_pages:
         name = f"incr-scan-{pages}p.pdf"
@@ -1174,8 +1175,10 @@ def main(argv: "list[str] | None" = None) -> int:
             "incr-certified-3-indirect.pdf",
             3,
             indirect,
-            "DocMDP 3 with /Annots as its own object, so an annotation can be "
-            "added without rewriting the page dictionary",
+            (
+                "DocMDP 3 with /Annots as its own object, so an annotation can be "
+                "added without rewriting the page dictionary"
+            ),
         ),
     ]
     for name, certify, base, role in signed_specs:
@@ -1308,16 +1311,20 @@ def main(argv: "list[str] | None" = None) -> int:
         (
             "signed-altered.pdf",
             build_altered,
-            "incr-signed.pdf with one byte inside the signed range changed (the "
-            "first page's /MediaBox height); the signature itself untouched, so "
-            "it verifies and the digest does not match",
+            (
+                "incr-signed.pdf with one byte inside the signed range changed (the "
+                "first page's /MediaBox height); the signature itself untouched, so "
+                "it verifies and the digest does not match"
+            ),
         ),
         (
             "signed-broken.pdf",
             build_broken,
-            "incr-signed.pdf with one bit of the signature value flipped; the "
-            "covered bytes untouched, so the digest matches and the signature "
-            "does not verify",
+            (
+                "incr-signed.pdf with one bit of the signature value flipped; the "
+                "covered bytes untouched, so the digest matches and the signature "
+                "does not verify"
+            ),
         ),
     ):
         path = os.path.join(args.outdir, name)

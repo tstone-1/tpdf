@@ -10,14 +10,14 @@ import sys
 from pathlib import Path
 
 from reportlab import rl_config
-from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase._fontdata import encodings, widthsByFontGlyph
+from reportlab.pdfgen.canvas import Canvas
 
 # Check the entire supported width domain, not one rendered sentence. This
 # reference is owned by the independent PDF producer and is not derived from Rust.
 source = (Path(__file__).resolve().parents[1] / "src-tauri/src/textbox.rs").read_text()
 for name, start, count in (("WIDTHS", 32, 95), ("LATIN1_WIDTHS", 160, 96)):
-    bodies = re.findall(rf"const {name}: \[u16; \d+\] = \[(.*?)\];", source, re.S)
+    bodies = re.findall(rf"const {name}: \[u16; \d+\] = \[(.*?)\];", source, re.DOTALL)
     assert len(bodies) == 1, f"expected one {name} table"
     body = re.sub(r"//[^\n]*", "", bodies[0])
     values = [int(value) for value in re.findall(r"\d+", body)]

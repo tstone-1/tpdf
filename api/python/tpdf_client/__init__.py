@@ -20,20 +20,21 @@ rollback and must never be interpreted as proof that nothing was written.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-from dataclasses import dataclass
 import json
 import math
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from . import reports
 
-__all__ = ["Tpdf", "Result", "CommandError", "ProtocolError", "CommandTimeout", "reports"]
+__all__ = ["CommandError", "CommandTimeout", "ProtocolError", "Result", "Tpdf", "reports"]
 
 
 @dataclass(frozen=True)
@@ -150,7 +151,9 @@ def _command_stdin(command: str, payload: bytes | None):
     import termios
 
     try:
-        terminal = open("/dev/tty", "r+b", buffering=0)
+        # Opened inside the try so only a failed open falls back to DEVNULL;
+        # the `with terminal:` below closes it.
+        terminal = open("/dev/tty", "r+b", buffering=0)  # noqa: SIM115
     except OSError:
         yield subprocess.DEVNULL
         return

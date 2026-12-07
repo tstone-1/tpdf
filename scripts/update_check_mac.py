@@ -64,13 +64,13 @@ import urllib.request
 from pathlib import Path
 
 from update_log import (
-    isolated_session,
-    log_timestamp,
-    relaunched_answer,
     SECOND_START_S,
     UpdateAttempt,
     explain,
+    isolated_session,
     last_launch,
+    log_timestamp,
+    relaunched_answer,
     served_old,
 )
 

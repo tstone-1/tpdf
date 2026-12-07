@@ -58,7 +58,7 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import mutation_anchor  # noqa: E402
+import mutation_anchor
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -125,7 +125,7 @@ TEST_ATTR = re.compile(r"^\s*#\[test\]\s*$")
 ATTRIBUTE = re.compile(r"^\s*#\[")
 
 
-def _split_top(text: str) -> "list[str]":
+def _split_top(text: str) -> list[str]:
     """Split a cfg argument list on the commas that are not inside brackets."""
     parts, depth, current = [], 0, ""
     for ch in text:
@@ -143,7 +143,7 @@ def _split_top(text: str) -> "list[str]":
     return [p.strip() for p in parts]
 
 
-def cfg_admits(expr: str, platform: str) -> "bool | None":
+def cfg_admits(expr: str, platform: str) -> bool | None:
     """Does this `#[cfg]` predicate admit `platform`? `None` if unrecognised.
 
     Deliberately `None` rather than a guess for anything outside the vocabulary

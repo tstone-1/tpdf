@@ -53,7 +53,7 @@ def read(path: Path) -> "list[str]":
 
 def sections() -> "list[str]":
     """Returns every `## ` title in docs/SUBSYSTEMS.md, without its parenthetical."""
-    found: "list[str]" = []
+    found: list[str] = []
     fenced = False
     for line in read(SUBSYSTEMS):
         if line.startswith("```"):
@@ -67,7 +67,7 @@ def bullets() -> "tuple[list[str], int]":
     """Returns the index bullets of AGENTS.md and how often the marker occurs."""
     lines = read(AGENTS)
     marks = [i for i, line in enumerate(lines) if MARKER in line]
-    found: "list[str]" = []
+    found: list[str] = []
     if len(marks) == 1:
         for line in lines[marks[0] + 1 :]:
             if line.startswith("- "):
@@ -91,8 +91,8 @@ def title_of(bullet: str, known: "set[str]") -> str:
 
 def duplicates(values: "list[str]") -> "list[str]":
     """Returns each value that occurs more than once, in first-seen order."""
-    seen: "set[str]" = set()
-    twice: "list[str]" = []
+    seen: set[str] = set()
+    twice: list[str] = []
     for value in values:
         if value in seen and value not in twice:
             twice.append(value)
@@ -112,7 +112,7 @@ def main() -> int:
         flush=True,
     )
 
-    problems: "list[str]" = []
+    problems: list[str] = []
     if marks != 1:
         problems.append(f"`{MARKER}` occurs {marks} time(s) in {AGENTS.name}, expected exactly one")
     if not titles:

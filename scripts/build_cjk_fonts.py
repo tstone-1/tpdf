@@ -6,14 +6,15 @@ Download source using the URL in vendor/fonts/manifest.json's cjk entry.
 This is a maintainer task, never part of application startup or PDF editing.
 """
 
-import hashlib
 import argparse
+import hashlib
 import io
 import json
 from pathlib import Path
+
+from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
-from fontTools import subset
 
 ROOT = Path(__file__).resolve().parents[1] / "vendor/fonts"
 SHA = "990c807e79c25662a5a9ecf7f971baeb2bf2eab9a559e5ecf15cdfdb8561d21f"
@@ -56,16 +57,16 @@ for weight, style in [(400, "Regular"), (700, "Bold")]:
         assert target.read_bytes() == data, f"{target.name} differs from reproducible build"
     else:
         target.write_bytes(data)
-    entry = dict(file=target.name, sha256=hashlib.sha256(data).hexdigest())
+    entry = {"file": target.name, "sha256": hashlib.sha256(data).hexdigest()}
     manifest["files"] = [f for f in manifest["files"] if f["file"] != target.name] + [entry]
     print("[OK]", target.name, len(data), "bytes", "(verified)" if args.check else "(written)")
-manifest["cjk"] = dict(
-    version="NotoSansCJK-2.004",
-    source_sha256=SHA,
-    source="https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/NotoSansCJKsc-VF.ttf",
-    build="scripts/build_cjk_fonts.py; fonttools 4.65.0; wght=400/700; all Unicode characters; no shaping/vertical alternates; original timestamps",
-    license_file="OFL-CJK.txt",
-)
+manifest["cjk"] = {
+    "version": "NotoSansCJK-2.004",
+    "source_sha256": SHA,
+    "source": "https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans/Variable/TTF/NotoSansCJKsc-VF.ttf",
+    "build": "scripts/build_cjk_fonts.py; fonttools 4.65.0; wght=400/700; all Unicode characters; no shaping/vertical alternates; original timestamps",
+    "license_file": "OFL-CJK.txt",
+}
 if args.check:
     assert json.loads((ROOT / "manifest.json").read_text(encoding="utf-8")) == manifest
 else:

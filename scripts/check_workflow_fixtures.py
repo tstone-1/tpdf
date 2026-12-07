@@ -110,7 +110,7 @@ def wanted(path: Path, groups: dict[str, set[str]]):
         stripped = line.lstrip()
         if re.match(r"^  [\w-]+:\s*$", line):
             available.clear()
-        if not (stripped.startswith("run:") or stripped.startswith("- run:")):
+        if not (stripped.startswith(("run:", "- run:"))):
             continue
         yield from uses(stripped.split("run:", 1)[1], number)
         # **A `run:` line is not a `run:` step, and reading only the line is how

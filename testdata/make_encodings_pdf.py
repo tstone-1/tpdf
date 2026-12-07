@@ -76,7 +76,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import (  # noqa: E402
+from make_text_pdf import (
     HEIGHT,
     WIDTH,
     Pdf,
@@ -412,21 +412,12 @@ def build(path: str) -> "dict":
     ]
 
     for page_ref, page, font_ref, encode in zip(page_refs, described, fonts, encoders):
-        content = "BT /F1 %d Tf %d %d Td <%s> Tj ET\n" % (
-            SIZE,
-            TEXT_X,
-            TOP_Y,
-            encode(page["written"]).decode("ascii"),
-        )
+        written = encode(page["written"]).decode("ascii")
+        content = f"BT /F1 {SIZE} Tf {TEXT_X} {TOP_Y} Td <{written}> Tj ET\n"
         # A second copy lower down, so a check that drags at a fixed height finds
         # text at more than one of them. Same string: this corpus is about the
         # mapping, and a second distinct line would only add expectations.
-        content += "BT /F1 %d Tf %d %d Td <%s> Tj ET\n" % (
-            SIZE,
-            TEXT_X,
-            BOTTOM_Y,
-            encode(page["written"]).decode("ascii"),
-        )
+        content += f"BT /F1 {SIZE} Tf {TEXT_X} {BOTTOM_Y} Td <{written}> Tj ET\n"
         stream = pdf.stream(b"<< >>", content.encode("latin-1"))
         pdf.put(
             page_ref,
@@ -444,7 +435,7 @@ def build(path: str) -> "dict":
     with open(path, "wb") as handle:
         handle.write(pdf.serialize(catalog))
 
-    manifest: "dict" = {"pages": [], "queries": []}
+    manifest: dict = {"pages": [], "queries": []}
     for at, page in enumerate(described):
         extracted = EXTRACTED[page["name"]]
         manifest["pages"].append(

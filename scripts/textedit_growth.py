@@ -28,13 +28,13 @@ that moved individual runs down.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 # First match wins. `box_width` is the box's (or the original advance's) own width:
 # the only refusal widening the box can answer. `line_full` is the same shortage
@@ -99,6 +99,7 @@ def measure(probe, source, agree_every):
         text=True,
         encoding="utf-8",
         timeout=7200,
+        check=False,
     )
     if digest(source) != before:
         raise RuntimeError(f"measurement changed its source: {source}")
@@ -314,9 +315,11 @@ def headline(summary):
 
 def table(summary):
     lines = [
-        "| File | Runs | Unchanged ok % | Same length ok % | 25% shorter ok % | "
-        "+25% as typed ok % | +10% widened: ok / no room / other % | +25% widened | "
-        "+50% widened |",
+        (
+            "| File | Runs | Unchanged ok % | Same length ok % | 25% shorter ok % | "
+            "+25% as typed ok % | +10% widened: ok / no room / other % | +25% widened | "
+            "+50% widened |"
+        ),
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for f in summary["files"]:
@@ -327,9 +330,10 @@ def table(summary):
 
 
 def self_test(probe):
-    from pypdf import PdfWriter
     from unittest.mock import patch
-    from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
     with tempfile.TemporaryDirectory(prefix="tpdf-growth-") as directory:
         root = Path(directory)
@@ -472,6 +476,7 @@ def self_test(probe):
                         capture_output=True,
                         text=True,
                         timeout=10,
+                        check=False,
                     )
                     assert request.returncode and "blank text run" in request.stderr, request
 

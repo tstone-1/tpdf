@@ -86,19 +86,19 @@ from installed_check import (
     window_titles,
 )
 from live_output import stream_results
-from win_modules import mapped_engines
 from update_log import (
-    isolated_session,
-    log_timestamp,
-    relaunched_answer,
     SECOND_START_S,
     UpdateAttempt,
     explain,
     has_open_tab,
+    isolated_session,
     last_launch,
+    log_timestamp,
     offered_button,
+    relaunched_answer,
     served_old,
 )
+from win_modules import mapped_engines
 
 LATEST = "https://github.com/tstone-1/tpdf/releases/latest/download/latest.json"
 

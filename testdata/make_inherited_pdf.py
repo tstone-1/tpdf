@@ -69,16 +69,16 @@ def build(path: str) -> None:
     # that a page and its stream are adjacent object numbers and a shift that
     # went wrong is easy to read in the file.
     first = 5
-    kids = " ".join("%d 0 R" % (first + 1 + 2 * i) for i in range(len(PAGES)))
+    kids = " ".join(f"{first + 1 + 2 * i} 0 R" for i in range(len(PAGES)))
 
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count %d >>" % len(PAGES),
         # The node under test. Everything a page needs is here and nowhere else.
         (
-            "<< /Type /Pages /Parent 2 0 R /Kids [%s] /Count %d "
-            "/MediaBox [0 0 %d %d] /Rotate %d "
-            "/Resources << /Font << /F1 4 0 R >> >> >>" % (kids, len(PAGES), WIDTH, HEIGHT, ROTATE)
+            f"<< /Type /Pages /Parent 2 0 R /Kids [{kids}] /Count {len(PAGES)} "
+            f"/MediaBox [0 0 {WIDTH} {HEIGHT}] /Rotate {ROTATE} "
+            "/Resources << /Font << /F1 4 0 R >> >> >>"
         ).encode("ascii"),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
@@ -87,9 +87,7 @@ def build(path: str) -> None:
         objects.append(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
         # No /MediaBox, no /Resources, no /Rotate. That absence is the fixture.
         objects.append(
-            ("<< /Type /Page /Parent 3 0 R /Contents %d 0 R >>" % (first + 2 * index)).encode(
-                "ascii"
-            )
+            f"<< /Type /Page /Parent 3 0 R /Contents {first + 2 * index} 0 R >>".encode("ascii")
         )
 
     out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")

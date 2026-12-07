@@ -1,8 +1,8 @@
 """Deterministic controls for the signed-fixture converter; standard library only."""
 
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from make_incremental_pdf import build_ber, to_indefinite
 

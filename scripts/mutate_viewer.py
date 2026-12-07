@@ -57,11 +57,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from live_output import stream_results  # noqa: E402
-import mutation_anchor  # noqa: E402
-import mutation_resume  # noqa: E402
-import mutation_since  # noqa: E402
-from stray import clear_strays  # noqa: E402
+import mutation_anchor
+import mutation_resume
+import mutation_since
+from live_output import stream_results
+from stray import clear_strays
 
 #: Whether this table's anchors are matched ignoring whitespace. Asked of
 #: `mutation_anchor.py` rather than written here, so the `anchors` and `types`
@@ -1607,6 +1607,7 @@ def build(runner: str = "viewer") -> tuple[bool, str]:
         capture_output=True,
         text=True,
         errors="replace",
+        check=False,
     )
     return done.returncode == 0, done.stderr[-2000:]
 
@@ -1619,6 +1620,7 @@ def run_probe(runner: str) -> tuple[list[str], str, str]:
         capture_output=True,
         text=True,
         errors="replace",
+        check=False,
     )
     lines = [line for line in done.stdout.splitlines() if MARKER.match(line)]
     return lines, done.stdout, done.stderr
@@ -1678,6 +1680,7 @@ def run_check(fixture: Path = FIXTURE) -> tuple[list[str], str, str]:
         encoding="utf-8",
         errors="replace",
         env={**os.environ, **({"TPDF_RAISE": "1"} if RAISE_WINDOW else {})},
+        check=False,
     )
     out = done.stdout or ""
     lines = [line for line in out.splitlines() if MARKER.match(line)]

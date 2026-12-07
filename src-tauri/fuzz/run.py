@@ -266,7 +266,7 @@ def build(targets: "list[str]") -> int:
     if len(targets) == 1:
         command.append(targets[0])
     print(f"[INFO] {' '.join(command)}")
-    return subprocess.run(command, cwd=SRC_TAURI, env=environment()).returncode
+    return subprocess.run(command, cwd=SRC_TAURI, env=environment(), check=False).returncode
 
 
 def binary(target: str) -> Path:
@@ -307,7 +307,7 @@ def run(target: str, seconds: int, background: bool, fork: bool) -> "subprocess.
     (FUZZ / "artifacts" / target).mkdir(parents=True, exist_ok=True)
     print(f"[INFO] {' '.join(command)}")
     if not background:
-        return subprocess.run(command, cwd=SRC_TAURI, env=environment()).returncode
+        return subprocess.run(command, cwd=SRC_TAURI, env=environment(), check=False).returncode
 
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"{target}.log"

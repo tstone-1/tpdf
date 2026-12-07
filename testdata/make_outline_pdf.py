@@ -49,7 +49,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 # How many characters the oversized title carries. Any cap worth having is far
 # below this, and it stays small enough that the fixture writes in a blink.
@@ -121,17 +121,38 @@ class Node:
 # drag with `indexOf` on the page's text, and a page whose lines are all "the
 # quick brown fox..." resolves both of its drags to the same index and reports
 # that the page reads bottom to top.
-WORDS = (
-    "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima "
-    "mike november oscar papa quebec romeo sierra tango uniform victor whiskey "
-    "xray"
-).split()
+WORDS = [
+    "alpha",
+    "bravo",
+    "charlie",
+    "delta",
+    "echo",
+    "foxtrot",
+    "golf",
+    "hotel",
+    "india",
+    "juliet",
+    "kilo",
+    "lima",
+    "mike",
+    "november",
+    "oscar",
+    "papa",
+    "quebec",
+    "romeo",
+    "sierra",
+    "tango",
+    "uniform",
+    "victor",
+    "whiskey",
+    "xray",
+]
 
 
 def body_line(row: int, page_index: int) -> str:
     """One body line, unique within its page at every offset."""
     words = [WORDS[(row + step) % len(WORDS)] for step in range(8)]
-    return "Line %02d of page %d: %s" % (row + 1, page_index + 1, " ".join(words))
+    return f"Line {row + 1:02d} of page {page_index + 1}: {' '.join(words)}"
 
 
 def build_pages(pdf: Pdf, count: int) -> "tuple[int, list[int]]":
@@ -153,24 +174,14 @@ def build_pages(pdf: Pdf, count: int) -> "tuple[int, list[int]]":
         # exercise the checks that run on *every* document, not only the ones it
         # was built for.
         lines = [
-            "BT /F1 28 Tf 60 %d Td (Page %d) Tj ET\n" % (HEIGHT - 90, index + 1),
-            "q 0.85 0.90 0.98 rg 40 %d 515 40 re f Q\n" % (HEIGHT - 120),
+            f"BT /F1 28 Tf 60 {HEIGHT - 90} Td (Page {index + 1}) Tj ET\n",
+            f"q 0.85 0.90 0.98 rg 40 {HEIGHT - 120} 515 40 re f Q\n",
         ]
         for row in range(24):
-            lines.append(
-                "BT /F1 12 Tf 60 %d Td (%s) Tj ET\n"
-                % (
-                    HEIGHT - 170 - row * 22,
-                    escape(body_line(row, index)).decode("latin-1"),
-                )
-            )
-        lines.append(
-            "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n"
-            % (
-                HEIGHT - 460,
-                escape("Middle of page %d" % (index + 1)).decode("latin-1"),
-            )
-        )
+            drawn = escape(body_line(row, index)).decode("latin-1")
+            lines.append(f"BT /F1 12 Tf 60 {HEIGHT - 170 - row * 22} Td ({drawn}) Tj ET\n")
+        middle = escape(f"Middle of page {index + 1}").decode("latin-1")
+        lines.append(f"BT /F1 14 Tf 60 {HEIGHT - 460} Td ({middle}) Tj ET\n")
         content = "".join(lines)
         stream = pdf.stream(b"<< >>", content.encode("latin-1"))
         numbers.append(
@@ -329,9 +340,9 @@ def build_hostile(path: str) -> dict:
     cycle_b = Node("Cycle sibling B", page=1, top=HEIGHT - 100)
     ancestor_child = Node("Ancestor cycle child", page=0)
 
-    deep: Node = Node("Deep %d" % DEEP_LEVELS, page=2)
+    deep: Node = Node(f"Deep {DEEP_LEVELS}", page=2)
     for level in range(DEEP_LEVELS - 1, 0, -1):
-        deep = Node("Deep %d" % level, page=2, children=(deep,))
+        deep = Node(f"Deep {level}", page=2, children=(deep,))
 
     huge = Node("H" * HUGE_TITLE_CHARS, page=0)
     controls = Node("Line\nbreak\tand\rreturn\x00and NUL", page=0)
@@ -458,8 +469,8 @@ def main() -> int:
 
     for name in manifest:
         full = os.path.join(args.outdir, name)
-        print("[OK] %s (%d bytes)" % (full, os.path.getsize(full)))
-    print("[OK] %s" % path)
+        print(f"[OK] {full} ({os.path.getsize(full)} bytes)")
+    print(f"[OK] {path}")
     return 0
 
 

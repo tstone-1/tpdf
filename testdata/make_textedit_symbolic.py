@@ -16,11 +16,11 @@ the native fixture phase is textedit-wide-spacing (the gap forms geometric colum
 Original geometric outlines, MIT like this repository; no installed font is read.
 """
 
-from io import BytesIO
-from pathlib import Path
 import argparse
 import math
 import sys
+from io import BytesIO
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -33,11 +33,11 @@ def main():
     from pypdf import PdfReader, PdfWriter
     from pypdf.generic import (
         ArrayObject,
+        BooleanObject,
         DecodedStreamObject,
         DictionaryObject,
         NameObject,
         NumberObject,
-        BooleanObject,
     )
 
     parser = argparse.ArgumentParser(description=__doc__)

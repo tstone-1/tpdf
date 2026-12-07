@@ -93,9 +93,15 @@ def run(probe, directory):
             name = f"{'negative' if negative else 'positive'}-{kind}"
             source = directory / f"{name}.pdf"
             fixture(negative).write(source)
-            request = dict(page=0, contains="AB\u4e2d", replacement=replacement)
+            request = {"page": 0, "contains": "AB\u4e2d", "replacement": replacement}
             if kind == "layout":
-                request["layout"] = dict(width=25, height=18, size=12, wrap=False, font="original")
+                request["layout"] = {
+                    "width": 25,
+                    "height": 18,
+                    "size": 12,
+                    "wrap": False,
+                    "font": "original",
+                }
             requests = directory / f"{name}.json"
             requests.write_text(json.dumps([request]), encoding="utf-8")
             output = directory / name

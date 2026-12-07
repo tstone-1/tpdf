@@ -8,7 +8,8 @@ src-tauri/src/signature_import.rs; each has a test that asserts the number of
 cases, so raise both counts when adding one.
 """
 
-import json, struct
+import json
+import struct
 
 SIG = bytes([137, 80, 78, 71, 13, 10, 26, 10])
 
@@ -21,7 +22,12 @@ def ihdr(w, h):
     return chunk(b"IHDR", struct.pack(">II", w, h) + bytes([8, 6, 0, 0, 0]))
 
 
-def png(w, h, *middle, end=chunk(b"IEND"), data=chunk(b"IDAT")):
+# The default end and data chunks, built once as the defaults always were.
+IEND = chunk(b"IEND")
+IDAT = chunk(b"IDAT")
+
+
+def png(w, h, *middle, end=IEND, data=IDAT):
     return [SIG + ihdr(w, h), *middle, data + end]
 
 
@@ -161,7 +167,6 @@ for name, parts, size in V:
             }
         )
     )
-open("src-tauri/testdata/signature/headers.json", "w", newline="").write(
-    "[\n" + ",\n".join(lines) + "\n]\n"
-)
+with open("src-tauri/testdata/signature/headers.json", "w", newline="") as out:
+    out.write("[\n" + ",\n".join(lines) + "\n]\n")
 print(len(V), sum(1 for v in V if v[2]))

@@ -67,7 +67,7 @@ def build(path: str, segments: int, pages: int = 1) -> None:
 
     # 1 catalog, 2 page tree, 3 content stream, then one object per page.
     first_page = 4
-    kids = " ".join("%d 0 R" % (first_page + i) for i in range(pages))
+    kids = " ".join(f"{first_page + i} 0 R" for i in range(pages))
     page_object = (
         f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {WIDTH} {HEIGHT}] "
         f"/Contents 3 0 R /Resources << >> >>"
@@ -75,7 +75,7 @@ def build(path: str, segments: int, pages: int = 1) -> None:
 
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
-        ("<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, pages)).encode("ascii"),
+        f"<< /Type /Pages /Kids [{kids}] /Count {pages} >>".encode("ascii"),
         b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(stream) + stream + b"\nendstream",
     ] + [page_object] * pages
 

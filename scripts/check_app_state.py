@@ -51,7 +51,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_view_after_await import blanked, script_of  # noqa: E402
+from check_view_after_await import blanked, script_of
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "src" / "App.svelte"

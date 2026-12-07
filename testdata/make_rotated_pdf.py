@@ -34,10 +34,28 @@ import sys
 
 WIDTH, HEIGHT = 612, 792
 
-WORDS = (
-    "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima "
-    "mike november oscar papa quebec romeo sierra tango"
-).split()
+WORDS = [
+    "alpha",
+    "bravo",
+    "charlie",
+    "delta",
+    "echo",
+    "foxtrot",
+    "golf",
+    "hotel",
+    "india",
+    "juliet",
+    "kilo",
+    "lima",
+    "mike",
+    "november",
+    "oscar",
+    "papa",
+    "quebec",
+    "romeo",
+    "sierra",
+    "tango",
+]
 
 ROTATIONS = (0, 90, 180, 270)
 
@@ -85,16 +103,16 @@ def build(path: str, rotations: tuple[int, ...], outline: bool = False) -> None:
     # 1 catalog, 2 page tree, 3 font, 4 content, then one page object each,
     # then -- when asked for -- the outline root and its entries.
     first_page = 5
-    kids = " ".join("%d 0 R" % (first_page + i) for i in range(len(rotations)))
+    kids = " ".join(f"{first_page + i} 0 R" for i in range(len(rotations)))
     outline_root = first_page + len(rotations)
     catalog = "<< /Type /Catalog /Pages 2 0 R"
     if outline:
-        catalog += " /Outlines %d 0 R" % outline_root
+        catalog += f" /Outlines {outline_root} 0 R"
     catalog += " >>"
 
     objects = [
         catalog.encode("ascii"),
-        ("<< /Type /Pages /Kids [%s] /Count %d >>" % (kids, len(rotations))).encode("ascii"),
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(rotations)} >>".encode("ascii"),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
     ]
@@ -112,19 +130,19 @@ def build(path: str, rotations: tuple[int, ...], outline: bool = False) -> None:
         last_entry = first_entry + len(DESTINATIONS) - 1
         objects.append(
             (
-                "<< /Type /Outlines /First %d 0 R /Last %d 0 R /Count %d >>"
-                % (first_entry, last_entry, len(DESTINATIONS))
+                f"<< /Type /Outlines /First {first_entry} 0 R /Last {last_entry} 0 R"
+                f" /Count {len(DESTINATIONS)} >>"
             ).encode("ascii")
         )
         for index, (title, x, y) in enumerate(DESTINATIONS):
             number = first_entry + index
-            entry = "<< /Title (%s) /Parent %d 0 R" % (title, outline_root)
+            entry = f"<< /Title ({title}) /Parent {outline_root} 0 R"
             if index > 0:
-                entry += " /Prev %d 0 R" % (number - 1)
+                entry += f" /Prev {number - 1} 0 R"
             if index < len(DESTINATIONS) - 1:
-                entry += " /Next %d 0 R" % (number + 1)
+                entry += f" /Next {number + 1} 0 R"
             across = "null" if x is None else str(x)
-            entry += " /Dest [%d 0 R /XYZ %s %d 0] >>" % (first_page, across, y)
+            entry += f" /Dest [{first_page} 0 R /XYZ {across} {y} 0] >>"
             objects.append(entry.encode("ascii"))
 
     out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")

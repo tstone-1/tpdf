@@ -61,7 +61,7 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, StreamObject
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import text_wrap_check  # noqa: E402
+import text_wrap_check
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "src-tauri/src/textedit/tagging/fixtures/libreoffice-list.pdf"
@@ -78,8 +78,10 @@ EDITS = [
 WRAPS = [
     (
         "model EX-1.",
-        " It is described here for illustration only and it represents nothing at "
-        "all, as the sample maker gives no undertaking.",
+        (
+            " It is described here for illustration only and it represents nothing at "
+            "all, as the sample maker gives no undertaking."
+        ),
     ),
     (
         "requirements listed here:",
@@ -145,7 +147,7 @@ def describe(path):
     root = reader.trailer["/Root"]["/StructTreeRoot"]
     fonts = {}
     for page in reader.pages:
-        for name, font in page["/Resources"]["/Font"].items():
+        for font in page["/Resources"]["/Font"].values():
             program = font.get_object()["/FontDescriptor"].get("/FontFile2")
             if program is not None:
                 fonts[str(font.get_object()["/BaseFont"])] = hashlib.sha256(
@@ -220,7 +222,9 @@ def wrapped(text, source_text, run_text, added, reader):
 
 
 def run(*command):
-    done = subprocess.run([str(part) for part in command], capture_output=True, text=True)
+    done = subprocess.run(
+        [str(part) for part in command], capture_output=True, text=True, check=False
+    )
     if done.returncode != 0:
         fail(f"{Path(str(command[0])).name} exited {done.returncode}: {done.stderr.strip()[-400:]}")
     return done.stdout

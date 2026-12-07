@@ -39,7 +39,7 @@ Marks = "list[tuple[str, float]] | None"
 def parse_variant(spec: str) -> "tuple[str, dict[str, str]]":
     """Parses `name` or `name:KEY=VAL,KEY=VAL` into a name and its environment."""
     name, _, assignments = spec.partition(":")
-    env: "dict[str, str]" = {}
+    env: dict[str, str] = {}
     for assignment in assignments.split(",") if assignments else []:
         key, _, value = assignment.partition("=")
         if not key:
@@ -58,6 +58,7 @@ def run_once(binary: str, pdf: str, extra_env: "dict[str, str]", timeout: float)
             capture_output=True,
             text=True,
             timeout=timeout,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         print("[FAIL] run timed out", file=sys.stderr)
@@ -112,7 +113,9 @@ def screen_is_locked() -> bool:
     """
     if sys.platform != "darwin":
         return False
-    result = subprocess.run(["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True)
+    result = subprocess.run(
+        ["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True, check=False
+    )
     marker = "<key>CGSSessionScreenIsLocked</key>"
     index = result.stdout.find(marker)
     return index >= 0 and "<true/>" in result.stdout[index : index + 120]
@@ -120,7 +123,7 @@ def screen_is_locked() -> bool:
 
 def purge_page_cache() -> bool:
     """Evicts the page cache so the next launch is genuinely cold."""
-    result = subprocess.run(["sudo", "-n", "purge"], capture_output=True, text=True)
+    result = subprocess.run(["sudo", "-n", "purge"], capture_output=True, text=True, check=False)
     if result.returncode != 0:
         print("[WARN] purge failed (needs passwordless sudo); run is warm", file=sys.stderr)
         return False
@@ -195,7 +198,7 @@ def main() -> int:
 
     # runs[variant name] is that variant's launches, in round order, so round i
     # of every variant sits at index i and pairwise comparison is by index.
-    runs: "dict[str, list[list[tuple[str, float]]]]" = {name: [] for name, _ in variants}
+    runs: dict[str, list[list[tuple[str, float]]]] = {name: [] for name, _ in variants}
 
     for index in range(args.runs):
         for name, env in variants:

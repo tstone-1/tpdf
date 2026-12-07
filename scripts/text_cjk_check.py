@@ -37,12 +37,18 @@ def run(probe, directory):
         requests.write_text(
             json.dumps(
                 [
-                    dict(
-                        page=0,
-                        contains="FIRST",
-                        replacement=replacement,
-                        layout=dict(width=210, height=22, size=12, wrap=False, font=mode),
-                    )
+                    {
+                        "page": 0,
+                        "contains": "FIRST",
+                        "replacement": replacement,
+                        "layout": {
+                            "width": 210,
+                            "height": 22,
+                            "size": 12,
+                            "wrap": False,
+                            "font": mode,
+                        },
+                    }
                 ]
             ),
             encoding="utf-8",
@@ -71,7 +77,7 @@ def run(probe, directory):
         )
         assert subset["OS/2"].fsType == original["OS/2"].fsType == 0
         cmap = fallback["/ToUnicode"].get_data()
-        blocks = b" ".join(re.findall(rb"beginbfchar(.*?)endbfchar", cmap, re.S))
+        blocks = b" ".join(re.findall(rb"beginbfchar(.*?)endbfchar", cmap, re.DOTALL))
         pairs = re.findall(rb"<([0-9A-F]+)>\s*<([0-9A-F]+)>", blocks)
         assert len(pairs) == len(set(replacement))
         mapping = child["/CIDToGIDMap"].get_data()

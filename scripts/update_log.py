@@ -12,11 +12,11 @@ as the old copy gets the second sentence of `explain` instead.
 
 from __future__ import annotations
 
+import re
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import re
-import time
 from pathlib import Path
 
 

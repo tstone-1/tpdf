@@ -71,7 +71,7 @@ class Collect(logging.Handler):
     def __init__(self) -> None:
         """Starts with no records."""
         super().__init__()
-        self.messages: "list[str]" = []
+        self.messages: list[str] = []
 
     def emit(self, record: logging.LogRecord) -> None:
         """Stores one formatted record."""

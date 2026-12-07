@@ -4,18 +4,18 @@ import base64
 import hashlib
 import json
 import re
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 
+import publish_release
 from check_packaged_api import ROOT, RUN_SUITE, one
 from check_workflow_parity import authority, job_block, packaged_api, steps
 from publish_release import PACKAGE_STEP, PLATFORMS, require_audited, require_passed
-import publish_release
 
 
 def passing_steps(platform):
@@ -24,7 +24,7 @@ def passing_steps(platform):
         names.extend(publish_release.MAC_STEPS)
     if platform == "Windows (x64)":
         names.append(publish_release.WINDOWS_STORE_STEP)
-    return [dict(name=name, conclusion="success") for name in names]
+    return [{"name": name, "conclusion": "success"} for name in names]
 
 
 class PackageGateTests(unittest.TestCase):
@@ -52,6 +52,7 @@ class PackageGateTests(unittest.TestCase):
                 [sys.executable, "-I", "-c", setup + RUN_SUITE, str(tests), str(result)],
                 capture_output=True,
                 text=True,
+                check=False,
             )
             report = json.loads(result.read_text()) if result.exists() else None
             return process, report
@@ -92,7 +93,7 @@ class PackageGateTests(unittest.TestCase):
     def test_complete_suite_passes(self):
         process, report = self.suite(self.cases())
         self.assertEqual(process.returncode, 0, process.stderr)
-        self.assertEqual(report, dict(tests=12, failures=0, errors=0, skipped=0))
+        self.assertEqual(report, {"tests": 12, "failures": 0, "errors": 0, "skipped": 0})
 
     def test_empty_suite_is_not_success(self):
         process, _ = self.suite("    pass\n")
@@ -137,16 +138,16 @@ class PackageGateTests(unittest.TestCase):
         self.assertTrue(packaged_api(text.replace(PACKAGE_STEP, "Renamed package check")))
 
     def test_publication_requires_all_platform_and_signing_steps(self):
-        run = dict(
-            headSha="abc",
-            headBranch="v26.9.22",
-            status="completed",
-            conclusion="success",
-            jobs=[
-                dict(name=name, conclusion="success", steps=passing_steps(name))
+        run = {
+            "headSha": "abc",
+            "headBranch": "v26.9.22",
+            "status": "completed",
+            "conclusion": "success",
+            "jobs": [
+                {"name": name, "conclusion": "success", "steps": passing_steps(name)}
                 for name in sorted(PLATFORMS)
             ],
-        )
+        }
         require_passed(run, "v26.9.22", "abc")
         for key, value in [
             ("headSha", "other"),
@@ -209,14 +210,14 @@ class PackageGateTests(unittest.TestCase):
                 publish_release.tested_packages(1)
 
     def test_publish_guard_requires_the_newest_audit_run_to_have_passed(self):
-        green = dict(
-            databaseId=7,
-            headSha="abc",
-            event="push",
-            status="completed",
-            conclusion="success",
-            createdAt="2026-09-29T10:00:00Z",
-        )
+        green = {
+            "databaseId": 7,
+            "headSha": "abc",
+            "event": "push",
+            "status": "completed",
+            "conclusion": "success",
+            "createdAt": "2026-09-29T10:00:00Z",
+        }
         self.assertEqual(require_audited([green], "abc")["databaseId"], 7)
         later = dict(green, databaseId=8, event="schedule", createdAt="2026-09-30T06:17:00Z")
         # A later green run is the one reported; an older red one does not refuse.
@@ -245,12 +246,14 @@ class PackageGateTests(unittest.TestCase):
 
     def test_download_checks_the_bytes_against_the_asset_digest(self):
         payload = b"package bytes"
-        asset = dict(id=12, digest="sha256:" + hashlib.sha256(payload).hexdigest())
+        asset = {"id": 12, "digest": "sha256:" + hashlib.sha256(payload).hexdigest()}
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "package"
             for received in (payload, payload + b"x"):
                 with self.subTest(received=received), patch.object(subprocess, "run") as run:
-                    run.side_effect = lambda args, *, stdout, **kwargs: stdout.write(received)
+                    run.side_effect = lambda args, *, stdout, received=received, **kwargs: (
+                        stdout.write(received)
+                    )
                     if received == payload:
                         publish_release.download_asset(asset, output)
                         self.assertEqual(output.read_bytes(), payload)
@@ -284,249 +287,249 @@ class PackageGateTests(unittest.TestCase):
             "invalid-signature",
             "wrong-signed-version",
         ]:
-            tag = "v26.9.22-rc1" if mode.startswith("rc-") else "v26.9.22"
-            packages = [
-                "tpdf.app.tar.gz",
-                "tpdf_26.9.22_aarch64.dmg",
-                "tpdf_26.9.22_x64-setup.exe",
-                "tpdf_26.9.22_amd64.deb",
-                "tpdf_26.9.22_amd64.AppImage",
-                "tpdf_26.9.22_arm64.deb",
-                "tpdf_26.9.22_aarch64.AppImage",
-                "tpdf_26.9.22_store-x64-setup.exe",
-            ]
-            evidence = [dict(package=p, sha256="a" * 64) for p in packages]
-            controls = [p + ".zsync" for p in packages if p.endswith(".AppImage")]
-            for package in evidence:
-                if package["package"].endswith(".AppImage"):
-                    package["zsync_sha256"] = "c" * 64
-            calls = []
-            reads = 0
+            self.check_publish_mode(mode)
 
-            def fake_gh(*args):
-                nonlocal reads
-                calls.append(args)
-                if args[0] == "api" and "/git/ref/" in args[1]:
-                    reads += 1
-                    sha = "moved" if mode == "moved" and reads == 2 else "abc"
-                    return dict(object=dict(type="commit", sha=sha))
-                if args == (
-                    "api",
-                    "-H",
-                    "Accept: application/vnd.github.raw+json",
-                    "repos/tstone-1/tpdf/contents/package.json?ref=abc",
-                ):
-                    version = "26.9.21" if mode == "mismatch" else "26.9.22"
-                    return dict(version=version)
-                if args == (
-                    "api",
-                    "-H",
-                    "Accept: application/vnd.github.raw+json",
-                    "repos/tstone-1/tpdf/contents/src-tauri/tauri.conf.json?ref=abc",
-                ):
-                    return {
-                        "plugins": {
-                            "updater": {"pubkey": base64.b64encode(b"fixture-key").decode()}
+    def check_publish_mode(self, mode):
+        tag = "v26.9.22-rc1" if mode.startswith("rc-") else "v26.9.22"
+        packages = [
+            "tpdf.app.tar.gz",
+            "tpdf_26.9.22_aarch64.dmg",
+            "tpdf_26.9.22_x64-setup.exe",
+            "tpdf_26.9.22_amd64.deb",
+            "tpdf_26.9.22_amd64.AppImage",
+            "tpdf_26.9.22_arm64.deb",
+            "tpdf_26.9.22_aarch64.AppImage",
+            "tpdf_26.9.22_store-x64-setup.exe",
+        ]
+        evidence = [{"package": p, "sha256": "a" * 64} for p in packages]
+        controls = [p + ".zsync" for p in packages if p.endswith(".AppImage")]
+        for package in evidence:
+            if package["package"].endswith(".AppImage"):
+                package["zsync_sha256"] = "c" * 64
+        calls = []
+        reads = 0
+
+        def fake_gh(*args):
+            nonlocal reads
+            calls.append(args)
+            if args[0] == "api" and "/git/ref/" in args[1]:
+                reads += 1
+                sha = "moved" if mode == "moved" and reads == 2 else "abc"
+                return {"object": {"type": "commit", "sha": sha}}
+            if args == (
+                "api",
+                "-H",
+                "Accept: application/vnd.github.raw+json",
+                "repos/tstone-1/tpdf/contents/package.json?ref=abc",
+            ):
+                version = "26.9.21" if mode == "mismatch" else "26.9.22"
+                return {"version": version}
+            if args == (
+                "api",
+                "-H",
+                "Accept: application/vnd.github.raw+json",
+                "repos/tstone-1/tpdf/contents/src-tauri/tauri.conf.json?ref=abc",
+            ):
+                return {
+                    "plugins": {"updater": {"pubkey": base64.b64encode(b"fixture-key").decode()}}
+                }
+            if args[:2] == ("run", "list") and "audit.yml" in args:
+                if mode == "unaudited":
+                    return []
+                return [
+                    {
+                        "databaseId": 3,
+                        "headSha": "abc",
+                        "event": "push",
+                        "status": "completed",
+                        "conclusion": "failure" if mode == "audit-red" else "success",
+                        "createdAt": "2026-09-29",
+                    }
+                ]
+            if args[:2] == ("run", "list"):
+                return [{"databaseId": 1, "headBranch": tag, "createdAt": "2026-09-29"}]
+            if args[:2] == ("run", "view"):
+                run = {
+                    "headSha": "abc",
+                    "headBranch": tag,
+                    "status": "completed",
+                    "conclusion": "failure" if mode == "failed" else "success",
+                    "jobs": [
+                        {"name": name, "conclusion": "success", "steps": passing_steps(name)}
+                        for name in PLATFORMS
+                    ],
+                }
+                if mode == "unsigned":
+                    mac = next(job for job in run["jobs"] if job["name"] == "macOS (Apple Silicon)")
+                    mac["steps"][-1]["conclusion"] = "skipped"
+                return run
+            if args[:2] == ("api", "graphql"):
+                page_size = re.search(r"releaseAssets\(first: (\d+)\)", args[-1])
+                assets = [
+                    "latest.json",
+                    "tpdf_aarch64.app.tar.gz",
+                    "tpdf_aarch64.app.tar.gz.sig",
+                    "tpdf_26.9.22_aarch64.dmg",
+                    "tpdf_26.9.22_amd64.deb",
+                    "tpdf_26.9.22_amd64.AppImage",
+                    "tpdf_26.9.22_arm64.deb",
+                    "tpdf_26.9.22_aarch64.AppImage",
+                    "tpdf_26.9.22_x64-setup.exe",
+                    "tpdf_26.9.22_x64-setup.exe.sig",
+                    "tpdf_26.9.22_amd64.AppImage.zsync",
+                    "tpdf_26.9.22_aarch64.AppImage.zsync",
+                    "tpdf_26.9.22_store-x64-setup.exe",
+                ]
+                self.assertGreaterEqual(int(page_size[1]), len(assets))
+                if mode in ("missing-sig", "substituted"):
+                    assets.remove("tpdf_26.9.22_x64-setup.exe.sig")
+                if mode == "missing-zsync":
+                    assets.remove("tpdf_26.9.22_aarch64.AppImage.zsync")
+                if mode == "substituted":
+                    assets.append("unexpected.sig")
+                remote = {
+                    "totalCount": len(assets),
+                    "nodes": [{"name": name} for name in assets],
+                }
+                return {
+                    "data": {
+                        "repository": {
+                            "releases": {
+                                "nodes": [
+                                    {
+                                        "databaseId": 2,
+                                        "tagName": tag,
+                                        "isDraft": True,
+                                        "releaseAssets": remote,
+                                    }
+                                ]
+                            }
                         }
                     }
-                if args[:2] == ("run", "list") and "audit.yml" in args:
-                    if mode == "unaudited":
-                        return []
-                    return [
-                        dict(
-                            databaseId=3,
-                            headSha="abc",
-                            event="push",
-                            status="completed",
-                            conclusion="failure" if mode == "audit-red" else "success",
-                            createdAt="2026-09-29",
-                        )
-                    ]
-                if args[:2] == ("run", "list"):
-                    return [dict(databaseId=1, headBranch=tag, createdAt="2026-09-29")]
-                if args[:2] == ("run", "view"):
-                    run = dict(
-                        headSha="abc",
-                        headBranch=tag,
-                        status="completed",
-                        conclusion="failure" if mode == "failed" else "success",
-                        jobs=[
-                            dict(name=name, conclusion="success", steps=passing_steps(name))
-                            for name in PLATFORMS
-                        ],
-                    )
-                    if mode == "unsigned":
-                        mac = next(
-                            job for job in run["jobs"] if job["name"] == "macOS (Apple Silicon)"
-                        )
-                        mac["steps"][-1]["conclusion"] = "skipped"
-                    return run
-                if args[:2] == ("api", "graphql"):
-                    page_size = re.search(r"releaseAssets\(first: (\d+)\)", args[-1])
-                    assets = [
-                        "latest.json",
-                        "tpdf_aarch64.app.tar.gz",
-                        "tpdf_aarch64.app.tar.gz.sig",
-                        "tpdf_26.9.22_aarch64.dmg",
-                        "tpdf_26.9.22_amd64.deb",
-                        "tpdf_26.9.22_amd64.AppImage",
-                        "tpdf_26.9.22_arm64.deb",
-                        "tpdf_26.9.22_aarch64.AppImage",
-                        "tpdf_26.9.22_x64-setup.exe",
-                        "tpdf_26.9.22_x64-setup.exe.sig",
-                        "tpdf_26.9.22_amd64.AppImage.zsync",
-                        "tpdf_26.9.22_aarch64.AppImage.zsync",
-                        "tpdf_26.9.22_store-x64-setup.exe",
-                    ]
-                    self.assertGreaterEqual(int(page_size[1]), len(assets))
-                    if mode in ("missing-sig", "substituted"):
-                        assets.remove("tpdf_26.9.22_x64-setup.exe.sig")
-                    if mode == "missing-zsync":
-                        assets.remove("tpdf_26.9.22_aarch64.AppImage.zsync")
-                    if mode == "substituted":
-                        assets.append("unexpected.sig")
-                    remote = dict(
-                        totalCount=len(assets), nodes=[dict(name=name) for name in assets]
-                    )
-                    return dict(
-                        data=dict(
-                            repository=dict(
-                                releases=dict(
-                                    nodes=[
-                                        dict(
-                                            databaseId=2,
-                                            tagName=tag,
-                                            isDraft=True,
-                                            releaseAssets=remote,
-                                        )
-                                    ]
-                                )
-                            )
-                        )
-                    )
-                if args == ("api", "repos/tstone-1/tpdf/releases/2/assets?per_page=100"):
-                    names = [
-                        *packages[1:],
-                        *controls,
-                        "tpdf_aarch64.app.tar.gz",
-                        "tpdf_aarch64.app.tar.gz.sig",
-                        "tpdf_26.9.22_x64-setup.exe.sig",
-                        "latest.json",
-                    ]
-                    stale = {
-                        "stale": "tpdf_26.9.22_amd64.deb",
-                        "stale-store": "tpdf_26.9.22_store-x64-setup.exe",
-                        "stale-zsync": "tpdf_26.9.22_amd64.AppImage.zsync",
-                    }.get(mode)
-                    remote_digests = dict.fromkeys(names, "a" * 64)
-                    remote_digests.update(dict.fromkeys(controls, "c" * 64))
-                    if stale:
-                        remote_digests[stale] = "b" * 64
-                    return [dict(name=p, digest="sha256:" + h) for p, h in remote_digests.items()]
-                if args[:3] == ("api", "--method", "PATCH"):
-                    return dict(draft=False)
-                raise AssertionError(args)
+                }
+            if args == ("api", "repos/tstone-1/tpdf/releases/2/assets?per_page=100"):
+                names = [
+                    *packages[1:],
+                    *controls,
+                    "tpdf_aarch64.app.tar.gz",
+                    "tpdf_aarch64.app.tar.gz.sig",
+                    "tpdf_26.9.22_x64-setup.exe.sig",
+                    "latest.json",
+                ]
+                stale = {
+                    "stale": "tpdf_26.9.22_amd64.deb",
+                    "stale-store": "tpdf_26.9.22_store-x64-setup.exe",
+                    "stale-zsync": "tpdf_26.9.22_amd64.AppImage.zsync",
+                }.get(mode)
+                remote_digests = dict.fromkeys(names, "a" * 64)
+                remote_digests.update(dict.fromkeys(controls, "c" * 64))
+                if stale:
+                    remote_digests[stale] = "b" * 64
+                return [{"name": p, "digest": "sha256:" + h} for p, h in remote_digests.items()]
+            if args[:3] == ("api", "--method", "PATCH"):
+                return {"draft": False}
+            raise AssertionError(args)
 
-            installer, updater = packages[2], "tpdf_aarch64.app.tar.gz"
+        installer, updater = packages[2], "tpdf_aarch64.app.tar.gz"
 
-            def encoded(name):
-                return base64.b64encode(("signature of " + name).encode()).decode()
+        def encoded(name):
+            return base64.b64encode(("signature of " + name).encode()).decode()
 
-            def download(asset, path):
-                name = asset["name"]
-                if name.endswith(".sig"):
-                    payload = encoded("other" if mode == "wrong-sidecar" else name[:-4])
-                elif name == "latest.json":
-                    platforms = {}
-                    for platform, package in [
-                        ("darwin-aarch64", updater),
-                        ("darwin-aarch64-app", updater),
-                        ("windows-x86_64", installer),
-                        ("windows-x86_64-nsis", installer),
-                    ]:
-                        platforms[platform] = dict(
-                            url=f"https://github.com/tstone-1/tpdf/releases/latest/download/{package}",
-                            signature=encoded(package),
-                        )
-                    if mode == "half-manifest":
-                        del platforms["windows-x86_64"]
-                    if mode == "wrong-url":
-                        platforms["windows-x86_64"]["url"] += ".old"
-                    payload = json.dumps(
-                        dict(
-                            platforms=platforms,
-                            version="1" if mode == "wrong-version" else "26.9.22",
-                        )
-                    )
-                    if mode == "empty-manifest":
-                        payload = ""
-                else:
-                    payload = name
-                path.write_text(payload, encoding="ascii")
-
-            def verify(args, **kwargs):
-                self.assertEqual(args[:3], ["minisign", "-V", "-Q"])
-                self.assertEqual(Path(args[args.index("-p") + 1]).read_bytes(), b"fixture-key")
-                package = Path(args[args.index("-m") + 1]).read_text(encoding="ascii")
-                self.assertEqual(
-                    Path(args[args.index("-x") + 1]).read_text(encoding="ascii"),
-                    "signature of " + package,
-                )
-                version = "1" if mode == "wrong-signed-version" else "26.9.22"
-                return subprocess.CompletedProcess(
-                    args,
-                    int(mode == "invalid-signature"),
-                    stdout="timestamp:123\tversion:" + version,
-                    stderr="",
-                )
-
-            argv = ["publish_release.py", tag]
-            if mode not in ["dry-run", "rc-check"]:
-                argv.append("--publish")
-            with (
-                self.subTest(mode=mode),
-                patch.object(publish_release, "gh", fake_gh),
-                patch.object(publish_release, "tested_packages", return_value=evidence) as reports,
-                patch.object(publish_release, "download_asset", download),
-                patch.object(subprocess, "run", verify),
-                patch.object(sys, "argv", argv),
-                patch("builtins.print"),
-            ):
-                if mode == "rc-publish":
-                    with patch("sys.stderr"), self.assertRaises(SystemExit):
-                        publish_release.main()
-                    self.assertEqual(calls, [])
-                elif mode == "empty-manifest":
-                    with self.assertRaisesRegex(RuntimeError, "latest.json is unreadable"):
-                        publish_release.main()
-                elif mode in [
-                    "failed",
-                    "moved",
-                    "unaudited",
-                    "audit-red",
-                    "mismatch",
-                    "unsigned",
-                    "missing-sig",
-                    "substituted",
-                    "stale",
-                    "missing-zsync",
-                    "stale-zsync",
-                    "stale-store",
-                    "half-manifest",
-                    "wrong-version",
-                    "wrong-url",
-                    "wrong-sidecar",
-                    "invalid-signature",
-                    "wrong-signed-version",
+        def download(asset, path):
+            name = asset["name"]
+            if name.endswith(".sig"):
+                payload = encoded("other" if mode == "wrong-sidecar" else name[:-4])
+            elif name == "latest.json":
+                platforms = {}
+                for platform, package in [
+                    ("darwin-aarch64", updater),
+                    ("darwin-aarch64-app", updater),
+                    ("windows-x86_64", installer),
+                    ("windows-x86_64-nsis", installer),
                 ]:
-                    with self.assertRaises(RuntimeError):
-                        publish_release.main()
-                else:
-                    self.assertEqual(publish_release.main(), 0)
-                if mode in ("passed", "stale"):
-                    reports.assert_called_once_with(1)
-                mutations = [args for args in calls if args[:3] == ("api", "--method", "PATCH")]
-                self.assertEqual(len(mutations), int(mode == "passed"))
+                    platforms[platform] = {
+                        "url": f"https://github.com/tstone-1/tpdf/releases/latest/download/{package}",
+                        "signature": encoded(package),
+                    }
+                if mode == "half-manifest":
+                    del platforms["windows-x86_64"]
+                if mode == "wrong-url":
+                    platforms["windows-x86_64"]["url"] += ".old"
+                payload = json.dumps(
+                    {
+                        "platforms": platforms,
+                        "version": "1" if mode == "wrong-version" else "26.9.22",
+                    }
+                )
+                if mode == "empty-manifest":
+                    payload = ""
+            else:
+                payload = name
+            path.write_text(payload, encoding="ascii")
+
+        def verify(args, **kwargs):
+            self.assertEqual(args[:3], ["minisign", "-V", "-Q"])
+            self.assertEqual(Path(args[args.index("-p") + 1]).read_bytes(), b"fixture-key")
+            package = Path(args[args.index("-m") + 1]).read_text(encoding="ascii")
+            self.assertEqual(
+                Path(args[args.index("-x") + 1]).read_text(encoding="ascii"),
+                "signature of " + package,
+            )
+            version = "1" if mode == "wrong-signed-version" else "26.9.22"
+            return subprocess.CompletedProcess(
+                args,
+                int(mode == "invalid-signature"),
+                stdout="timestamp:123\tversion:" + version,
+                stderr="",
+            )
+
+        argv = ["publish_release.py", tag]
+        if mode not in ["dry-run", "rc-check"]:
+            argv.append("--publish")
+        with (
+            self.subTest(mode=mode),
+            patch.object(publish_release, "gh", fake_gh),
+            patch.object(publish_release, "tested_packages", return_value=evidence) as reports,
+            patch.object(publish_release, "download_asset", download),
+            patch.object(subprocess, "run", verify),
+            patch.object(sys, "argv", argv),
+            patch("builtins.print"),
+        ):
+            if mode == "rc-publish":
+                with patch("sys.stderr"), self.assertRaises(SystemExit):
+                    publish_release.main()
+                self.assertEqual(calls, [])
+            elif mode == "empty-manifest":
+                with self.assertRaisesRegex(RuntimeError, "latest.json is unreadable"):
+                    publish_release.main()
+            elif mode in [
+                "failed",
+                "moved",
+                "unaudited",
+                "audit-red",
+                "mismatch",
+                "unsigned",
+                "missing-sig",
+                "substituted",
+                "stale",
+                "missing-zsync",
+                "stale-zsync",
+                "stale-store",
+                "half-manifest",
+                "wrong-version",
+                "wrong-url",
+                "wrong-sidecar",
+                "invalid-signature",
+                "wrong-signed-version",
+            ]:
+                with self.assertRaises(RuntimeError):
+                    publish_release.main()
+            else:
+                self.assertEqual(publish_release.main(), 0)
+            if mode in ("passed", "stale"):
+                reports.assert_called_once_with(1)
+            mutations = [args for args in calls if args[:3] == ("api", "--method", "PATCH")]
+            self.assertEqual(len(mutations), int(mode == "passed"))
 
 
 if __name__ == "__main__":

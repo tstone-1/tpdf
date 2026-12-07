@@ -45,18 +45,24 @@ def generate(directory):
         page[NameObject("/Contents")] = content
     writer.write(directory / "source.pdf")
     edits = [
-        dict(
-            page=0,
-            contains="TITLE",
-            replacement="ACME \u03a9 Al\u2082O\u2083",
-            layout=dict(width=190, height=20, size=12, wrap=False, font="auto"),
-        ),
-        dict(
-            page=0,
-            contains="WIDE CELL",
-            replacement="SYNTHETIC FIRST SECOND\nTHIRD",
-            layout=dict(width=85, height=65, size=10, wrap=True, font="noto_sans_bold"),
-        ),
+        {
+            "page": 0,
+            "contains": "TITLE",
+            "replacement": "ACME \u03a9 Al\u2082O\u2083",
+            "layout": {"width": 190, "height": 20, "size": 12, "wrap": False, "font": "auto"},
+        },
+        {
+            "page": 0,
+            "contains": "WIDE CELL",
+            "replacement": "SYNTHETIC FIRST SECOND\nTHIRD",
+            "layout": {
+                "width": 85,
+                "height": 65,
+                "size": 10,
+                "wrap": True,
+                "font": "noto_sans_bold",
+            },
+        },
     ]
     (directory / "requests.json").write_text(json.dumps(edits), encoding="utf-8")
     print("[OK] generated synthetic two-page layout fixture and edit requests")

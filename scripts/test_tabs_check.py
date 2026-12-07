@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import stray
 from run_on_mac import RECEIVE, REMOTE, VOICEOVER_DRIVER, remote_path
-from tabs_check import answer_rewrites, main  # noqa: E402
+from tabs_check import answer_rewrites, main
 
 PDF = b"%PDF-1.7\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF\n"
 
@@ -182,6 +182,7 @@ class GeneratedFixtures(unittest.TestCase):
         from contextlib import redirect_stdout
         from io import StringIO
         from unittest.mock import patch
+
         import ci_fixtures
 
         with tempfile.TemporaryDirectory() as folder:

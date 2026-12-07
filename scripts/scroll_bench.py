@@ -65,7 +65,12 @@ def main() -> int:
 
     try:
         completed = subprocess.run(
-            [args.binary], env=env, capture_output=True, text=True, timeout=args.timeout
+            [args.binary],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=args.timeout,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         print("[FAIL] run timed out", file=sys.stderr)

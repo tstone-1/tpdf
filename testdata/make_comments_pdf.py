@@ -66,7 +66,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 #: Characters in the oversized body. Far past any bound worth having, and small
 #: enough that the fixture still writes in a blink.
@@ -166,10 +166,8 @@ def body_content(rows: int, label: str) -> bytes:
     """
     lines = []
     for row in range(rows):
-        lines.append(
-            "BT /F1 13 Tf 72 %d Td (%s) Tj ET"
-            % (line_baseline(row), escape(line_text(label, row)).decode("latin-1"))
-        )
+        drawn = escape(line_text(label, row)).decode("latin-1")
+        lines.append(f"BT /F1 13 Tf 72 {line_baseline(row)} Td ({drawn}) Tj ET")
     return "\n".join(lines).encode("latin-1")
 
 

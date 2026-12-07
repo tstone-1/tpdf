@@ -28,7 +28,6 @@ import gzip
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import re
 import shutil
@@ -36,6 +35,7 @@ import subprocess
 import sys
 import tarfile
 import urllib.request
+from pathlib import Path
 
 from pdfium_verify import verify
 
@@ -64,6 +64,7 @@ def run(args, cwd, env=None, *, capture=False, timeout=7200):
         timeout=timeout,
         stdout=subprocess.PIPE if capture else None,
         stderr=subprocess.STDOUT if capture else None,
+        check=False,
     )
     if capture and result.returncode:
         print(result.stdout, flush=True)
@@ -120,17 +121,17 @@ def canonical_archive(tree, dest):
     with (
         dest.open("wb") as raw,
         gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as zipped,
+        tarfile.open(fileobj=zipped, mode="w", format=tarfile.PAX_FORMAT) as bundle,
     ):
-        with tarfile.open(fileobj=zipped, mode="w", format=tarfile.PAX_FORMAT) as bundle:
-            for path in sorted(tree.rglob("*")):
-                if path.is_symlink():
-                    raise ValueError("Package contains a symlink")
-                if not path.is_file():
-                    continue
-                info = tarfile.TarInfo(path.relative_to(tree).as_posix())
-                info.size, info.mode, info.mtime = path.stat().st_size, 0o644, 0
-                with path.open("rb") as inp:
-                    bundle.addfile(info, inp)
+        for path in sorted(tree.rglob("*")):
+            if path.is_symlink():
+                raise ValueError("Package contains a symlink")
+            if not path.is_file():
+                continue
+            info = tarfile.TarInfo(path.relative_to(tree).as_posix())
+            info.size, info.mode, info.mtime = path.stat().st_size, 0o644, 0
+            with path.open("rb") as inp:
+                bundle.addfile(info, inp)
 
 
 def complete_licenses(source, stage, log):
@@ -443,6 +444,7 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
         cwd=ROOT,
         env=env,
         timeout=120,
+        check=False,
     )
     if probe.returncode != 1:
         raise ValueError("Probe did not report the expected known limitations")

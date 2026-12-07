@@ -66,7 +66,7 @@ class Pdf:
 
     def __init__(self) -> None:
         """Starts an empty document."""
-        self.objects: "list[bytes | None]" = []
+        self.objects: list[bytes | None] = []
 
     def reserve(self) -> int:
         """Allocates an object number to be filled in later."""
@@ -153,7 +153,7 @@ def build_base14(path: str) -> None:
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        content += "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
+        content += f"BT /F1 14 Tf 60 {y} Td ({escape(line).decode('latin-1')}) Tj ET\n"
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -274,7 +274,7 @@ def build_truetype(path: str, font_path: str) -> None:
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        content += "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (y, escape(line).decode("latin-1"))
+        content += f"BT /F1 14 Tf 60 {y} Td ({escape(line).decode('latin-1')}) Tj ET\n"
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -355,10 +355,7 @@ def build_cid(path: str, font_path: str) -> None:
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        content += "BT /F1 14 Tf 60 %d Td <%s> Tj ET\n" % (
-            y,
-            encode(line).decode("ascii"),
-        )
+        content += f"BT /F1 14 Tf 60 {y} Td <{encode(line).decode('ascii')}> Tj ET\n"
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
@@ -456,21 +453,16 @@ def build_marked(path: str, font_path: str) -> None:
     content = surrounding_content()
     for index, line in enumerate(LINES):
         y = 720 - index * 40
-        drawn = "BT /F1 14 Tf 60 %d Td (%s) Tj ET\n" % (
-            y,
-            escape(line).decode("latin-1"),
-        )
+        drawn = f"BT /F1 14 Tf 60 {y} Td ({escape(line).decode('latin-1')}) Tj ET\n"
         if index == TARGET_LINE:
             # The span's /ActualText is a second, independent copy of the line.
             # The /MCID ties it to a structure element holding a THIRD copy --
             # the other home of this same carrier, and the one a content stream
             # edit cannot reach.
-            drawn = "/Span << /ActualText (%s) /MCID 0 >> BDC\n%s EMC\n" % (
-                escape(line).decode("latin-1"),
-                drawn,
-            )
+            actual = escape(line).decode("latin-1")
+            drawn = f"/Span << /ActualText ({actual}) /MCID 0 >> BDC\n{drawn} EMC\n"
         elif index == other_line:
-            drawn = "/Span << /MCID 1 >> BDC\n%s EMC\n" % drawn
+            drawn = f"/Span << /MCID 1 >> BDC\n{drawn} EMC\n"
         content += drawn
 
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))

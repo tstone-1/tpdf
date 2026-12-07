@@ -1,12 +1,12 @@
 """Failure controls for the source-build artifact boundary. Standard library only."""
 
-from copy import deepcopy
 import json
 import os
-from pathlib import Path
 import tarfile
 import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 
 from build_pdfium import (
     canonical_archive,

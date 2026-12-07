@@ -68,7 +68,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import Pdf, escape  # noqa: E402
+from make_text_pdf import Pdf, escape
 
 #: Distance from every edge that a marker's own edge is placed at, in points.
 #: Large enough to survive a renderer's edge antialiasing, small enough that a
@@ -170,12 +170,7 @@ def markers(tag: str, width: int, height: int) -> "list[dict]":
 
 def show(x: float, y: float, text: str) -> str:
     """One text object at a point."""
-    return "BT /F1 %d Tf %.2f %.2f Td (%s) Tj ET\n" % (
-        SIZE,
-        x,
-        y,
-        escape(text).decode("latin-1"),
-    )
+    return f"BT /F1 {SIZE} Tf {x:.2f} {y:.2f} Td ({escape(text).decode('latin-1')}) Tj ET\n"
 
 
 def border(width: int, height: int) -> str:
@@ -186,12 +181,8 @@ def border(width: int, height: int) -> str:
     otherwise invisible: the missing content leaves no gap, it leaves a page
     that looks like a smaller page.
     """
-    return "q 0.6 0.6 0.6 RG 0.5 w %d %d %d %d re S Q\n" % (
-        MARGIN // 2,
-        MARGIN // 2,
-        width - MARGIN,
-        height - MARGIN,
-    )
+    inset = MARGIN // 2
+    return f"q 0.6 0.6 0.6 RG 0.5 w {inset} {inset} {width - MARGIN} {height - MARGIN} re S Q\n"
 
 
 def build(path: str) -> "list[dict]":
@@ -342,7 +333,7 @@ def reparse(path: str, geometry: "list[dict]") -> None:
     says so and names what went unchecked, rather than passing quietly.
     """
     try:
-        import pikepdf  # noqa: PLC0415
+        import pikepdf
     except ImportError:
         pikepdf = None
 

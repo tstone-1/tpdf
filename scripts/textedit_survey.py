@@ -11,9 +11,9 @@ arbitrary replacement text fits or whether a saved PDF renders correctly.
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 
 def digest(path):
@@ -49,6 +49,7 @@ def inspect(probe, source):
         text=True,
         encoding="utf-8",
         timeout=60,
+        check=False,
     )
     if digest(source) != before:
         raise RuntimeError("inspection changed its source")
@@ -62,10 +63,10 @@ def self_test(probe):
     from pypdf import PdfWriter
     from pypdf.generic import (
         ArrayObject,
+        DecodedStreamObject,
         DictionaryObject,
         NameObject,
         NumberObject,
-        DecodedStreamObject,
     )
 
     with tempfile.TemporaryDirectory(prefix="tpdf-inspection-") as directory:
@@ -325,6 +326,7 @@ def self_test(probe):
                 text=True,
                 encoding="utf-8",
                 timeout=60,
+                check=False,
             )
             assert failed.returncode != 0 and not failed.stdout.strip() and reason in failed.stderr
         # Prove the collector cannot report success over missing or duplicated pages.

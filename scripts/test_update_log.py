@@ -9,26 +9,26 @@ brings back the manual rerun the second start replaced. The lines are the ones
 
 from __future__ import annotations
 
-from contextlib import redirect_stdout
-from io import StringIO
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from update_log import (
     UpdateAttempt,
     has_open_tab,
-    offered_button,
     last_launch,
+    offered_button,
     relaunched_answer,
     served_old,
-)  # noqa: E402
+)
 
 CURRENT = "2026-11-15T16:21:42.719Z [update] launch check after 519 ms: current"
 AVAILABLE = "2026-11-15T16:31:12.101Z [update] launch check after 610 ms: available 26.11.9"
@@ -76,7 +76,8 @@ class Relaunch(unittest.TestCase):
                 self.assertIsNone(relaunched_answer((scratch, fallback), since, 42, 0))
                 completed = other.replace("pid 41", "pid 42").replace("available 26.11.9", answer)
                 with patch(
-                    "update_log.time.sleep", side_effect=lambda _: fallback.write_text(completed)
+                    "update_log.time.sleep",
+                    side_effect=lambda _, completed=completed: fallback.write_text(completed),
                 ):
                     self.assertEqual(relaunched_answer((scratch, fallback), since, 42, 1), answer)
             # Already published versions wrote the timestamp but no PID.
@@ -110,9 +111,9 @@ class Relaunch(unittest.TestCase):
                 patch.object(mac, "offered", return_value="26.10.2"),
                 patch.object(sys, "platform", "darwin"),
                 patch.object(sys, "argv", ["check", str(dmg), str(pdf)]),
+                redirect_stdout(StringIO()),
             ):
-                with redirect_stdout(StringIO()):
-                    self.assertEqual(mac.main(), 1)
+                self.assertEqual(mac.main(), 1)
             self.assertEqual(session.read_bytes(), b"reader tabs")
 
 
@@ -218,17 +219,20 @@ class WindowsUpdateChecks(unittest.TestCase):
             real = Path(folder) / "app" / "session.json"
             real.parent.mkdir()
             real.write_bytes(b"reader session")
-            with self.assertRaisesRegex(OSError, "original remains") as caught:
-                with tempfile.TemporaryDirectory(dir=folder), isolated_session(real):
-                    # A directory at the destination makes the atomic restore fail on every OS.
-                    real.mkdir()
+            with (
+                self.assertRaisesRegex(OSError, "original remains") as caught,
+                tempfile.TemporaryDirectory(dir=folder),
+                isolated_session(real),
+            ):
+                # A directory at the destination makes the atomic restore fail on every OS.
+                real.mkdir()
             backup = Path(str(caught.exception).split("original remains at ")[1])
             self.assertEqual(backup.read_bytes(), b"reader session")
             with self.assertRaisesRegex(RuntimeError, "unrestored"), isolated_session(real):
                 self.fail("second run claimed the first run's backup")
 
     def test_edit_after_requires_both_turns_at_each_readback(self):
-        from update_edit_check import Checks, EDIT_AFTER, check_rotation
+        from update_edit_check import EDIT_AFTER, Checks, check_rotation
 
         for step in (False, True):
             for angle in ("90", "180", "270"):
@@ -262,7 +266,15 @@ class WindowsUpdateChecks(unittest.TestCase):
                 with self.subTest(title=title):
                     pdf.write_bytes(b"original")
 
-                    def elements(script, window, press="", expandable=False):
+                    def elements(
+                        script,
+                        window,
+                        press="",
+                        expandable=False,
+                        controls=controls,
+                        unsaved=unsaved,
+                        choices=choices,
+                    ):
                         if press:
                             self.assertIn(press, controls)
                             if press == controls[2]:

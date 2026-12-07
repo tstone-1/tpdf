@@ -104,6 +104,7 @@ def main() -> int:
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
         sys.stderr.write(run.stderr)
         if run.returncode != 0:
@@ -114,7 +115,9 @@ def main() -> int:
         # Structure, by a reader that is not ours and not pypdf either.
         qpdf = shutil.which("qpdf")
         if qpdf:
-            checked = subprocess.run([qpdf, "--check", str(out)], capture_output=True, text=True)
+            checked = subprocess.run(
+                [qpdf, "--check", str(out)], capture_output=True, text=True, check=False
+            )
             check(
                 "qpdf reports no syntax or stream encoding errors",
                 checked.returncode == 0,

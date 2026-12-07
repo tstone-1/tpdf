@@ -90,9 +90,14 @@ def fixture(path: Path, program: bytes) -> None:
     descriptor = DictionaryObject(
         {
             NameObject("/" + key): NumberObject(number)
-            for key, number in dict(
-                Flags=32, ItalicAngle=0, Ascent=879, Descent=-195, CapHeight=700, StemV=80
-            ).items()
+            for key, number in {
+                "Flags": 32,
+                "ItalicAngle": 0,
+                "Ascent": 879,
+                "Descent": -195,
+                "CapHeight": 700,
+                "StemV": 80,
+            }.items()
         }
     )
     descriptor.update(
@@ -110,12 +115,12 @@ def fixture(path: Path, program: bytes) -> None:
     dictionary = DictionaryObject(
         {
             NameObject("/" + key): NameObject("/" + name)
-            for key, name in dict(
-                Type="Font",
-                Subtype="TrueType",
-                BaseFont=f"ABCDEF+{NAME}",
-                Encoding="WinAnsiEncoding",
-            ).items()
+            for key, name in {
+                "Type": "Font",
+                "Subtype": "TrueType",
+                "BaseFont": f"ABCDEF+{NAME}",
+                "Encoding": "WinAnsiEncoding",
+            }.items()
         }
     )
     dictionary.update(
@@ -149,22 +154,23 @@ def edit(
     requests.write_text(
         json.dumps(
             [
-                dict(
-                    page=0,
-                    contains=contains,
-                    replacement=replacement,
-                    layout=dict(
-                        width=250,
-                        height=20,
-                        size=12,
-                        wrap=False,
-                        font="auto",
-                        grow=False,
-                        installed=dict(
-                            name=NAME, program=base64.b64encode(installed).decode("ascii")
-                        ),
-                    ),
-                )
+                {
+                    "page": 0,
+                    "contains": contains,
+                    "replacement": replacement,
+                    "layout": {
+                        "width": 250,
+                        "height": 20,
+                        "size": 12,
+                        "wrap": False,
+                        "font": "auto",
+                        "grow": False,
+                        "installed": {
+                            "name": NAME,
+                            "program": base64.b64encode(installed).decode("ascii"),
+                        },
+                    },
+                }
             ]
         ),
         encoding="utf-8",
@@ -222,7 +228,9 @@ def run(probe: Path, directory: Path) -> None:
     assert saved["OS/2"].fsType == installed["OS/2"].fsType == 0
     pairs = re.findall(
         rb"<([0-9A-F]+)>\s*<([0-9A-F]+)>",
-        b" ".join(re.findall(rb"beginbfchar(.*?)endbfchar", font["/ToUnicode"].get_data(), re.S)),
+        b" ".join(
+            re.findall(rb"beginbfchar(.*?)endbfchar", font["/ToUnicode"].get_data(), re.DOTALL)
+        ),
     )
     assert len(pairs) == len(set(REPLACEMENT)), "one code per distinct character"
     declared = {}
@@ -301,7 +309,9 @@ def check_cff(font, installed: TTFont, fs_type: int, replacement: str) -> int:
     )
     pairs = re.findall(
         rb"<([0-9A-F]+)>\s*<([0-9A-F]+)>",
-        b" ".join(re.findall(rb"beginbfchar(.*?)endbfchar", font["/ToUnicode"].get_data(), re.S)),
+        b" ".join(
+            re.findall(rb"beginbfchar(.*?)endbfchar", font["/ToUnicode"].get_data(), re.DOTALL)
+        ),
     )
     assert len(pairs) == len(set(replacement)), "one code per distinct character"
     declared = {}

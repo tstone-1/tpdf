@@ -13,11 +13,9 @@ All extraction, builds and virtual environments live outside the checkout.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
 import hashlib
 import json
 import os
-from pathlib import Path
 import platform
 import plistlib
 import re
@@ -26,6 +24,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+from contextlib import contextmanager
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -169,6 +169,7 @@ def check_package(
                 capture_output=True,
                 text=True,
                 timeout=60,
+                check=False,
             )
             if (
                 negative.returncode == 0
@@ -305,14 +306,14 @@ def main() -> int:
             if args.updater and artifact.suffix == ".AppImage":
                 package["zsync_sha256"] = appimage_update(artifact, version)
             reports.append(package)
-        report = dict(
-            schema=1,
-            platform=sys.platform,
-            machine=platform.machine().lower(),
-            wheel=wheel.name,
-            wheel_sha256=digest(wheel),
-            packages=reports,
-        )
+        report = {
+            "schema": 1,
+            "platform": sys.platform,
+            "machine": platform.machine().lower(),
+            "wheel": wheel.name,
+            "wheel_sha256": digest(wheel),
+            "packages": reports,
+        }
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"[PASS] {len(reports)} packages; installed Python client; zero skipped tests")

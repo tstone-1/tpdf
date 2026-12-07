@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from reportlab.pdfbase._fontdata import encodings, widthsByFontGlyph
 from reportlab.pdfbase._glyphlist import _glyphname2unicode
 
@@ -25,7 +25,9 @@ for code, name in enumerate(encodings["StandardEncoding"]):
     supported = point is not None and (32 <= point <= 126 or 160 <= point <= 255)
     text = chr(point) if supported else None
     width = widthsByFontGlyph["Helvetica"][name] if supported else None
-    rows.append(dict(code=code, text=text, width=width, encoded=[code] if supported else None))
+    rows.append(
+        {"code": code, "text": text, "width": width, "encoded": [code] if supported else None}
+    )
     if supported:
         assert text not in codes, "ambiguous independent mapping"
         codes[text] = code

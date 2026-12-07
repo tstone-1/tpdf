@@ -132,17 +132,19 @@ message, so the empty-bar control can pass:
   uv run scripts/tabs_check.py <checks-binary> testdata/text-heavy.pdf --phase disk-change
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import math
 import os
-from pathlib import Path
 import re
 import shutil
 import signal
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 from harness_launch import report
 from win_worker_exit import check_worker_exit
@@ -453,7 +455,7 @@ def main() -> int:
 
 #: What `src/lib/diskchangecheck.ts` prints to ask for a change on disk, followed by
 #: its number. `diskchangecheck.test.ts` holds the two spellings equal.
-REWRITE_REQUEST = re.compile(r"^\[disk-change\] rewrite \d+$", re.M)
+REWRITE_REQUEST = re.compile(r"^\[disk-change\] rewrite \d+$", re.MULTILINE)
 
 
 def answer_rewrites(process: subprocess.Popen, log: Path, target: Path, timeout: float) -> int:

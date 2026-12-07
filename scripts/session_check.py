@@ -35,6 +35,8 @@ Like `viewer_check.py` this needs a *bundle*, not a raw `cargo build` binary: a
 bare Mach-O opens a window and never runs a line of JavaScript.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

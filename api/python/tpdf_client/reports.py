@@ -13,17 +13,20 @@ declared in a `total=False` class; every other key is always present, and a
 value that may be `null` says so with `| None`.
 """
 
+from __future__ import annotations
+
 from typing import Literal, TypedDict
 
 __all__ = [
     "REPORTS",
-    "HitRect",
-    "PadesLevel",
+    "AddedField",
     "Appearance",
     "AppendixReport",
     "ChainCertificate",
     "ChainEnd",
     "ChainReport",
+    "CommandError",
+    "CommandErrorKind",
     "Comment",
     "CommentKind",
     "CommentLimits",
@@ -32,8 +35,7 @@ __all__ = [
     "CompareKind",
     "CompareReport",
     "ComparedFile",
-    "CommandError",
-    "CommandErrorKind",
+    "CompressReport",
     "Conformance",
     "DescribedFile",
     "Document",
@@ -56,38 +58,37 @@ __all__ = [
     "FilledField",
     "FontUsed",
     "Form",
+    "FormReport",
     "HelpCommand",
     "HelpReport",
     "HiddenReport",
     "HiddenText",
+    "HitRect",
+    "IdentitiesReport",
     "ImagePage",
     "ImagesReport",
-    "IdentitiesReport",
     "InfoReport",
     "IntegrityReport",
     "IntegrityVerdict",
     "IntegrityWhy",
     "ListedPage",
     "LongTermReport",
-    "TimestampCommandReport",
     "MetadataField",
     "NotEditable",
     "NotUsableIdentity",
     "OcrPage",
     "OcrReport",
+    "PadesLevel",
     "PageOutput",
-    "CompressReport",
-    "AddedField",
-    "FormReport",
-    "ProtectReport",
     "PageSize",
     "PageText",
     "PagesReport",
     "Permission",
+    "PrintReport",
+    "ProtectReport",
     "RedactReport",
     "RedactSearch",
     "RedactedPage",
-    "PrintReport",
     "RenderReport",
     "RevocationBasis",
     "RevocationGap",
@@ -99,16 +100,17 @@ __all__ = [
     "SearchKind",
     "SearchQuery",
     "SearchReport",
-    "TextAddedReport",
-    "TextPosition",
     "SearchedFile",
     "SignReport",
     "Signature",
+    "TextAddedReport",
     "TextEncoding",
     "TextOrder",
+    "TextPosition",
     "TextReport",
     "TextRun",
     "TextRunsReport",
+    "TimestampCommandReport",
     "TimestampReport",
     "TrustDoubt",
     "TrustReport",
@@ -534,7 +536,7 @@ class AddedField(TypedDict):
     name: str
     # `text`, `checkbox`, `radio`, `choice_combo` for a dropdown, or `other`
     # for an empty signature field.
-    kind: "FieldKind"
+    kind: FieldKind
     # Whether a text field wraps over several lines.
     multiline: bool
     # The page it is on, counted from 1.

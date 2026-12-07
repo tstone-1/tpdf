@@ -22,8 +22,9 @@ import plistlib
 import re
 import subprocess
 import sys
-import tomllib
 from pathlib import Path
+
+import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN_FILE = ROOT / "rust-toolchain.toml"
@@ -65,7 +66,7 @@ def running_host() -> "str | None":
         ).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
-    hit = re.search(r"^host:\s*(\S+)$", out, re.M)
+    hit = re.search(r"^host:\s*(\S+)$", out, re.MULTILINE)
     return hit.group(1) if hit else None
 
 

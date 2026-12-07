@@ -108,8 +108,8 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import mutation_anchor  # noqa: E402
-from mutation_resume import write_newer  # noqa: E402
+import mutation_anchor
+from mutation_resume import write_newer
 
 ROOT = Path(__file__).resolve().parent.parent
 CRATE = ROOT / "src-tauri"
@@ -217,7 +217,7 @@ def key_of(table: str, mutation) -> str:
 # --- what each group is checked with --------------------------------------
 
 
-def rust_sources() -> "list[Path]":
+def rust_sources() -> list[Path]:
     """Every file a `cargo check` of the lib reads and could change its answer.
 
     `Cargo.lock` and `Cargo.toml` are in because a dependency's version decides
@@ -243,7 +243,7 @@ def rust_sources() -> "list[Path]":
     return files
 
 
-def js_sources() -> "list[Path]":
+def js_sources() -> list[Path]:
     """Every file `tsc` and `svelte-check` read, plus what pins their types.
 
     `package-lock.json` rather than `node_modules`: the lockfile is what decides
@@ -268,7 +268,7 @@ def js_sources() -> "list[Path]":
     return sorted(set(files))
 
 
-def tool_version(argv: "list[str]") -> str:
+def tool_version(argv: list[str]) -> str:
     """The checker's own version, folded into the fingerprint.
 
     A cached verdict is a statement about a compiler as much as about a tree. A
@@ -277,13 +277,15 @@ def tool_version(argv: "list[str]") -> str:
     one file when the answer depends on the crate.
     """
     try:
-        done = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=120)
+        done = subprocess.run(
+            argv, cwd=ROOT, capture_output=True, text=True, timeout=120, check=False
+        )
     except (OSError, subprocess.SubprocessError):
         return "unknown"
     return (done.stdout + done.stderr).strip()
 
 
-def fingerprint(files: "list[Path]", version: str) -> str:
+def fingerprint(files: list[Path], version: str) -> str:
     """A digest of every file the checker reads, and of the checker."""
     parts = [f"v{VERSION}", version]
     for path in sorted(files):
@@ -401,6 +403,7 @@ class Cargo(Checker):
             encoding="utf-8",
             errors="replace",
             timeout=1800,
+            check=False,
         )
         out = done.stdout + done.stderr
         spots = [
@@ -440,6 +443,7 @@ class Typescript(Checker):
             encoding="utf-8",
             errors="replace",
             timeout=1800,
+            check=False,
         )
         out = done.stdout + done.stderr
         spots, soft, seen = [], [], 0
@@ -476,10 +480,10 @@ class Tree:
 
     def __init__(self, base: Path) -> None:
         self.base = base
-        self.clean: "dict[str, bytes]" = {}
-        self.text: "dict[str, str]" = {}
-        self.crlf: "dict[str, bool]" = {}
-        self.dirty: "set[str]" = set()
+        self.clean: dict[str, bytes] = {}
+        self.text: dict[str, str] = {}
+        self.crlf: dict[str, bool] = {}
+        self.dirty: set[str] = set()
 
     def source(self, path: str) -> str:
         """The file as the anchors are written: decoded, and newline-normalised.
@@ -497,7 +501,7 @@ class Tree:
             self.text[path] = decoded.replace("\r\n", "\n") if self.crlf[path] else decoded
         return self.text[path]
 
-    def apply(self, edits: "dict[str, list[tuple[int, int, str]]]") -> None:
+    def apply(self, edits: dict[str, list[tuple[int, int, str]]]) -> None:
         """Write every file in `edits`, each with all of its replacements."""
         STATE.mkdir(exist_ok=True)
         BACKUP.mkdir(exist_ok=True)
@@ -532,7 +536,7 @@ class Tree:
         INFLIGHT.unlink(missing_ok=True)
 
 
-def recover() -> "list[str]":
+def recover() -> list[str]:
     """Put back whatever a killed run left on the tree, and say so.
 
     Silence here would be the failure `check_mutation_anchors.py` was written
@@ -547,8 +551,10 @@ def recover() -> "list[str]":
         paths = list(state["paths"])
     except (OSError, ValueError, KeyError):
         return [
-            f"[FAIL] {INFLIGHT} is unreadable -- a run was killed and this cannot "
-            "say what it left behind. Check `git diff` by hand."
+            (
+                f"[FAIL] {INFLIGHT} is unreadable -- a run was killed and this cannot "
+                "say what it left behind. Check `git diff` by hand."
+            )
         ]
     notes = []
     for path in paths:
@@ -568,7 +574,7 @@ def recover() -> "list[str]":
 class Item:
     """One mutation, resolved against the tree: where it lands and under what key."""
 
-    __slots__ = ("table", "mutation", "path", "start", "end", "key")
+    __slots__ = ("end", "key", "mutation", "path", "start", "table")
 
     def __init__(self, table: str, mutation, path: str, start: int, end: int) -> None:
         self.table = table
@@ -597,7 +603,7 @@ def resolve(table: str, mutation, path: str, text: str) -> Item:
     return Item(table, mutation, path, start, end)
 
 
-def batched(items: "list[Item]") -> "list[list[Item]]":
+def batched(items: list[Item]) -> list[list[Item]]:
     """Greedy packing: as few batches as overlapping anchors allow.
 
     Two mutations may share a batch unless their spans intersect in the same
@@ -605,8 +611,8 @@ def batched(items: "list[Item]") -> "list[list[Item]]":
     disjoint replacements is well defined however many there are. The whole Rust
     table packs into five batches, so a sweep is five compiles rather than 1,554.
     """
-    batches: "list[dict[str, list[tuple[int, int]]]]" = []
-    out: "list[list[Item]]" = []
+    batches: list[dict[str, list[tuple[int, int]]]] = []
+    out: list[list[Item]] = []
     for item in items:
         for index, taken in enumerate(batches):
             if all(
@@ -622,14 +628,14 @@ def batched(items: "list[Item]") -> "list[list[Item]]":
     return out
 
 
-def edits_for(items: "list[Item]") -> "dict[str, list[tuple[int, int, str]]]":
-    edits: "dict[str, list[tuple[int, int, str]]]" = {}
+def edits_for(items: list[Item]) -> dict[str, list[tuple[int, int, str]]]:
+    edits: dict[str, list[tuple[int, int, str]]] = {}
     for item in items:
         edits.setdefault(item.path, []).append((item.start, item.end, item.mutation.after))
     return edits
 
 
-def attribute(items: "list[Item]", spots: "list[tuple[str, int, str]]", tree: Tree) -> "set[int]":
+def attribute(items: list[Item], spots: list[tuple[str, int, str]], tree: Tree) -> set[int]:
     """Which mutations the compiler's own file:line land inside.
 
     The mutated text is rebuilt per file so each replacement's *new* span is
@@ -638,8 +644,8 @@ def attribute(items: "list[Item]", spots: "list[tuple[str, int, str]]", tree: Tr
     compiler already knows where the problem is, and bisection is only the
     fallback for an error that lands somewhere no replacement covers.
     """
-    hit: "set[int]" = set()
-    by_path: "dict[str, list[tuple[int, Item]]]" = {}
+    hit: set[int] = set()
+    by_path: dict[str, list[tuple[int, Item]]] = {}
     for index, item in enumerate(items):
         by_path.setdefault(item.path, []).append((index, item))
     for path, group in by_path.items():
@@ -677,10 +683,10 @@ def sweep(
     label: str,
     checker: Checker,
     tree: Tree,
-    items: "list[Item]",
-    solo: "set[str]",
+    items: list[Item],
+    solo: set[str],
     log,
-) -> "tuple[set[str], dict[str, str], set[str], set[str], list[str]]":
+) -> tuple[set[str], dict[str, str], set[str], set[str], list[str]]:
     """Check every item: (verified, broken, interacting, soft, notes).
 
     `soft` names the mutations a checker complained about without this gate
@@ -694,17 +700,17 @@ def sweep(
     the safe one: checking a mutation alone is strictly stronger than checking
     it among others, so a stale entry costs time and can never excuse a failure.
     """
-    verified: "set[str]" = set()
-    broken: "dict[str, str]" = {}
-    interacting: "set[str]" = set()
-    softly: "set[str]" = set()
-    notes: "list[str]" = []
+    verified: set[str] = set()
+    broken: dict[str, str] = {}
+    interacting: set[str] = set()
+    softly: set[str] = set()
+    notes: list[str] = []
     compiles = 0
 
     pending = [i for i in items if i.key not in solo]
     alone = [i for i in items if i.key in solo]
 
-    def check(group: "list[Item]"):
+    def check(group: list[Item]):
         nonlocal compiles
         compiles += 1
         tree.apply(edits_for(group))
@@ -791,7 +797,7 @@ def sweep(
             for item in pending:
                 broken.setdefault(item.key, "unchecked: the sweep did not converge")
             break
-        still: "list[Item]" = []
+        still: list[Item] = []
         for group in batched(pending):
             ok, spots, out = check(group)
             if ok:
@@ -833,12 +839,12 @@ def sweep(
     return verified, broken, interacting, softly, notes
 
 
-def bisect(group: "list[Item]", check) -> "set[int]":
+def bisect(group: list[Item], check) -> set[int]:
     """Halve until a single mutation fails. Indices are into `group`."""
     if len(group) == 1:
         return {0}
     half = len(group) // 2
-    found: "set[int]" = set()
+    found: set[int] = set()
     for offset, part in ((0, group[:half]), (half, group[half:])):
         ok, _, _ = check(part)
         if not ok:
@@ -874,7 +880,7 @@ def write_cache(state: dict) -> None:
 BASE_OF = {"rust": CRATE, "js": ROOT}
 
 
-def relocate(table_base: Path, group: str, path: str) -> "str | None":
+def relocate(table_base: Path, group: str, path: str) -> str | None:
     """One table's path, expressed from its group's checker's directory.
 
     The four tables do not agree about this and cannot be made to: `mutate_rust`
@@ -888,16 +894,16 @@ def relocate(table_base: Path, group: str, path: str) -> "str | None":
         return None
 
 
-def collect(only_table: "str | None" = None):
+def collect(only_table: str | None = None):
     """Resolve every table into items, by group.
 
     Returns (items by group, unresolved anchors, unverifiable counts by suffix,
     names skipped as another platform's, the two trees).
     """
-    items: "dict[str, list[Item]]" = {"rust": [], "js": []}
-    unresolved: "list[str]" = []
-    unverifiable: "dict[str, int]" = {}
-    elsewhere: "list[str]" = []
+    items: dict[str, list[Item]] = {"rust": [], "js": []}
+    unresolved: list[str] = []
+    unverifiable: dict[str, int] = {}
+    elsewhere: list[str] = []
     trees = {"rust": Tree(CRATE), "js": Tree(ROOT)}
     for table, base in TABLES:
         if only_table and table != only_table:
@@ -992,8 +998,8 @@ def main() -> int:
         return 0
 
     cache = read_cache()
-    problems: "list[str]" = []
-    refusals: "list[str]" = []
+    problems: list[str] = []
+    refusals: list[str] = []
     total_verified = total_reused = 0
 
     for group in groups:
@@ -1153,8 +1159,8 @@ def self_test() -> int:
     ):
         base = BASE_OF[group]
         tree = Tree(base)
-        real: "list[Item]" = []
-        host: "Item | None" = None
+        real: list[Item] = []
+        host: Item | None = None
         for mutation in load(table).MUTATIONS:
             if Path(mutation.path).suffix != suffix:
                 continue

@@ -140,8 +140,8 @@ def contents() -> "tuple[list[str], list[tuple[str, str]]]":
     group once per bullet, so counting duplicates in them would report every
     group with more than one entry, which is all of them.
     """
-    headings: "list[str]" = []
-    found: "list[tuple[str, str]]" = []
+    headings: list[str] = []
+    found: list[tuple[str, str]] = []
     group = ""
 
     for line in read(TRAPS):
@@ -158,8 +158,8 @@ def contents() -> "tuple[list[str], list[tuple[str, str]]]":
 
 def agents_groups() -> "tuple[list[str], list[str]]":
     """Returns (group names, malformed lines) from AGENTS.md's `Known traps`."""
-    names: "list[str]" = []
-    bad: "list[str]" = []
+    names: list[str] = []
+    bad: list[str] = []
     inside = False
 
     for line in read(AGENTS):
@@ -198,8 +198,8 @@ def title_of(bullet: str, known: "set[str]") -> str:
 
 def duplicates(values: "list[str]") -> "list[str]":
     """Returns each value that occurs more than once, in first-seen order."""
-    seen: "set[str]" = set()
-    twice: "list[str]" = []
+    seen: set[str] = set()
+    twice: list[str] = []
     for value in values:
         if value in seen and value not in twice:
             twice.append(value)
@@ -227,7 +227,7 @@ def main() -> int:
         flush=True,
     )
 
-    problems: "list[str]" = []
+    problems: list[str] = []
 
     # An empty population is not a clean one. Any of these files could be moved,
     # renamed or restructured, and every one of those reads as "no difference".

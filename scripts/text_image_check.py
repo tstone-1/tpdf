@@ -95,6 +95,7 @@ def status(probe, source):
         text=True,
         encoding="utf-8",
         timeout=90,
+        check=False,
     )
     if result.returncode:
         raise SystemExit(f"[FAIL] inspection failed for {source.name}: {result.stderr.strip()}")
@@ -112,7 +113,7 @@ def run(probe, directory):
     )
     requests = directory / "edit.json"
     requests.write_text(
-        json.dumps([dict(page=0, contains="SYNTHETIC FIRST", replacement="SYNTHETIC EDIT")]),
+        json.dumps([{"page": 0, "contains": "SYNTHETIC FIRST", "replacement": "SYNTHETIC EDIT"}]),
         encoding="utf-8",
     )
     for name, (entries, mask_entries) in FIXTURES.items():

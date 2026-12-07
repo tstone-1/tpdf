@@ -108,7 +108,7 @@ class Store:
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args):  # noqa: ANN002 - urllib's signature
+    def redirect_request(self, *args):
         return None
 
 

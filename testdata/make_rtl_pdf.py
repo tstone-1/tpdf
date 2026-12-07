@@ -17,11 +17,10 @@ logical text is the oracle; it is never learned from PDFium's extraction.
 import argparse
 import hashlib
 import json
-from pathlib import Path
 import unicodedata
+from pathlib import Path
 
 from arabic_reshaper import ArabicReshaper
-
 from make_multilingual_pdf import Embedded, presentation_forms, visual_order
 from make_text_pdf import Pdf
 

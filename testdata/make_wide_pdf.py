@@ -47,7 +47,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import Pdf, escape  # noqa: E402
+from make_text_pdf import Pdf, escape
 
 #: A3 landscape. The width is the whole point; the height only has to hold a few
 #: lines, and a short sheet keeps the file small.
@@ -80,11 +80,7 @@ def build_wide(path: str) -> None:
     content = ""
     for index, line in enumerate(LINES):
         y = HEIGHT - 120 - index * 60
-        content += "BT /F1 %d Tf 60 %d Td (%s) Tj ET\n" % (
-            SIZE,
-            y,
-            escape(line).decode("latin-1"),
-        )
+        content += f"BT /F1 {SIZE} Tf 60 {y} Td ({escape(line).decode('latin-1')}) Tj ET\n"
     stream = pdf.stream(b"<< >>", content.encode("latin-1"))
     page = pdf.reserve()
     pages = pdf.reserve()

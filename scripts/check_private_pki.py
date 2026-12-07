@@ -19,8 +19,8 @@ import hashlib
 import io
 import json
 import logging
-from pathlib import Path
 import re
+from pathlib import Path
 
 from asn1crypto import crl, ocsp, x509
 from pyhanko.pdf_utils.reader import PdfFileReader

@@ -18,11 +18,11 @@ Worker and native checks use the ordinary textedit mode; the independent
 readers take --pptx (the Span's ActualText has to change with its words).
 """
 
-from pathlib import Path
 import argparse
 import subprocess
 import sys
 import zlib
+from pathlib import Path
 
 
 def main():

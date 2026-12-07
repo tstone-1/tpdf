@@ -192,7 +192,7 @@ def body_of(source: str, start: int) -> str:
     has always used --- kept as one helper now that two callers need it.
     """
     rest = source[start:]
-    end = re.search(r"^\}", rest, re.M)
+    end = re.search(r"^\}", rest, re.MULTILINE)
     return rest[: end.start()] if end else rest
 
 
@@ -208,7 +208,9 @@ def free_functions(source: str) -> dict[str, str]:
         for m in re.finditer(r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)", source)
     }
     bodies = {}
-    for match in re.finditer(r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)", source, re.M):
+    for match in re.finditer(
+        r"^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)", source, re.MULTILINE
+    ):
         name = match.group(1)
         if name not in commands:
             bodies[name] = body_of(source, match.end())

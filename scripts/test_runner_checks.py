@@ -1,16 +1,16 @@
 """Controls for the remote checkout and for observations used by platform checks."""
 
-from contextlib import redirect_stderr, redirect_stdout
-from datetime import date, timedelta
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import date, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -19,14 +19,14 @@ import check_dates
 import check_doc_comments
 import fetch_pdfium
 import installed_check
-import win_modules
+import mark_check
+import nvda_check
+import review_coverage
 import run_on_mac
 import run_on_windows as windows
-import mark_check
-import review_coverage
-import nvda_check
 import session_check
 import stray
+import win_modules
 
 
 class SourceGates(unittest.TestCase):
@@ -271,14 +271,14 @@ class Observations(unittest.TestCase):
             file = Path(room) / "session"
             pdf = str(Path(room).resolve() / "test.pdf")
             for zoom, good in [(99, False), (1.25, True)]:
-                place = dict(
-                    path=pdf,
-                    page=session_check.EXPECTED_PAGE,
-                    turns=session_check.EXPECTED_TURNS,
-                    fit="none",
-                    zoom=zoom,
-                    sidebar=True,
-                )
+                place = {
+                    "path": pdf,
+                    "page": session_check.EXPECTED_PAGE,
+                    "turns": session_check.EXPECTED_TURNS,
+                    "fit": "none",
+                    "zoom": zoom,
+                    "sidebar": True,
+                }
                 file.write_text(json.dumps({"places": [place]}))
                 self.assertEqual(session_check.check_recorded_file(file, pdf), good)
 
@@ -349,6 +349,7 @@ class RemoteCheckout(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=30,
+            check=False,
         )
         return done.stdout + done.stderr
 
@@ -387,6 +388,7 @@ osascript() {
             ["zsh", "-c", setup + script + "kill -TERM $$", "check", self.run],
             capture_output=True,
             timeout=8,
+            check=False,
         )
         self.assertEqual(done.returncode, 2)
         self.assertEqual(
@@ -411,7 +413,10 @@ sleep() { kill -TERM $$; }
 stop() { exit 3; }
 """
         done = subprocess.run(
-            ["zsh", "-c", setup + block, "check", self.run], capture_output=True, timeout=8
+            ["zsh", "-c", setup + block, "check", self.run],
+            capture_output=True,
+            timeout=8,
+            check=False,
         )
         self.assertEqual(done.returncode, 2, done.stderr)
         domain = f"gui/{os.getuid()}"
@@ -438,6 +443,7 @@ stop() { exit 3; }
                     ["zsh", "-c", script, "run", self.clone, self.tree, self.sha],
                     capture_output=True,
                     timeout=10,
+                    check=False,
                 ).returncode
             )
         )

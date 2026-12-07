@@ -31,8 +31,8 @@ twice fails, and so does one that the replacement's own count would hide.
 """
 
 import argparse
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter

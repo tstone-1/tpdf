@@ -114,12 +114,12 @@ import argparse
 import base64
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
-import shlex
 from pathlib import Path
 
 from installed_check import NAME as INSTALLER
@@ -469,13 +469,13 @@ def powershell_desktop(clone: str, sha: str, job: str) -> str:
     """Builds the checks binary when the job needs it, gets a screen, runs `<job>.ps1` there, locks again."""
     task, shown, progress, limit, fixtures, build = JOBS[job]
     built = (
-        f"""python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
-if ($LASTEXITCODE) {{ Stop-Run "PDFium could not be fetched" 2 }}
+        """python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
+if ($LASTEXITCODE) { Stop-Run "PDFium could not be fetched" 2 }
 """
         + (FIXTURES if fixtures else "")
-        + f"""$env:CARGO_BUILD_JOBS = "2"
+        + """$env:CARGO_BUILD_JOBS = "2"
 npm run tauri build -- --config src-tauri/tauri.checks.conf.json --no-bundle *> "$run\\build.txt"
-if ($LASTEXITCODE) {{ Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the checks build failed" 2 }}
+if ($LASTEXITCODE) { Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the checks build failed" 2 }
 "[OK] built tpdf.exe " + (Get-Item src-tauri\\target\\release\\tpdf.exe).LastWriteTime
 """
     )
@@ -601,6 +601,7 @@ def run_desktop(
             capture_output=True,
             text=True,
             timeout=600,
+            check=False,
         )
     if copied.returncode != 0:
         return copied
@@ -625,6 +626,7 @@ def copy_pictures(host: str, clone: str, folder: Path) -> bool:
         capture_output=True,
         text=True,
         timeout=600,
+        check=False,
     )
     return got.returncode == 0
 
@@ -647,8 +649,10 @@ def bash(clone: str, sha: str, suite: str, bundle: bytes | None) -> str:
         "\ufeff" + powershell(clone, sha, suite).rstrip("\n"),
         "TPDF_SCRIPT",
         # Its standard input is redirected, or it reads the rest of this script.
-        f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File '{windows_run}\\run.ps1' "
-        "> result.txt 2>&1 < /dev/null",
+        (
+            f"powershell.exe -NoProfile -ExecutionPolicy Bypass -File '{windows_run}\\run.ps1' "
+            "> result.txt 2>&1 < /dev/null"
+        ),
     ]
     return "\n".join(lines) + "\n"
 
@@ -664,6 +668,7 @@ def ssh(host: str, script: str, timeout: float) -> subprocess.CompletedProcess[s
         capture_output=True,
         text=True,
         timeout=timeout,
+        check=False,
     )
 
 
@@ -675,6 +680,7 @@ def ssh_command(host: str, command: str, timeout: float) -> subprocess.Completed
         capture_output=True,
         text=True,
         timeout=timeout,
+        check=False,
     )
 
 
@@ -741,6 +747,7 @@ def run_under_powershell(
             capture_output=True,
             text=True,
             timeout=600,
+            check=False,
         )
     if copied.returncode != 0:
         return copied

@@ -47,7 +47,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 #: Left edge of each column, and the gutter between them, in points.
 LEFT_X = 60
@@ -100,12 +100,7 @@ def column_lines(word: str) -> "list[str]":
 
 def show(x: int, y: int, text: str, size: int = 12) -> str:
     """One text object at a point, which is one line on the page."""
-    return "BT /F1 %d Tf %d %d Td (%s) Tj ET\n" % (
-        size,
-        x,
-        y,
-        escape(text).decode("latin-1"),
-    )
+    return f"BT /F1 {size} Tf {x} {y} Td ({escape(text).decode('latin-1')}) Tj ET\n"
 
 
 def gutter_rule() -> str:
@@ -117,12 +112,7 @@ def gutter_rule() -> str:
     """
     middle = (LEFT_X + COLUMN_WIDTH + RIGHT_X) // 2
     bottom = TOP_Y - LINE_STEP * LINES_PER_COLUMN
-    return "q 0.7 0.7 0.7 RG 0.5 w %d %d m %d %d l S Q\n" % (
-        middle,
-        bottom,
-        middle,
-        TOP_Y + 12,
-    )
+    return f"q 0.7 0.7 0.7 RG 0.5 w {middle} {bottom} m {middle} {TOP_Y + 12} l S Q\n"
 
 
 def natural_page() -> "tuple[str, list[str]]":

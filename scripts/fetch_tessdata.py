@@ -61,7 +61,7 @@ def fetch(name: str) -> None:
     url = URL.format(release=RELEASE, name=name)
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(url, timeout=120) as response, part.open("wb") as out:  # noqa: S310
+            with urllib.request.urlopen(url, timeout=120) as response, part.open("wb") as out:
                 for block in iter(lambda: response.read(1 << 20), b""):
                     out.write(block)
             break

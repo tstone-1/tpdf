@@ -102,13 +102,17 @@ q 1 0 0 1 40 40 cm /X1 Do Q
 OBJECTS = [
     b"<< /Type /Catalog /Pages 2 0 R >>",
     b"<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>",
-    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 360] "
-    b"/Resources << /Font << /F1 7 0 R >> /XObject << /X1 8 0 R >> >> "
-    b"/Contents 4 0 R >>",
+    (
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 360] "
+        b"/Resources << /Font << /F1 7 0 R >> /XObject << /X1 8 0 R >> >> "
+        b"/Contents 4 0 R >>"
+    ),
     b"<< /Length %d >>\nstream\n%s\nendstream" % (len(PAGE_ONE), PAGE_ONE),
-    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 360] "
-    b"/Resources << /Font << /F1 7 0 R >> /XObject << /X1 8 0 R >> >> "
-    b"/Contents 6 0 R >>",
+    (
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 360] "
+        b"/Resources << /Font << /F1 7 0 R >> /XObject << /X1 8 0 R >> >> "
+        b"/Contents 6 0 R >>"
+    ),
     b"<< /Length %d >>\nstream\n%s\nendstream" % (len(PAGE_TWO), PAGE_TWO),
     b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     b"<< /Type /XObject /Subtype /Form /BBox [0 0 200 30] "

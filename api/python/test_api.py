@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from tpdf_client import CommandError, CommandTimeout, ProtocolError, Result, Tpdf
@@ -105,16 +105,20 @@ def powerpoint_fixture(path: Path) -> None:
         [
             b"<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
             b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R"
-            b" /Resources << /Font << /F1 5 0 R >> >> /StructParents 0 >>",
+            (
+                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R"
+                b" /Resources << /Font << /F1 5 0 R >> >> /StructParents 0 >>"
+            ),
             b"<< /Length "
             + str(len(content)).encode()
             + b" >>\nstream\n"
             + content
             + b"\nendstream",
             b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
-            b"<< /Type /StructTreeRoot /K 7 0 R /ParentTree 10 0 R /ParentTreeNextKey 1"
-            b" /RoleMap << /Textbox /Sect >> >>",
+            (
+                b"<< /Type /StructTreeRoot /K 7 0 R /ParentTree 10 0 R /ParentTreeNextKey 1"
+                b" /RoleMap << /Textbox /Sect >> >>"
+            ),
             b"<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>",
             b"<< /Type /StructElem /S /Textbox /P 7 0 R /K [9 0 R] >>",
             b"<< /Type /StructElem /S /P /P 8 0 R /Pg 3 0 R /K [11 0 R] >>",
@@ -271,8 +275,10 @@ class ClientTests(unittest.TestCase):
             [
                 b"<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 6 0 R >>",
                 b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 360 120] /Resources << /Font << /F1 5 0 R >> >> "
-                b"/Contents 4 0 R /StructParents 0 >>",
+                (
+                    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 360 120] /Resources << /Font << /F1 5 0 R >> >> "
+                    b"/Contents 4 0 R /StructParents 0 >>"
+                ),
                 f"<< /Length {len(content)} >>\nstream\n".encode() + content + b"endstream",
                 b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
                 b"<< /Type /StructTreeRoot /K [7 0 R] /ParentTree 9 0 R /ParentTreeNextKey 1 >>",
@@ -430,7 +436,7 @@ class ClientTests(unittest.TestCase):
         comments = self.pdf.comments(marked)["comments"]
         self.assertEqual([(c["page"], c["kind"]) for c in comments], [(1, "underline")] * 2)
         # The mark is where the match is: [left, top, right, bottom] against [x, y, w, h].
-        placed = sorted(comments, key=lambda c: c["rect"][0])[-1]["rect"]
+        placed = max(comments, key=lambda c: c["rect"][0])["rect"]
         for got, want in zip(placed, [x, y, x + width, y + height]):
             self.assertAlmostEqual(got, want, delta=1.5)
         self.assertEqual(self.pdf.comments(marked)["comments"][0]["color"], [0, 0.5, 1])
@@ -447,9 +453,11 @@ class ClientTests(unittest.TestCase):
         error = CommandError(Result({}, 2, "invalid edit plan: unknown field `source_sha256`"))
         output = self.root / "marked.pdf"
         output.write_bytes(b"previous")
-        with patch.object(self.pdf, "edit", side_effect=error) as edit:
-            with self.assertRaisesRegex(CommandError, "same checkout") as refused:
-                self.pdf.mark_matches(self.source, output, texts=["SYNTHETIC"])
+        with (
+            patch.object(self.pdf, "edit", side_effect=error) as edit,
+            self.assertRaisesRegex(CommandError, "same checkout") as refused,
+        ):
+            self.pdf.mark_matches(self.source, output, texts=["SYNTHETIC"])
         edit.assert_called_once()
         self.assertIs(refused.exception.result, error.result)
         self.assertEqual(output.read_bytes(), b"previous")
@@ -457,9 +465,11 @@ class ClientTests(unittest.TestCase):
     def test_mark_matches_rejects_an_older_search_plan_without_a_digest(self):
         old_plan = json.dumps({"schema": 1, "operations": [{"op": "annotate"}]}).encode()
         output = self.root / "marked.pdf"
-        with patch.object(self.pdf, "_invoke", return_value=(0, old_plan, "")):
-            with self.assertRaisesRegex(ProtocolError, "revision-checked"):
-                self.pdf.mark_matches(self.source, output, texts=["ORIGINAL"])
+        with (
+            patch.object(self.pdf, "_invoke", return_value=(0, old_plan, "")),
+            self.assertRaisesRegex(ProtocolError, "revision-checked"),
+        ):
+            self.pdf.mark_matches(self.source, output, texts=["ORIGINAL"])
         self.assertFalse(output.exists())
 
     def test_mark_matches_preserves_document_errors(self):
@@ -530,7 +540,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(self.pdf.comments(output)["comments"][0]["kind"], "highlight")
         previous = output.read_bytes()
         fixture(self.source, content=b"BT /F1 12 Tf 90 260 Td (SYNTHETIC ORIGINAL) Tj ET")
-        refused = subprocess.run(edit, input=plan, capture_output=True)
+        refused = subprocess.run(edit, input=plan, capture_output=True, check=False)
         self.assertNotEqual(refused.returncode, 0)
         self.assertIn(b"searched revision", refused.stderr)
         self.assertEqual(output.read_bytes(), previous)
@@ -548,9 +558,11 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(self.source.stat().st_size, before.st_size)
             return edit(*args, **kwargs)
 
-        with patch.object(client, "edit", side_effect=replace_before_edit):
-            with self.assertRaisesRegex(CommandError, "searched revision"):
-                client.mark_matches(self.source.name, output.name, texts=["ORIGINAL"], force=True)
+        with (
+            patch.object(client, "edit", side_effect=replace_before_edit),
+            self.assertRaisesRegex(CommandError, "searched revision"),
+        ):
+            client.mark_matches(self.source.name, output.name, texts=["ORIGINAL"], force=True)
         self.assertEqual(output.read_bytes(), b"prior output")
 
     def test_render_and_crop_use_physical_points(self):
@@ -1146,13 +1158,13 @@ class ClientTests(unittest.TestCase):
                 ],
             )
             for bad in [
-                dict(anchor="x"),
-                dict(anchor="x", size=[1]),
-                dict(size=[1, 2]),
-                dict(offset=[1, 2]),
-                dict(anchor_match=1),
-                dict(anchor="x", size=[1, 2], rect=[0, 0, 9, 9]),
-                dict(anchor="x", size=[1, 2], offset=[1]),
+                {"anchor": "x"},
+                {"anchor": "x", "size": [1]},
+                {"size": [1, 2]},
+                {"offset": [1, 2]},
+                {"anchor_match": 1},
+                {"anchor": "x", "size": [1, 2], "rect": [0, 0, 9, 9]},
+                {"anchor": "x", "size": [1, 2], "offset": [1]},
             ]:
                 with self.assertRaises(ValueError, msg=bad):
                     self.pdf.sign("input.pdf", "output.pdf", identity="SYNTHETIC ID", **bad)
@@ -1248,6 +1260,7 @@ class ClientTests(unittest.TestCase):
                         [BINARY, "render", "-", "-o", "-", "--fit", "32x32", "--page", str(page)],
                         input=self.source.read_bytes(),
                         capture_output=True,
+                        check=False,
                     )
 
                 visible = thumbnail(wanted)
@@ -1309,7 +1322,10 @@ class ClientTests(unittest.TestCase):
         os.close(reader)
         with os.fdopen(writer, "wb") as stream:
             result = subprocess.run(
-                [BINARY, "render", self.source, "-o", "-"], stdout=stream, stderr=subprocess.PIPE
+                [BINARY, "render", self.source, "-o", "-"],
+                stdout=stream,
+                stderr=subprocess.PIPE,
+                check=False,
             )
         self.assertEqual((result.returncode, result.stderr), (0, b""))
 
@@ -1941,13 +1957,17 @@ class ClientTests(unittest.TestCase):
                     [
                         b"<< /Type /Catalog /Pages 2 0 R >>",
                         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-                        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R "
-                        b"/Resources << /XObject << /Form 8 0 R >> /Font << /F1 5 0 R /F2 6 0 R >> >> >>",
+                        (
+                            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R "
+                            b"/Resources << /XObject << /Form 8 0 R >> /Font << /F1 5 0 R /F2 6 0 R >> >> >>"
+                        ),
                         stream(b"", b"/Form Do"),
                         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
                         b"<< /Type /Font /Subtype /Type0 /BaseFont /Synthetic /Encoding /Identity-H /DescendantFonts [7 0 R] >>",
-                        b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Synthetic "
-                        b"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>",
+                        (
+                            b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Synthetic "
+                            b"/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> >>"
+                        ),
                         stream(
                             b"/Type /XObject /Subtype /Form /BBox [0 0 300 400] " + resources,
                             b"BT /F2 12 Tf " + show + b" " + words,
@@ -2033,9 +2053,11 @@ class ClientTests(unittest.TestCase):
                 return fake_tool(argv, **kwargs)
             return original_popen(argv, **kwargs)
 
-        with patch("tpdf_client.subprocess.Popen", side_effect=launch) as launches:
-            with self.assertRaises(CommandTimeout):
-                Tpdf(BINARY, timeout=0.5).help()
+        with (
+            patch("tpdf_client.subprocess.Popen", side_effect=launch) as launches,
+            self.assertRaises(CommandTimeout),
+        ):
+            Tpdf(BINARY, timeout=0.5).help()
         if os.name == "nt":
             cleanup = launches.call_args_list[1].args[0]
             self.assertEqual(
@@ -2141,9 +2163,11 @@ class ExecutableLookupTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 Tpdf("tpdf-cli")
         # A relative PATH entry names the current directory too.
-        with patch.dict(os.environ, {"PATH": os.pathsep.join([".", str(self.empty)])}):
-            with self.assertRaises(FileNotFoundError):
-                Tpdf()
+        with (
+            patch.dict(os.environ, {"PATH": os.pathsep.join([".", str(self.empty)])}),
+            self.assertRaises(FileNotFoundError),
+        ):
+            Tpdf()
 
     def test_a_tool_on_path_is_found_and_the_current_directory_is_passed_over(self):
         # The control: the same tool in a PATH folder is found, and it is that

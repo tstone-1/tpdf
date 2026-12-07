@@ -35,10 +35,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from live_output import stream_results  # noqa: E402
-import mutation_anchor  # noqa: E402
-import mutation_resume  # noqa: E402
-import mutation_since  # noqa: E402
+import mutation_anchor
+import mutation_resume
+import mutation_since
+from live_output import stream_results
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -52,8 +52,8 @@ ANCHORS_TOLERANT = mutation_anchor.tolerant_for("scripts/mutate_frontend.py")
 #: stretch of the table, joined in the order they run by its `__init__.py`.
 #: Moved out of this file on 2026-10-15, when it had grown to 10,910 lines
 #: of which all but about 500 were rows.
-from mutation_rows.frontend.base import Mutation  # noqa: E402,F401
-from mutation_rows.frontend import ROWS  # noqa: E402
+from mutation_rows.frontend import ROWS
+from mutation_rows.frontend.base import Mutation  # noqa: F401
 
 MUTATIONS = list(ROWS)
 
@@ -136,8 +136,8 @@ TEST_FILES = sorted(
     if path.relative_to(ROOT).as_posix() not in UNMUTATED
 )
 
-FAILED_TEST = re.compile(r"^\s*(?:x|×)\s+(.*?)(?:\s+\d+ms)?$", re.M)
-TEST_NAME = re.compile(r"^\s*[✓x×]\s+(\S+\.test\.ts)\s*>\s*(.*?)(?:\s+\d+ms)?$", re.M)
+FAILED_TEST = re.compile(r"^\s*(?:x|×)\s+(.*?)(?:\s+\d+ms)?$", re.MULTILINE)
+TEST_NAME = re.compile(r"^\s*[✓x×]\s+(\S+\.test\.ts)\s*>\s*(.*?)(?:\s+\d+ms)?$", re.MULTILINE)
 #: vitest's own count, and it must not require anything to have PASSED.
 #:
 #: This read `(?:(\d+) failed)?.*?(\d+) passed` until 2026-08-21, which was
@@ -150,7 +150,7 @@ TEST_NAME = re.compile(r"^\s*[✓x×]\s+(\S+\.test\.ts)\s*>\s*(.*?)(?:\s+\d+ms)?
 #: The lookahead is the strict half and is deliberate: a transform error prints
 #: `Tests  no tests` and must stay unreadable rather than parse as zero
 #: failures, which would report SURVIVED for a run that never executed.
-SUMMARY = re.compile(r"^\s*Tests\s+(?=.*(?:failed|passed))(.+)$", re.M)
+SUMMARY = re.compile(r"^\s*Tests\s+(?=.*(?:failed|passed))(.+)$", re.MULTILINE)
 
 #: The failing count inside that line, absent when everything passed.
 SUMMARY_FAILED = re.compile(r"(\d+) failed")
@@ -203,6 +203,7 @@ def run_tests(files: list[str] | None = None) -> tuple[set[str], int | None, int
         encoding="utf-8",
         errors="replace",
         timeout=300,
+        check=False,
     )
     out = ANSI.sub("", done.stdout + done.stderr)
     # Split on the marker and take the rest of the line -- never a fixed column.
@@ -234,6 +235,7 @@ def all_test_names() -> dict[str, list[str]]:
         encoding="utf-8",
         errors="replace",
         timeout=300,
+        check=False,
     )
     out = ANSI.sub("", done.stdout + done.stderr)
     # `✓ src/lib/x.test.ts > describe > name 3ms` -- split on the marker and take

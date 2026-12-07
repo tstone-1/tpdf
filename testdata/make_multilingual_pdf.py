@@ -100,7 +100,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import (  # noqa: E402
+from make_text_pdf import (
     HEIGHT,
     WIDTH,
     Pdf,
@@ -188,9 +188,9 @@ def visual_order(text: str) -> str:
             return False
         return None
 
-    kinds: "list[bool | None]" = [strength(char) for char in text]
+    kinds: list[bool | None] = [strength(char) for char in text]
     # Paragraph direction: this is only called for a right-to-left page.
-    resolved: "list[bool]" = []
+    resolved: list[bool] = []
     for at, kind in enumerate(kinds):
         if kind is not None:
             resolved.append(kind)
@@ -199,14 +199,14 @@ def visual_order(text: str) -> str:
         after = next((k for k in kinds[at + 1 :] if k is not None), None)
         resolved.append(before if before is not None and before == after else True)
 
-    runs: "list[tuple[bool, list[str]]]" = []
+    runs: list[tuple[bool, list[str]]] = []
     for char, strong in zip(text, resolved):
         if runs and runs[-1][0] == strong:
             runs[-1][1].append(char)
             continue
         runs.append((strong, [char]))
 
-    out: "list[str]" = []
+    out: list[str] = []
     for strong, chars in reversed(runs):
         out.extend(reversed(chars) if strong else chars)
     return "".join(out)
@@ -229,7 +229,7 @@ def presentation_forms(text: str) -> str:
     """
     import unicodedata
 
-    forms: "dict[str, str]" = {}
+    forms: dict[str, str] = {}
     for code in range(0xFB50, 0xFF00):
         char = chr(code)
         base = unicodedata.normalize("NFKC", char)
@@ -457,7 +457,10 @@ def coverage(font_path: str, text: str) -> "set[str]":
 
     try:
         cmap = TTFont(font_path, fontNumber=0, lazy=True).getBestCmap()
-    except Exception:
+    # Broad on purpose: a damaged or foreign font file fails inside fontTools with many
+    # exception types, and every one of them means "covers nothing", so the next candidate
+    # font is tried instead.
+    except Exception:  # noqa: BLE001
         return set(text)
     if not cmap:
         return set(text)
@@ -475,7 +478,7 @@ def choose_font(page: Page) -> str:
     # The stand-in is needed on the astral page and nowhere else, and it must be
     # covered by the same font as that page's Latin.
     wanted = page.text
-    misses: "list[str]" = []
+    misses: list[str] = []
     for candidate in FONT_CANDIDATES:
         if not os.path.exists(candidate):
             continue
@@ -842,7 +845,7 @@ def build(path: str) -> "dict":
     pages_ref = pdf.reserve()
     page_refs = [pdf.reserve() for _ in all_pages]
 
-    manifest: "dict" = {"pages": [], "queries": [], "astral": f"U+{ASTRAL:04X}"}
+    manifest: dict = {"pages": [], "queries": [], "astral": f"U+{ASTRAL:04X}"}
 
     for number, (page_ref, page) in enumerate(zip(page_refs, all_pages)):
         page.font_path = choose_font(page)
@@ -855,12 +858,8 @@ def build(path: str) -> "dict":
         y = TOP_Y
         spread = (TOP_Y - BOTTOM_Y) / max(1, len(page.lines) - 1)
         for line in page.lines:
-            content += "BT /F1 %d Tf %d %.1f Td <%s> Tj ET\n" % (
-                SIZE,
-                TEXT_X,
-                y,
-                font.encode(line.drawn(page.rtl)).decode("ascii"),
-            )
+            drawn = font.encode(line.drawn(page.rtl)).decode("ascii")
+            content += f"BT /F1 {SIZE} Tf {TEXT_X} {y:.1f} Td <{drawn}> Tj ET\n"
             y -= spread
 
         stream = pdf.stream(b"<< >>", content.encode("latin-1"))

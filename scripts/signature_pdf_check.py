@@ -5,8 +5,9 @@ Run: uv run --with pypdfium2 --with pillow scripts/signature_pdf_check.py <dir>
 Expected display positions are fixed fixture coordinates, independent of writer matrices.
 """
 
-from pathlib import Path
 import sys
+from pathlib import Path
+
 import pypdfium2 as pdfium
 
 

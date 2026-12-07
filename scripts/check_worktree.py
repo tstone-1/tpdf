@@ -1,9 +1,9 @@
 """Verify the remote runner's reusable checkout before replacing its tracked files."""
 
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 
 def git(folder: Path, *args: str) -> bytes:

@@ -35,7 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def untracked() -> "list[str]":
+def untracked() -> list[str]:
     """Paths `git status` reports as untracked and not ignored, one per file."""
     out = subprocess.run(
         [

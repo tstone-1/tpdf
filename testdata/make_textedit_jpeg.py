@@ -6,11 +6,11 @@ The four 8x8 JPEGs also regenerate src-tauri/src/textedit/images/synthetic-*.jpg
 Worker/native readback uses the ordinary textedit mode; PDFKit uses --image.
 """
 
-from io import BytesIO
-from pathlib import Path
 import argparse
 import subprocess
 import sys
+from io import BytesIO
+from pathlib import Path
 
 
 def main():

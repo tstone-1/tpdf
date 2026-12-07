@@ -469,9 +469,9 @@ def declared_in(code: str, function: Function, name: str) -> bool:
     if re.search(r"\bcatch\s*\(\s*" + word, body):
         return True
     # `const a = 1, name = 2` and a destructuring pattern.
-    for match in re.finditer(r"\b(?:const|let|var)\s+([^;]*?)(?:;|\n\s*\n)", body, re.S):
+    for match in re.finditer(r"\b(?:const|let|var)\s+([^;]*?)(?:;|\n\s*\n)", body, re.DOTALL):
         declaration = match.group(1)
-        if re.search(r"(?:^|,)\s*" + word + r"\s*(?:=|,|$)", declaration, re.M):
+        if re.search(r"(?:^|,)\s*" + word + r"\s*(?:=|,|$)", declaration, re.MULTILINE):
             return True
         pattern = re.match(r"\s*[\[{]", declaration)
         if pattern:
@@ -521,7 +521,7 @@ def statement_starts(code: str) -> list[int]:
     return starts
 
 
-def owner_of(code: str, names: dict[int, str], functions: list["Function"], at: int) -> str:
+def owner_of(code: str, names: dict[int, str], functions: list[Function], at: int) -> str:
     """What a finding at `at` is reported under, and allowed by.
 
     The top-level declaration it is in. A statement that declares nothing, an
@@ -582,7 +582,7 @@ def after_await(
         # among them runs whenever the callee chooses.
         begin = re.compile(r"await\s+[\w$.?]*").match(code, at).end()
         for a, b in loops:
-            if scope.body[0] <= a and a <= at <= b:
+            if scope.body[0] <= a <= at <= b:
                 begin = min(begin, a)
         key = scope.body[0]
         if key not in starts or begin < starts[key][1]:

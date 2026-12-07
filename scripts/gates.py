@@ -143,6 +143,15 @@ why is in `docs/DETAIL.md`, *Quality gates*. Both were adopted on 2026-12-05.
 `format` is Prettier over `src/`, adopted on 2026-12-06: `npm run format` writes
 what it checks, and `docs/DETAIL.md` says what the mutation tables need from it.
 
+`ruff` is the same pair for Python, adopted on 2026-12-07: Ruff's default rules
+and its formatter over the gates and harnesses under `scripts/`, the fixture
+generators and `api/python` (`ruff.toml`). These files are the gates, so a
+defect in one weakens every check that runs through it. `scripts/run_ruff.py`
+runs the one version `scripts/fixture-tools.txt` pins and refuses any other;
+`--write` formats and applies the safe fixes. The mutation tables under
+`scripts/mutation_rows/` are linted and not formatted, and no Markdown file is
+touched; `ruff.toml` says why.
+
 `vitest` covers the front-end logic that has an answer which can be *wrong*
 rather than merely ugly: command ranking and matching, the viewer's lifetime and
 status plumbing, the scroller's geometry, thumbnails, the outline tree, the a11y
@@ -199,33 +208,43 @@ def gates() -> "list[tuple[str, list[str], str]]":
         (
             "store-nsis",
             [sys.executable, str(ROOT / "scripts" / "check_store_nsis.py")],
-            "the Windows Tauri CLI caches NSIS under another folder than the one "
-            "build_store_installer.ps1 copies to sign nsExec (SKIP off Windows)",
+            (
+                "the Windows Tauri CLI caches NSIS under another folder than the one "
+                "build_store_installer.ps1 copies to sign nsExec (SKIP off Windows)"
+            ),
         ),
         (
             "traps",
             [sys.executable, str(ROOT / "scripts" / "check_trap_index.py")],
-            "the docs/TRAPS.md table of contents disagrees with its entries or with "
-            "AGENTS.md's group list, carries an unallowlisted parenthetical, or "
-            "AGENTS.md is over its size ceiling",
+            (
+                "the docs/TRAPS.md table of contents disagrees with its entries or with "
+                "AGENTS.md's group list, carries an unallowlisted parenthetical, or "
+                "AGENTS.md is over its size ceiling"
+            ),
         ),
         (
             "subsystems",
             [sys.executable, str(ROOT / "scripts" / "check_subsystems_index.py")],
-            "a section of docs/SUBSYSTEMS.md is missing from AGENTS.md's index of it, "
-            "or the index names a section that file does not have",
+            (
+                "a section of docs/SUBSYSTEMS.md is missing from AGENTS.md's index of it, "
+                "or the index names a section that file does not have"
+            ),
         ),
         (
             "buildindex",
             [sys.executable, str(ROOT / "scripts" / "check_build_index.py")],
-            "a section of docs/build/ is missing from BUILD.md's index of it, the index "
-            "names a section that is not there, or a file there is linked from nowhere",
+            (
+                "a section of docs/build/ is missing from BUILD.md's index of it, the index "
+                "names a section that is not there, or a file there is linked from nowhere"
+            ),
         ),
         (
             "environment",
             [sys.executable, str(ROOT / "scripts" / "check_env_table.py")],
-            "a TPDF_* variable the code names has no row in docs/build/running.md's table, "
-            "or a row names a variable the file it points at does not",
+            (
+                "a TPDF_* variable the code names has no row in docs/build/running.md's table, "
+                "or a row names a variable the file it points at does not"
+            ),
         ),
         (
             # Cheap, and it guards the instrument every other dated claim in the
@@ -319,13 +338,24 @@ def gates() -> "list[tuple[str, list[str], str]]":
             # by the mutation harness itself, twenty minutes into a run.
             "mutations",
             [sys.executable, str(ROOT / "scripts" / "check_mutation_test_files.py")],
-            "a front-end mutation names a test the harness does not run, a suite is in neither "
-            "table, or a suite the harness runs has no mutation aimed at it",
+            (
+                "a front-end mutation names a test the harness does not run, a suite is in neither "
+                "table, or a suite the harness runs has no mutation aimed at it"
+            ),
         ),
         (
             "corpora",
             [sys.executable, str(ROOT / "scripts" / "viewer_sweep.py"), "--list"],
             "a testdata fixture is neither a window corpus nor excluded with a reason",
+        ),
+        (
+            # Before the compilers: it reads Python only and answers in a second.
+            "ruff",
+            [sys.executable, str(ROOT / "scripts" / "run_ruff.py")],
+            (
+                "a Python file has a lint finding or is not as Ruff formats it; "
+                "`python3 scripts/run_ruff.py --write` formats and applies the safe fixes"
+            ),
         ),
         (
             "fmt",
@@ -362,8 +392,10 @@ def gates() -> "list[tuple[str, list[str], str]]":
                 "--signed",
                 "--hostile",
             ],
-            "a fixture every runner generates is absent here, so the tests that read it "
-            "would skip and pass: run scripts/ci_fixtures.py --signed --hostile",
+            (
+                "a fixture every runner generates is absent here, so the tests that read it "
+                "would skip and pass: run scripts/ci_fixtures.py --signed --hostile"
+            ),
         ),
         (
             "test",

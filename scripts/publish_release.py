@@ -16,10 +16,10 @@ import argparse
 import base64
 import hashlib
 import json
-from pathlib import Path
 import re
 import subprocess
 import tempfile
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "tstone-1/tpdf"
@@ -193,6 +193,7 @@ def check_updater(folder, version, platforms, public_key):
             capture_output=True,
             text=True,
             timeout=120,
+            check=False,
         )
         if verified.returncode:
             raise RuntimeError(f"invalid updater signature for {name}: {verified.stderr.strip()}")

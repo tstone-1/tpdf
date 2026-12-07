@@ -1,23 +1,24 @@
 """Exercise certificate-file signing from a foreground Python client on Linux."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 
 from test_api import BINARY, fixture
 
 
 def sign_from_terminal(executable):
-    from concurrent.futures import ThreadPoolExecutor
     import fcntl
     import hashlib
     import ssl
     import termios
+    from concurrent.futures import ThreadPoolExecutor
+
     from tpdf_client import CommandError, CommandTimeout, Tpdf
 
     # The parent owns the PTY master. Make the slave our controlling terminal.
@@ -60,6 +61,7 @@ def sign_from_terminal(executable):
             [sys.executable, __file__, "--compete", executable, identity],
             capture_output=True,
             timeout=2,
+            check=False,
         )
         assert competing.returncode != 0 and b"using the terminal" in competing.stderr, (
             competing.stderr
@@ -125,8 +127,7 @@ class LinuxSigningTests(unittest.TestCase):
             with (
                 os.fdopen(master, "r+b", buffering=0) as terminal,
                 os.fdopen(slave, "rb") as child_tty,
-            ):
-                with subprocess.Popen(
+                subprocess.Popen(
                     [sys.executable, __file__, str(BINARY.resolve())],
                     cwd=folder,
                     env={**os.environ, "XDG_CONFIG_HOME": directory},
@@ -134,25 +135,26 @@ class LinuxSigningTests(unittest.TestCase):
                     stdin=child_tty,
                     stdout=child_tty,
                     stderr=child_tty,
-                ) as child:
-                    prompts = 0
-                    output = bytearray()
-                    deadline = time.monotonic() + 30
-                    try:
-                        while child.poll() is None and time.monotonic() < deadline:
-                            if not select.select([terminal], [], [], 0.2)[0]:
-                                continue
-                            output.extend(os.read(terminal.fileno(), 4096))
-                            count = output.count(b"Password: ")
-                            if count > prompts:
-                                prompts = count
-                                if prompts <= 2:
-                                    terminal.write(b"synthetic\n")
-                        self.assertEqual(child.poll(), 0, output.decode(errors="replace"))
-                        self.assertEqual(prompts, 3)
-                    finally:
-                        if child.poll() is None:
-                            child.kill()
+                ) as child,
+            ):
+                prompts = 0
+                output = bytearray()
+                deadline = time.monotonic() + 30
+                try:
+                    while child.poll() is None and time.monotonic() < deadline:
+                        if not select.select([terminal], [], [], 0.2)[0]:
+                            continue
+                        output.extend(os.read(terminal.fileno(), 4096))
+                        count = output.count(b"Password: ")
+                        if count > prompts:
+                            prompts = count
+                            if prompts <= 2:
+                                terminal.write(b"synthetic\n")
+                    self.assertEqual(child.poll(), 0, output.decode(errors="replace"))
+                    self.assertEqual(prompts, 3)
+                finally:
+                    if child.poll() is None:
+                        child.kill()
 
 
 if __name__ == "__main__":

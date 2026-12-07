@@ -9,16 +9,17 @@ The PDF deliberately uses WinAnsi while CFF uses its independent default encodin
 import argparse
 import io
 from pathlib import Path
+
+from fontTools.agl import UV2AGL
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
-from fontTools.agl import UV2AGL
-from pypdf import PdfWriter, PdfReader
+from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (
+    ArrayObject,
+    DecodedStreamObject,
     DictionaryObject,
     NameObject,
     NumberObject,
-    ArrayObject,
-    DecodedStreamObject,
 )
 
 

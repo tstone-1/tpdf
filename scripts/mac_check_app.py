@@ -9,11 +9,11 @@ from __future__ import annotations
 import atexit
 import json
 import os
-from pathlib import Path
 import plistlib
 import signal
 import subprocess
 import time
+from pathlib import Path
 
 
 def osa(script: str, timeout: float = 15) -> str:
@@ -78,6 +78,7 @@ class MacCheckApp:
             ["ps", "-p", str(self.pid), "-o", "lstart=", "-o", "comm="],
             capture_output=True,
             text=True,
+            check=False,
         )
         return result.stdout.strip() if result.returncode == 0 else ""
 

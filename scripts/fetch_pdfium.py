@@ -210,11 +210,10 @@ def download(url: str, target: Path) -> str:
     """Fetches `url` to `target`, returning its sha256. Streams; nothing buffers."""
     digest = hashlib.sha256()
     try:
-        with urllib.request.urlopen(url, timeout=120) as response:  # noqa: S310
-            with target.open("wb") as out:
-                while chunk := response.read(1 << 20):
-                    digest.update(chunk)
-                    out.write(chunk)
+        with urllib.request.urlopen(url, timeout=120) as response, target.open("wb") as out:
+            while chunk := response.read(1 << 20):
+                digest.update(chunk)
+                out.write(chunk)
     except urllib.error.HTTPError as exc:
         sys.exit(f"[FAIL] {exc.code} fetching {url}")
     except (urllib.error.URLError, TimeoutError) as exc:
@@ -243,7 +242,7 @@ def safe_extract(archive: Path, into: Path) -> None:
         if sys.version_info >= (3, 12):
             tar.extractall(into, filter="data")
         else:
-            tar.extractall(into)  # noqa: S202 - members validated above
+            tar.extractall(into)
 
 
 def install(key: str, dest: Path, force: bool) -> int:
@@ -261,7 +260,10 @@ def install(key: str, dest: Path, force: bool) -> int:
         # worker, and nothing else would ever replace it.
         if not inherits_permissions(dest):
             reset = subprocess.run(
-                ["icacls", str(dest), "/reset", "/T", "/Q"], capture_output=True, text=True
+                ["icacls", str(dest), "/reset", "/T", "/Q"],
+                capture_output=True,
+                text=True,
+                check=False,
             )
             if reset.returncode:
                 sys.exit(f"[FAIL] could not reset permissions on {dest}: {reset.stderr.strip()}")

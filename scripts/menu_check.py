@@ -175,10 +175,16 @@ def declared_menus() -> list[str]:
     # this, the bar was "['tpdf']" against a bar of ten, and the check failed on
     # its own reading rather than on the menu. The live bar is read in English,
     # so the keys resolve through the `en-US` block.
-    english = re.search(r'const TEXT = catalog\(\{\s*"en-US": \{(.*?)\}', source, re.S)
-    words = dict(re.findall(r'^\s*(\w+): "([^"]+)",', english.group(1), re.M)) if english else {}
+    english = re.search(r'const TEXT = catalog\(\{\s*"en-US": \{(.*?)\}', source, re.DOTALL)
+    words = (
+        dict(re.findall(r'^\s*(\w+): "([^"]+)",', english.group(1), re.MULTILINE))
+        if english
+        else {}
+    )
     titles = []
-    for literal, key in re.findall(r'^\s{4}title: (?:"([^"]+)"|TEXT\(\)\.(\w+)),', body, re.M):
+    for literal, key in re.findall(
+        r'^\s{4}title: (?:"([^"]+)"|TEXT\(\)\.(\w+)),', body, re.MULTILINE
+    ):
         if key and key not in words:
             sys.exit(f"[FAIL] menubar.ts names TEXT().{key}, which its en-US catalog does not have")
         titles.append(literal or words[key])
@@ -192,6 +198,7 @@ def read_menus() -> list[list[str]]:
         capture_output=True,
         text=True,
         timeout=60,
+        check=False,
     )
     if done.returncode != 0:
         why = done.stderr.strip()
@@ -308,11 +315,14 @@ def main() -> int:
             [
                 "osascript",
                 "-e",
-                f'tell application "System Events" to tell {APP.process} '
-                "to count of menu bar items of menu bar 1",
+                (
+                    f'tell application "System Events" to tell {APP.process} '
+                    "to count of menu bar items of menu bar 1"
+                ),
             ],
             capture_output=True,
             text=True,
+            check=False,
         )
         if done.returncode == 0 and done.stdout.strip().isdigit() and int(done.stdout) > 2:
             break

@@ -42,7 +42,6 @@ import pathlib
 import re
 import shutil
 import subprocess
-import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -113,7 +112,7 @@ def table_rows(text: str) -> tuple[list[tuple[str, str, str]], list[str]]:
         return [], []
     rows, malformed = [], []
     for line in lines[start:]:
-        if line.startswith("### ") or line.startswith("## "):
+        if line.startswith(("### ", "## ")):
             break
         if not line.startswith("| `TPDF_"):
             continue

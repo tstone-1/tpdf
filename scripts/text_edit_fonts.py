@@ -296,7 +296,7 @@ def check_round_trip(directory: Path, binary: Path) -> None:
                 str(output.resolve()),
                 "--strict-surgical",
             ]
-            result = subprocess.run(command, capture_output=True, timeout=60)
+            result = subprocess.run(command, capture_output=True, timeout=60, check=False)
             # Keep the whole transcript so a native crash cannot be mistaken
             # for the intended negative verdict merely because both exit != 0.
             (directory / f"{name}-{label}.log").write_bytes(result.stdout + result.stderr)

@@ -78,7 +78,7 @@ def run_probe(probe: Path, out: Path, other: Path, echo: bool) -> dict | None:
     argv = [str(probe), str(BASE), str(other), str(out), "--needle", NEEDLE, "--keep", KEEP]
     if echo:
         argv.append("--echo")
-    run = subprocess.run(argv, capture_output=True, text=True)
+    run = subprocess.run(argv, capture_output=True, text=True, check=False)
     sys.stderr.write(run.stderr)
     if run.returncode != 0:
         print(f"[FAIL] the probe refused the removal (exit {run.returncode})")
@@ -91,7 +91,9 @@ def qpdf_checks(out: Path, label: str) -> None:
     if not qpdf:
         print("[WARN] qpdf is not installed; the structural check was skipped")
         return
-    checked = subprocess.run([qpdf, "--check", str(out)], capture_output=True, text=True)
+    checked = subprocess.run(
+        [qpdf, "--check", str(out)], capture_output=True, text=True, check=False
+    )
     check(
         f"{label}: qpdf reports no syntax or stream encoding errors",
         checked.returncode == 0,

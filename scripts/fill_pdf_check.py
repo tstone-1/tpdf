@@ -63,7 +63,7 @@ def verify(pdf: str, answers_path: str) -> list:
             # /Opt is ordered like /Kids. /V and the chosen widget's /AS
             # still hold the appearance name, which can differ from the export.
             options = raw.get_inherited("/Opt").get_object()
-            kids = raw["/Kids"] if "/Kids" in raw else [raw]
+            kids = raw.get("/Kids", [raw])
             on = [
                 i for i, kid in enumerate(kids) if kid.get_object().get("/AS") not in (None, "/Off")
             ]

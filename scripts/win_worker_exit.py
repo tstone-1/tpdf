@@ -10,12 +10,12 @@ prove that a live child is rejected and its terminated process is accepted.
 from __future__ import annotations
 
 import ctypes
-from ctypes import wintypes
 import os
-from pathlib import Path
 import subprocess
 import sys
 import time
+from ctypes import wintypes
+from pathlib import Path
 
 
 class PROCESSENTRY32W(ctypes.Structure):

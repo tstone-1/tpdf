@@ -1,12 +1,12 @@
 """Offline controls for the opt-in long-term signing instrument; no OS keys used."""
 
-from copy import deepcopy
-from pathlib import Path
 import tempfile
 import unittest
+from copy import deepcopy
+from pathlib import Path
 from unittest.mock import Mock
 
-from check_signing import checked_approval, check_long_term, check_signing, long_term_checks
+from check_signing import check_long_term, check_signing, checked_approval, long_term_checks
 from tpdf_client import CommandError, Result
 
 
@@ -140,8 +140,8 @@ class SigningCheckTests(unittest.TestCase):
     def test_invalid_options_stop_before_key_discovery(self):
         pdf = Mock()
         for options in [
-            dict(long_term=True),
-            dict(long_term=True, timestamp="digicert", expect_untrusted=True),
+            {"long_term": True},
+            {"long_term": True, "timestamp": "digicert", "expect_untrusted": True},
         ]:
             with self.assertRaises(ValueError):
                 check_signing(pdf, Path("unused"), "SYNTHETIC", **options)

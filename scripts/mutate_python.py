@@ -73,7 +73,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import live_output  # noqa: E402
+import live_output
 
 ROOT = Path(__file__).resolve().parent.parent
 GATES = ROOT / "scripts" / "gates.py"
@@ -116,7 +116,7 @@ class Mutation:
     #: A row with `env` set carries no anchor --- `path`, `before` and `after`
     #: are empty --- and `check_mutation_anchors.py` skips it on that condition,
     #: guarded so the skip cannot smuggle through an unanchored file mutation.
-    env: "dict[str, str] | None" = None
+    env: dict[str, str] | None = None
 
 
 #: The `run: |` step in `ci.yml` whose interior these mutations plant into. The
@@ -862,10 +862,62 @@ MUTATIONS = [
         red=True,
         says="test_a_pass_on_the_second_start_is_reported_as_a_first_launch_miss",
     ),
+    # --- the ruff gate ---------------------------------------------------------
+    # One row for each half, lint and format, since a run that stopped after
+    # the first would keep the gate green for the second. Then the two things
+    # `ruff.toml` leaves out of the formatter: the mutation tables must still
+    # be linted, and a table's own layout must not be called unformatted.
+    Mutation(
+        "ruff: an import nothing uses",
+        "ruff",
+        "scripts/run_ruff.py",
+        "import argparse\nimport re\n",
+        "import argparse\nimport json\nimport re\n",
+        red=True,
+        says="F401",
+    ),
+    Mutation(
+        "ruff: a line the formatter writes differently",
+        "ruff",
+        "scripts/run_ruff.py",
+        'PIN_FILE = ROOT / "scripts" / "fixture-tools.txt"',
+        'PIN_FILE = ROOT / "scripts"  /  "fixture-tools.txt"',
+        red=True,
+        says="1 file would be reformatted",
+    ),
+    Mutation(
+        "ruff: an import nothing uses in a mutation table",
+        "ruff",
+        "scripts/mutation_rows/rust/r06_signing.py",
+        "from .base import Mutation\n",
+        "import json\n\nfrom .base import Mutation\n",
+        red=True,
+        says="F401",
+    ),
+    Mutation(
+        # Green: the tables are excluded from the formatter, so a layout it
+        # would rewrite there is not a finding.
+        "ruff: a mutation table is not held to the formatter's layout",
+        "ruff",
+        "scripts/mutation_rows/rust/r06_signing.py",
+        "ROWS: list[Mutation] = []",
+        "ROWS: list[Mutation]  =  []",
+        red=False,
+        says="files already formatted",
+    ),
+    Mutation(
+        "ruff: a version range read as a pin",
+        "ruff",
+        "scripts/run_ruff.py",
+        'r"^ruff==(\\S+)$"',
+        'r"^ruff[=>]=(\\S+)$"',
+        red=True,
+        says="a range instead of a pin is accepted",
+    ),
 ]
 
 
-def gate(name: str, env: "dict[str, str] | None" = None) -> tuple[int, str]:
+def gate(name: str, env: dict[str, str] | None = None) -> tuple[int, str]:
     """Run one gate and return its status and its combined output."""
     environ = dict(os.environ)
     if env:
@@ -883,6 +935,7 @@ def gate(name: str, env: "dict[str, str] | None" = None) -> tuple[int, str]:
         encoding="utf-8",
         errors="replace",
         env=environ,
+        check=False,
     )
     return done.returncode, done.stdout + done.stderr
 

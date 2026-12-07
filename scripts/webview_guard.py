@@ -18,6 +18,8 @@ from outside the process --- see its docstring for why the measurement has to be
 delta.
 """
 
+from __future__ import annotations
+
 import os
 import subprocess
 import sys
@@ -36,7 +38,7 @@ LOCKED_MESSAGE = """[FAIL] the screen is locked, so every window is occluded and
            caffeinate -du bash -c '<run> ; <run> ; <run>'"""
 
 
-def hold_display_awake() -> "subprocess.Popen[bytes] | None":
+def hold_display_awake() -> subprocess.Popen[bytes] | None:
     """Keeps the display awake and on for as long as this process lives.
 
     `-u` as well as `-d`: `-d` only prevents the display going idle, and a
@@ -62,7 +64,9 @@ def screen_is_locked() -> bool:
     """Whether the login session is locked, which makes every window invisible."""
     if sys.platform != "darwin":
         return False
-    result = subprocess.run(["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True)
+    result = subprocess.run(
+        ["ioreg", "-n", "Root", "-d1", "-a"], capture_output=True, text=True, check=False
+    )
     marker = "<key>CGSSessionScreenIsLocked</key>"
     index = result.stdout.find(marker)
     return index >= 0 and "<true/>" in result.stdout[index : index + 120]
@@ -79,7 +83,7 @@ def _cpu_seconds(pid: int) -> float | None:
     if sys.platform == "win32":
         return None
     result = subprocess.run(
-        ["ps", "-o", "cputime=", "-p", str(pid)], capture_output=True, text=True
+        ["ps", "-o", "cputime=", "-p", str(pid)], capture_output=True, text=True, check=False
     )
     text = result.stdout.strip()
     if not text:

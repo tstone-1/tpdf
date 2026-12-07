@@ -51,9 +51,9 @@ LIMITATIONS = {
 def shown(observed, expected, authored=None):
     """The strings a text failure is about, escaped so a cp1252 console can print them:
     a CI log that says only "changed" cannot tell an upstream fix from a regression."""
-    lines = f"\n  observed: {ascii(observed)}\n  expected: {ascii(expected)}"
+    lines = f"\n  observed: {observed!a}\n  expected: {expected!a}"
     if authored is not None:
-        lines += f"\n  authored: {ascii(authored)}"
+        lines += f"\n  authored: {authored!a}"
     return lines
 
 

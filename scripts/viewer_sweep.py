@@ -51,7 +51,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stray import clear_strays  # noqa: E402
+from stray import clear_strays
 
 ROOT = Path(__file__).resolve().parent.parent
 TESTDATA = ROOT / "testdata"
@@ -78,42 +78,56 @@ WINDOW_CORPORA: list[tuple[str, str]] = [
     ),
     (
         "multilingual",
-        "the only one whose text is not Latin: CJK with no word separators, "
-        "Arabic right-to-left, a decomposed accent, and a code point above the BMP",
+        (
+            "the only one whose text is not Latin: CJK with no word separators, "
+            "Arabic right-to-left, a decomposed accent, and a code point above the BMP"
+        ),
     ),
     (
         "encodings",
-        "the only one whose character mappings are absent, broken or predefined "
-        "--- and the only fixture that reaches the replacement-character path at all",
+        (
+            "the only one whose character mappings are absent, broken or predefined "
+            "--- and the only fixture that reaches the replacement-character path at all"
+        ),
     ),
     (
         "mixed",
-        "the only one whose pages are not all the same size, and the only one "
-        "that exercises the three layout checks at all",
+        (
+            "the only one whose pages are not all the same size, and the only one "
+            "that exercises the three layout checks at all"
+        ),
     ),
     (
         "comments",
-        "the only one carrying annotations: notes, a reply, a highlight, three "
-        "text-string encodings, an indirect `/Annots` array and 1,200 marks on "
-        "one page --- the only corpus where all eight comment checks run",
+        (
+            "the only one carrying annotations: notes, a reply, a highlight, three "
+            "text-string encodings, an indirect `/Annots` array and 1,200 marks on "
+            "one page --- the only corpus where all eight comment checks run"
+        ),
     ),
     (
         "links",
-        "the only one with link annotations, and the only one whose outline is "
-        "deliberately not in page order --- which is what let it catch a "
-        "destination landing on the page before the one it named",
+        (
+            "the only one with link annotations, and the only one whose outline is "
+            "deliberately not in page order --- which is what let it catch a "
+            "destination landing on the page before the one it named"
+        ),
     ),
     (
         "links-cropped",
-        "the only one whose `/CropBox` is not its `/MediaBox`, so a rectangle "
-        "placed in media space lands visibly wrong",
+        (
+            "the only one whose `/CropBox` is not its `/MediaBox`, so a rectangle "
+            "placed in media space lands visibly wrong"
+        ),
     ),
     (
         "inherited",
-        "the only one whose pages take their `/MediaBox` from an ancestor while "
-        "carrying a quarter turn, and the shortest displayed page in the corpus "
-        "at 400 points --- which is what makes its agree phase report the text "
-        "box as too short for one line of type",
+        (
+            "the only one whose pages take their `/MediaBox` from an ancestor while "
+            "carrying a quarter turn, and the shortest displayed page in the corpus "
+            "at 400 points --- which is what makes its agree phase report the text "
+            "box as too short for one line of type"
+        ),
     ),
 ]
 
@@ -124,9 +138,11 @@ WINDOW_CORPORA: list[tuple[str, str]] = [
 NOT_WINDOW: list[tuple[str, str]] = [
     (
         "demo",
-        "the document scripts/screenshots.py photographs for the README: laid "
-        "out so that everything it marks is in the part of page 1 a window "
-        "shows, which is a property of a picture and of nothing a window run checks",
+        (
+            "the document scripts/screenshots.py photographs for the README: laid "
+            "out so that everything it marks is in the part of page 1 a window "
+            "shows, which is a property of a picture and of nothing a window run checks"
+        ),
     ),
     (
         "textedit-embedded",
@@ -134,19 +150,23 @@ NOT_WINDOW: list[tuple[str, str]] = [
     ),
     (
         "textedit-push",
-        "single-page synthetic line with a second run on it, for tabs_check.py "
-        "--phase textedit-push: the only fixture in testdata whose first line "
-        "has anything after it to push",
+        (
+            "single-page synthetic line with a second run on it, for tabs_check.py "
+            "--phase textedit-push: the only fixture in testdata whose first line "
+            "has anything after it to push"
+        ),
     ),
     (
         "redact-pages",
-        "four words laid out so that each one a region covers makes "
-        "verify::scan answer differently -- one survives on the page that was "
-        "marked, one only on a page that was not, one in a form object both "
-        "pages draw, and one is genuinely removed. Read by tabs_check.py "
-        "--phase redact-pages, which asserts the sentence those answers become. "
-        "Nothing in a window run turns on the layout, and its two 400x360 "
-        "sheets meet none of the sample points the viewer checks pin",
+        (
+            "four words laid out so that each one a region covers makes "
+            "verify::scan answer differently -- one survives on the page that was "
+            "marked, one only on a page that was not, one in a form object both "
+            "pages draw, and one is genuinely removed. Read by tabs_check.py "
+            "--phase redact-pages, which asserts the sentence those answers become. "
+            "Nothing in a window run turns on the layout, and its two 400x360 "
+            "sheets meet none of the sample points the viewer checks pin"
+        ),
     ),
     (
         "links-fit-operands",
@@ -154,14 +174,18 @@ NOT_WINDOW: list[tuple[str, str]] = [
     ),
     (
         "links-rotated",
-        "mixes page sizes, which reddens two rotation checks that derive what "
-        "they expect from page 1's aspect ratio --- the same split, for the same "
-        "reason, as comments-rotated",
+        (
+            "mixes page sizes, which reddens two rotation checks that derive what "
+            "they expect from page 1's aspect ratio --- the same split, for the same "
+            "reason, as comments-rotated"
+        ),
     ),
     (
         "comments-rotated",
-        "same split as links-rotated: the mapping it tests is a property of the "
-        "scan, which comments-probe reads directly",
+        (
+            "same split as links-rotated: the mapping it tests is a property of the "
+            "scan, which comments-probe reads directly"
+        ),
     ),
     ("hostile-*", "sanitation fixtures, read by sanitize-* rather than opened"),
     (
@@ -178,24 +202,30 @@ NOT_WINDOW: list[tuple[str, str]] = [
         # `properties.test.ts` is that the dialog prints rows it already prints
         # for every other section. Worth revisiting if the certificate rows ever
         # gain behaviour of their own rather than being text.
-        "signed, and deliberately still not a window corpus --- "
-        "its certificate rows are covered by properties.test.ts, and a 1-page "
-        "8 KB document does not meet the sample points the other checks pin",
+        (
+            "signed, and deliberately still not a window corpus --- "
+            "its certificate rows are covered by properties.test.ts, and a 1-page "
+            "8 KB document does not meet the sample points the other checks pin"
+        ),
     ),
     ("incr-*", "incremental-save fixtures for the document model, not the viewer"),
     (
         "signed-nested-field",
-        "a signature field two levels down the /AcroForm tree, read by "
-        "signature-probe and by docinfo's own tests; nothing in a window "
-        "depends on where in the field tree a signature sits",
+        (
+            "a signature field two levels down the /AcroForm tree, read by "
+            "signature-probe and by docinfo's own tests; nothing in a window "
+            "depends on where in the field tree a signature sits"
+        ),
     ),
     (
         "signed-*",
-        "the integrity verdict's corpus (one signature scheme each, and the "
-        "altered and broken rewrites), read by integrity.rs's tests and "
-        "signature-probe --mode integrity; the verdict is one text row, which "
-        "integrity.test.ts covers, and a 1-page 8 KB document does not meet "
-        "the sample points the other checks pin",
+        (
+            "the integrity verdict's corpus (one signature scheme each, and the "
+            "altered and broken rewrites), read by integrity.rs's tests and "
+            "signature-probe --mode integrity; the verdict is one text row, which "
+            "integrity.test.ts covers, and a 1-page 8 KB document does not meet "
+            "the sample points the other checks pin"
+        ),
     ),
     (
         "text-base14",
@@ -212,25 +242,31 @@ NOT_WINDOW: list[tuple[str, str]] = [
     ),
     (
         "form-xobject",
-        "text inside Form XObjects, for redact-apply-probe: a translating "
-        "matrix, two lines in one form, a form nested in a form, a form "
-        "drawn twice, and a form whose text and path are 300 points apart. "
-        "No viewer path -- every check on it is about a removal",
+        (
+            "text inside Form XObjects, for redact-apply-probe: a translating "
+            "matrix, two lines in one form, a form nested in a form, a form "
+            "drawn twice, and a form whose text and path are 300 points apart. "
+            "No viewer path -- every check on it is about a removal"
+        ),
     ),
     (
         "image-region",
-        "images a redaction region can be dragged over, for redact-apply-probe: "
-        "one marked, one beside it, and one drawn twice. Their pixels are "
-        "uncompressed so a probe can grep for them. No viewer path",
+        (
+            "images a redaction region can be dragged over, for redact-apply-probe: "
+            "one marked, one beside it, and one drawn twice. Their pixels are "
+            "uncompressed so a probe can grep for them. No viewer path"
+        ),
     ),
     (
         "text-wide",
-        "an ocr-probe fixture, and the only shape in the tree that reaches the "
-        "band redact-reach-probe measures real documents going silent in: a "
-        "1684 pt sheet with ordinary 14 pt text builds an 18:1 probe image "
-        "where A4 caps out near 11:1. Nothing in a window turns on the sheet "
-        "being wide, and mixed page sizes are what keeps links-rotated and "
-        "comments-rotated out of the corpora above",
+        (
+            "an ocr-probe fixture, and the only shape in the tree that reaches the "
+            "band redact-reach-probe measures real documents going silent in: a "
+            "1684 pt sheet with ordinary 14 pt text builds an 18:1 probe image "
+            "where A4 caps out near 11:1. Nothing in a window turns on the sheet "
+            "being wide, and mixed page sizes are what keeps links-rotated and "
+            "comments-rotated out of the corpora above"
+        ),
     ),
 ]
 
@@ -364,6 +400,7 @@ def run_one(app: Path, stem: str, timeout: int, raise_window: bool) -> dict[str,
         encoding="utf-8",
         errors="replace",
         env={**os.environ, **({"TPDF_RAISE": "1"} if raise_window else {})},
+        check=False,
     )
     out = (result.stdout or "") + (result.stderr or "")
     summary = SUMMARY.search(out)
@@ -531,7 +568,7 @@ def main() -> int:
     print(f"\n=== {total:.0f}s over {len(results)} corpora")
     for result in slowest:
         share = 100.0 * float(result["seconds"]) / total if total else 0.0
-        print(f"  {str(result['stem']):<16} {float(result['seconds']):>6.0f}s  {share:>4.0f}%")
+        print(f"  {result['stem']!s:<16} {float(result['seconds']):>6.0f}s  {share:>4.0f}%")
 
     # The invariant the totals cannot express. Compared as sets against the
     # first fixture's, and printed as a difference rather than a count: two
@@ -594,7 +631,7 @@ def main() -> int:
     if not drifted and not duplicated and results:
         print(f"[OK]   all {len(results)} corpora report the same {len(baseline)} check names")
     if not shadowed and results:
-        print(f"[OK]   no check name is a prefix of another, so each can be aimed at")
+        print("[OK]   no check name is a prefix of another, so each can be aimed at")
     if failed:
         print(f"[FAIL] {len(failed)} corpus/corpora had failing checks")
     else:

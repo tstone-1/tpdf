@@ -192,11 +192,11 @@ RULES = [
     ),
     (
         "setAttribute(<url/script attribute>)",
-        re.compile(rf"(?:{ATTR_NAME})[\"'](?:{DANGEROUS_ATTRS})[\"']", re.I),
+        re.compile(rf"(?:{ATTR_NAME})[\"'](?:{DANGEROUS_ATTRS})[\"']", re.IGNORECASE),
     ),
     (
         "createElement(<url-bearing element>)",
-        re.compile(rf"(?:{TAG_NAME})[\"'](?:{URL_ELEMENTS})[\"']", re.I),
+        re.compile(rf"(?:{TAG_NAME})[\"'](?:{URL_ELEMENTS})[\"']", re.IGNORECASE),
     ),
     (
         # The one rule with an exemption in the tree. `a11y.ts` builds a heading
@@ -260,18 +260,22 @@ def check_target_arm() -> "list[str]":
     arm = WEB_ARM.search(text)
     if not arm:
         return [
-            f'{TARGET_UNION.name}: no `| {{ kind: "web"; ... }}` arm found. Either '
-            "the arm is gone, or the union was rewritten into a shape this check "
-            "cannot see -- which is not the same as it being safe."
+            (
+                f'{TARGET_UNION.name}: no `| {{ kind: "web"; ... }}` arm found. Either '
+                "the arm is gone, or the union was rewritten into a shape this check "
+                "cannot see -- which is not the same as it being safe."
+            )
         ]
     fields = arm.group(1)
     bad = WEB_ARM_FORBIDDEN.findall(fields)
     if bad:
         return [
-            f"{TARGET_UNION.name}: the web arm declares {sorted(set(bad))}. "
-            "It may carry a token and display halves only -- an address here is "
-            "one the webview could hand back to `open_web_link`, or navigate to "
-            "the day a sink appears. See `webopen.rs`."
+            (
+                f"{TARGET_UNION.name}: the web arm declares {sorted(set(bad))}. "
+                "It may carry a token and display halves only -- an address here is "
+                "one the webview could hand back to `open_web_link`, or navigate to "
+                "the day a sink appears. See `webopen.rs`."
+            )
         ]
     return []
 
@@ -357,9 +361,9 @@ class Scan:
         self.element_calls = 0
         self.exempted = 0
         #: `line: rule  |  text`, without the file's name.
-        self.hits: "list[str]" = []
+        self.hits: list[str] = []
         #: `line: text` of each marker that exempts nothing.
-        self.idle: "list[str]" = []
+        self.idle: list[str] = []
 
 
 def scan(text: str) -> Scan:
@@ -378,10 +382,10 @@ def scan(text: str) -> Scan:
         starts.append(offset)
         offset += len(line)
 
-    flagged: "dict[int, list[str]]" = {}
-    markers: "dict[int, str]" = {}
+    flagged: dict[int, list[str]] = {}
+    markers: dict[int, str] = {}
     # The last line of the calls headed on each flagged line, for the exemption.
-    reaches: "dict[int, int]" = {}
+    reaches: dict[int, int] = {}
 
     for number, line in enumerate(lines, start=1):
         found = [s for s in SINKS if s in line]
@@ -537,12 +541,12 @@ def main() -> int:
         )
         return 1
 
-    hits: "list[str]" = []
+    hits: list[str] = []
     exempted = 0
     lines_scanned = 0
     attribute_calls = 0
     element_calls = 0
-    idle_markers: "list[str]" = []
+    idle_markers: list[str] = []
 
     for path in files:
         # Bytes, then UTF-8: `read_text()` decodes with the locale codec, which

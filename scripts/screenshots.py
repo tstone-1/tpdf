@@ -47,10 +47,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "testdata"))
 
-from PIL import Image  # noqa: E402
-
-from harness_launch import report  # noqa: E402
-from make_demo_pdf import build  # noqa: E402
+from harness_launch import report
+from make_demo_pdf import build
+from PIL import Image
 
 #: The letter the landing page offers for trying the check on.
 SAMPLE = ROOT / "site" / "sample-redacted.pdf"
@@ -122,7 +121,9 @@ def window_of(pid: int, script: Path, deadline: float) -> int:
     if sys.platform == "win32":
         return windows_window_of(pid, deadline)
     while time.monotonic() < deadline:
-        found = subprocess.run(["swift", str(script), str(pid)], capture_output=True, text=True)
+        found = subprocess.run(
+            ["swift", str(script), str(pid)], capture_output=True, text=True, check=False
+        )
         if found.stdout.strip().isdigit():
             return int(found.stdout.strip())
         time.sleep(0.5)

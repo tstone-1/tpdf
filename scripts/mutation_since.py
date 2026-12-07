@@ -57,7 +57,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import mutation_anchor  # noqa: E402
+import mutation_anchor
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -69,7 +69,7 @@ ROOT = Path(__file__).resolve().parent.parent
 NEAR_LINES = 25
 
 
-def changed_files(ref: str, root: Path = ROOT) -> "set[str] | None":
+def changed_files(ref: str, root: Path = ROOT) -> set[str] | None:
     """Repo-relative paths differing from `ref`, working tree included.
 
     Two questions, because they have different answers and both matter: what
@@ -81,13 +81,13 @@ def changed_files(ref: str, root: Path = ROOT) -> "set[str] | None":
     rather than as *nothing changed*: an unresolvable ref and a clean tree both
     produce an empty list, and only one of them makes a selection meaningful.
     """
-    out: "set[str]" = set()
+    out: set[str] = set()
     for cmd in (
         ["git", "diff", "--name-only", f"{ref}...HEAD"],
         ["git", "diff", "--name-only", "HEAD"],
         ["git", "ls-files", "--others", "--exclude-standard"],
     ):
-        done = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+        done = subprocess.run(cmd, cwd=root, capture_output=True, text=True, check=False)
         if done.returncode != 0:
             return None
         out |= {line.strip() for line in done.stdout.splitlines() if line.strip()}
@@ -115,7 +115,7 @@ def _empty(flag: str, ref: str, sources, label: str, root: Path) -> int:
 
 def select(
     mutations, ref: str, prefix: str = "", root: Path = ROOT
-) -> "tuple[list, list[str]] | None":
+) -> tuple[list, list[str]] | None:
     """The mutations `ref` could have moved, and the lines to print about them.
 
     `prefix` turns a table's paths into repo-relative ones: `mutate_rust.py`
@@ -137,15 +137,17 @@ def select(
     normalised = {path.replace("\\", "/") for path in touched}
     chosen = [m for m in mutations if repo_path(m) in normalised]
 
-    counts: "dict[str, int]" = {}
+    counts: dict[str, int] = {}
     for mutation in chosen:
         counts[repo_path(mutation)] = counts.get(repo_path(mutation), 0) + 1
     aimed_at = {repo_path(m) for m in mutations}
 
     report = [
-        f"--- since {ref}: {len(normalised)} file(s) changed, "
-        f"{len(chosen)} of {len(mutations)} mutations selected, "
-        f"{len(mutations) - len(chosen)} NOT run"
+        (
+            f"--- since {ref}: {len(normalised)} file(s) changed, "
+            f"{len(chosen)} of {len(mutations)} mutations selected, "
+            f"{len(mutations) - len(chosen)} NOT run"
+        )
     ]
     for path, count in sorted(counts.items()):
         report.append(f"       {count:>3}  {path}")
@@ -167,7 +169,7 @@ def select(
 
 def apply(
     mutations, ref: str, prefix: str = "", sources=None, label: str = "source", root: Path = ROOT
-) -> "tuple[list, int] | None":
+) -> tuple[list, int] | None:
     """`select`, printed, with the exit code a caller should use on refusal.
 
     Returns `None` to mean *carry on with what you had*, so a caller writes one
@@ -206,7 +208,7 @@ def apply(
 # this does not, which is why the file rule is kept and not replaced.
 
 
-def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int]]] | None":
+def changed_lines(ref: str, root: Path = ROOT) -> dict[str, list[tuple[int, int]]] | None:
     """For each file differing from `ref`, the line ranges that are new or changed.
 
     Lines of the working tree, so that they can be compared with where a
@@ -221,10 +223,11 @@ def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int
         text=True,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     if done.returncode != 0:
         return None
-    out: "dict[str, list[tuple[int, int]]]" = {}
+    out: dict[str, list[tuple[int, int]]] = {}
     path = None
     for line in done.stdout.splitlines():
         if line.startswith("+++ "):
@@ -240,6 +243,7 @@ def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int
         cwd=root,
         capture_output=True,
         text=True,
+        check=False,
     )
     if untracked.returncode != 0:
         return None
@@ -249,7 +253,7 @@ def changed_lines(ref: str, root: Path = ROOT) -> "dict[str, list[tuple[int, int
     return out
 
 
-def _overlaps(ranges: "list[tuple[int, int]]", low: int, high: int, reach: int) -> bool:
+def _overlaps(ranges: list[tuple[int, int]], low: int, high: int, reach: int) -> bool:
     return any(first - reach <= high and low <= last + reach for first, last in ranges)
 
 
@@ -257,7 +261,7 @@ def _overlaps(ranges: "list[tuple[int, int]]", low: int, high: int, reach: int) 
 _NAMED = re.compile(r"\bfn (\w+)\(|([\"'`])((?:(?!\2).)+)\2")
 
 
-def _tests_in(text: str, wanted: "set[str]") -> "dict[str, tuple[int, int]]":
+def _tests_in(text: str, wanted: set[str]) -> dict[str, tuple[int, int]]:
     """Where each wanted test is in `text`: its first and last line.
 
     A Rust test is named by its function and a frontend one by its title, so
@@ -270,7 +274,7 @@ def _tests_in(text: str, wanted: "set[str]") -> "dict[str, tuple[int, int]]":
     of them took minutes where this takes a second.
     """
     lines = text.split("\n")
-    found: "dict[str, tuple[int, int]]" = {}
+    found: dict[str, tuple[int, int]] = {}
     for at, line in enumerate(lines):
         for match in _NAMED.finditer(line):
             name = match.group(1) or match.group(3)
@@ -316,9 +320,9 @@ def pick_near(
     `mutation_anchor.tolerant_for`: a target is placed where the harness would
     place it, so a rewrapped anchor is not mistaken for one that is gone.
     """
-    texts: "dict[str, str | None]" = {}
+    texts: dict[str, str | None] = {}
 
-    def text_of(path: str) -> "str | None":
+    def text_of(path: str) -> str | None:
         if path not in texts:
             texts[path] = read(path)
         return texts[path]
@@ -327,7 +331,7 @@ def pick_near(
     # changed range falls in, looked for in the changed files alone, since a
     # test in a file that did not change did not change.
     wanted = {m.expect.split("::")[-1] for m in mutations}
-    moved: "set[str]" = set()
+    moved: set[str] = set()
     for path, ranges in changed.items():
         if not _holds_tests(path):
             continue
@@ -395,7 +399,7 @@ def apply_near(
     label: str = "source",
     root: Path = ROOT,
     tolerant: bool = False,
-) -> "tuple[list, int]":
+) -> tuple[list, int]:
     """`pick_near` against git, printed, with the exit code to use on refusal,
     and `apply`'s meaning for an empty list with code 0."""
     changed = changed_lines(ref, root)
@@ -404,7 +408,7 @@ def apply_near(
         print(f"[FAIL] git could not diff against {ref!r}, so nothing below would be readable")
         return [], 1
 
-    def read(path: str) -> "str | None":
+    def read(path: str) -> str | None:
         try:
             # `open`, not `Path.read_text(newline=...)`: that keyword is
             # Python 3.13's, and Ubuntu 24.04 has 3.12, where `--near` died
@@ -443,7 +447,7 @@ def self_test() -> int:
     import tempfile
     from types import SimpleNamespace as M
 
-    failures: "list[str]" = []
+    failures: list[str] = []
 
     def check(name: str, ok: bool, detail: str = "") -> None:
         print(f"{'[OK]  ' if ok else '[FAIL]'} {name}{'  ' + detail if detail and not ok else ''}")
@@ -479,7 +483,7 @@ def self_test() -> int:
         M(name="gone", path="src/code.rs", before="no such text", expect="other"),
         M(name="another file", path="src/untouched.rs", before="x", expect="other"),
     ]
-    names = lambda picked: [m.name for m in picked]  # noqa: E731
+    names = lambda picked: [m.name for m in picked]
     read = files.get
     only_code = {"src/code.rs": [(100, 100)]}
     check(
@@ -656,7 +660,7 @@ def self_test() -> int:
         git("add", "-A")
         git("commit", "-q", "-m", "base")
         rows = [M(name="in a", path="a.rs", before="line 100\n", expect="t")]
-        rust = lambda path: path.startswith("crate/") and path.endswith(".rs")  # noqa: E731
+        rust = lambda path: path.startswith("crate/") and path.endswith(".rs")
 
         def run(fn, **kw):
             printed = io.StringIO()

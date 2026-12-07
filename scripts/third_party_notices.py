@@ -59,8 +59,8 @@ Windows with nothing wrong, on the first CI run that reached it.
 """
 
 import argparse
-import hashlib
 import difflib
+import hashlib
 import json
 import re
 import subprocess
@@ -89,7 +89,7 @@ TARGETS = [
 # Licence families that end the build. MPL-2.0 is deliberately absent: it is
 # file-level copyleft, it reaches the tree through Servo's CSS crates via Tauri,
 # and AGENTS.md records it as permitted. GPL, LGPL and AGPL are not.
-FORBIDDEN = re.compile(r"\b(AGPL|LGPL|GPL-[0-9]|GPL\b|GNU General Public)", re.I)
+FORBIDDEN = re.compile(r"\b(AGPL|LGPL|GPL-[0-9]|GPL\b|GNU General Public)", re.IGNORECASE)
 
 # Copyleft strings inside vendor/pdfium/licenses/ that are known and benign.
 # Each entry must name the file and state the *mechanism*, because "we checked
@@ -224,11 +224,11 @@ def copyright_lines(paths: "list[Path]") -> "list[str]":
     satisfy: both say the *above copyright notice* shall be included, and the
     identifier does not carry one.
     """
-    seen: "dict[str, None]" = {}
+    seen: dict[str, None] = {}
     for path in paths:
         for line in read_text(path).splitlines():
             stripped = line.strip()
-            if re.match(r"^(//|#|\*)?\s*Copyright\b", stripped, re.I):
+            if re.match(r"^(//|#|\*)?\s*Copyright\b", stripped, re.IGNORECASE):
                 cleaned = re.sub(r"^(//|#|\*)\s*", "", stripped).strip()
                 if len(cleaned) > 12:
                     seen.setdefault(cleaned, None)
@@ -242,7 +242,7 @@ def cargo_shipped_packages() -> "list[dict]":
     a dev-dependency builds the tests; neither ships, and including them would
     inflate the notices with crates the user never receives.
     """
-    by_id: "dict[str, dict]" = {}
+    by_id: dict[str, dict] = {}
     for target in TARGETS:
         argv = [
             "cargo",
@@ -320,7 +320,7 @@ def npm_shipped_packages() -> "list[dict]":
             "is what this function exists to stop."
         )
 
-    names: "set[str]" = set()
+    names: set[str] = set()
     for path in maps:
         for source in json.loads(read_text(path)).get("sources", []):
             # Separators are normalised before matching. Rollup builds these
@@ -335,7 +335,7 @@ def npm_shipped_packages() -> "list[dict]":
 
     lock = json.loads(read_text(ROOT / "package-lock.json"))
     entries = lock.get("packages", {})
-    out: "list[dict]" = []
+    out: list[dict] = []
     for name in sorted(names, key=str.lower):
         entry = entries.get(f"node_modules/{name}", {})
         out.append(
@@ -351,7 +351,7 @@ def npm_shipped_packages() -> "list[dict]":
 
 def pdfium_components() -> "list[tuple[str, Path]]":
     """Returns (label, path) for PDFium's own licence and each bundled library."""
-    out: "list[tuple[str, Path]]" = []
+    out: list[tuple[str, Path]] = []
     root_licence = PDFIUM / "LICENSE"
     if root_licence.is_file():
         out.append(("pdfium-binaries (packaging)", root_licence))
@@ -370,8 +370,8 @@ def scan_copyleft(
 
     Three populations, and the third is the one a cargo-only sweep cannot see.
     """
-    problems: "list[str]" = []
-    warnings: "list[str]" = []
+    problems: list[str] = []
+    warnings: list[str] = []
 
     for pkg in cargo:
         spdx = pkg.get("license") or ""
@@ -402,7 +402,7 @@ def scan_copyleft(
     seen_files = set()
     for label, path in pdfium:
         seen_files.add(path.name)
-        hits = sorted(set(m.group(0) for m in FORBIDDEN.finditer(read_text(path))))
+        hits = sorted({m.group(0) for m in FORBIDDEN.finditer(read_text(path))})
         if not hits:
             continue
         reason = ALLOWED_COPYLEFT.get(path.name)
@@ -425,7 +425,7 @@ def scan_copyleft(
 
 def render(cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path]]") -> str:
     """Builds the notices document. Deterministic -- no dates, everything sorted."""
-    lines: "list[str]" = []
+    lines: list[str] = []
     add = lines.append
 
     add("# Third-party notices")
@@ -582,7 +582,7 @@ def render(cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path
         "files the crates ship."
     )
     add("")
-    notices: "dict[str, list[str]]" = {}
+    notices: dict[str, list[str]] = {}
     for pkg in cargo:
         directory = Path(pkg["manifest_path"]).parent
         for line in copyright_lines(licence_files(directory)):
@@ -598,7 +598,7 @@ def render(cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path
         "crate that ships it rather than from a template."
     )
     add("")
-    texts: "dict[str, str]" = {}
+    texts: dict[str, str] = {}
     for pkg in cargo:
         spdx = pkg.get("license") or ""
         directory = Path(pkg["manifest_path"]).parent
@@ -629,7 +629,7 @@ def render(cargo: "list[dict]", npm: "list[dict]", pdfium: "list[tuple[str, Path
     for pkg in npm:
         add(f"| {pkg['name']} | {pkg['version']} | {pkg['license']} |")
     add("")
-    npm_notices: "dict[str, None]" = {}
+    npm_notices: dict[str, None] = {}
     for pkg in npm:
         for line in copyright_lines(licence_files(pkg["dir"])):
             npm_notices.setdefault(line, None)

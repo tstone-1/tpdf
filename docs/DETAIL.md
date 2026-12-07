@@ -385,7 +385,7 @@ calendar's.
 Currently, in the order `--list` prints them: a toolchain-pin check, a PDFium pin check, a trap-index check, a
 future-date check, a
 workflow-parity check, a workflow-fixture check, a mutation-anchor check, a mutation-compiles check, a mutation-suite check, a
-corpus-classification check, `cargo fmt --check`,
+corpus-classification check, Ruff over the Python files, `cargo fmt --check`,
 `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`,
 a locked build of all fuzz targets, `cargo build --locked --bins --examples`, a webview-sink check, a viewer-wiring check, a
 doc-comment check, a command-classification check, a file-writer check, `npm run check`,
@@ -524,6 +524,22 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   ignored, and a test that reads `App.svelte` as text stops short of those tokens. An ESLint
   directive must not depend on which line the formatter puts its target on. Measured before
   and after the reformat: the whole frontend table gave the same verdict line for every row.
+- `ruff` — Ruff over every Python file (`scripts/run_ruff.py`; `--write` formats and applies
+  the safe fixes): its default rules and its formatter, for Python 3.9 at a width of 100
+  (`ruff.toml`). The script runs the one version `scripts/fixture-tools.txt` pins, from the
+  interpreter that runs the gates where that has it (a runner) and through `uv` otherwise, and
+  fails where neither does: two versions of a formatter disagree about layout. Adopted on
+  2026-12-07 from 794 findings, in a commit holding only the reformat, 153 files, which
+  `.git-blame-ignore-revs` names. Two things are left out, and `ruff.toml` says why beside
+  each. No Markdown file is read: Ruff formats the Python blocks of one, and it rewrote
+  `README.md`, `docs/TRAPS.md` and `docs/VERIFICATION.md` in the trial. The mutation tables
+  under `scripts/mutation_rows/` are linted and not formatted: one string to a line is their
+  layout, and the formatter's took five of them past the 3,000-line ceiling of the `mutations`
+  gate. `mutate_python.py` finds an anchor byte for byte, so a row whose target the formatter
+  rewraps has to be re-aimed; the `anchors` gate names it. One frontend test reads a script as
+  text: `src/lib/diskchangecheck.test.ts` takes the request pattern out of `tabs_check.py`, and
+  it failed when a fix wrote `re.M` out as `re.MULTILINE`. A rule silenced on one line has
+  `# noqa:` with its code and its reason.
 - `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
   dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
   so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`

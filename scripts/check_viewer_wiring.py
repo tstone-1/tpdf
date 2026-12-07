@@ -78,7 +78,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # The lexer and the bracket matcher the `views` gate reads `App.svelte` with,
 # which `src/lib/sourcetext.cases.json` holds to the frontend's own lexer.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_view_after_await import blanked, closing, script_of  # noqa: E402
+from check_view_after_await import blanked, closing, script_of
 
 #: One row per interface whose optional callbacks a caller can silently omit.
 #:

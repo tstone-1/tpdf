@@ -57,9 +57,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from live_output import stream_results  # noqa: E402
-import mutation_resume  # noqa: E402
-import mutation_since  # noqa: E402
+import mutation_resume
+import mutation_since
+from live_output import stream_results
 
 ROOT = Path(__file__).resolve().parent.parent
 CRATE = ROOT / "src-tauri"
@@ -293,17 +293,17 @@ FILTERS = [
 #: stretch of the table, joined in the order they run by its `__init__.py`.
 #: Moved out of this file on 2026-10-15, when it had grown past 19,000 lines
 #: of which all but about 700 were rows.
-from mutation_rows.rust.base import Mutation  # noqa: E402,F401
-from mutation_rows.rust import ROWS  # noqa: E402
+from mutation_rows.rust import ROWS
+from mutation_rows.rust.base import Mutation  # noqa: F401
 
 MUTATIONS = list(ROWS)
 
 
 #: libtest prints `test <name> ... FAILED` per failure and a `test result:` line.
-FAILED_TEST = re.compile(r"^test (\S+) \.\.\. FAILED$", re.M)
-SUMMARY = re.compile(r"^test result: \w+\. \d+ passed; (\d+) failed", re.M)
+FAILED_TEST = re.compile(r"^test (\S+) \.\.\. FAILED$", re.MULTILINE)
+SUMMARY = re.compile(r"^test result: \w+\. \d+ passed; (\d+) failed", re.MULTILINE)
 #: `--list` prints `search::tests::a_match_is_found_where_it_is: test`.
-LISTED_TEST = re.compile(r"^(\S+): test$", re.M)
+LISTED_TEST = re.compile(r"^(\S+): test$", re.MULTILINE)
 
 
 def run_tests(only: str | None = None) -> tuple[set[str], int | None, str]:
@@ -334,6 +334,7 @@ def run_tests(only: str | None = None) -> tuple[set[str], int | None, str]:
         encoding="utf-8",
         errors="replace",
         timeout=900,
+        check=False,
     )
     out = done.stdout + done.stderr
     # Split on the marker and take the name -- never a fixed column.
@@ -352,6 +353,7 @@ def all_test_names() -> set[str]:
         capture_output=True,
         text=True,
         timeout=900,
+        check=False,
     )
     out = done.stdout + done.stderr
     return {m for m in LISTED_TEST.findall(out)}

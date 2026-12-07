@@ -55,7 +55,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
+from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 # Body rows per page, and their leading. Both taken from `make_comments_pdf.py`
 # after that fixture's own text broke four checks that had nothing to do with
@@ -66,10 +66,28 @@ from make_text_pdf import HEIGHT, WIDTH, Pdf, escape  # noqa: E402
 ROWS = 36
 LEADING = 18
 
-WORDS = (
-    "cinder harbor lantern meadow pillar ransom silver tunnel velvet wander "
-    "yonder zephyr basalt copper dahlia ember fathom gasket hollow indigo"
-).split()
+WORDS = [
+    "cinder",
+    "harbor",
+    "lantern",
+    "meadow",
+    "pillar",
+    "ransom",
+    "silver",
+    "tunnel",
+    "velvet",
+    "wander",
+    "yonder",
+    "zephyr",
+    "basalt",
+    "copper",
+    "dahlia",
+    "ember",
+    "fathom",
+    "gasket",
+    "hollow",
+    "indigo",
+]
 
 # Links crowded onto one page. Under `MAX_PER_PAGE` (4,000) on purpose: this
 # fixture is about shapes, and a page over the bound would make every count in
@@ -80,23 +98,18 @@ CROWD = 40
 def body_line(row: int, page_index: int) -> str:
     """One body line, unique within its page at every offset."""
     words = [WORDS[(row + step) % len(WORDS)] for step in range(9)]
-    return "Line %02d of page %d: %s" % (row + 1, page_index + 1, " ".join(words))
+    return f"Line {row + 1:02d} of page {page_index + 1}: {' '.join(words)}"
 
 
 def page_content(index: int) -> bytes:
     """A page of readable text, with a heading and a marked middle."""
     lines = [
-        "BT /F1 28 Tf 60 %d Td (Page %d) Tj ET\n" % (HEIGHT - 90, index + 1),
-        "q 0.85 0.90 0.98 rg 40 %d 515 40 re f Q\n" % (HEIGHT - 120),
+        f"BT /F1 28 Tf 60 {HEIGHT - 90} Td (Page {index + 1}) Tj ET\n",
+        f"q 0.85 0.90 0.98 rg 40 {HEIGHT - 120} 515 40 re f Q\n",
     ]
     for row in range(ROWS):
-        lines.append(
-            "BT /F1 11 Tf 60 %d Td (%s) Tj ET\n"
-            % (
-                HEIGHT - 170 - row * LEADING,
-                escape(body_line(row, index)).decode("latin-1"),
-            )
-        )
+        drawn = escape(body_line(row, index)).decode("latin-1")
+        lines.append(f"BT /F1 11 Tf 60 {HEIGHT - 170 - row * LEADING} Td ({drawn}) Tj ET\n")
     return "".join(lines).encode("latin-1")
 
 
@@ -179,7 +192,7 @@ def build_links(path: str) -> dict:
         return [left, top - 13, left + width, top]
 
     expected = []
-    per_page: "dict[int, list[bytes]]" = {index: [] for index in range(8)}
+    per_page: dict[int, list[bytes]] = {index: [] for index in range(8)}
 
     def add(page: int, rect, body: bytes, target: dict, note: str) -> None:
         per_page[page].append(link(rect, body))
@@ -568,16 +581,11 @@ def build_cropped(path: str) -> dict:
     pages = pdf.reserve()
     # Written in the page's own space, which the crop box does not move.
     lines = [
-        "BT /F1 24 Tf 100 %d Td (Cropped page) Tj ET\n" % (HEIGHT - 120),
+        f"BT /F1 24 Tf 100 {HEIGHT - 120} Td (Cropped page) Tj ET\n",
     ]
     for row in range(ROWS):
-        lines.append(
-            "BT /F1 11 Tf 100 %d Td (%s) Tj ET\n"
-            % (
-                HEIGHT - 170 - row * LEADING,
-                escape(body_line(row, 0)).decode("latin-1"),
-            )
-        )
+        drawn = escape(body_line(row, 0)).decode("latin-1")
+        lines.append(f"BT /F1 11 Tf 100 {HEIGHT - 170 - row * LEADING} Td ({drawn}) Tj ET\n")
     content = pdf.stream(b"<< >>", "".join(lines).encode("latin-1"))
 
     # The page number is reserved before the annotation, because the link's
@@ -706,19 +714,19 @@ def main() -> int:
     manifest = {}
     main_path = os.path.join(args.outdir, "links.pdf")
     manifest["links.pdf"] = build_links(main_path)
-    print("[OK] wrote %s" % main_path)
+    print(f"[OK] wrote {main_path}")
 
     rotated_path = os.path.join(args.outdir, "links-rotated.pdf")
     manifest["links-rotated.pdf"] = build_rotated(rotated_path)
-    print("[OK] wrote %s" % rotated_path)
+    print(f"[OK] wrote {rotated_path}")
 
     operands_path = os.path.join(args.outdir, "links-fit-operands.pdf")
     manifest["links-fit-operands.pdf"] = build_fit_operands(operands_path)
-    print("[OK] wrote %s" % operands_path)
+    print(f"[OK] wrote {operands_path}")
 
     cropped_path = os.path.join(args.outdir, "links-cropped.pdf")
     manifest["links-cropped.pdf"] = build_cropped(cropped_path)
-    print("[OK] wrote %s" % cropped_path)
+    print(f"[OK] wrote {cropped_path}")
 
     # Keyed by file name, and named `-corpus` rather than `-manifest`: the
     # viewer harness binds any `<fixture>-manifest.json` to its reading-order
@@ -727,7 +735,7 @@ def main() -> int:
     with open(manifest_path, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(manifest, handle, indent=2)
         handle.write("\n")
-    print("[OK] wrote %s" % manifest_path)
+    print(f"[OK] wrote {manifest_path}")
     return 0
 
 

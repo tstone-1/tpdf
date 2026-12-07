@@ -236,7 +236,7 @@ def main(
             print(f"[FAIL] {name} no longer carries {when} ({why}), so the exemption is stale")
             return 2
 
-    ahead: "list[str]" = []
+    ahead: list[str] = []
     scanned = 0
     for name in files:
         path = ROOT / name

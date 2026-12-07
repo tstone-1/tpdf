@@ -91,7 +91,7 @@ from installed_check import (
     window_titles,
 )
 from live_output import stream_results
-from update_check import buttons, close, copies, offered, offers, isolated_session, start
+from update_check import buttons, close, copies, isolated_session, offered, offers, start
 from update_log import SECOND_START_S, explain, offered_button, served_old
 
 # The checks a `--control edit-after` run must fail, and the one that a copy
@@ -189,8 +189,10 @@ def one_page_pdf() -> bytes:
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> "
-        b"/Contents 5 0 R >>",
+        (
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> "
+            b"/Contents 5 0 R >>"
+        ),
         b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
         b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
     ]

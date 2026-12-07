@@ -8,10 +8,11 @@ writes the edit. The app drives its own modal, requiring no OS Accessibility gra
 
 import argparse
 import os
-from pathlib import Path
 import signal
 import subprocess
 import tempfile
+from pathlib import Path
+
 from harness_launch import report
 from win_worker_exit import check_worker_exit
 

@@ -26,6 +26,8 @@ cleared, because the fuzzer's own accumulated inputs are worth more than the
 seeds and a script that tidied them away would throw that out on every run.
 """
 
+from __future__ import annotations
+
 import argparse
 import base64
 import binascii
@@ -143,7 +145,7 @@ def pdf_objects(objects: dict[int, bytes]) -> bytes:
     start = len(out)
     out += b"xref\n0 " + str(len(objects) + 1).encode() + b"\n0000000000 65535 f \n"
     for number in sorted(objects):
-        out += ("%010d 00000 n \n" % offsets[number]).encode()
+        out += f"{offsets[number]:010d} 00000 n \n".encode()
     out += (
         b"trailer\n<< /Size " + str(len(objects) + 1).encode() + b" /Root 1 0 R >>\n"
         b"startxref\n" + str(start).encode() + b"\n%%EOF\n"

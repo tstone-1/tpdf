@@ -119,6 +119,7 @@ def osa(script: str, timeout: float = 120) -> str:
         encoding="utf-8",
         errors="replace",
         timeout=timeout,
+        check=False,
     )
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip())
@@ -133,6 +134,7 @@ def screen_is_locked() -> bool:
         text=True,
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     return "CGSSessionScreenIsLocked" in out.stdout and "Yes" in "".join(
         line for line in out.stdout.splitlines() if "CGSSessionScreenIsLocked" in line
@@ -242,6 +244,7 @@ def qpdf_ok(path: Path) -> tuple[bool, str]:
         # document text like every other transcript here.
         encoding="utf-8",
         errors="replace",
+        check=False,
     )
     # A warning is exit 3 and is not a failure: the fixtures are generated and
     # several carry structures qpdf comments on. Exit 2 is a file it cannot read.

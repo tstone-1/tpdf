@@ -105,7 +105,7 @@ BASE64 = {
 
 def decode_vlq(segment: str) -> "list[int]":
     """Decodes one base64 VLQ segment into its signed fields."""
-    out: "list[int]" = []
+    out: list[int] = []
     value = 0
     shift = 0
     for char in segment:
@@ -134,14 +134,14 @@ def attribute(bundle: Path, sourcemap: Path) -> "tuple[dict, int, int]":
     if not sources:
         raise ValueError(f"{sourcemap} names no sources")
 
-    per: "dict[str, int]" = {}
+    per: dict[str, int] = {}
     unmapped = 0
     source_index = 0
 
     for line_no, encoded in enumerate(spec.get("mappings", "").split(";")):
         width = len(lines[line_no].encode("utf-16-le")) // 2 if line_no < len(lines) else 0
         column = 0
-        segments: "list[tuple[int, int | None]]" = []
+        segments: list[tuple[int, int | None]] = []
         for piece in encoded.split(","):
             if not piece:
                 continue
@@ -208,7 +208,7 @@ def declared_entry_points() -> "set[str]":
 
 def shared_importers() -> "list[str]":
     """Production modules importing a helper reserved for unattended checks."""
-    out: "list[str]" = []
+    out: list[str] = []
     for path in sorted(ROOT.glob("src/**/*")):
         if path.suffix not in (".ts", ".svelte") or path.name.endswith(".test.ts"):
             continue

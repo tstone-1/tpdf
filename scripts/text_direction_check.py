@@ -9,9 +9,9 @@ Each invocation loads PDFium in a separate process. No input fixture is retained
 
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 from pypdf import PdfWriter
 from pypdf.generic import (

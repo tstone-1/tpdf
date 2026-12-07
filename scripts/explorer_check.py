@@ -55,7 +55,7 @@ from ctypes import wintypes
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from installed_check import (  # noqa: E402
+from installed_check import (
     UNINSTALL_KEY,
     Checks,
     RanOut,

@@ -102,8 +102,10 @@ def unshipped(version: str, tag: str) -> list[str]:
     if version == tag:
         return []
     return [
-        f"The build pin is {version}, but the app ships pdfium-{tag} ({FETCH.name} TAG). "
-        "Publish the candidate's archives and move TAG and PINS there."
+        (
+            f"The build pin is {version}, but the app ships pdfium-{tag} ({FETCH.name} TAG). "
+            "Publish the candidate's archives and move TAG and PINS there."
+        )
     ]
 
 

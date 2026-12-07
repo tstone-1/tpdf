@@ -34,7 +34,9 @@ WINDOWS_MODULE = ROOT / "node_modules" / "@tauri-apps" / "cli-win32-x64-msvc"
 
 
 def pinned_folder() -> str:
-    found = re.findall(r"^\s*\$nsis = '([^']+)'\s*$", SCRIPT.read_text(encoding="utf-8"), re.M)
+    found = re.findall(
+        r"^\s*\$nsis = '([^']+)'\s*$", SCRIPT.read_text(encoding="utf-8"), re.MULTILINE
+    )
     if len(found) != 1:
         raise SystemExit(
             f"[FAIL] expected one `$nsis = '...'` line in {SCRIPT.name}, found {len(found)}"
