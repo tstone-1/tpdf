@@ -49,10 +49,9 @@ import json
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Sequence
 from pathlib import Path
-
-import tomllib
 
 CONFIG = Path(".cargo/audit.toml")
 

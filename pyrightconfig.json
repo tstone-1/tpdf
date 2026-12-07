@@ -5,7 +5,9 @@
   "exclude": ["**/__pycache__", "**/node_modules", "api/python/build"],
   // Scripts import their neighbours by name, as they do when run from their folder.
   "extraPaths": ["scripts", "testdata"],
-  // BUILD.md gives Python 3.9 as the floor for scripts/.
-  "pythonVersion": "3.9",
-  "typeCheckingMode": "standard"
+  // BUILD.md gives Python 3.11 as the floor for the scripts.
+  "pythonVersion": "3.11",
+  "typeCheckingMode": "standard",
+  // The client declares 3.10 to those who install it (api/python/pyproject.toml).
+  "executionEnvironments": [{ "root": "api/python", "pythonVersion": "3.10" }]
 }

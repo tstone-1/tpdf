@@ -267,7 +267,7 @@ the menu bar five times and once showing an unmarked page beside an empty mark l
 |------|-------|
 | Rust (stable, via rustup) | `rustup update`. Do not install a second toolchain through Homebrew. |
 | Node 26 and npm | |
-| Python 3.9+ | Only for `scripts/`; not a runtime dependency of tpdf. |
+| Python 3.11+ | Only for `scripts/`; not a runtime dependency of tpdf. The first gate reads TOML with `tomllib`, and `scripts/gates.py` says so on an older one. The client in `api/python` declares 3.10 to those who install it. |
 | `uv` | For the test fixtures that need `fontTools` or `pyhanko`, and for the `ruff` gate: `scripts/run_ruff.py` fetches the pinned Ruff through it where the Python that runs the gates has none. |
 | `qpdf` | Not needed to build or run tpdf, and **required** for the hostile corpus — `testdata/make_hostile_pdf.py` shells out to it, so without it there is no `hostile-manifest.json` and `sanitize-rewrite` cannot start. Also the structural oracle for spike 0.4. On Windows the winget package needs elevation; the release's `msvc64.zip` unpacks anywhere and needs none. |
 
@@ -2091,8 +2091,8 @@ starts at 0 and increments within the month.
    ```
 
    Both probes refuse an already running bundle identifier and target only the PID they
-   launched. `save_check.py` needs Python 3.10 or later, and over ssh `python3` is the
-   system's 3.9 unless `/opt/homebrew/bin` comes first on `PATH`; on 3.9 it stops at a
+   launched. The scripts need Python 3.11 or later, and over ssh `python3` is the
+   system's 3.9 unless `/opt/homebrew/bin` comes first on `PATH`; on 3.9 `save_check.py` stops at a
    `TypeError` about `ignore_cleanup_errors` before it starts anything. Use a separately identified test bundle when the installed app is open.
 
    **A timeout from `osascript` on the second Mac is `System Events` having hung, not the

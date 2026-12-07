@@ -15,7 +15,7 @@ value that may be `null` says so with `| None`.
 
 from __future__ import annotations
 
-from typing import Literal, TypedDict, Union
+from typing import Literal, TypedDict
 
 __all__ = [
     "REPORTS",
@@ -259,9 +259,7 @@ CommentKind = Literal[
 # for a multiple-selection list; None for kind "other". A list of option
 # indices, counted from 0, for a selection on a field that is not a radio group
 # or a choice, a shape a damaged form can have.
-# Union rather than `|`: this alias is evaluated at import, and the type check reads
-# this package as Python 3.9.
-FieldValue = Union[str, bool, list[str], list[int], None]
+FieldValue = str | bool | list[str] | list[int] | None
 
 
 # --- Errors ----------------------------------------------------------------

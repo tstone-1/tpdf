@@ -43,17 +43,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "scripts/pdfium_build.json"
 
 
-def hash_stream(stream, name):
-    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
-    hashed = hashlib.new(name)
-    for block in iter(lambda: stream.read(1 << 20), b""):
-        hashed.update(block)
-    return hashed
-
-
 def digest(path):
     with path.open("rb") as handle:
-        return hash_stream(handle, "sha256").hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def write_json(path, value):

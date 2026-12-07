@@ -183,6 +183,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CARGO_MANIFEST = str(ROOT / "src-tauri" / "Cargo.toml")
 
+#: The oldest Python the scripts run on (`BUILD.md`, *Prerequisites*), which
+#: `ruff.toml` and `pyrightconfig.json` name as well.
+FLOOR = (3, 11)
+
 
 def npm() -> str:
     """Resolves npm, which is `npm.cmd` on Windows and not on PATH as `npm`."""
@@ -572,6 +576,14 @@ def linux_memory_gib() -> int:
 
 def main() -> int:
     """Parses arguments, runs the selected gates, prints a summary."""
+    # Said here, once: on an older Python the first gate otherwise dies at
+    # `import tomllib`, which names a module and not the cause. Over ssh a
+    # Mac's `python3` is the system's 3.9 unless Homebrew comes first on PATH.
+    if sys.version_info < FLOOR:
+        found = ".".join(str(part) for part in sys.version_info[:3])
+        wanted = ".".join(str(part) for part in FLOOR)
+        print(f"[FAIL] the gates need Python {wanted} or later, and this is {found}")
+        return 1
     all_gates = gates()
     names = [name for name, _, _ in all_gates]
 

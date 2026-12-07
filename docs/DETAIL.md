@@ -525,7 +525,7 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   directive must not depend on which line the formatter puts its target on. Measured before
   and after the reformat: the whole frontend table gave the same verdict line for every row.
 - `ruff` — Ruff over every Python file (`scripts/run_ruff.py`; `--write` formats and applies
-  the safe fixes): its default rules and its formatter, for Python 3.9 at a width of 100
+  the safe fixes): its default rules and its formatter, for Python 3.11 at a width of 100
   (`ruff.toml`). The script runs the one version `scripts/fixture-tools.txt` pins, from the
   interpreter that runs the gates where that has it (a runner) and through `uv` otherwise, and
   fails where neither does: two versions of a formatter disagree about layout. Adopted on
@@ -541,7 +541,7 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   it failed when a fix wrote `re.M` out as `re.MULTILINE`. A rule silenced on one line has
   `# noqa:` with its code and its reason.
 - `pyright` — Pyright over the same files (`scripts/run_pyright.py`, `pyrightconfig.json`):
-  standard mode at Python 3.9, run three times, as macOS, Windows and Linux. Pyright checks only
+  standard mode at Python 3.11, run three times, as macOS, Windows and Linux. Pyright checks only
   the `sys.platform` branch of the platform it is told it runs on, so one run reads a third of
   a harness's platform code and three read all of it from any machine. A script for one
   platform is named in the runner's `ONLY` table and checked as that platform alone; a script
@@ -551,10 +551,13 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   what Pyright found would differ between them. The packages whose unresolved import is
   expected are the runner's `THIRD_PARTY` table, and any other unresolved import is a finding.
   Both tables fail the gate on an entry that matches nothing. Pyright is the npm package
-  `package-lock.json` pins. Adopted on 2026-12-07 from 185 findings. The version it is given is
-  not a full check of the floor: at 3.9 it reported `hashlib.file_digest` and a `X | Y` evaluated
-  at run time, and it passed `import tomllib` (3.11, in `check_toolchain.py` and
-  `check_cargo_audit.py`) and `zip(strict=True)` (3.10), measured with a file holding only those.
+  `package-lock.json` pins. Adopted on 2026-12-07 from 185 findings. The floor is 3.11 for the
+  scripts and 3.10 for the client under `api/python`, which declares that to those who install
+  it; `ruff.toml` and `pyrightconfig.json` both say so, and `scripts/gates.py` refuses an older
+  Python by name. `BUILD.md` gave 3.9 until that day, when the first gate had long needed 3.11
+  for `tomllib`. The version Pyright is given is not a full check of a floor: set to 3.9 it
+  reported `hashlib.file_digest` and a `X | Y` evaluated at run time, and it passed
+  `import tomllib` and `zip(strict=True)` (3.10), measured with a file holding only those.
 - `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
   dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
   so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`

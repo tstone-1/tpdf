@@ -127,14 +127,6 @@ def tested_packages(run_id):
     return [package for report in reports for package in report["packages"]]
 
 
-def hash_stream(stream, name):
-    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
-    hashed = hashlib.new(name)
-    for block in iter(lambda: stream.read(1 << 20), b""):
-        hashed.update(block)
-    return hashed
-
-
 def download_asset(asset, destination):
     """Read the selected draft asset by ID, including before its public URL exists."""
     with destination.open("wb") as output:
@@ -151,7 +143,7 @@ def download_asset(asset, destination):
             timeout=300,
         )
     with destination.open("rb") as received:
-        if "sha256:" + hash_stream(received, "sha256").hexdigest() != asset["digest"]:
+        if "sha256:" + hashlib.file_digest(received, "sha256").hexdigest() != asset["digest"]:
             raise RuntimeError(f"{destination.name} differs from its listed digest")
 
 

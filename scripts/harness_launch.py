@@ -28,7 +28,8 @@ from __future__ import annotations
 
 import re
 import subprocess
-from typing import Callable, NamedTuple
+from collections.abc import Callable
+from typing import NamedTuple
 
 #: The reporters' last line: `N/M checks passed`. Matched at the start of a line
 #: rather than anywhere, because a detail string can quote one.

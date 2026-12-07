@@ -31,10 +31,9 @@ import os
 import statistics
 import subprocess
 import sys
-from typing import Optional
 
 # One run of one variant: its milestone list, or None if the launch failed.
-Marks = Optional[list[tuple[str, float]]]
+Marks = list[tuple[str, float]] | None
 
 
 def parse_variant(spec: str) -> "tuple[str, dict[str, str]]":

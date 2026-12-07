@@ -40,6 +40,7 @@ reported as one.
 
 import argparse
 import hashlib
+import itertools
 import json
 import math
 import statistics
@@ -145,17 +146,9 @@ def classify(verdict):
     return "other"
 
 
-def hash_stream(stream, name):
-    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
-    hashed = hashlib.new(name)
-    for block in iter(lambda: stream.read(1 << 20), b""):
-        hashed.update(block)
-    return hashed
-
-
 def digest(path):
     with path.open("rb") as stream:
-        return hash_stream(stream, "sha256").hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def measure(probe, source, agree_every):
@@ -478,7 +471,7 @@ def tag_blocks(rows):
     for chain in grouped.values():
         chain.sort(key=lambda s: (s.baseline, s.left))
         pitches = [
-            b.baseline - a.baseline for a, b in zip(chain, chain[1:]) if b.baseline > a.baseline
+            b.baseline - a.baseline for a, b in itertools.pairwise(chain) if b.baseline > a.baseline
         ]
         out.append((chain, pitches))
     return out

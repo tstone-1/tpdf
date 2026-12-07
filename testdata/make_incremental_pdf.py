@@ -78,6 +78,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from datetime import UTC
+
 from make_text_pdf import HEIGHT, WIDTH, Pdf, escape
 
 # 300 dpi over US Letter. One page is 2550 * 3300 bytes = 8.0 MiB uncompressed,
@@ -259,7 +261,7 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
     except ImportError:
         return False
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from asn1crypto import keys as asn1_keys
     from asn1crypto import x509 as asn1_x509
@@ -269,7 +271,7 @@ def sign(source: bytes, out_path: str, certify: "int | None") -> bool:
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "tpdf spike 0.6 test signer")])
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cert = (
         x509.CertificateBuilder()
         .subject_name(name)
@@ -337,7 +339,7 @@ def _chain(common_name: str, issuer=None, not_before=None, not_after=None):
     that makes "take the first certificate rather than the signer's" a mistake a
     test can see.
     """
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
@@ -345,7 +347,7 @@ def _chain(common_name: str, issuer=None, not_before=None, not_after=None):
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, common_name)])
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     authority = issuer is not None
     builder = (
         x509.CertificateBuilder()
@@ -559,7 +561,7 @@ def sign_long_term(source: bytes, out_path: str) -> bool:
     except ImportError:
         return False
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from asn1crypto import crl as asn1_crl
     from asn1crypto import keys as asn1_keys
@@ -570,7 +572,7 @@ def sign_long_term(source: bytes, out_path: str) -> bool:
     from cryptography.hazmat.primitives.asymmetric import rsa
     from cryptography.x509 import ocsp
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     def usage(authority: bool):
         return x509.KeyUsage(
@@ -785,7 +787,7 @@ def sign_variant(source: bytes, out_path: str, key_kind: str, pss: bool, md: str
     except ImportError:
         return False
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from asn1crypto import keys as asn1_keys
     from asn1crypto import x509 as asn1_x509
@@ -799,7 +801,7 @@ def sign_variant(source: bytes, out_path: str, key_kind: str, pss: bool, md: str
     else:
         key = ec.generate_private_key(ec.SECP256R1() if key_kind == "p256" else ec.SECP384R1())
     name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, f"tpdf {key_kind} test signer")])
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cert = (
         x509.CertificateBuilder()
         .subject_name(name)

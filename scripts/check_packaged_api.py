@@ -37,17 +37,9 @@ def one(paths, description: str) -> Path:
     return found[0].resolve()
 
 
-def hash_stream(stream, name):
-    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
-    hashed = hashlib.new(name)
-    for block in iter(lambda: stream.read(1 << 20), b""):
-        hashed.update(block)
-    return hashed
-
-
 def digest(path: Path) -> str:
     with path.open("rb") as stream:
-        return hash_stream(stream, "sha256").hexdigest()
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def run(argv, *, cwd: Path, env=None, timeout=180) -> subprocess.CompletedProcess:
@@ -229,7 +221,7 @@ def appimage_update(image: Path, version: str) -> str:
         header, _, blocks = output.read_bytes().partition(b"\n\n")
         fields = header.decode("ascii").splitlines()
         with image.open("rb") as stream:
-            checksum = hash_stream(stream, "sha1").hexdigest()
+            checksum = hashlib.file_digest(stream, "sha1").hexdigest()
         for key, value in [
             ("Filename", image.name),
             ("URL", image.name),

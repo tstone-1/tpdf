@@ -7,14 +7,19 @@
 # The rule set is Ruff's default. A rule switched off here, or silenced on one
 # line with `# noqa: CODE`, says why beside it.
 
-# BUILD.md gives Python 3.9 as the floor for scripts/.
-target-version = "py39"
+# BUILD.md gives Python 3.11 as the floor for the scripts: the first gate reads
+# TOML with `tomllib`. The client under api/python declares 3.10 to those who
+# install it (its pyproject.toml), and is held to that below.
+target-version = "py311"
 # The same width as Prettier has for src/ (.prettierrc.json).
 line-length = 100
 # Ruff also formats the Python blocks of a Markdown file. The documents keep
 # their hand layout, as they do under Prettier (.prettierignore), and the
 # `api` gate holds README.md's examples against the command-line samples.
 extend-exclude = ["*.md"]
+
+[per-file-target-version]
+"api/python/**" = "py310"
 
 [format]
 # The mutation tables are data in a hand layout: a row is a name, a file, an
