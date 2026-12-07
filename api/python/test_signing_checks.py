@@ -60,9 +60,9 @@ class SigningCheckTests(unittest.TestCase):
             approval = approvals[0]
             approval.update(covers_whole_file=True, appended_bytes=0)
             pdf.verify.return_value = report
-            self.assertTrue(
-                checked_approval(pdf, path, original, "SYNTHETIC")["timestamp"]["attested"]
-            )
+            stamp = checked_approval(pdf, path, original, "SYNTHETIC")["timestamp"]
+            assert stamp is not None
+            self.assertTrue(stamp["attested"])
             for bad in [
                 {"integrity": {"verdict": "altered"}},
                 {"covers_whole_file": False},

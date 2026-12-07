@@ -1,5 +1,8 @@
 """Controls for the remote checkout and for observations used by platform checks."""
 
+from __future__ import annotations
+
+import argparse
 import io
 import json
 import os
@@ -11,7 +14,6 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, timedelta
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import check_classified
@@ -172,7 +174,10 @@ class Observations(unittest.TestCase):
                 if payload:
                     (folder / "tpdf.exe").touch()
                 registry = {installed_check.UNINSTALL_KEY: "installed" if registered else None}
-                before = {installed_check.APP_KEY: None, installed_check.PDF_CLASS: None}
+                before: dict[str, str | None] = {
+                    installed_check.APP_KEY: None,
+                    installed_check.PDF_CLASS: None,
+                }
                 checks = installed_check.Checks()
                 with (
                     patch.object(installed_check, "bounded", return_value=code),
@@ -305,7 +310,9 @@ class RemoteCheckout(unittest.TestCase):
     def test_standard_and_store_installer_names_carry_the_version(self):
         for name in ("tpdf_12.3.4_x64-setup.exe", "tpdf_12.3.4_store-x64-setup.exe"):
             with self.subTest(name=name):
-                self.assertEqual(windows.INSTALLER.fullmatch(name).group(1), "12.3.4")
+                found = windows.INSTALLER.fullmatch(name)
+                assert found is not None, name
+                self.assertEqual(found.group(1), "12.3.4")
         for name in (
             "tpdf_store-x64-setup.exe",
             "tpdf_12.3.4_store-arm64-setup.exe",
@@ -320,8 +327,8 @@ class RemoteCheckout(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.clone = self.root / "clone"
         self.tree = self.root / "clone-check"
-        self.run = self.root / "clone-check-run" / windows.RUN_ID
-        self.run.mkdir(parents=True)
+        self.run_dir = self.root / "clone-check-run" / windows.RUN_ID
+        self.run_dir.mkdir(parents=True)
         self.clone.mkdir()
         git(self.clone, "init", "-q", "-b", "main")
         (self.clone / "sample").write_text("committed")
@@ -385,21 +392,21 @@ osascript() {
 }
 """
         done = subprocess.run(
-            ["zsh", "-c", setup + script + "kill -TERM $$", "check", self.run],
+            ["zsh", "-c", setup + script + "kill -TERM $$", "check", self.run_dir],
             capture_output=True,
             timeout=8,
             check=False,
         )
         self.assertEqual(done.returncode, 2)
         self.assertEqual(
-            (self.run / "events").read_text().splitlines(),
+            (self.run_dir / "events").read_text().splitlines(),
             ["hidden App One", "hidden App Two", "shown App One", "shown App Two"],
         )
-        self.assertFalse((self.run / "staged").exists())
+        self.assertFalse((self.run_dir / "staged").exists())
 
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_interrupt_after_bootstrap_unloads_only_the_owned_job(self):
-        args = SimpleNamespace(
+        args = argparse.Namespace(
             only=[], pictures=False, phase=None, voiceover=False, clone="repo", timeout=15, wrap=""
         )
         receiver = run_on_mac.remote(args, "abc", "", "test-run")
@@ -413,21 +420,22 @@ sleep() { kill -TERM $$; }
 stop() { exit 3; }
 """
         done = subprocess.run(
-            ["zsh", "-c", setup + block, "check", self.run],
+            ["zsh", "-c", setup + block, "check", self.run_dir],
             capture_output=True,
             timeout=8,
             check=False,
         )
         self.assertEqual(done.returncode, 2, done.stderr)
-        domain = f"gui/{os.getuid()}"
+        # Mac only, by the skipUnless above, which the checker does not read.
+        domain = f"gui/{os.getuid()}"  # pyright: ignore[reportAttributeAccessIssue]
         self.assertEqual(
-            (self.run / "events").read_text().splitlines(),
+            (self.run_dir / "events").read_text().splitlines(),
             [
-                f"bootstrap {domain} {self.run}/job.plist",
+                f"bootstrap {domain} {self.run_dir}/job.plist",
                 f"bootout {domain}/com.tpdf.windowchecks.test-run",
             ],
         )
-        self.assertFalse((self.run / "app").exists())
+        self.assertFalse((self.run_dir / "app").exists())
 
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_mac_checkout_refuses_stale_and_unrelated_trees(self):
@@ -450,7 +458,7 @@ stop() { exit 3; }
 
     @unittest.skipUnless(shutil.which("pwsh") or os.name == "nt", "PowerShell required")
     def test_a_second_windows_check_cannot_acquire_the_first_ones_lock(self):
-        lock = self.run.parent / "worktree.lock"
+        lock = self.run_dir.parent / "worktree.lock"
         # A separate process owns the actual FileShare.None handle through the second checkout.
         owner = self.root / "owner.ps1"
         owner.write_text(
@@ -471,6 +479,8 @@ stop() { exit 3; }
             stdout=subprocess.PIPE,
             text=True,
         ) as held:
+            # A pipe, as asked for above.
+            assert held.stdout is not None
             try:
                 self.assertEqual(held.stdout.readline().strip(), "locked")
                 self.assertIn("cannot lock", self.powershell(self.script()))
@@ -499,7 +509,7 @@ stop() { exit 3; }
         prepare = (
             f"""Set-Alias python '{sys.executable}'
 function Stop-Run($why, $code) {{ throw $why }}
-$clone = '{self.clone}'; $run = '{self.run}'; $runs = '{self.run.parent}'
+$clone = '{self.clone}'; $run = '{self.run_dir}'; $runs = '{self.run_dir.parent}'
 Set-Location -LiteralPath '{self.tree}'
 """
             + windows.FIXTURES

@@ -132,6 +132,9 @@ def window_of(pid: int, script: Path, deadline: float) -> int:
 
 def windows_window_of(pid: int, deadline: float) -> int:
     """The tallest visible top-level window the process owns."""
+    # Called only on Windows; the test is what lets the checker read what follows.
+    if sys.platform != "win32":
+        raise SystemExit("[FAIL] windows_window_of runs on Windows only")
     import ctypes
     from ctypes import wintypes
 

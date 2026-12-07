@@ -48,6 +48,8 @@ darwin, so on Windows nothing here protects against an *occluded* window --- and
 Chromium throttles those too. Keep the window visible; see the trap.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

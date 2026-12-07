@@ -45,7 +45,7 @@ def pinned_folder() -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--module", type=Path, help="a Windows CLI .node file to read")
     args = parser.parse_args()
 

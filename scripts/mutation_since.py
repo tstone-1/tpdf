@@ -169,11 +169,11 @@ def select(
 
 def apply(
     mutations, ref: str, prefix: str = "", sources=None, label: str = "source", root: Path = ROOT
-) -> tuple[list, int] | None:
+) -> tuple[list, int]:
     """`select`, printed, with the exit code a caller should use on refusal.
 
-    Returns `None` to mean *carry on with what you had*, so a caller writes one
-    `if ref:` and no branching on how the flag failed. The three harnesses reach
+    Always a list and a code, never `None`, so a caller writes one `if ref:`
+    and no branching on how the flag failed. The three harnesses reach
     this identically, and reaching it identically is the point: the first
     version of this lived in one of them, and the split is what `BUILD.md`
     called lopsided.
@@ -357,7 +357,7 @@ def pick_near(
                 )
             except mutation_anchor.AnchorError:
                 found = None
-            if found is None:
+            if found is None or text is None:
                 # Not there, or not in one place: not shown to be far from the
                 # change either, so it is run, as below.
                 near = True
@@ -375,7 +375,7 @@ def pick_near(
         elif ranges:
             text = text_of(path)
             at = text.find(mutation.before) if text is not None else -1
-            if at < 0:
+            if at < 0 or text is None:
                 # A target that cannot be found is not shown to be far from
                 # the change, so it is run.
                 near = True

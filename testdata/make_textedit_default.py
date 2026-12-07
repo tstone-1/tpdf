@@ -23,7 +23,7 @@ rows, codes = [], {}
 for code, name in enumerate(encodings["StandardEncoding"]):
     point = _glyphname2unicode.get(name)
     supported = point is not None and (32 <= point <= 126 or 160 <= point <= 255)
-    text = chr(point) if supported else None
+    text = chr(point) if supported and point is not None else None
     width = widthsByFontGlyph["Helvetica"][name] if supported else None
     rows.append(
         {"code": code, "text": text, "width": width, "encoded": [code] if supported else None}

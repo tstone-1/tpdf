@@ -376,12 +376,15 @@ def build_hostile(path: str) -> dict:
     #
     # A's /Next points at B and B's /Next points back at A, so the child list of
     # "Sibling cycle" has no end.
-    pdf.objects[cycle_b.number - 1] = pdf.objects[cycle_b.number - 1].replace(
-        b" >>", b" /Next %d 0 R >>" % cycle_a.number
-    )
+    # Every object named here was emitted by build_outline above, so none is None.
+    emitted = pdf.objects[cycle_b.number - 1]
+    assert emitted is not None
+    pdf.objects[cycle_b.number - 1] = emitted.replace(b" >>", b" /Next %d 0 R >>" % cycle_a.number)
     # The child's /First points at its own grandparent, so descending never
     # gets deeper --- it gets back to where it started.
-    pdf.objects[ancestor_child.number - 1] = pdf.objects[ancestor_child.number - 1].replace(
+    emitted = pdf.objects[ancestor_child.number - 1]
+    assert emitted is not None
+    pdf.objects[ancestor_child.number - 1] = emitted.replace(
         b" >>",
         b" /First %d 0 R /Last %d 0 R /Count 1 >>" % (roots[1].number, roots[1].number),
     )

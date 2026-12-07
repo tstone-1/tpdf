@@ -68,7 +68,7 @@ def wsl_path(path: pathlib.Path) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument(
         "--distro", default="Ubuntu-24.04", help="WSL distribution (default: %(default)s)"
     )

@@ -455,7 +455,7 @@ def main() -> int:
     """Parses arguments and dispatches to install or check."""
     repo_root = Path(__file__).resolve().parent.parent
 
-    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     parser.add_argument(
         "--platform",
         choices=sorted(PINS),

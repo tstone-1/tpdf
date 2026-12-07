@@ -631,6 +631,8 @@ def editable_symbolic(
         if span:
             objects[5] = stream(content.replace(b"/P <<", b"/Span <<"))
             objects[13] = objects[13].replace(b"/S /NonStruct", b"/S /Span /Lang (de-DE)")
+    # The table's border; `header` and `pptx` imply `table` and draw it too.
+    border = b"/Table <</MCID 1>> BDC 40 120 100 1 re f EMC "
     if table:
         objects[10] = b"<< /S /Document /P 9 0 R /K 13 0 R >>"
         objects[11] = (
@@ -639,7 +641,6 @@ def editable_symbolic(
         objects[12] = b"<< /Nums [0 [11 0 R 13 0 R]] >>"
         objects[13] = b"<< /S /Table /P 10 0 R /Pg 3 0 R /K [1 14 0 R] >>"
         objects[14] = b"<< /S /TR /P 13 0 R /K 11 0 R >>"
-        border = b"/Table <</MCID 1>> BDC 40 120 100 1 re f EMC "
         objects[5] = stream(border + content.replace(b"/P <<", b"/TD <<"))
     if pptx:
         objects[9] = (

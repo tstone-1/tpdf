@@ -914,6 +914,79 @@ MUTATIONS = [
         red=True,
         says="a range instead of a pin is accepted",
     ),
+    # --- the pyright gate -------------------------------------------------------
+    # The runner is its own subject here: it is one of the files Pyright reads,
+    # and an edit to it changes no other gate's result.
+    Mutation(
+        "pyright: a value of the wrong type",
+        "pyright",
+        "scripts/run_pyright.py",
+        "ROOT = Path(__file__).resolve().parent.parent",
+        "ROOT: int = Path(__file__).resolve().parent.parent",
+        red=True,
+        says="[reportAssignmentType]",
+    ),
+    Mutation(
+        # What the three runs are for: an error in the Windows branch, found
+        # on whichever machine runs the gate.
+        "pyright: an error only the Windows branch holds",
+        "pyright",
+        "scripts/run_pyright.py",
+        '        bin_folder = "Scripts" if sys.platform == "win32" else "bin"\n',
+        '        bin_folder = "Scripts" if sys.platform == "win32" else "bin"\n'
+        '        if sys.platform == "win32":\n'
+        "            bin_folder = bin_folder.nothing()\n",
+        red=True,
+        says="[reportAttributeAccessIssue] (as Windows)",
+    ),
+    Mutation(
+        "pyright: a misspelt neighbour is not taken for a third-party package",
+        "pyright",
+        # Not the runner: an import it cannot resolve stops it before it reads anything.
+        "scripts/run_ruff.py",
+        "import argparse\nimport re\n",
+        "import argparse\nimport tabs_chek\nimport re\n",
+        red=True,
+        says='Import "tabs_chek" could not be resolved',
+    ),
+    Mutation(
+        "pyright: a third-party package nothing imports stays in the table",
+        "pyright",
+        "scripts/run_pyright.py",
+        '        "websocket",\n',
+        '        "websocket",\n        "zzz_nothing",\n',
+        red=True,
+        says="THIRD_PARTY names zzz_nothing, which no file imports",
+    ),
+    Mutation(
+        "pyright: a file with no platform finding is named for one platform",
+        "pyright",
+        "scripts/run_pyright.py",
+        '    "scripts/win_worker_exit.py": "Windows",\n',
+        '    "scripts/win_worker_exit.py": "Windows",\n    "scripts/gates.py": "Windows",\n',
+        red=True,
+        says="ONLY names scripts/gates.py, which has no finding as another platform",
+    ),
+    Mutation(
+        # The table is what keeps a Windows script green on the other two, so
+        # without its entry the script's findings come back, and only there.
+        "pyright: a Windows script is checked as every platform",
+        "pyright",
+        "scripts/run_pyright.py",
+        '    "scripts/win_worker_exit.py": "Windows",\n',
+        "",
+        red=True,
+        says='"WinError" is not a known attribute of module "ctypes" [reportAttributeAccessIssue] (as Darwin, Linux)',
+    ),
+    Mutation(
+        "pyright: every unresolved import is taken for a third-party package",
+        "pyright",
+        "scripts/run_pyright.py",
+        "        if package in third_party:",
+        "        if package:",
+        red=True,
+        says="self-test: the Mac run keeps",
+    ),
 ]
 
 

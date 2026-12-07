@@ -26,7 +26,9 @@ import sys
 
 import matplotlib
 from pdfminer.fontmetrics import FONT_METRICS
-from reportlab.pdfbase import _fontdata
+
+# The reportlab stubs the checker ships leave out this private module.
+from reportlab.pdfbase import _fontdata  # pyright: ignore[reportAttributeAccessIssue]
 
 FONTS = [
     "Helvetica",
@@ -156,6 +158,8 @@ def render():
     # renderer also needs all four edges of Helvetica's glyphs.
     lines.append("type Overhangs = &'static [(u8, i16, i16)];")
     lines.append("pub(super) const OVERHANGS: [Overhangs; 12] = [")
+    # Filled on the Helvetica pass; FONTS names Helvetica.
+    helvetica_ink = []
     for font in FONTS:
         boxes = {}
         for row in (AFM / f"{font}.afm").read_text(encoding="latin-1").splitlines():

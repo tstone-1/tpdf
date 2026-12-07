@@ -411,7 +411,7 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("binary", nargs="?", type=Path, default=DEFAULT_BINARY)
     parser.add_argument(
         "--pdf",

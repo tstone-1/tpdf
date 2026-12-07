@@ -109,7 +109,7 @@ def review_history(record):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--since", type=date.fromisoformat, help="include reviews from this date")
     parser.add_argument(
         "--list",

@@ -97,6 +97,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.machinery
 import importlib.util
 import json
 import os
@@ -184,7 +185,9 @@ def load(path: str):
     """The module, imported for its `MUTATIONS` table alone."""
     name = Path(path).stem
     spec = importlib.util.spec_from_file_location(name, ROOT / path)
-    if spec is None or spec.loader is None:
+    # A `.py` path always gets a SourceFileLoader; testing for it rather than for
+    # None is what shows the checker that `exec_module` is there.
+    if spec is None or not isinstance(spec.loader, importlib.machinery.SourceFileLoader):
         raise SystemExit(f"[FAIL] cannot import {path}")
     module = importlib.util.module_from_spec(spec)
     # Registered before exec, as in `check_mutation_anchors.py`: `@dataclass`
@@ -942,7 +945,7 @@ def collect(only_table: str | None = None):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     parser.add_argument(
         "--all",
         action="store_true",

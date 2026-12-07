@@ -113,7 +113,9 @@ def check(before, after):
                 distance += (
                     sum(
                         float(font["/Widths"][byte - font["/FirstChar"]])
-                        for byte in part.original_bytes
+                        # pypdf hands text back as TextStringObject, a str that
+                        # keeps its bytes; pypdf is unknown to the checker.
+                        for byte in part.original_bytes  # pyright: ignore[reportAttributeAccessIssue]
                     )
                     * 12
                     / 1000

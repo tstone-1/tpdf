@@ -16,9 +16,17 @@ import tempfile
 from pathlib import Path
 
 
+def hash_stream(stream, name):
+    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
+    hashed = hashlib.new(name)
+    for block in iter(lambda: stream.read(1 << 20), b""):
+        hashed.update(block)
+    return hashed
+
+
 def digest(path):
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        return hash_stream(stream, "sha256").hexdigest()
 
 
 def validate(report):

@@ -394,6 +394,8 @@ def main() -> int:
         for name in chosen:
             before = artifacts_of(name)
             code = run(name, args.seconds, background=False, fork=args.fork)
+            # In the foreground `run` waits and returns the exit code.
+            assert isinstance(code, int)
             new_artifacts = sorted(artifacts_of(name) - before)
             for artifact in new_artifacts:
                 print(f"[FAIL] new artifact: artifacts/{name}/{artifact}")
@@ -425,6 +427,8 @@ def main() -> int:
     print(f"[OK] {len(started)} target(s) started; they stop after {args.seconds}s each")
     failed = 0
     for name, process in started:
+        # In the background `run` returns the started process.
+        assert isinstance(process, subprocess.Popen)
         code = process.wait()
         new_artifacts = sorted(artifacts_of(name) - before[name])
         # **Two observables, because neither covers the other.** A non-zero exit

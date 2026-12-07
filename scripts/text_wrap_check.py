@@ -383,7 +383,9 @@ def self_test():
         request.write_text(json.dumps([{"original": "xyz", "replacement": "xyzQ"}]))
         try:
             for name, after, expect in cases:
-                glyphs = lambda path, page, after=after: source if path == "source" else after
+                # A stand-in with shorter rows than pdfplumber's; `overlaps`, the
+                # one reader of the fifth field, is swapped out on the next line.
+                glyphs = lambda path, page, after=after: source if path == "source" else after  # pyright: ignore[reportAssignmentType]
                 overlaps = lambda chars: 0
                 try:
                     compare("source", "saved", 0, request)

@@ -567,7 +567,8 @@ def after_await(
     for match in re.finditer(r"(?<![\w.$])await(?![\w$])", code):
         at = match.start()
         work = [g for g in guards if g[2] == "asDocument(" and g[0] < at < g[1]]
-        if work and scope_of(at) and scope_of(at).body[0] > work[0][0]:
+        inner = scope_of(at) if work else None
+        if work and inner and inner.body[0] > work[0][0]:
             other.append(
                 f"line {line_of(code, at, first_line)}: an `await` inside asDocument(...); "
                 "the variables are the focused document's again after it"
@@ -580,7 +581,10 @@ def after_await(
         # What is awaited is called before the wait: `await viewer.text()`
         # reads `viewer` first. Its arguments are not excused, since a function
         # among them runs whenever the callee chooses.
-        begin = re.compile(r"await\s+[\w$.?]*").match(code, at).end()
+        awaited = re.compile(r"await\s+[\w$.?]*").match(code, at)
+        # `at` is where the `await` matched above, so this matches there too.
+        assert awaited is not None
+        begin = awaited.end()
         for a, b in loops:
             if scope.body[0] <= a <= at <= b:
                 begin = min(begin, a)

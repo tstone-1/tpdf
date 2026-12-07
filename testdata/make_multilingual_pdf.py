@@ -93,6 +93,8 @@ Usage:
     uv run --with fonttools testdata/make_multilingual_pdf.py [outdir]
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -180,7 +182,7 @@ def visual_order(text: str) -> str:
     import unicodedata
 
     #: True for right-to-left, False for left-to-right, None for a neutral.
-    def strength(char: str) -> "bool | None":
+    def strength(char: str) -> bool | None:
         kind = unicodedata.bidirectional(char)
         if kind in ("R", "AL", "AN"):
             return True
@@ -242,7 +244,7 @@ class Line:
     """One line of text, and what it is there to discriminate."""
 
     def __init__(
-        self, name: str, text: str, note: str = "", extracts_as: "str | None" = None
+        self, name: str, text: str, note: str = "", extracts_as: str | None = None
     ) -> None:
         """Records a line without laying it out yet.
 
@@ -286,7 +288,7 @@ class Line:
 class Page:
     """One page: a script or a property, its lines, and the font that covers it."""
 
-    def __init__(self, name: str, purpose: str, lines: "list[Line]", rtl: bool = False) -> None:
+    def __init__(self, name: str, purpose: str, lines: list[Line], rtl: bool = False) -> None:
         """Records a page. The font is chosen later, once coverage is known."""
         self.name = name
         self.purpose = purpose
@@ -446,12 +448,12 @@ def astral_page() -> Page:
     )
 
 
-def pages() -> "list[Page]":
+def pages() -> list[Page]:
     """Every page, in the order they appear in the document."""
     return [japanese_page(), arabic_page(), folding_page(), astral_page()]
 
 
-def coverage(font_path: str, text: str) -> "set[str]":
+def coverage(font_path: str, text: str) -> set[str]:
     """The characters of `text` that `font_path` has no glyph for."""
     from fontTools.ttLib import TTFont
 
@@ -511,7 +513,7 @@ def utf16be(code: int) -> bytes:
 class Embedded:
     """A subsetted Identity-H font, and the mapping needed to write with it."""
 
-    def __init__(self, pdf: Pdf, tag: str, font_path: str, text: str, unicode_of: "dict[str, int]"):
+    def __init__(self, pdf: Pdf, tag: str, font_path: str, text: str, unicode_of: dict[str, int]):
         """Subsets `font_path` for `text` and adds every object it needs.
 
         `unicode_of` overrides what a character's CID claims to *mean* in the
@@ -573,12 +575,12 @@ class Embedded:
         return b"".join(b"%04X" % self.gid(char) for char in text)
 
 
-def expected_text(page: Page) -> "list[str]":
+def expected_text(page: Page) -> list[str]:
     """What each line of `page` says once extracted, in reading order."""
     return [line.extracted for line in page.lines]
 
 
-def queries(all_pages: "list[Page]") -> "list[dict]":
+def queries(all_pages: list[Page]) -> list[dict]:
     """The searches to run, and how many hits each should find.
 
     Every count is stated from what this program wrote. Where the correct
@@ -838,7 +840,7 @@ def queries(all_pages: "list[Page]") -> "list[dict]":
     ]
 
 
-def build(path: str) -> "dict":
+def build(path: str) -> dict:
     """Writes the document and returns its manifest."""
     pdf = Pdf()
     all_pages = pages()
@@ -910,7 +912,7 @@ def build(path: str) -> "dict":
     return manifest
 
 
-def check(manifest: "dict") -> "list[str]":
+def check(manifest: dict) -> list[str]:
     """Complaints about the manifest, as a list. Empty means it discriminates.
 
     A fixture that cannot fail is the failure this whole family of files exists

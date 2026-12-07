@@ -55,7 +55,7 @@ def needed(symbols: str) -> str | None:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
         "--appimage-x64", action="store_true", help="check the x86-64 AppImage floor"
     )

@@ -231,7 +231,7 @@ def run(*command):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("probe", type=lambda value: Path(value).absolute())
     parser.add_argument("cli", type=lambda value: Path(value).absolute())
     parser.add_argument("directory", type=Path)

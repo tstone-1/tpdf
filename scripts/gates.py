@@ -152,6 +152,14 @@ runs the one version `scripts/fixture-tools.txt` pins and refuses any other;
 `scripts/mutation_rows/` are linted and not formatted, and no Markdown file is
 touched; `ruff.toml` says why.
 
+`pyright` type-checks the same files, adopted the same day
+(`scripts/run_pyright.py`, `pyrightconfig.json`). It runs Pyright three times,
+as macOS, Windows and Linux, because Pyright reads only the `sys.platform`
+branch of the platform it is told it runs on: the gates on one machine
+otherwise say nothing about the harness code the other runners execute. Each
+run points it at an empty virtual environment, so which third-party packages
+a machine happens to have cannot change the findings.
+
 `vitest` covers the front-end logic that has an answer which can be *wrong*
 rather than merely ugly: command ranking and matching, the viewer's lifetime and
 status plumbing, the scroller's geometry, thumbnails, the outline tree, the a11y
@@ -358,6 +366,13 @@ def gates() -> "list[tuple[str, list[str], str]]":
             ),
         ),
         (
+            # After `ruff`, so a file that does not parse is reported by the
+            # gate whose message says so.
+            "pyright",
+            [sys.executable, str(ROOT / "scripts" / "run_pyright.py")],
+            "Pyright found a type error in a Python file, as one of the three platforms",
+        ),
+        (
             "fmt",
             ["cargo", "fmt", "--manifest-path", CARGO_MANIFEST, "--check"],
             "Rust formatting differs from rustfmt",
@@ -560,7 +575,7 @@ def main() -> int:
     all_gates = gates()
     names = [name for name, _, _ in all_gates]
 
-    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n", 1)[0])
     parser.add_argument(
         "--gate",
         action="append",

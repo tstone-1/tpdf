@@ -73,6 +73,7 @@ Usage: scripts/check_mutation_test_files.py
 
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.util
 import json
 import pathlib
@@ -136,7 +137,9 @@ def load(path: str):
     """The module, imported for its tables alone."""
     name = pathlib.Path(path).stem
     spec = importlib.util.spec_from_file_location(name, ROOT / path)
-    if spec is None or spec.loader is None:
+    # A `.py` path always gets a SourceFileLoader; testing for it rather than for
+    # None is what shows the checker that `exec_module` is there.
+    if spec is None or not isinstance(spec.loader, importlib.machinery.SourceFileLoader):
         raise SystemExit(f"[FAIL] cannot import {path}")
     module = importlib.util.module_from_spec(spec)
     # Registered before exec, for the reason `check_mutation_anchors.py` records:

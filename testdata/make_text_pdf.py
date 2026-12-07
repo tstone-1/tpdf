@@ -30,10 +30,13 @@ Usage:
     uv run --with fonttools testdata/make_text_pdf.py [outdir] [--font PATH]
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import sys
 import zlib
+from typing import Any
 
 WIDTH, HEIGHT = 595, 842  # A4 in points.
 
@@ -98,7 +101,7 @@ class Pdf:
         head = b"<< " + inner + (b" /Length %d >>" % len(data))
         return self.add(head + b"\nstream\n" + data + b"\nendstream")
 
-    def serialize(self, root: int, info: "int | None" = None) -> bytes:
+    def serialize(self, root: int, info: int | None = None) -> bytes:
         """Renders the whole file, computing xref offsets as it goes."""
         out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
         offsets = [0] * (len(self.objects) + 1)
@@ -200,7 +203,7 @@ def subset_font(font_path: str, text: str, retain_gids: bool):
     return font, buffer.getvalue()
 
 
-def font_metrics(font) -> "dict[str, float]":
+def font_metrics(font) -> dict[str, Any]:
     """Pulls the FontDescriptor numbers out of a TTFont, in 1000-unit space."""
     upem = font["head"].unitsPerEm
     scale = 1000.0 / upem
@@ -223,7 +226,7 @@ def font_metrics(font) -> "dict[str, float]":
     }
 
 
-def descriptor(pdf: Pdf, name: str, metrics: "dict[str, float]", file_ref: int, key: bytes) -> int:
+def descriptor(pdf: Pdf, name: str, metrics: dict[str, Any], file_ref: int, key: bytes) -> int:
     """Adds a FontDescriptor pointing at an embedded font file."""
     bbox = metrics["bbox"]
     return pdf.add(

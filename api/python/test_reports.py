@@ -237,10 +237,15 @@ class ReportsMatchSamples(unittest.TestCase):
             (SAMPLES / "verify.json").read_text(encoding="utf-8")
         )
         signatures = [s for f in report["files"] for s in f["signatures"]]
-        with_one = [s["appendix"] for s in signatures if s["appendix"] is not None]
+        appendices = []
+        for s in signatures:
+            # The key may be absent only in an earlier schema; the sample carries it.
+            assert "appendix" in s, "the verify sample omits appendix"
+            appendices.append(s["appendix"])
+        with_one = [a for a in appendices if a is not None]
         self.assertEqual(
             [s["appended_bytes"] == 0 for s in signatures],
-            [s["appendix"] is None for s in signatures],
+            [a is None for a in appendices],
         )
         self.assertTrue(with_one)
         self.assertLess(len(with_one), len(signatures))

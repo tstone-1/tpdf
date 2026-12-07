@@ -44,6 +44,7 @@ question a run cannot answer cheaply --- whether the file can exist at all.
 
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.util
 import re
 import shlex
@@ -65,7 +66,9 @@ PATH = re.compile(r"testdata[/\\]([A-Za-z0-9._-]+)\.pdf")
 def generated() -> dict[str, set[str]]:
     """Stems in each generator table, read from the actual production module."""
     spec = importlib.util.spec_from_file_location("ci_fixtures", FIXTURES)
-    if spec is None or spec.loader is None:
+    # A `.py` path always gets a SourceFileLoader; testing for it rather than for
+    # None is what shows the checker that `exec_module` is there.
+    if spec is None or not isinstance(spec.loader, importlib.machinery.SourceFileLoader):
         raise SystemExit(f"[FAIL] {FIXTURES} could not be loaded as a module")
     module = importlib.util.module_from_spec(spec)
     try:

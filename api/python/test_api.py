@@ -14,9 +14,11 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from tpdf_client import CommandError, CommandTimeout, ProtocolError, Result, Tpdf
+from tpdf_client.reports import Document, InfoReport
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "src-tauri" / "target"))
@@ -72,6 +74,13 @@ def fixture(
             b"<< /Type /Annot /Subtype /Text /Rect [250 340 270 360] /Contents (PRIVATE-731) /F 2 >>"
         )
     write_pdf(path, objects)
+
+
+def opened(report: InfoReport) -> Document:
+    """The document of an `info` report's one file; None only when tpdf could not open it."""
+    document = report["files"][0]["document"]
+    assert document is not None, "tpdf could not open the file"
+    return document
 
 
 def write_pdf(path: Path, objects: list[bytes]) -> None:
@@ -370,13 +379,13 @@ class ClientTests(unittest.TestCase):
                 {"op": "move_page", "page": 2, "to": 1},
             ],
         )
-        self.assertEqual(self.pdf.info(output)["files"][0]["document"]["pages"], 2)
+        self.assertEqual(opened(self.pdf.info(output))["pages"], 2)
         comments = self.pdf.comments(output)["comments"]
         self.assertEqual([(c["page"], c["body"]) for c in comments], [(1, "Synthetic API note")])
         self.assertIn("SYNTHETIC ORIGINAL", self.pdf.text(output)["pages"][1]["text"])
         extracted = self.root / "extracted.pdf"
         self.pdf.extract(output, extracted, pages="2")
-        self.assertEqual(self.pdf.info(extracted)["files"][0]["document"]["pages"], 1)
+        self.assertEqual(opened(self.pdf.info(extracted))["pages"], 1)
         self.assertEqual(self.pdf.comments(extracted)["comments"], [])
 
     def test_search_finds_what_redact_would_remove_and_says_when_nothing_matches(self):
@@ -432,6 +441,7 @@ class ClientTests(unittest.TestCase):
             kind="underline",
             color=[0, 0.5, 1],
         )
+        assert report is not None, "the matches above must be marked"
         self.assertEqual((report["written"], report["operations"]), (True, 2))
         comments = self.pdf.comments(marked)["comments"]
         self.assertEqual([(c["page"], c["kind"]) for c in comments], [(1, "underline")] * 2)
@@ -598,7 +608,7 @@ class ClientTests(unittest.TestCase):
                 b"<< /Type /Page /Parent 2 0 R /Resources << >> /MediaBox [0 0 200 300] >>",
             ],
         )
-        sizes = self.pdf.info(self.source)["files"][0]["document"]["page_sizes"]
+        sizes = opened(self.pdf.info(self.source))["page_sizes"]
         self.assertEqual(
             sizes,
             [
@@ -625,7 +635,7 @@ class ClientTests(unittest.TestCase):
         )
         merged = self.root / "merged.pdf"
         self.assertTrue(self.pdf.merge([second, self.source], merged)["complete"])
-        self.assertEqual(self.pdf.info(merged)["files"][0]["document"]["pages"], 3)
+        self.assertEqual(opened(self.pdf.info(merged))["pages"], 3)
         self.assertEqual(
             [p["text"].strip() for p in self.pdf.text(merged)["pages"]],
             ["SYNTHETIC ORIGINAL", "", "SYNTHETIC ORIGINAL"],
@@ -645,7 +655,7 @@ class ClientTests(unittest.TestCase):
         self.assertEqual([p["pages"] for p in split["outputs"]], [2, 1])
         parts = [Path(p["path"]) for p in split["outputs"]]
         self.assertEqual([p.name for p in parts], ["part-1.pdf", "part-2.pdf"])
-        self.assertEqual([self.pdf.info(p)["files"][0]["document"]["pages"] for p in parts], [2, 1])
+        self.assertEqual([opened(self.pdf.info(p))["pages"] for p in parts], [2, 1])
         self.assertEqual(self.pdf.comments(parts[0])["comments"][0]["body"], "SECOND")
         self.assertEqual(self.pdf.comments(parts[1])["comments"], [])
         self.assertEqual(self.pdf.text(parts[1])["pages"][0]["text"].strip(), "SYNTHETIC ORIGINAL")
@@ -655,7 +665,7 @@ class ClientTests(unittest.TestCase):
         self.pdf.merge([self.source, self.source], merged)
         rotated = self.root / "rotated.pdf"
         self.pdf.rotate(merged, rotated, degrees=90, pages="2")
-        sizes = self.pdf.info(rotated)["files"][0]["document"]["page_sizes"]
+        sizes = opened(self.pdf.info(rotated))["page_sizes"]
         self.assertEqual(
             [(p["width_pt"], p["height_pt"], p["count"]) for p in sizes],
             [(300, 400, 1), (400, 300, 1)],
@@ -663,14 +673,14 @@ class ClientTests(unittest.TestCase):
         reversed_ = self.root / "reversed.pdf"
         report = self.pdf.reverse(rotated, reversed_)
         self.assertEqual((report["command"], report["outputs"][0]["pages"]), ("reverse", 2))
-        sizes = self.pdf.info(reversed_)["files"][0]["document"]["page_sizes"]
+        sizes = opened(self.pdf.info(reversed_))["page_sizes"]
         self.assertEqual(
             [(p["width_pt"], p["height_pt"], p["count"]) for p in sizes],
             [(400, 300, 1), (300, 400, 1)],
         )
         cropped = self.root / "cropped.pdf"
         self.pdf.crop(rotated, cropped, rect=[10, 20, 100, 150], pages="1")
-        sizes = self.pdf.info(cropped)["files"][0]["document"]["page_sizes"]
+        sizes = opened(self.pdf.info(cropped))["page_sizes"]
         self.assertEqual(
             [(p["width_pt"], p["height_pt"], p["count"]) for p in sizes],
             [(100, 150, 1), (400, 300, 1)],
@@ -690,9 +700,7 @@ class ClientTests(unittest.TestCase):
             self.pdf.rotate(self.source, output, degrees=90)
         self.assertEqual(output.read_bytes(), b"EXISTING OUTPUT")
         self.pdf.rotate(self.source, output, degrees=90, force=True)
-        self.assertEqual(
-            self.pdf.info(output)["files"][0]["document"]["page_sizes"][0]["width_pt"], 400
-        )
+        self.assertEqual(opened(self.pdf.info(output))["page_sizes"][0]["width_pt"], 400)
         for sources in [str(self.source), self.source]:
             with self.assertRaises(TypeError):
                 self.pdf.merge(sources, output)
@@ -856,8 +864,10 @@ class ClientTests(unittest.TestCase):
             self.assertEqual(output.read_bytes(), b"EXISTING OUTPUT")
         with self.assertRaises(TypeError):
             self.pdf.redact(source, output, texts="PRIVATE-731")
+        # Deliberately the wrong type: one region, not a list of them.
+        lone_region: Any = {"page": 1, "rect": [0, 0, 10, 10]}
         with self.assertRaises(TypeError):
-            self.pdf.redact(source, output, regions={"page": 1, "rect": [0, 0, 10, 10]})
+            self.pdf.redact(source, output, regions=lone_region)
         with self.assertRaises(CommandError) as caught:
             self.pdf.redact(source, output, texts=["PRIVATE-731"])
         self.assertEqual(caught.exception.exit_code, 3)
@@ -1273,7 +1283,7 @@ class ClientTests(unittest.TestCase):
         saved = self.root / "imported.pdf"
         self.pdf.render(self.source, png, dpi=144)
         self.pdf.images([png], saved)
-        (size,) = self.pdf.info(saved)["files"][0]["document"]["page_sizes"]
+        (size,) = opened(self.pdf.info(saved))["page_sizes"]
         self.assertEqual((size["width_pt"], size["height_pt"]), (300, 400))
 
     def test_low_dpi_and_fitted_stdout_preserve_size(self):
@@ -1314,7 +1324,7 @@ class ClientTests(unittest.TestCase):
         )
         output = self.root / "imported.pdf"
         self.pdf.images([png], output)
-        (size,) = self.pdf.info(output)["files"][0]["document"]["page_sizes"]
+        (size,) = opened(self.pdf.info(output))["page_sizes"]
         self.assertEqual((size["width_pt"], size["height_pt"]), (6, 6))
 
     def test_png_stdout_accepts_a_reader_closing_the_pipe(self):
@@ -1739,7 +1749,7 @@ class ClientTests(unittest.TestCase):
         fixture(path)
         original_cwd = Path.cwd()
         client = Tpdf(BINARY, cwd=self.root)
-        self.assertEqual(client.info(path.name)["files"][0]["document"]["pages"], 1)
+        self.assertEqual(opened(client.info(path.name))["pages"], 1)
         self.assertFalse((self.root / "SHOULD_NOT_EXIST.pdf").exists())
         self.assertEqual(Path.cwd(), original_cwd)
 
@@ -1795,7 +1805,7 @@ class ClientTests(unittest.TestCase):
             report = self.pdf.images([picture, picture], album, paper="a4")
             self.assertEqual([page["page"] for page in report["pages"]], [1, 2])
             self.assertEqual(report["pages"][0]["source"], picture)
-            self.assertEqual(self.pdf.info(album)["files"][0]["document"]["pages"], 2)
+            self.assertEqual(opened(self.pdf.info(album))["pages"], 2)
             with self.assertRaises(TypeError):
                 self.pdf.images(picture, album)
             with self.assertRaises(CommandError):
@@ -1887,7 +1897,9 @@ class ClientTests(unittest.TestCase):
                 self.assertEqual(line[at : at + 2], part)
             for flag in ("--no-jpeg", "--force", "--invalidate-signatures"):
                 self.assertIn(flag, line)
-            for wrong in (96.0, "96", True):
+            # Deliberately the wrong types: the client must refuse each at run time.
+            wrongs: tuple[Any, ...] = (96.0, "96", True)
+            for wrong in wrongs:
                 with self.assertRaises(TypeError):
                     self.pdf.compress(self.source, "out.pdf", dpi=wrong)
                 with self.assertRaises(TypeError):

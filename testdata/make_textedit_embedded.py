@@ -12,6 +12,7 @@ geometry. No installed or third-party font is read.
 
 import sys
 from pathlib import Path
+from typing import Any, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -127,7 +128,7 @@ def show_advance(operands, operator, state, fonts):
         if not isinstance(part, (str, bytes)):
             advance -= float(part) / 1000 * size * scale
             continue
-        raw = part.original_bytes if isinstance(part, str) else bytes(part)
+        raw = cast(Any, part).original_bytes if isinstance(part, str) else bytes(part)
         stride = 2 if composite else 1
         for offset in range(0, len(raw), stride):
             code = int.from_bytes(raw[offset : offset + stride], "big")
@@ -244,6 +245,8 @@ def check(
     words to the new. `pptx` reads `make_textedit_pptx.py`'s page the same way.
     """
     spoken = ("SYNTHETIC FIRST", "EDITED FIRST") if pptx else None
+    # Set below for the public fixtures (factsheet, passport, agenda); read only under those flags.
+    old_text = new_text = ""
     from pypdf import PdfReader
     from pypdf.generic import ContentStream, DictionaryObject, FloatObject, StreamObject
 
@@ -500,7 +503,7 @@ def check(
         for operation, expected in expected_operands:
             parts = operation[0][0] if operation[1] == b"TJ" else operation[0]
             raw = b"".join(
-                part.original_bytes if isinstance(part, str) else bytes(part)
+                cast(Any, part).original_bytes if isinstance(part, str) else bytes(part)
                 for part in parts
                 if isinstance(part, (str, bytes))
             )
@@ -562,7 +565,7 @@ def check(
         for operation, text in ((old, old_text), (new, new_text)):
             parts = operation[0][0] if operation[1] == b"TJ" else operation[0]
             raw = b"".join(
-                part.original_bytes if isinstance(part, str) else bytes(part)
+                cast(Any, part).original_bytes if isinstance(part, str) else bytes(part)
                 for part in parts
                 if isinstance(part, (str, bytes))
             )
@@ -626,7 +629,7 @@ def check(
             ):
                 parts = operation[0][0] if operation[1] == b"TJ" else operation[0]
                 raw = b"".join(
-                    part.original_bytes if isinstance(part, str) else bytes(part)
+                    cast(Any, part).original_bytes if isinstance(part, str) else bytes(part)
                     for part in parts
                     if isinstance(part, (str, bytes))
                 )
@@ -710,7 +713,7 @@ def tagged_controls(before, after, page_index=0, wrapped=False):
                     if isinstance(item, dict)
                 )
                 if mode == "mcr_page":
-                    old = mcr.raw_get("/Pg")
+                    old = cast(Any, mcr).raw_get("/Pg")
                     mcr[NameObject("/Pg")] = next(
                         p.indirect_reference for p in writer.pages if p.indirect_reference != old
                     )
@@ -766,13 +769,9 @@ def layout_controls(before, after, page_index=0, wrapped=False, **options):
             return writer
         stream = ContentStream(page["/Contents"], writer)
         ops = stream.operations
-        index = (
-            next(i for i, (old, new) in enumerate(zip(source, ops)) if old != new)
-            if mode != "unedited"
-            else None
-        )
         if mode == "unedited":
             return PdfWriter(clone_from=before)
+        index = next(i for i, (old, new) in enumerate(zip(source, ops)) if old != new)
         # The edited text object: from the first changed operation to its ET.
         end = next(i for i in range(index, len(ops)) if ops[i][1] == b"ET")
         shows = [i for i in range(index, end) if ops[i][1] in SHOWS]
@@ -981,8 +980,9 @@ def main():
             "factsheet": factsheet,
             "pptx": pptx,
         }
+        before, after = sys.argv[2:4]
         if sys.argv[1] == "--layout-controls":
-            layout_controls(*sys.argv[2:4], page, wrapped, **options)
+            layout_controls(before, after, page, wrapped, **options)
             return
         action = check if sys.argv[1] == "--check" else tagged_controls
         if (
@@ -1001,9 +1001,9 @@ def main():
             or factsheet
             or pptx
         ):
-            check(*sys.argv[2:4], page, wrapped, **options)
+            check(before, after, page, wrapped, **options)
         else:
-            action(*sys.argv[2:4], page, wrapped)
+            action(before, after, page, wrapped)
         return
     if len(sys.argv) != 1:
         raise SystemExit(

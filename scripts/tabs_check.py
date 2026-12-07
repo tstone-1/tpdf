@@ -250,6 +250,8 @@ def main() -> int:
             shutil.copyfile(args.other, second)
         else:
             shutil.copyfile(args.pdf, second)
+        # The recognise phase makes this scan and reads both back at the end.
+        scan, scan_bytes = room / "scan.pdf", b""
         if args.phase == "import":
             copies.append(Path(__file__).resolve().parents[1] / "testdata" / "tagged.pdf")
         if args.phase == "tabs":

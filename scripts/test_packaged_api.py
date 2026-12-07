@@ -108,6 +108,7 @@ class PackageGateTests(unittest.TestCase):
             with self.subTest(field=field):
                 process, report = self.suite(self.cases(statement))
                 self.assertNotEqual(process.returncode, 0)
+                assert report is not None, process.stderr
                 self.assertEqual(report[field], 12)
 
     def test_checkout_import_is_rejected(self):
@@ -380,6 +381,7 @@ class PackageGateTests(unittest.TestCase):
                     "tpdf_26.9.22_aarch64.AppImage.zsync",
                     "tpdf_26.9.22_store-x64-setup.exe",
                 ]
+                assert page_size is not None, args[-1]
                 self.assertGreaterEqual(int(page_size[1]), len(assets))
                 if mode in ("missing-sig", "substituted"):
                     assets.remove("tpdf_26.9.22_x64-setup.exe.sig")

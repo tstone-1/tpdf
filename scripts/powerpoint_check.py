@@ -79,7 +79,7 @@ if ($pp.Presentations.Count -eq 0) { $pp.Quit() }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--text", action="append", default=[], help="a text the slide must hold")
     parser.add_argument(
         "--shapes", type=int, required=True, help="how many shapes the slide must hold"

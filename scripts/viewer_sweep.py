@@ -49,6 +49,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stray import clear_strays
@@ -339,7 +340,7 @@ def classify() -> tuple[list[str], list[str], list[str]]:
     return corpora, excluded, missing
 
 
-def run_one(app: Path, stem: str, timeout: int, raise_window: bool) -> dict[str, object]:
+def run_one(app: Path, stem: str, timeout: int, raise_window: bool) -> dict[str, Any]:
     """One fixture through the harness, returning what the table needs.
 
     The wall-clock is measured because the sweep is the slowest thing anyone

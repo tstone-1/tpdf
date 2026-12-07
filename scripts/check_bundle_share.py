@@ -7,6 +7,8 @@ ceilings. Both modes examine ALL JavaScript chunks, so lazy loading cannot hide
 shipped harness code. Sourcemap spans measure UTF-16 code units, not source size.
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
 import re
@@ -75,7 +77,7 @@ FAMILY = ENTRY_POINTS | SHARED
 FAMILY_DIRS = {"/src/lib/viewercheck/": "viewercheck.ts", "/src/lib/opencheck/": "opencheck.ts"}
 
 
-def family_name(source: str) -> "str | None":
+def family_name(source: str) -> str | None:
     """The family member a source path belongs to, or None."""
     source = source.replace("\\", "/")
     for folder, entry in FAMILY_DIRS.items():
@@ -103,7 +105,7 @@ BASE64 = {
 }
 
 
-def decode_vlq(segment: str) -> "list[int]":
+def decode_vlq(segment: str) -> list[int]:
     """Decodes one base64 VLQ segment into its signed fields."""
     out: list[int] = []
     value = 0
@@ -119,7 +121,7 @@ def decode_vlq(segment: str) -> "list[int]":
     return out
 
 
-def attribute(bundle: Path, sourcemap: Path) -> "tuple[dict, int, int]":
+def attribute(bundle: Path, sourcemap: Path) -> tuple[dict, int, int]:
     """Returns (units per source, unmapped units, generated file length).
 
     Each mapping segment owns the generated characters from its own column up to
@@ -171,7 +173,7 @@ def attribute(bundle: Path, sourcemap: Path) -> "tuple[dict, int, int]":
     return per, unmapped, len(body.encode("utf-16-le")) // 2
 
 
-def sole_bundle() -> "tuple[Path, Path]":
+def sole_bundle() -> tuple[Path, Path]:
     """Finds the one built bundle and its sourcemap, or says why it cannot."""
     bundles = sorted(ROOT.glob(BUNDLE_GLOB))
     if not bundles:
@@ -200,13 +202,13 @@ def sole_bundle() -> "tuple[Path, Path]":
     return bundle, sourcemap
 
 
-def declared_entry_points() -> "set[str]":
+def declared_entry_points() -> set[str]:
     """The runtime imports in the optional harness wrapper, as bare filenames."""
     text = (ROOT / "src" / "lib" / "harness.ts").read_text(encoding="utf-8")
     return {f"{name}.ts" for name in ENTRY_IMPORT.findall(text)}
 
 
-def shared_importers() -> "list[str]":
+def shared_importers() -> list[str]:
     """Production modules importing a helper reserved for unattended checks."""
     out: list[str] = []
     for path in sorted(ROOT.glob("src/**/*")):

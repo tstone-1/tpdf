@@ -385,7 +385,7 @@ calendar's.
 Currently, in the order `--list` prints them: a toolchain-pin check, a PDFium pin check, a trap-index check, a
 future-date check, a
 workflow-parity check, a workflow-fixture check, a mutation-anchor check, a mutation-compiles check, a mutation-suite check, a
-corpus-classification check, Ruff over the Python files, `cargo fmt --check`,
+corpus-classification check, Ruff and Pyright over the Python files, `cargo fmt --check`,
 `cargo clippy --locked --all-targets -- -D warnings`, `cargo test --locked`,
 a locked build of all fuzz targets, `cargo build --locked --bins --examples`, a webview-sink check, a viewer-wiring check, a
 doc-comment check, a command-classification check, a file-writer check, `npm run check`,
@@ -540,6 +540,21 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   text: `src/lib/diskchangecheck.test.ts` takes the request pattern out of `tabs_check.py`, and
   it failed when a fix wrote `re.M` out as `re.MULTILINE`. A rule silenced on one line has
   `# noqa:` with its code and its reason.
+- `pyright` — Pyright over the same files (`scripts/run_pyright.py`, `pyrightconfig.json`):
+  standard mode at Python 3.9, run three times, as macOS, Windows and Linux. Pyright checks only
+  the `sys.platform` branch of the platform it is told it runs on, so one run reads a third of
+  a harness's platform code and three read all of it from any machine. A script for one
+  platform is named in the runner's `ONLY` table and checked as that platform alone; a script
+  for several tests `sys.platform`, the one form Pyright narrows on, where `os.name` is not.
+  Each run points Pyright at a new, empty virtual environment, so no third-party package
+  resolves anywhere: a runner has pyHanko installed and a developer's machine does not, and
+  what Pyright found would differ between them. The packages whose unresolved import is
+  expected are the runner's `THIRD_PARTY` table, and any other unresolved import is a finding.
+  Both tables fail the gate on an entry that matches nothing. Pyright is the npm package
+  `package-lock.json` pins. Adopted on 2026-12-07 from 185 findings. The version it is given is
+  not a full check of the floor: at 3.9 it reported `hashlib.file_digest` and a `X | Y` evaluated
+  at run time, and it passed `import tomllib` (3.11, in `check_toolchain.py` and
+  `check_cargo_audit.py`) and `zip(strict=True)` (3.10), measured with a file holding only those.
 - `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
   dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
   so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`

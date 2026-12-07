@@ -2017,6 +2017,8 @@ def main() -> int:
         # file that is neither the clean bytes nor this mutation, which the
         # readback this replaces could only report after it had written over it.
         resume.apply(m, path, original, payload)
+        # Read only when the build succeeded; set here so the checker can see it.
+        failures, broken = set(), None
         try:
             built, err = build(m.runner)
             if built:

@@ -211,7 +211,7 @@ def one_sandbox(args: argparse.Namespace, reading: bool) -> list[str]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("installer", type=Path)
     parser.add_argument("document", type=Path)
     parser.add_argument("--tool", type=Path)

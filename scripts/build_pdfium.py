@@ -43,9 +43,17 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "scripts/pdfium_build.json"
 
 
+def hash_stream(stream, name):
+    """`hashlib.file_digest` for Python 3.9, which lacks it: the same digest, read in chunks."""
+    hashed = hashlib.new(name)
+    for block in iter(lambda: stream.read(1 << 20), b""):
+        hashed.update(block)
+    return hashed
+
+
 def digest(path):
     with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+        return hash_stream(handle, "sha256").hexdigest()
 
 
 def write_json(path, value):
@@ -101,7 +109,10 @@ def fixtures(work, pins, env):
             member = bundle.getmember("dejavu-fonts-ttf-2.37/" + member_name)
             if not member.isfile() or member.size > 2_000_000:
                 raise ValueError("Unexpected font archive member")
-            with bundle.extractfile(member) as inp, (work / local_name).open("wb") as out:
+            inp = bundle.extractfile(member)
+            # A regular file, checked above, always has a file object.
+            assert inp is not None
+            with inp, (work / local_name).open("wb") as out:
                 shutil.copyfileobj(inp, out)
     run(
         [

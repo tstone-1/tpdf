@@ -150,9 +150,9 @@ class ArtifactTests(unittest.TestCase):
             self.assertEqual(digest(root / "first.tgz"), digest(root / "second.tgz"))
             with tarfile.open(root / "first.tgz") as archive:
                 self.assertEqual(archive.getnames(), ["lib/libpdfium.dylib"])
-                self.assertEqual(
-                    archive.extractfile("lib/libpdfium.dylib").read(), b"synthetic-library"
-                )
+                library_file = archive.extractfile("lib/libpdfium.dylib")
+                assert library_file is not None
+                self.assertEqual(library_file.read(), b"synthetic-library")
 
     def test_no_skipped_or_missing_upstream_tests(self):
         valid = {

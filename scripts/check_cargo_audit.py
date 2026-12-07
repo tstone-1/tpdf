@@ -49,6 +49,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 import tomllib
@@ -88,7 +89,8 @@ def findings(
             pkg = w.get("package") or {}
             key = (pkg.get("name"), pkg.get("version"))
             if kind == "yanked" and key in allowed:
-                used.add(key)
+                # A key of `allowed` is two strings, so `str` changes nothing.
+                used.add((str(key[0]), str(key[1])))
                 continue
             adv = (w.get("advisory") or {}).get("id")
             out.append(f"{kind} {key[0]} {key[1]}" + (f" ({adv})" if adv else ""))
@@ -104,7 +106,7 @@ def advisory_ids(report: dict) -> set[str]:
     }
     for items in report.get("warnings", {}).values():
         ids |= {(w.get("advisory") or {}).get("id") for w in items}
-    return ids - {None}
+    return {i for i in ids if i is not None}
 
 
 def stale_ignores(ignores: list[str], raw: dict[str, dict]) -> list[str]:
@@ -153,7 +155,7 @@ def audit(lockfile: str, cwd: str | None = None, fetch: bool = True) -> dict:
 def check(
     reports: dict[str, dict],
     allowed: dict[tuple[str, str], str],
-    ignores: list[str] = (),
+    ignores: Sequence[str] = (),
     raw: dict[str, dict] | None = None,
 ) -> list[str]:
     """Everything that fails: the findings of each report, an allowance no
@@ -282,7 +284,7 @@ def self_test() -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("lockfiles", nargs="*")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()

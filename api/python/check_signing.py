@@ -22,6 +22,7 @@ from pathlib import Path
 
 from test_api import check_document_workflow, fixture
 from tpdf_client import CommandError, Tpdf
+from tpdf_client.reports import Signature
 
 
 def long_term_checks(report: dict, field: str, identity: str) -> list[str]:
@@ -137,7 +138,7 @@ def check_long_term(
     return checks
 
 
-def checked_approval(pdf: Tpdf, path: Path, original: bytes, identity: str) -> dict:
+def checked_approval(pdf: Tpdf, path: Path, original: bytes, identity: str) -> Signature:
     if not path.read_bytes().startswith(original):
         raise RuntimeError(f"{path.name}: original revision was not preserved")
     signatures = pdf.verify(path)["files"][0]["signatures"]
@@ -183,7 +184,7 @@ def check_signing(
     fixture(source)
     original = source.read_bytes()
 
-    def reopen_approval(path: Path) -> dict:
+    def reopen_approval(path: Path) -> Signature:
         approval = checked_approval(pdf, path, original, selected)
         message = f"{path.name}: selected approval covers the intact file and preserves the original revision"
         checks.append(message)
@@ -213,10 +214,13 @@ def check_signing(
         approval = reopen_approval(path)
         strict = pdf.run("verify", "--strict", "--", path, check=False)
         if expect_untrusted:
+            # An intact signature always carries its trust (checked_approval requires intact).
+            trust = approval["trust"]
+            assert trust is not None
             require(
                 strict.exit_code == 1
                 and not strict.report["strict_passed"]
-                and approval["trust"]["standing"] == "untrusted",
+                and trust["standing"] == "untrusted",
                 f"{path.name}: self-signed identity remains untrusted",
             )
         else:
@@ -263,6 +267,8 @@ def check_signing(
             "requested timestamp is present and intact",
         )
     if long_term:
+        # Refused above without a timestamp.
+        assert timestamp is not None
         for message in check_long_term(pdf, source, directory, selected, timestamp):
             checks.append(message)
             print("[OK] " + message, flush=True)
