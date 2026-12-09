@@ -280,6 +280,11 @@ npm install
 scripts/fetch_pdfium.py
 ```
 
+**After every pull, run `scripts/sync_checkout.py`.** A pull moves the tracked files only, and
+`node_modules`, `vendor/` and the generated fixtures follow a new lockfile, PDFium pin or
+fixture only when a command is run. The script checks each and repairs what is behind; the
+`checkout` gate runs its `--check` and names it when the tree is behind.
+
 `vendor/pdfium/` is gitignored — a 7.7 MB binary does not belong in the object store — so
 **a fresh clone has no PDFium and every binary fails to bind at runtime until the fetch
 script has run.** The script downloads the pinned source-built archive, verifies its SHA256

@@ -213,6 +213,18 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "the Rust toolchain disagrees with its pin, or macOS build targets differ",
         ),
         (
+            # Before every gate that reads an installed package, the engine or a
+            # fixture, so a pull that moved one of them fails here once, with
+            # the command that fixes it, rather than as several gates whose
+            # messages describe a defect in the code.
+            "checkout",
+            [sys.executable, str(ROOT / "scripts" / "sync_checkout.py"), "--check"],
+            (
+                "node_modules, vendor/ or the generated fixtures are older than this "
+                "commit: run scripts/sync_checkout.py, then read the other failures again"
+            ),
+        ),
+        (
             "pdfium",
             [sys.executable, str(ROOT / "scripts" / "fetch_pdfium.py"), "--check"],
             "vendor/pdfium is absent or is not the pinned build",

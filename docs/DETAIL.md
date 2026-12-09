@@ -418,6 +418,9 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
 
 - `toolchain` — `RUSTUP_TOOLCHAIN` silently overrides `rust-toolchain.toml`, which is what a
   CI action installing its own toolchain may set.
+- `checkout` — `scripts/sync_checkout.py --check`: the installed packages, PDFium and the
+  generated fixtures match the commit. On 2026-12-09 a fast-forward of 15 commits left all
+  three behind and failed five gates whose messages described code defects.
 - `pdfium` — the pin was checked against a digest the installer wrote, and the only fact it
   had about the tree was that *something* named `*pdfium*` existed.
 - `subsystems` — the section titles of `docs/SUBSYSTEMS.md` against their index in `AGENTS.md`,
