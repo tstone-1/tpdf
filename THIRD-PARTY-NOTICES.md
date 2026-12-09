@@ -3094,10 +3094,10 @@ SOFTWARE.
 | async-executor | 1.14.1 | Apache-2.0 OR MIT |
 | async-io | 2.6.0 | Apache-2.0 OR MIT |
 | async-lock | 3.5.0 | Apache-2.0 OR MIT |
-| async-process | 2.5.0 | Apache-2.0 OR MIT |
+| async-process | 2.6.0 | Apache-2.0 OR MIT |
 | async-recursion | 1.2.0 | MIT OR Apache-2.0 |
-| async-signal | 0.2.14 | Apache-2.0 OR MIT |
-| async-task | 4.7.1 | Apache-2.0 OR MIT |
+| async-signal | 0.2.15 | Apache-2.0 OR MIT |
+| async-task | 4.8.0 | Apache-2.0 OR MIT |
 | async-trait | 0.1.92 | MIT OR Apache-2.0 |
 | atk | 0.19.0 | MIT |
 | atk-sys | 0.19.0 | MIT |
@@ -3115,9 +3115,9 @@ SOFTWARE.
 | block-padding | 0.4.2 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
 | blocking | 1.7.0 | Apache-2.0 OR MIT |
-| brotli | 9.1.3 | BSD-3-Clause AND MIT |
+| brotli | 9.1.5 | BSD-3-Clause AND MIT |
 | brotli-decompressor | 5.0.3 | BSD-3-Clause/MIT |
-| brotli-decompressor | 6.4.1 | BSD-3-Clause/MIT |
+| brotli-decompressor | 6.4.2 | BSD-3-Clause/MIT |
 | bs58 | 0.5.1 | MIT/Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | byteorder | 1.5.1 | Unlicense OR MIT |
@@ -3321,7 +3321,7 @@ SOFTWARE.
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 |
 | maybe-owned | 0.3.4 | MIT OR Apache-2.0 |
 | md-5 | 0.11.0 | MIT OR Apache-2.0 |
-| memchr | 2.8.3 | Unlicense OR MIT |
+| memchr | 2.8.4 | Unlicense OR MIT |
 | memoffset | 0.9.1 | MIT |
 | mime | 0.3.18 | MIT OR Apache-2.0 |
 | minisign-verify | 0.3.0 | MIT |
@@ -3329,7 +3329,7 @@ SOFTWARE.
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
-| muda | 0.22.1 | Apache-2.0 OR MIT |
+| muda | 0.22.2 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | new_debug_unreachable | 1.0.6 | MIT |
 | nom | 8.0.0 | MIT |
@@ -3391,7 +3391,7 @@ SOFTWARE.
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
 | plist | 1.10.5 | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 |
-| polling | 3.11.0 | Apache-2.0 OR MIT |
+| polling | 3.12.0 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
@@ -3423,9 +3423,9 @@ SOFTWARE.
 | rfd | 0.18.0 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
 | rsa | 0.9.10 | MIT OR Apache-2.0 |
-| rustc-hash | 2.1.3 | Apache-2.0 OR MIT |
+| rustc-hash | 2.1.4 | Apache-2.0 OR MIT |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| rustls | 0.23.47 | Apache-2.0 OR ISC OR MIT |
+| rustls | 0.23.48 | Apache-2.0 OR ISC OR MIT |
 | rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 |
 | rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 |
@@ -3446,12 +3446,12 @@ SOFTWARE.
 | security-framework-sys | 2.17.0 | MIT OR Apache-2.0 |
 | selectors | 0.41.0 | MPL-2.0 |
 | semver | 1.0.28 | MIT OR Apache-2.0 |
-| serde | 1.0.229 | MIT OR Apache-2.0 |
+| serde | 1.0.228 | MIT OR Apache-2.0 |
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 |
+| serde_core | 1.0.228 | MIT OR Apache-2.0 |
+| serde_derive | 1.0.228 | MIT OR Apache-2.0 |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 |
 | serde_with | 3.25.0 | MIT OR Apache-2.0 |
@@ -3464,7 +3464,7 @@ SOFTWARE.
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | sha2 | 0.11.3 | MIT OR Apache-2.0 |
 | sha3 | 0.10.9 | MIT OR Apache-2.0 |
-| signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 |
+| signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 |
 | signature | 2.2.0 | Apache-2.0 OR MIT |
 | signature | 3.0.0 | Apache-2.0 OR MIT |
 | simd-adler32 | 0.3.10 | MIT |
@@ -3488,7 +3488,7 @@ SOFTWARE.
 | swift-rs | 1.0.9 | MIT OR Apache-2.0 |
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.10 | MIT OR Apache-2.0 |
-| sync_wrapper | 1.0.2 | Apache-2.0 |
+| sync_wrapper | 1.0.3 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
 | system-configuration | 0.7.0 | MIT OR Apache-2.0 |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 |
@@ -13449,7 +13449,7 @@ Packages whose code is compiled into `dist/`. This list is read from the build's
 | @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
-| svelte | 5.60.0 | MIT |
+| svelte | 5.60.2 | MIT |
 
 ### Copyright notices
 

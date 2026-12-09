@@ -404,6 +404,28 @@ osascript() {
         )
         self.assertFalse((self.run_dir / "staged").exists())
 
+    def test_mac_script_travels_on_stdin_and_no_command_line(self):
+        # From Windows, Git's MSYS ssh re-splits the command line by its own rules:
+        # the shlex-quoted script arrived broken at `AppleScript's`, and a base64
+        # copy of it arrived cut short (2026-12-09). Both commands are short and
+        # need no quoting; the script reaches the other Mac only through stdin.
+        commands = [run_on_mac.upload_command("abc123"), run_on_mac.run_command("abc123")]
+        for command in commands:
+            self.assertFalse(set("'\"\\") & set(command), command)
+            self.assertLess(len(command), 200, command)
+        path = run_on_mac.script_path("abc123")
+        self.assertTrue(commands[0].endswith(f"cat > {path}"), commands[0])
+        self.assertTrue(commands[1].startswith(f"zsh {path};"), commands[1])
+
+    def test_mac_run_sends_the_script_before_the_bundle(self):
+        # The guard is the CALL in main(), not the helpers: a main() that went back to
+        # `zsh -c <script>` would leave the test above green.
+        source = (windows.ROOT / "scripts" / "run_on_mac.py").read_text()
+        body = source[source.index("def main()") :]
+        self.assertIn("upload_command(run_id)", body)
+        self.assertIn("input=remote(args, sha, capture, run_id).encode()", body)
+        self.assertNotIn('"zsh -c "', body)
+
     @unittest.skipUnless(sys.platform == "darwin", "zsh receiver on Mac")
     def test_interrupt_after_bootstrap_unloads_only_the_owned_job(self):
         args = argparse.Namespace(

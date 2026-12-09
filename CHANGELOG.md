@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.2] - Unreleased
+## [26.12.2] - 2026-12-09
 
 ### Changed
 
@@ -29,6 +29,12 @@ have the binary.)
 - Returning to a tab keeps how far the page was scrolled sideways. Zoomed in past the width
   of the window, the view used to come back at the page's left edge, at the right height. The
   sideways position is also remembered for the next launch.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 to address RUSTSEC-2026-0649, RUSTSEC-2026-0650 and
+  RUSTSEC-2026-0659: a deeply nested value could overflow the stack while parsing, and two
+  error messages could carry bytes that are not UTF-8.
 
 ## [26.12.1] - 2026-12-06
 

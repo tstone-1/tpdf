@@ -928,14 +928,15 @@ MUTATIONS = [
     ),
     Mutation(
         # What the three runs are for: an error in the Windows branch, found
-        # on whichever machine runs the gate.
+        # on whichever machine runs the gate. Planted in a script the gates
+        # never execute: until 2026-12-09 it was in `run_pyright.py`, whose
+        # Windows branch runs on Windows, so there the runner crashed on the
+        # error before Pyright could report it, and the row failed on Windows.
         "pyright: an error only the Windows branch holds",
         "pyright",
-        "scripts/run_pyright.py",
-        '        bin_folder = "Scripts" if sys.platform == "win32" else "bin"\n',
-        '        bin_folder = "Scripts" if sys.platform == "win32" else "bin"\n'
-        '        if sys.platform == "win32":\n'
-        "            bin_folder = bin_folder.nothing()\n",
+        "scripts/screenshots.py",
+        '    if sys.platform == "win32":\n        return windows_window_of(pid, deadline)\n',
+        '    if sys.platform == "win32":\n        return windows_window_of(pid, deadline).nothing()\n',
         red=True,
         says="[reportAttributeAccessIssue] (as Windows)",
     ),

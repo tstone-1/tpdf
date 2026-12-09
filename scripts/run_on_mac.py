@@ -401,6 +401,29 @@ def remote(args: argparse.Namespace, sha: str, capture: str, run_id: str) -> str
     )
 
 
+def script_path(run_id: str) -> str:
+    """Where the script waits on the other Mac between the two ssh calls."""
+    return f"/tmp/tpdf-run-on-mac-{run_id}.zsh"
+
+
+def upload_command(run_id: str) -> str:
+    """The ssh command that stores the script it reads on stdin.
+
+    The script travels on stdin and never in a command line. Until 2026-12-09 it
+    went as `zsh -c '<script>'`, which worked from a Mac and not from Windows,
+    where `ssh` is often Git's MSYS build and re-splits its command line by its
+    own rules: the script arrived broken at `AppleScript's` (`zsh:143: unmatched
+    '`). Sent base64-encoded on the command line instead, it arrived cut short.
+    """
+    return f"umask 077; cat > {script_path(run_id)}"
+
+
+def run_command(run_id: str) -> str:
+    """The ssh command that runs the stored script with the bundle on stdin."""
+    path = script_path(run_id)
+    return f"zsh {path}; code=$?; rm -f {path}; exit $code"
+
+
 def remote_path(path: str) -> str:
     """One shell word, expanding only a leading home directory."""
     if path == "~" or path.startswith("~/"):
@@ -462,8 +485,19 @@ def main() -> int:
             finally:
                 git("update-ref", "-d", ref)
         # The remote shell reads the bundle only after acquiring the clone lock.
-        # The script travels as an argument so stdin is a binary stream on every OS.
-        command = "zsh -c " + shlex.quote(remote(args, sha, capture, run_id))
+        # The script goes first, on stdin of its own, so the second call's stdin
+        # is the bundle as a binary stream (`upload_command`).
+        stored = subprocess.run(
+            ["ssh", "-T", *quiet, args.host, upload_command(run_id)],
+            input=remote(args, sha, capture, run_id).encode(),
+            capture_output=True,
+            timeout=120,
+            check=False,
+        )
+        if stored.returncode != 0:
+            print(f"[FAIL] could not send the script: {stored.stderr.decode(errors='replace')}")
+            return 2
+        command = run_command(run_id)
         try:
             with (bundle if bundle.exists() else Path(os.devnull)).open("rb") as payload:
                 ran = subprocess.run(

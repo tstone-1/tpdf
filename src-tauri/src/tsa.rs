@@ -490,6 +490,18 @@ fn accept_over(
     Ok(token)
 }
 
+/// `rustls`'s `ring` provider, the one the updater installs too.
+///
+/// rustls 0.23.48 deprecated `ring::default_provider` because `ring` has no
+/// post-quantum key exchange, and offers no `ring` constructor in its place:
+/// the provider struct is private. The provider is the one every earlier
+/// release used, so allowing the deprecation changes nothing a connection
+/// does. Moving to `aws-lc-rs` is a change of its own (`BACKLOG.md`).
+#[allow(deprecated)]
+fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 /// A fresh nonce, from the operating system's random source through the same
 /// `ring` provider the TLS connection uses.
 ///
@@ -498,7 +510,7 @@ fn accept_over(
 /// The system's random source failed, which is not worth guessing around.
 fn fresh_nonce() -> Result<[u8; 16], Refusal> {
     let mut nonce = [0u8; 16];
-    rustls::crypto::ring::default_provider()
+    ring_provider()
         .secure_random
         .fill(&mut nonce)
         .map_err(|_| Refusal::Unreachable(said!("the system's random source failed")))?;
@@ -513,7 +525,7 @@ fn fresh_nonce() -> Result<[u8; 16], Refusal> {
 /// got there first --- `install_default` refuses a second, which is the
 /// idempotence wanted.
 fn client(limits: &Limits) -> Result<reqwest::Client, Refusal> {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = ring_provider().install_default();
     reqwest::Client::builder()
         .connect_timeout(limits.connect)
         .timeout(limits.total)
