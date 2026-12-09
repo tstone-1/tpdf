@@ -1997,6 +1997,7 @@ mod tests {
             path: path.to_owned(),
             page: 3,
             top_pt: 12.0,
+            left_pt: 0.0,
             zoom: 1.0,
             fit: session::Fit::default(),
             turns: 0,

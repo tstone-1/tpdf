@@ -6263,6 +6263,7 @@
       // is where they would have been had they not inserted one.
       page: inFile ? (edits?.map.nearestSourceAt(where.page) ?? where.page) : where.page,
       top_pt: where.top,
+      left_pt: viewer.panPt,
       zoom: layout.zoom,
       fit: layout.fit,
       turns: viewer.rotation,

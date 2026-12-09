@@ -62,6 +62,7 @@ describe("samePlace", () => {
     ["path", { path: "/tmp/b.pdf" }],
     ["page", { page: 5 }],
     ["top_pt", { top_pt: 121 }],
+    ["left_pt", { left_pt: 40 }],
     ["zoom", { zoom: 2 }],
     ["fit", { fit: "width" }],
     ["turns", { turns: 2 }],

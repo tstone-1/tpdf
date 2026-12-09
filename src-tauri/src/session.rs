@@ -76,6 +76,10 @@ pub struct Place {
     /// Points down that page, or 0 --- which is all a rotated view reports.
     #[serde(default)]
     pub top_pt: f32,
+    /// Points the view is moved right over the pages, when zoomed past the
+    /// window's width.
+    #[serde(default)]
+    pub left_pt: f32,
     /// CSS pixels per PDF point.
     #[serde(default = "unit_zoom")]
     pub zoom: f32,
@@ -149,6 +153,9 @@ impl Place {
         self.zoom = self.zoom.clamp(MIN_ZOOM, MAX_ZOOM);
         if !self.top_pt.is_finite() || self.top_pt < 0.0 {
             self.top_pt = 0.0;
+        }
+        if !self.left_pt.is_finite() || self.left_pt < 0.0 {
+            self.left_pt = 0.0;
         }
         self
     }
@@ -607,6 +614,7 @@ mod tests {
             path: path.to_string(),
             page: 3,
             top_pt: 12.5,
+            left_pt: 30.0,
             zoom: 2.0,
             fit: Fit::None,
             turns: 1,
@@ -1191,6 +1199,16 @@ mod tests {
         let mut above = place("/tmp/a.pdf");
         above.top_pt = -40.0;
         assert_eq!(above.sanitized().top_pt, 0.0);
+    }
+
+    #[test]
+    fn an_unusable_sideways_pan_becomes_the_left_edge() {
+        for bad in [-12.0, f32::NAN, f32::INFINITY] {
+            let mut place = place("/tmp/a.pdf");
+            place.left_pt = bad;
+            assert_eq!(place.sanitized().left_pt, 0.0, "{bad}");
+        }
+        assert_eq!(place("/tmp/a.pdf").sanitized().left_pt, 30.0);
     }
 
     #[test]

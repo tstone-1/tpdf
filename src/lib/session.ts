@@ -37,6 +37,11 @@ export interface Place {
   page: number;
   /** Points down that page. A rotated view reports 0 --- see `viewer.ts`. */
   top_pt: number;
+  /**
+   * Points the view is moved right over the pages, when zoomed past the
+   * window's width. Optional because a place written before it has none.
+   */
+  left_pt?: number;
   zoom: number;
   /** What the zoom was following, if anything. Matches Rust's `Fit`. */
   fit: FitMode;
@@ -147,6 +152,7 @@ export function samePlace(a: Place, b: Place): boolean {
     a.path === b.path &&
     a.page === b.page &&
     a.top_pt === b.top_pt &&
+    (a.left_pt ?? 0) === (b.left_pt ?? 0) &&
     a.zoom === b.zoom &&
     a.fit === b.fit &&
     a.turns === b.turns &&

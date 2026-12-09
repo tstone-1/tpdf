@@ -485,3 +485,36 @@ it("keeps the scrollbar active after a different touch ends", () => {
   track.dispatch("pointermove", { pointerId: 1, clientX: 890, clientY: 300 });
   expect(anchor(viewer).top).not.toBe(before);
 });
+
+describe("Returning to a tab", () => {
+  // A tab brought forward builds a new viewer and restores a place into it,
+  // so the sideways half of the view survives only if the place carries it.
+  it("puts the sideways pan back where the reader left it", () => {
+    const left = build();
+    wheel({ deltaX: 120 });
+    const was = anchor(left);
+    expect(left.panPt).toBe(60);
+    left.destroy();
+
+    const back = build();
+    back.restore({ page: 0, top_pt: 0, zoom: 2, fit: "none", turns: 0, left_pt: left.panPt });
+    // Across only: `restore` lands on the page's top, the fixture starts above it.
+    expect(anchor(back).left).toBe(was.left);
+  });
+
+  it("starts at the left edge from a place written before the pan was kept", () => {
+    // The control for the test above: a restore that ignored `left_pt` would
+    // land here too, so the two must differ for that test to mean anything.
+    const back = build();
+    const start = anchor(back);
+    back.restore({ page: 0, top_pt: 0, zoom: 2, fit: "none", turns: 0 });
+    expect(anchor(back).left).toBe(start.left);
+    expect(back.panPt).toBe(0);
+  });
+
+  it("keeps the same part of the page when the zoom it comes back at differs", () => {
+    const back = build();
+    back.restore({ page: 0, top_pt: 0, zoom: 3, fit: "none", turns: 0, left_pt: 50 });
+    expect(back.panPt).toBe(50);
+  });
+});

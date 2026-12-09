@@ -4,6 +4,7 @@
       "path": "/tmp/one.pdf",
       "page": 3,
       "top_pt": 120.5,
+      "left_pt": 64.0,
       "zoom": 1.25,
       "fit": "page",
       "turns": 2,

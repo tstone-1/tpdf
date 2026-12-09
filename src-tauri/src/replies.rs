@@ -1210,6 +1210,7 @@ fn samples() -> BTreeMap<&'static str, String> {
                     path: "/tmp/one.pdf".into(),
                     page: 3,
                     top_pt: 120.5,
+                    left_pt: 64.0,
                     zoom: 1.25,
                     fit: session::Fit::Page,
                     turns: 2,

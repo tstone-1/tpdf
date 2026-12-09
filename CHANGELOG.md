@@ -24,6 +24,12 @@ have the binary.)
 - A second press on the mark whose note is open puts the keyboard back in the note. What has
   been typed there stays, as before.
 
+### Fixed
+
+- Returning to a tab keeps how far the page was scrolled sideways. Zoomed in past the width
+  of the window, the view used to come back at the page's left edge, at the right height. The
+  sideways position is also remembered for the next launch.
+
 ## [26.12.1] - 2026-12-06
 
 ### Added

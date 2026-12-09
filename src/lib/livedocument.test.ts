@@ -536,3 +536,16 @@ describe("the window's settings in App.svelte", () => {
     ).toEqual([]);
   });
 });
+
+describe("the place a tab keeps, in App.svelte", () => {
+  // A tab brought forward gets a new viewer and this place restored into it,
+  // so a field left out here is a part of the view that resets on every switch.
+  it("records the sideways pan with the page and the offset down it", () => {
+    expect(
+      missingFrom(functionIn(app, "function currentPlace(inFile = true): Place | null {"), [
+        "top_pt: where.top,",
+        "left_pt: viewer.panPt,",
+      ]),
+    ).toEqual([]);
+  });
+});

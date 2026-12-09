@@ -3828,6 +3828,12 @@ export class Viewer {
    * records: a rotated view reports no offset because the axis it would be
    * measured down is not the one being scrolled, so there is nothing to restore
    * and landing on the page is the honest interpretation.
+   *
+   * The sideways pan goes last, after the fit has settled the zoom it is
+   * scaled by. It is in points so a window that refits to another zoom keeps
+   * the same part of the page in view. The scroller keeps it unclamped, so a
+   * pan given while the page widths are still estimates applies once they
+   * are known instead of being cut to the estimate's bound.
    */
   restore(place: {
     page: number;
@@ -3836,6 +3842,7 @@ export class Viewer {
     fit: FitMode;
     turns: number;
     spread?: Spread;
+    left_pt?: number;
   }): void {
     const page = Math.max(0, Math.min(place.page, this.opts.pageCount - 1));
     this.applyTurns(quarterTurns(place.turns));
@@ -3850,6 +3857,7 @@ export class Viewer {
     this.scrollTo(this.scroller.pageTopOf(page) + this.restoredOffset(page, offset));
     this.applyFit();
     this.scrollTo(this.scroller.pageTopOf(page) + this.restoredOffset(page, offset));
+    this.scroller.setPan(Math.max(0, place.left_pt ?? 0) * this.zoom);
     this.rememberRestoredPoint(page, offset);
     if (this.restoredPoint) {
       for (const member of this.scroller.rowOf(page)) this.requestText(member);
@@ -4148,6 +4156,14 @@ export class Viewer {
       else this.previousPage();
     }
   };
+
+  /**
+   * How far the view is moved right over the pages, in points: the sideways
+   * half of a place, which {@link restore} takes back as `left_pt`.
+   */
+  get panPt(): number {
+    return this.zoom > 0 ? this.scroller.pan / this.zoom : 0;
+  }
 
   /** Moves the view sideways over the pages; nothing happens at fit width. */
   private panBy(delta: number): void {
