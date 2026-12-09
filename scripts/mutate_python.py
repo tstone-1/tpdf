@@ -914,6 +914,18 @@ MUTATIONS = [
         red=True,
         says="a range instead of a pin is accepted",
     ),
+    # The mode check reads git's recorded mode, so it fires on Windows, where
+    # Ruff's EXE001 cannot see an executable bit. The text is the check's own,
+    # so on a POSIX host, where EXE001 fires too, a dropped call still fails.
+    Mutation(
+        "ruff: a shebang on a file git records as not executable",
+        "ruff",
+        "scripts/check_worktree.py",
+        '"""Verify the remote runner\'s reusable checkout before replacing its tracked files."""',
+        '#!/usr/bin/env python3\n"""Verify the remote runner\'s reusable checkout before replacing its tracked files."""',
+        red=True,
+        says="scripts/check_worktree.py: has a shebang but git records 100644",
+    ),
     # --- the pyright gate -------------------------------------------------------
     # The runner is its own subject here: it is one of the files Pyright reads,
     # and an edit to it changes no other gate's result.

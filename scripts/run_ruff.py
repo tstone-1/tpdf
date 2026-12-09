@@ -24,6 +24,13 @@ passes because its tool is missing has checked nothing.
 
 Both halves always run, so one run reports a lint finding and an unformatted
 file together. The configuration is `ruff.toml` at the repository root.
+
+THE EXECUTABLE BIT, READ FROM GIT. Ruff's EXE001 and EXE002 compare a shebang
+with the file system's executable bit, and NTFS has none, so on Windows both
+rules are silent. `scripts/sync_checkout.py` went in from Windows as 100644
+with a shebang, and only the three POSIX CI jobs failed (26.12.2). This script
+therefore also compares each tracked `.py` file's shebang with the mode git
+records, which is what a POSIX checkout gets, on every platform.
 """
 
 import argparse
@@ -63,9 +70,49 @@ def ruff(pin: str) -> "list[str] | None":
     return None
 
 
+def mode_findings(entries: "list[tuple[str, str, bytes]]") -> "list[str]":
+    """Returns a line per (git mode, path, first two bytes) whose shebang and mode disagree."""
+    found = []
+    for mode, path, head in entries:
+        shebang = head == b"#!"
+        if shebang and mode != "100755":
+            found.append(
+                f"{path}: has a shebang but git records {mode}; run git update-index --chmod=+x {path}"
+            )
+        elif not shebang and mode == "100755":
+            found.append(
+                f"{path}: git records 100755 but it has no shebang; run git update-index --chmod=-x {path}"
+            )
+    return found
+
+
+def tracked_modes() -> "list[tuple[str, str, bytes]]":
+    """Returns (git mode, path, first two bytes) for every tracked `.py` file on disk."""
+    listing = subprocess.run(
+        ["git", "ls-files", "-s", "-z", "--", "*.py"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+    ).stdout.decode("utf-8")
+    entries = []
+    for record in filter(None, listing.split("\0")):
+        meta, path = record.split("\t", 1)
+        file = ROOT / path
+        if file.is_file():
+            with file.open("rb") as handle:
+                entries.append((meta.split()[0], path, handle.read(2)))
+    return entries
+
+
 def self_test() -> int:
-    """Proves the two parsers refuse what they must."""
+    """Proves the parsers and the mode check refuse what they must."""
     wrong = []
+    if mode_findings([("100755", "a.py", b"#!"), ("100644", "b.py", b'""')]):
+        wrong.append("a mode that matches its shebang is reported")
+    if len(mode_findings([("100644", "a.py", b"#!")])) != 1:
+        wrong.append("a shebang without the executable bit is accepted")
+    if len(mode_findings([("100755", "a.py", b"im")])) != 1:
+        wrong.append("the executable bit without a shebang is accepted")
     if pinned("a==1\nruff==0.17.6\nb==2\n") != "0.17.6":
         wrong.append("a pinned version is not read")
     for text, why in (
@@ -119,13 +166,20 @@ def main() -> int:
         steps = [["check", "--fix"], ["format"]]
     else:
         steps = [["check"], ["format", "--check"]]
+    entries = tracked_modes()
+    if not entries:
+        print("[FAIL] git ls-files listed no tracked .py file, so the mode check covered nothing")
+        return 1
+    modes = mode_findings(entries)
+    for line in modes:
+        print(f"[FAIL] {line}")
     failed = False
     for step in steps:
         done = subprocess.run([*prefix, *step, str(ROOT)], cwd=ROOT, check=False)
         failed = failed or done.returncode != 0
     if failed and not args.write:
         print("\n[FAIL] `python3 scripts/run_ruff.py --write` formats and applies the safe fixes")
-    return 1 if failed else 0
+    return 1 if failed or modes else 0
 
 
 if __name__ == "__main__":
