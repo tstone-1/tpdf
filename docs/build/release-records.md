@@ -2,6 +2,58 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.2 verification and publication, 2026-12-09.** The stable tag points to
+`89ee5310`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/48371107092)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/48371106805)
+passed on that commit. The release keeps the sideways scroll position per tab and across a
+restart, returns the keyboard to an open note on a second press of its mark, and takes
+`serde_json` 1.0.157 for three JSON parsing advisories (RUSTSEC-2026-0649, -0650, -0659),
+inside the three-day window as a security update. rustls 0.23.48 deprecates its `ring`
+provider and offers no replacement constructor, so `tsa.rs` allows the deprecation at one
+helper, `ring_provider`, and `BACKLOG.md` has the move to `aws-lc-rs`. `run_on_mac.py` now
+sends its script over stdin in its own ssh call: from a Windows caller, ssh truncated or
+mis-quoted it on the command line.
+
+Two commits came between the release commit `00a8afb5` and the tag, each after a red CI run.
+[The first](https://github.com/tstone-1/tpdf/actions/runs/48343280153) failed `ruff` on the
+three POSIX runners with EXE001: `scripts/sync_checkout.py` has a shebang and git recorded it
+as `100644`. NTFS has no executable bit, so Ruff on Windows cannot see this. `da422fac` sets
+the mode and makes `run_ruff.py` compare every Python file's shebang with the mode git
+records, on every platform. [The second](https://github.com/tstone-1/tpdf/actions/runs/48355471086)
+failed one Windows test, `a_look_alike_issuer_is_never_asked_about_wherever_the_document_offers_it`:
+the CMS certificate set is sorted by DER encoding, which starts with the length, and the
+twin issuer was 2 to 5 bytes shorter than the genuine one while ECDSA signatures vary by
+1 to 2 bytes, so the order flipped between runs. `89ee5310` gives the twin a shorter name
+(384 to 386 bytes against 401 to 403) and asserts the order in the fixture.
+
+All 46 local gates passed on the release tree (`fmt` after `cargo fmt` on the test edit).
+Windows window checks passed 19 of 19 on TEENYWEENY and 19 of 19 on the Mac mini, NVDA 11 of
+11; Linux clippy passed through `check_linux.py`. The threat model was re-read against the
+code. Mutations: Rust 9 of 9, frontend 1,594 of 1,594, Python 68 of 68 after the pyright
+Windows-branch row moved its error to `screenshots.py`, which the gate checks but never runs,
+plus the new shebang row.
+`mutate_viewer.py` caught 39 of 40; *sidebar: lay the tab row out without wrapping* survived
+because the icons fit one row at the panel's 260 px. The check now also measures at 120 px,
+and that row is caught. The bundle smoke checks of step 8 were not run separately: the
+release run's packaged CLI/API checks passed on all four platforms.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/48379009724) skipped its
+gates because CI had passed the commit, and built all four legs. The draft held 13 assets.
+`publish_release.py` first failed on this Windows machine with a bare `FileNotFoundError`:
+`minisign` was not installed, and the helper found out only after downloading every package.
+It now refuses before the first GitHub call and names the tool, with a test mode and a
+`packages` row in `mutate_python.py`. With minisign 2.0.1 it passed and published. The public
+`latest.json` offers 26.12.2, and it, the `-setup.exe` and the `.dmg` answer HTTP 200.
+Updating from 26.12.1 passed 12/12 on the Mac mini and 18/18 on TEENYWEENY.
+`local/post_publish.py` on the Mac mini ran the snap workflow
+([run 48397555154](https://github.com/tstone-1/tpdf/actions/runs/48397555154)), which published
+26.12.2 to `latest/stable` as revision 10 (amd64) and 11 (arm64), each with a matching
+sha3-384; moved the Homebrew cask to 26.12.2; and opened winget update
+[#501867](https://github.com/microsoft/winget-pkgs/pull/501867). **Not done:** the Store
+installer mirror and the Microsoft Store submission, for this release and for 26.12.1. The
+Mac mini holds neither the website deploy credentials nor the Store client secret, so both
+wait for the Mac that does: `local/post_publish.py v26.12.2 --only mirror --only store`.
+
 **26.12.1 verification and publication, 2026-12-06.** The stable tag points to
 `7a045be7`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/47653537408)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/47653537419)

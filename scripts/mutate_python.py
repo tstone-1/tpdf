@@ -926,6 +926,19 @@ MUTATIONS = [
         red=True,
         says="scripts/check_worktree.py: has a shebang but git records 100644",
     ),
+    # --- the packages gate ------------------------------------------------------
+    # Without minisign on PATH, publish_release.py downloaded every package and
+    # then died in subprocess with a bare FileNotFoundError (2026-12-09). The
+    # guard names the tool before the first GitHub call.
+    Mutation(
+        "packages: the publish helper no longer asks for minisign first",
+        "packages",
+        "scripts/publish_release.py",
+        'if not rehearsal and shutil.which("minisign") is None:',
+        "if False:",
+        red=True,
+        says="mode='no-minisign'",
+    ),
     # --- the pyright gate -------------------------------------------------------
     # The runner is its own subject here: it is one of the files Pyright reads,
     # and an edit to it changes no other gate's result.

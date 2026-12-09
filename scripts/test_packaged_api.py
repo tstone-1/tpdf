@@ -287,6 +287,7 @@ class PackageGateTests(unittest.TestCase):
             "wrong-sidecar",
             "invalid-signature",
             "wrong-signed-version",
+            "no-minisign",
         ]:
             self.check_publish_mode(mode)
 
@@ -496,9 +497,19 @@ class PackageGateTests(unittest.TestCase):
             patch.object(subprocess, "run", verify),
             patch.object(sys, "argv", argv),
             patch("builtins.print"),
+            patch.object(
+                publish_release.shutil,
+                "which",
+                return_value=None if mode == "no-minisign" else "minisign",
+            ),
         ):
             if mode == "rc-publish":
                 with patch("sys.stderr"), self.assertRaises(SystemExit):
+                    publish_release.main()
+                self.assertEqual(calls, [])
+            elif mode == "no-minisign":
+                # Refused before the first GitHub call, naming the tool.
+                with self.assertRaisesRegex(RuntimeError, "minisign is not on PATH"):
                     publish_release.main()
                 self.assertEqual(calls, [])
             elif mode == "empty-manifest":

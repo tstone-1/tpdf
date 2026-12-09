@@ -17,6 +17,7 @@ import base64
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -291,6 +292,13 @@ def main():
     rehearsal = "-rc" in args.tag
     if rehearsal and args.publish:
         parser.error("release candidates are for rehearsal only")
+    # A stable check ends by verifying the updater signatures with minisign.
+    # Without it on PATH the run downloaded every package first and then died
+    # in subprocess with a bare FileNotFoundError that named no tool.
+    if not rehearsal and shutil.which("minisign") is None:
+        raise RuntimeError(
+            "minisign is not on PATH; install it (winget install jedisct1.minisign, brew install minisign)"
+        )
     sha = tag_commit(args.tag)
     # Read from package.json for a stable tag, and used only for one.
     version = None
