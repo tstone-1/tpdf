@@ -1368,8 +1368,16 @@ fn a_look_alike_issuer_is_never_asked_about_wherever_the_document_offers_it() {
         ..good()
     };
     let asked_about_the_twin = |pki: &Pki| pki.paths().iter().any(|path| path.contains("twin"));
+    // The signature's certificates are a DER `SET OF`, which `sign_cms` keeps
+    // sorted by encoding, so the order `chain` gives below is not the order
+    // the reader walks. The encodings begin with their lengths, and with this
+    // short issuer name the twin measured 384 to 386 bytes against the genuine
+    // intermediate's 401 to 403, so it sorts first. With "tpdf test injected
+    // root" it measured 398 to 399, a margin of 2 to 5 bytes that the ECDSA
+    // signatures' varying lengths can close, and a Windows CI run of 26.12.2
+    // signed with the genuine issuer first.
     let twin_of = |pki: &Pki| {
-        let theirs = TestCa::new("tpdf test injected root", 0x5a);
+        let theirs = TestCa::new("tpdf twin", 0x5a);
         let twin = theirs.cross_publishing(
             pki.intermediate.as_ref().expect("an intermediate"),
             3,
@@ -1394,6 +1402,16 @@ fn a_look_alike_issuer_is_never_asked_about_wherever_the_document_offers_it() {
     assert!(
         value.windows(twin.len()).any(|w| w == twin),
         "the fixture: the twin is in the signature"
+    );
+    let at = |der: &[u8]| value.windows(der.len()).position(|w| w == der);
+    let genuine = &pki
+        .intermediate
+        .as_ref()
+        .expect("an intermediate")
+        .certificate;
+    assert!(
+        at(&twin) < at(genuine) && at(genuine).is_some(),
+        "the fixture: the twin stands before the genuine issuer in the signature's set"
     );
     let why = added(&original, &pki).expect_err("refused");
     assert!(

@@ -84,16 +84,40 @@ export async function thumbnailChecks(
   // unreachable by a pointer. Two readings, because they fail differently --- a
   // button whose *label* does not fit is unreadable, and one whose *box* runs
   // past the panel is unpressable.
-  const bar = document.querySelector(`.${SIDEBAR_CLASS}`)?.getBoundingClientRect();
-  const clipped = tabs.filter((t) => t.scrollWidth > t.clientWidth + 1);
-  const outside = bar ? tabs.filter((t) => t.getBoundingClientRect().right > bar.right + 1) : [];
+  //
+  // Measured twice: at the panel's own width, and at a width too narrow for one
+  // row. Since the tabs became icons (2026-10-02) they fit one row at 260 px, so
+  // the first reading cannot see a tab row that has lost `flex-wrap`; the
+  // second can, because there a row that does not wrap runs past the edge.
+  // `mutate_viewer.py`'s "lay the tab row out without wrapping" survived on
+  // 26.12.2 until the second reading was added.
+  const host = document.querySelector<HTMLElement>(`.${SIDEBAR_CLASS}`);
+  const reading = (): { ok: boolean; detail: string } => {
+    const bar = host?.getBoundingClientRect();
+    const clipped = tabs.filter((t) => t.scrollWidth > t.clientWidth + 1);
+    const outside = bar ? tabs.filter((t) => t.getBoundingClientRect().right > bar.right + 1) : [];
+    return {
+      ok: !!bar && clipped.length === 0 && outside.length === 0,
+      detail:
+        `in ${bar ? Math.round(bar.width) : "?"}px` +
+        (clipped.length
+          ? `, clipped [${clipped.map((t) => t.getAttribute("aria-label")).join(", ")}]`
+          : "") +
+        (outside.length
+          ? `, past the edge [${outside.map((t) => t.getAttribute("aria-label")).join(", ")}]`
+          : ""),
+    };
+  };
+  const wide = reading();
+  const width = host?.style.width ?? "";
+  if (host) host.style.width = "120px";
+  const narrow = reading();
+  if (host) host.style.width = width;
   check(
     "every sidebar tab fits inside the panel",
-    !!bar && clipped.length === 0 && outside.length === 0,
-    tabs.map((t) => `${t.textContent}=${t.scrollWidth}/${t.clientWidth}`).join(" ") +
-      ` in ${bar ? Math.round(bar.width) : "?"}px` +
-      (clipped.length ? `, clipped [${clipped.map((t) => t.textContent).join(", ")}]` : "") +
-      (outside.length ? `, past the edge [${outside.map((t) => t.textContent).join(", ")}]` : ""),
+    wide.ok && narrow.ok,
+    tabs.map((t) => `${t.getAttribute("aria-label")}=${t.scrollWidth}/${t.clientWidth}`).join(" ") +
+      ` ${wide.detail}; ${narrow.detail}`,
   );
 
   viewer.goToStart();
