@@ -2,6 +2,37 @@
 
 Each engine pin since 8044: what moved, the candidate run that built it, the probes that cleared it, and the release verifications that turned on the engine. Newest first; the record of a new pin goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**PDFium 8195-tpdf.1 (2026-12-10).** `Audit` went red with Chrome stable 160 on
+`chromium/8195`, and `pdfium-bump` opened issue #14 and started the candidate
+([run 48406474890](https://github.com/tstone-1/tpdf/actions/runs/48406474890)), which failed on
+all four platforms in the same step: the builder's `public_headers.patch` at `0eb94b2` no longer
+applied to `public/cpp/fpdf_deleters.h`. The supplier updated that patch on 2026-11-22
+(`02feff9f`). Checked with `git apply --check` against 8195 (`d58b0bd2`) and the `build`
+revision its DEPS names (`0c62137b`): at `0eb94b2` only `public_headers.patch` fails, as on the
+runners, and at `02feff9f` all five patches the build applies apply. 8195 also adds four
+`FPDFTextEmbedderTest` cases, two of them about right-to-left text, so the counts went to 68
+and 67 on Windows; the old ones would have failed the next candidate after its compile. The
+build pin, the builder and the counts moved together (`e39d24c4`).
+[Run 48569928739](https://github.com/tstone-1/tpdf/actions/runs/48569928739) at `e39d24c4`
+built all four platforms: 68 upstream text tests on macOS and both Linux architectures, 67 on
+Windows, no failures, 9 of 11 ordering cases with the two mixed-direction limitations
+unchanged. **The code moved**, a new branch, so the probes were run. `THIRD-PARTY-NOTICES.md`
+changes in one line, zlib's header, which 8195 moves from 1.3.2.1 to 1.4. Probes on Windows 11:
+`remove-probe c`; multilingual search 68/68 and encoding search 23/23 with `--lib
+vendor/pdfium/bin`; `progressive-probe` identical on vector-heavy and the form;
+`backend-probe` 42/44 on `vector-heavy.pdf` with two skipped; `worker-probe` 48/48;
+`win-sandbox-probe` identical up to the job with low integrity and UI limits. `backend-probe` on
+`text-heavy.pdf` was 40/44 with three skipped: *closing gives back every descriptor opening
+took* failed, with 8154's engine as well, and four open/close pairs showed one handle coming
+and going rather than a leak (`BACKLOG.md`). On the Mac mini, on the published mac archive
+(digest checked): the engine scan found no V8, only the no-op JavaScript stub, and no XFA;
+`worker-bench --mode authority` denied the file read, the temp write and both socket binds
+under the worker profile and rendered pixel-identically. The prerelease's evidence archive is
+the run's four artifacts without their archives, 76 files. All 46 gates passed on the
+installed engine on Windows, among them 3,874 unit tests and 834 command-line checks with 3
+skipped. That this branch move failed at all
+is what `check_pdfium_builder.py` now prevents (`91fa5339`, `BUILD.md`).
+
 **PDFium 8154-tpdf.2 (2026-12-04).** `check_pdfium_age.py`, run in step 1 of the 26.12.0
 release, was red: `chromium/8154` had gained *[M159] Check FT_Outline point and contour limits
 in CFX_Face::RenderGlyph()* (`0e1e2a6f`) after the pin. No `Audit` run had seen it yet, so the

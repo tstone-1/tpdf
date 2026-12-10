@@ -79,18 +79,18 @@ from pathlib import Path
 
 # The pinned source-built release. Re-run BUILD.md's compatibility probes on a bump;
 # historical Phase 0 measurements describe their original build, not this one.
-TAG = "pdfium-8154-tpdf.2"
+TAG = "pdfium-8195-tpdf.1"
 
 # asset name -> sha256 of the archive as published under TAG.
 #
-# Verified artifacts from PDFium candidate run 47291723036, commit 307849da, all
+# Verified artifacts from PDFium candidate run 48569928739, commit e39d24c4, all
 # four platforms from the one run.
 # Only tpdf's architectures are built and published.
 PINS = {
-    "mac-arm64": "fc88cea6b07e3e3d70457e74a96fdc75d57f71b210a3b6e9ca51e102155ce8bd",
-    "win-x64": "8ef909325db5de149a322005c3a13daad081809c7fde3bfbfafae54dce491a6d",
-    "linux-arm64": "83f530cc89dd671e1d026d500d92cc6639c9c14203adb5386afb8fae5d0f511b",
-    "linux-x64": "ff67f6c46b6087d1a786b74773c2ffc1feefdd693eba8f71c434e8e955a5c733",
+    "mac-arm64": "e3abf6b155e74359b842d25922fc91e6f9d91a08044b133c9c2b82fe635a5b11",
+    "win-x64": "c898bfbd501c93951f1b38f8694495b52ff3587f6af8cdb9f9ae1eaf041523ab",
+    "linux-arm64": "d06c360985995ed57095dda4e8a7219f3eac396cfbd9f8b956a78fb9406159e3",
+    "linux-x64": "069faedea2c4b90ec974f33d90fb347ad93696fdd8f74db0e439017bc996a886",
 }
 
 RELEASE_URL = "https://github.com/tstone-1/tpdf/releases/download"
