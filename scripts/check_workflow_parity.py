@@ -506,11 +506,53 @@ def issue_titles() -> list[str]:
     return wrong
 
 
+def candidate_inputs() -> list[str]:
+    """`audit.yml` starts `pdfium.yml` with every input that one declares.
+
+    An input the start leaves out is empty in the build, and the build then
+    uses the pin for it. Until 2026-12-10 the start passed only the version and
+    the commit, so every candidate kept the old branch's builder and text test
+    counts, and three branch moves failed on that. A new input added to
+    `pdfium.yml` and not passed here would bring the same defect back quietly.
+    """
+    workflows = ROOT / ".github/workflows"
+    lines = (workflows / "pdfium.yml").read_text(encoding="utf-8").splitlines()
+    try:
+        start = lines.index("    inputs:")
+    except ValueError:
+        return ["pdfium.yml declares no workflow_dispatch inputs -- the scan found nothing"]
+    declared = set()
+    for line in lines[start + 1 :]:
+        if line.strip() and not line.startswith("      "):
+            break
+        found = re.fullmatch(r" {6}([a-z_]+):", line)
+        if found:
+            declared.add(found[1])
+    audit = (workflows / "audit.yml").read_text(encoding="utf-8").replace("\\\n", " ")
+    starts = [line for line in audit.splitlines() if "gh workflow run pdfium.yml" in line]
+    if len(starts) != 1:
+        return [f"audit.yml starts pdfium.yml {len(starts)} times, not once"]
+    passed = set(re.findall(r"-f ([a-z_]+)=", starts[0]))
+    if not declared or not passed:
+        return ["pdfium.yml's inputs or audit.yml's -f arguments were not found"]
+    wrong = []
+    if declared - passed:
+        wrong.append(
+            f"audit.yml starts pdfium.yml without {sorted(declared - passed)}, which the build "
+            "then takes from the old pin"
+        )
+    if passed - declared:
+        wrong.append(
+            f"audit.yml passes {sorted(passed - declared)}, which pdfium.yml does not declare"
+        )
+    return wrong
+
+
 def main() -> int:
     """Compares the two jobs and reports the first difference."""
     found: dict[str, list[str]] = {}
     checked_out = 0
-    counted = leg_counts() + issue_titles()
+    counted = leg_counts() + issue_titles() + candidate_inputs()
     if counted:
         for line in counted:
             print(f"[FAIL] {line}")
@@ -566,6 +608,7 @@ def main() -> int:
         print(f"[OK]   both '{JOB}' jobs run the same {len(left)} steps, in the same order")
         print(f"[OK]   both read-only, both installing {PINNED_TOOLS}")
         print("[OK]   audit.yml and pdfium.yml name a PDFium candidate's issue with the same line")
+        print("[OK]   audit.yml starts pdfium.yml with every input pdfium.yml declares")
         print(
             f"[OK]   none of the {secret_jobs} jobs that hold a secret restores an unchecked cache, "
             "and the signing client's pins agree"

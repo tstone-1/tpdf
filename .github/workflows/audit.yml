@@ -98,18 +98,23 @@ jobs:
     outputs:
       version: ${{ steps.age.outputs.version }}
       pdfium: ${{ steps.age.outputs.pdfium }}
+      builder: ${{ steps.builder.outputs.builder }}
+      text_tests: ${{ steps.builder.outputs.text_tests }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
         with:
           persist-credentials: false
 
       - name: The reading and the rule, offline
-        run: python3 scripts/check_pdfium_age.py --self-test
+        run: |
+          python3 scripts/check_pdfium_age.py --self-test
+          python3 scripts/check_pdfium_builder.py --self-test
 
       # A rehearsal asks the same question about a copy of the pin that is
-      # known to be behind: 8066, the pin until 2026-10-10. It is how the path
-      # from a stale pin to an issue is shown to work while the real pin is
-      # current. The repository's file is not changed.
+      # known to be behind: 8066, the pin until 2026-10-10, with the builder and
+      # the text test counts it was built with. It is how the path from a stale
+      # pin to an issue is shown to work while the real pin is current. The
+      # repository's file is not changed.
       - name: The pin against Chrome stable and its own branch
         id: age
         env:
@@ -119,9 +124,26 @@ jobs:
           if [ "$REHEARSE" = true ]; then
             pins="$RUNNER_TEMP/pdfium_build.json"
             cp scripts/pdfium_build.json "$pins"
-            python3 scripts/check_pdfium_age.py --pins "$pins" --repin 8066-tpdf.1 fc46361ce75055cd549cb938fae5d6a3fe3a1a05
+            python3 scripts/check_pdfium_age.py --pins "$pins" --repin 8066-tpdf.1 fc46361ce75055cd549cb938fae5d6a3fe3a1a05 \
+              --builder f2e9a1c45bb17b85b540abf1af30146ef65416ac \
+              --text-tests mac-arm64=63,win-x64=62,linux-x64=63,linux-arm64=63
           fi
+          echo "pins=$pins" >> "$GITHUB_OUTPUT"
           python3 scripts/check_pdfium_age.py --pins "$pins" --output "$GITHUB_OUTPUT"
+
+      # Only when the step above proposed a build, which it does while failing.
+      # The candidate otherwise inherits the old branch's builder and text test
+      # counts; three branch moves failed on that (`check_pdfium_builder.py`
+      # has the account). If this cannot answer, it writes nothing, and the
+      # candidate is built with the pinned builder and the issue says so.
+      - name: The builder and text test counts the proposal needs
+        id: builder
+        if: always() && steps.age.outputs.version != ''
+        env:
+          PINS: ${{ steps.age.outputs.pins }}
+          VERSION: ${{ steps.age.outputs.version }}
+          PDFIUM: ${{ steps.age.outputs.pdfium }}
+        run: python3 scripts/check_pdfium_builder.py --pins "$PINS" --version "$VERSION" --pdfium "$PDFIUM" --output "$GITHUB_OUTPUT"
 
   # What a dependency bot does for a package, for an engine no bot knows: when
   # the job above found the pin behind, start the build of what it proposes and
@@ -147,12 +169,21 @@ jobs:
       GH_REPO: ${{ github.repository }}
       VERSION: ${{ needs.pdfium.outputs.version }}
       PDFIUM: ${{ needs.pdfium.outputs.pdfium }}
+      BUILDER: ${{ needs.pdfium.outputs.builder }}
+      TEXT_TESTS: ${{ needs.pdfium.outputs.text_tests }}
       REHEARSE: ${{ inputs.rehearse }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Start the candidate build and open the issue
         run: |
           set -euo pipefail
+          # Both come from `check_pdfium_builder.py`, which writes them only
+          # together and only when it answered; matched here again because
+          # they reach a command line.
+          if [[ -n "$BUILDER$TEXT_TESTS" ]] && ! [[ "$BUILDER" =~ ^[0-9a-f]{40}$ && "$TEXT_TESTS" =~ ^[a-z0-9-]+=[0-9]+(,[a-z0-9-]+=[0-9]+)*$ ]]; then
+            echo "[FAIL] the builder check wrote a builder and counts that are not a commit and platform=count,..."
+            exit 1
+          fi
           title="PDFium: build $VERSION at ${PDFIUM:0:12}"
           if [ "$REHEARSE" = true ]; then title="Rehearsal, nothing to do: $title"; fi
           # Read first and searched after: `grep -q` stops at the first match,
@@ -162,7 +193,16 @@ jobs:
             echo "an open issue already has the title: $title"
             exit 0
           fi
-          gh workflow run pdfium.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION" -f pdfium="$PDFIUM" -f rehearse="${REHEARSE:-false}"
+          gh workflow run pdfium.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION" -f pdfium="$PDFIUM" \
+            -f builder="$BUILDER" -f text_tests="$TEXT_TESTS" -f rehearse="${REHEARSE:-false}"
+          if [ -n "$BUILDER" ]; then
+            values="- Builder: [\`$BUILDER\`](https://github.com/bblanchon/pdfium-binaries/commit/$BUILDER), whose patches all apply to this commit
+          - Upstream text tests: \`$TEXT_TESTS\`"
+            what="write the four values into \`scripts/pdfium_build.json\` (\`upstream_text_tests\` as an object)"
+          else
+            values="- Builder and text test counts: **not checked**, [the run]($RUN_URL) has why. The candidate uses the pinned ones, which belong to the old branch."
+            what="find the builder and the counts for this branch (\`scripts/check_pdfium_builder.py\`), write them and the two values above into \`scripts/pdfium_build.json\`"
+          fi
           build="The candidate build was started: [runs of the PDFium workflow]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/pdfium.yml). It builds this version without changing the pin of the repository, and writes its result here as a comment when it ends."
           if [ "$REHEARSE" = true ]; then
             build="$build This run was a rehearsal against a copy of the pin set back to 8066, so the build is of a version that exists and its result is needed for nothing."
@@ -172,10 +212,11 @@ jobs:
             echo
             echo "- Version to build: \`$VERSION\`"
             echo "- Commit: [\`$PDFIUM\`](https://pdfium.googlesource.com/pdfium/+/$PDFIUM)"
+            echo "$values"
             echo
             echo "$build"
             echo
-            echo "What is left for a person, as \`BUILD.md\` describes it: write the two values into \`scripts/pdfium_build.json\`, publish the archives of the candidate build as the prerelease \`pdfium-$VERSION\`, pin their digests in \`scripts/fetch_pdfium.py\`, run the compatibility probes, and release."
+            echo "What is left for a person, as \`BUILD.md\` describes it: $what, publish the archives of the candidate build as the prerelease \`pdfium-$VERSION\`, pin their digests in \`scripts/fetch_pdfium.py\`, run the compatibility probes, and release."
             echo
             echo "The \`Audit\` workflow stays red until the pin is current, and a release is not published while it is red."
           } > "$RUNNER_TEMP/issue.md"

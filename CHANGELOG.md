@@ -23,6 +23,9 @@ have the binary.)
 
 - The PDFium build moves to `chromium/8195`, the branch Chrome stable ships, with the
   supplier's patch for that branch's `fpdf_deleters.h`.
+- When the PDFium pin falls behind, the candidate build now uses the supplier's builder and the
+  upstream test counts that fit the new branch, checked in seconds before the build starts.
+  Three branch moves in a row had failed on the old branch's values.
 
 ## [26.12.2] - 2026-12-09
 

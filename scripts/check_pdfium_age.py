@@ -170,17 +170,47 @@ def proposal(
     return None
 
 
-def repinned(text: str, version: str, commit: str) -> str:
-    """`pdfium_build.json` with its version and commit replaced, and nothing else."""
+def counted(text: str) -> dict[str, int]:
+    """`platform=count,...`, as `check_pdfium_builder.py` writes it, as a mapping."""
+    counts = {}
+    for item in text.split(","):
+        found = re.fullmatch(r"([a-z0-9]+-[a-z0-9]+)=([1-9]\d*)", item)
+        if not found or found[1] in counts:
+            raise Unanswered(f"{text!r} is not platform=count,... with each platform once")
+        counts[found[1]] = int(found[2])
+    return counts
+
+
+def repinned(
+    text: str,
+    version: str,
+    commit: str,
+    builder: str | None = None,
+    text_tests: str | None = None,
+) -> str:
+    """`pdfium_build.json` with its version and commit replaced, and its builder
+    and upstream text test counts when they are given; nothing else."""
     if not re.fullmatch(r"\d+-tpdf\.\d+", version) or not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise Unanswered(
             f"{version!r} and {commit!r} are not a <branch>-tpdf.<n> version and a 40-digit commit"
         )
+    if builder is not None and not re.fullmatch(r"[0-9a-f]{40}", builder):
+        raise Unanswered(f"{builder!r} is not a 40-digit builder commit")
     pinned(text)
-    for key, value in (("version", version), ("pdfium", commit)):
+    values = [("version", version), ("pdfium", commit)]
+    if builder is not None:
+        values.append(("builder", builder))
+    for key, value in values:
         text, count = re.subn(rf'("{key}":\s*")[^"]*(")', rf"\g<1>{value}\g<2>", text)
         if count != 1:
             raise Unanswered(f"{PINS.name} has {count} lines for {key!r}")
+    if text_tests is not None:
+        block = json.dumps(counted(text_tests), indent=2).replace("\n", "\n  ")
+        text, count = re.subn(
+            r'("upstream_text_tests":\s*)\{[^{}]*\}', lambda found: found[1] + block, text
+        )
+        if count != 1:
+            raise Unanswered(f"{PINS.name} has {count} upstream_text_tests objects")
     return text
 
 
@@ -273,6 +303,35 @@ def self_test() -> int:
             )
             == {"version": "8078-tpdf.1", "pdfium": later, "builder": "x"},
         ),
+        (
+            "a repin with a builder and counts writes those too",
+            json.loads(
+                repinned(
+                    json.dumps(
+                        {
+                            "version": "8066-tpdf.1",
+                            "pdfium": commit,
+                            "builder": commit,
+                            "upstream_text_tests": {"mac-arm64": 64, "win-x64": 63},
+                            "font_url": "y",
+                        },
+                        indent=2,
+                    ),
+                    "8078-tpdf.1",
+                    later,
+                    later,
+                    "mac-arm64=68,win-x64=67",
+                )
+            )
+            == {
+                "version": "8078-tpdf.1",
+                "pdfium": later,
+                "builder": later,
+                "upstream_text_tests": {"mac-arm64": 68, "win-x64": 67},
+                "font_url": "y",
+            },
+        ),
+        ("counts are read", counted("a-b=1,c-d=22") == {"a-b": 1, "c-d": 22}),
     ]
     for name, text, reader in (
         (
@@ -285,6 +344,19 @@ def self_test() -> int:
             pins,
             lambda text: repinned(text, "8078", later),
         ),
+        (
+            "a repin to a builder that is not a commit is refused",
+            pins,
+            lambda text: repinned(text, "8078-tpdf.1", later, "main"),
+        ),
+        (
+            "a repin with counts into a pin that has none is refused",
+            pins,
+            lambda text: repinned(text, "8078-tpdf.1", later, None, "mac-arm64=68"),
+        ),
+        ("counts naming a platform twice are not read", "a-b=1,a-b=2", counted),
+        ("a count of zero is not read", "a-b=0", counted),
+        ("counts with a space are not read", "a-b=1, c-d=2", counted),
         ("invalid pin JSON is not read", "{", pinned),
         ("a non-object pin is not read", "[]", pinned),
         ("a Gitiles prefix without a body is not read", ")]}'", branch_head),
@@ -333,14 +405,29 @@ def main() -> int:
     parser.add_argument(
         "--repin", nargs=2, metavar=("VERSION", "COMMIT"), help="write these two pins and stop"
     )
+    parser.add_argument("--builder", help="with --repin: write this builder commit too")
+    parser.add_argument(
+        "--text-tests", help="with --repin: write these counts too, as platform=count,..."
+    )
     args = parser.parse_args()
     if args.self_test:
         return self_test()
+    if (args.builder or args.text_tests) and not args.repin:
+        parser.error("--builder and --text-tests are written only with --repin")
     try:
         text = args.pins.read_text(encoding="utf-8")
         if args.repin:
-            args.pins.write_text(repinned(text, *args.repin), encoding="utf-8", newline="")
+            builder, tests = args.builder or None, args.text_tests or None
+            args.pins.write_text(
+                repinned(text, args.repin[0], args.repin[1], builder, tests),
+                encoding="utf-8",
+                newline="",
+            )
             print(f"[OK] {args.pins.name} now names {args.repin[0]} at {args.repin[1][:12]}")
+            if builder:
+                print(f"     with builder {builder[:12]}")
+            if tests:
+                print(f"     with upstream text tests {tests}")
             return 0
         pin = pinned(text)
         stable = stable_branch(ask(STABLE))

@@ -42,6 +42,16 @@ from pdfium_verify import verify
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "scripts/pdfium_build.json"
 
+#: The builder's patches this build applies, each with the checkout it applies
+#: to: PDFium's own tree, or `build`, Chromium's build tree that DEPS names.
+#: `check_pdfium_builder.py` checks a candidate builder against this same list,
+#: so the two cannot disagree about what a branch move has to apply.
+SOURCE_PATCHES = ("shared_library.patch", "public_headers.patch")
+BUILD_PATCHES = ("clang_rt.patch",)
+#: The builder has no Linux build patch: its Linux recipe patches only V8,
+#: which this build leaves out.
+PLATFORM_BUILD_PATCHES = {"mac": "mac/build.patch", "win": "win/build.patch"}
+
 
 def digest(path):
     with path.open("rb") as handle:
@@ -345,15 +355,10 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
             target_runner = ["qemu-aarch64-static", "-L", runtime]
             run([*target_runner, linux_arm64_python, "-c", "import ctypes"], work, env)
         sdk["sysroot"] = sorted(p.name for p in (source / "build/linux").glob("*-sysroot"))
-    patches = [
-        ("shared_library.patch", source),
-        ("public_headers.patch", source),
-        ("clang_rt.patch", source / "build"),
-    ]
-    # The builder has no Linux build patch: its Linux recipe patches only V8,
-    # which this build leaves out.
-    if not linux:
-        patches.append((f"{target_os}/build.patch", source / "build"))
+    patches = [(name, source) for name in SOURCE_PATCHES]
+    patches += [(name, source / "build") for name in BUILD_PATCHES]
+    if target_os in PLATFORM_BUILD_PATCHES:
+        patches.append((PLATFORM_BUILD_PATCHES[target_os], source / "build"))
     applied = {}
     for name, directory in patches:
         patch = builder / "patches" / name

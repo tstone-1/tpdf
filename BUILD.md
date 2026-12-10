@@ -60,7 +60,24 @@ build writes the two values into its own checkout with `check_pdfium_age.py --re
 produces candidate archives; the pin of the repository is unchanged, and the steps from a
 candidate to a pin are the ones below. One issue per proposal: a run that finds an open
 issue with the same title starts nothing. `pdfium.yml` takes the same two values by hand:
-`gh workflow run pdfium.yml -f version=<branch>-tpdf.<n> -f pdfium=<commit>`. **The build
+`gh workflow run pdfium.yml -f version=<branch>-tpdf.<n> -f pdfium=<commit>`.
+
+**The candidate gets the builder and the test counts of its own branch (2026-12-10).**
+Until then it kept the pinned ones, which belong to the old branch, and three branch moves
+failed on that: 8103 on `mac/build.patch`, 8127 in the builder's licence step, 8195 on
+`public_headers.patch` (issue #14). 8195 would have failed next on its four new upstream text
+tests, after the full compile. Now, when the pin is behind, `scripts/check_pdfium_builder.py`
+fetches the proposed commit and the `build` revision its DEPS names, and tries the builder's
+newest commit, then the pinned one, with `git apply --check` for every patch
+`build_pdfium.py` applies. It proposes the first builder whose patches all apply, and the
+pinned text test counts moved by the change in `FPDFTextEmbedderTest` cases. `pdfium-bump`
+passes both to `pdfium.yml` (`-f builder=<commit> -f text_tests=mac-arm64=68,...`), and the
+issue names all four values to pin. The newest builder is tried first because the 8127
+failure was in the licence step, which `git apply` cannot see, and only a newer builder knew
+the new paths. If the check cannot answer, the issue says so and the candidate uses the
+pinned builder. It takes about 10 s; run it by hand with `--pins`, `--version` and
+`--pdfium`. `check_workflow_parity.py` fails when `audit.yml` starts `pdfium.yml` without
+an input that one declares. **The build
 writes its result into the issue** (since 2026-10-23): its job `report` comments with the
 verdict, each platform's conclusion and a link to the run, so a failed candidate is red
 where the work is tracked. Until then `pdfium-bump` was green once it had started the
@@ -85,9 +102,10 @@ notice from the pinned source, includes the builder's own `LICENSE`, and refuses
 any other unknown library. **The builder pin moves with the PDFium branch**: the
 supplier follows PDFium's tree, and on 2026-11-06 the builder that collected 8103's
 notices could not find `lcms2.h`, `openjpeg.c` and `t4.h` under 8127's `src/`
-directories, while the builder that finds them cannot find them in 8103. `--repin`
-changes only the version and the commit, so when a candidate fails in
-`steps/08-licenses.sh`, compare the builder's history of that script with the pin.
+directories, while the builder that finds them cannot find them in 8103. A candidate
+started by `audit.yml` already uses the newest builder whose patches apply (above); when
+one still fails in `steps/08-licenses.sh`, compare the builder's history of that script
+with the builder the candidate used.
 `check_pdfium_age.py` also holds the build pin against `TAG` in `fetch_pdfium.py`,
 so `Audit` stays red from the moment the build pin moves until the app ships it. Windows selects Git Bash explicitly and
 checks it before compiling: PATH can otherwise select the WSL launcher.
