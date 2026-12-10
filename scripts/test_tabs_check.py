@@ -11,6 +11,10 @@ waits for the file to grow before it asks again or exits.
 
 from __future__ import annotations
 
+import contextlib
+import io
+import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -118,12 +122,19 @@ class StrayProcesses(unittest.TestCase):
             children.append(
                 subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)", str(viewer)])
             )
-            with patch.object(stray, "_end") as end:
+            # Captured, because the warning is what `clear_strays` owes a reader
+            # and is correct here: the planted `sleep` is a stray by design. Left
+            # on stdout it told every gate log that the run was suspect, with a
+            # new pid each time, which read as a process leaking between runs.
+            said = io.StringIO()
+            with patch.object(stray, "_end") as end, contextlib.redirect_stdout(said):
                 stray.clear_strays(viewer)
             selected = {call.args[0] for call in end.call_args_list}
             self.assertEqual(
                 selected.intersection(child.pid for child in children), {children[0].pid}
             )
+            self.assertIn(f"stray instance(s) of {viewer.name}", said.getvalue())
+            self.assertIn(str(children[0].pid), said.getvalue())
         finally:
             for child in children:
                 child.kill()
@@ -261,19 +272,64 @@ class MacReceiver(unittest.TestCase):
 @unittest.skipIf(sys.platform == "win32", "the remote driver's process groups are POSIX")
 class RemoteInputsAndTimeout(unittest.TestCase):
     def test_timeout_stops_a_delayed_descendant_before_a_retry(self):
+        # The descendant ignores SIGINT, so only the driver's SIGKILL to the
+        # group can stop it. Until 2026-12-10 it slept 0.6 s and then wrote
+        # `.late`, and the test raced that timer against a 0.15 s timeout: a
+        # full gate run on a loaded Mac lost the race once, while the driver
+        # itself took 0.27 s in 60 of 60 runs. Now it sleeps far longer than any test and
+        # records the sleep's pid, and the test asks whether that process is
+        # gone. `.late` stays for the other half: a kill that took the sleep but
+        # left its subshell running would write it as soon as the sleep died.
         with tempfile.TemporaryDirectory() as scratch:
             room = Path(scratch)
             job = room / "job.sh"
-            job.write_text('#!/bin/sh\n(trap "" INT; sleep 0.6; touch "$0.late") &\nwait\n')
+            job.write_text(
+                "#!/bin/sh\n"
+                '(trap "" INT; sleep 30 & echo $! > "$0.pid"; wait; touch "$0.late") &\n'
+                "wait\n"
+            )
             job.chmod(0o700)
-            command = [sys.executable, "-c", VOICEOVER_DRIVER, scratch, "0.15"]
-            subprocess.run(command, check=True, timeout=6)
-            self.assertTrue((room / "timed-out").exists())
-            job.write_text('#!/bin/sh\ntouch "$0.retry"\n')
-            subprocess.run(command, check=True, timeout=3)
-            self.assertTrue(Path(str(job) + ".retry").exists())
-            time.sleep(0.65)
-            self.assertFalse(Path(str(job) + ".late").exists())
+            # 1 s, not less: the descendant has to have started its sleep and
+            # written the pid before the kill, or there is nothing to ask about.
+            # At 0.15 s a cold first run lost that race once.
+            command = [sys.executable, "-c", VOICEOVER_DRIVER, scratch, "1"]
+            recorded = Path(str(job) + ".pid")
+            try:
+                subprocess.run(command, check=True, timeout=8)
+                self.assertTrue((room / "timed-out").exists())
+                self.assertTrue(recorded.exists(), "the job was killed before it started its sleep")
+                pid = int(recorded.read_text(encoding="utf-8"))
+                self.assertTrue(self.gone(pid), f"the delayed descendant {pid} is still running")
+                job.write_text('#!/bin/sh\ntouch "$0.retry"\n')
+                subprocess.run(command, check=True, timeout=3)
+                self.assertTrue(Path(str(job) + ".retry").exists())
+                time.sleep(0.2)
+                self.assertFalse(Path(str(job) + ".late").exists())
+            finally:
+                # From the file, so a run that failed before reading it --- a
+                # driver that hung, say --- still leaves no 30 s sleep behind.
+                text = recorded.read_text(encoding="utf-8").strip() if recorded.exists() else ""
+                # The platform test is for the type checker, which reads this as
+                # Windows too; the class is skipped there.
+                if sys.platform != "win32" and text.isdigit() and not self.gone(int(text), wait=0):
+                    os.kill(int(text), signal.SIGKILL)
+
+    @staticmethod
+    def gone(pid: int, wait: float = 2.0) -> bool:
+        """Whether `pid` has exited and been reaped, waiting up to `wait` seconds.
+
+        A process killed here is an orphan that launchd or init reaps, so it can
+        exist as a zombie for a moment after the kill that ended it.
+        """
+        deadline = time.monotonic() + wait
+        while True:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.02)
 
     @unittest.skipUnless(sys.platform == "darwin", "uses the remote Mac's shell")
     def test_a_removed_phase_input_cannot_survive_a_second_run(self):
