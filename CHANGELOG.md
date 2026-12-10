@@ -17,6 +17,13 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.3] - Unreleased
+
+### Changed
+
+- The PDFium build moves to `chromium/8195`, the branch Chrome stable ships, with the
+  supplier's patch for that branch's `fpdf_deleters.h`.
+
 ## [26.12.2] - 2026-12-09
 
 ### Changed
