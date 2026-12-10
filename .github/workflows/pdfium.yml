@@ -53,8 +53,14 @@ on:
 permissions:
   contents: read
 
+# A candidate's version is part of the group. Until 2026-12-10 the group was the
+# ref alone, so a push that touched the paths above cancelled the candidate
+# `audit.yml` had started on `main`, and with it the job that reports to the
+# issue: the push that pinned 8195 and the 8195 candidate cancelled each other.
+# A later push still replaces an earlier one, and a candidate started again for
+# the same version replaces the first.
 concurrency:
-  group: pdfium-${{ github.ref }}
+  group: pdfium-${{ github.ref }}-${{ inputs.version || 'pin' }}
   cancel-in-progress: true
 
 jobs:
