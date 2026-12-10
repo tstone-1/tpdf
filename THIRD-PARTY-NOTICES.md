@@ -3194,7 +3194,7 @@ SOFTWARE.
 | dunce | 1.0.5 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 |
 | ecb | 0.2.1 | MIT OR Apache-2.0 |
-| ecdsa | 0.17.0 | Apache-2.0 OR MIT |
+| ecdsa | 0.17.1 | Apache-2.0 OR MIT |
 | either | 1.19.0 | MIT OR Apache-2.0 |
 | elliptic-curve | 0.14.3 | Apache-2.0 OR MIT |
 | embed_plist | 1.2.2 | MIT OR Apache-2.0 |

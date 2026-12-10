@@ -27,6 +27,11 @@ have the binary.)
   upstream test counts that fit the new branch, checked in seconds before the build starts.
   Three branch moves in a row had failed on the old branch's values.
 
+### Security
+
+- `ecdsa` 0.17.1, a security release that fixes P-521 signing and verification; 0.17.0 was
+  yanked with it. tpdf uses the crate for P-256 and P-384 only.
+
 ## [26.12.2] - 2026-12-09
 
 ### Changed
