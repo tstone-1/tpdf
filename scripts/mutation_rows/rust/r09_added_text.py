@@ -128,7 +128,7 @@ ROWS = [
     Mutation(
         "added text: the fill opaque",
         "src/addedtext.rs",
-        '                "ca" => Object::Real(line.opacity),',
+        '                "ca" => Object::from(line.opacity),',
         '                "ca" => Object::Real(1.0),',
         "a_watermark_is_turned_about_the_middle_and_translucent",
     ),

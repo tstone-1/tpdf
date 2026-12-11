@@ -10278,7 +10278,7 @@ fn a_rewrite_cuts_a_planned_rule_at_the_region_s_edge() {
     let stored = String::from_utf8_lossy(&written.get_page_content(page)).into_owned();
     let stored = stored.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(
-        stored.contains("72.5 100 m 200 100 l 250 100 m 539.25 100 l S"),
+        stored.contains("72.5 100.0 m 200.0 100.0 l 250.0 100.0 m 539.25 100.0 l S"),
         "the rule is not cut at the region's edges: {stored}"
     );
 }
@@ -13293,7 +13293,7 @@ fn a_planned_removal_takes_and_cuts_drawings_in_each_block_it_names_and_in_no_ot
         [
             "0 10 m 200 10 l S",
             AS_IT_WAS,
-            "0 10 m 50 10 l 80 10 m 200 10 l S 20 20 10 10 re f"
+            "0.0 10.0 m 50.0 10.0 l 80.0 10.0 m 200.0 10.0 l S 20 20 10 10 re f"
         ]
     );
     // The control: a plan that names nothing leaves all three.

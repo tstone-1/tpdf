@@ -797,7 +797,7 @@ fn widget(
     let mut widget = dictionary! {
         "Type" => "Annot", "Subtype" => "Widget",
         "T" => forms::pdf_string(&field.name),
-        "Rect" => rect.iter().map(|v| Object::Real(*v as f32)).collect::<Vec<_>>(),
+        "Rect" => rect.iter().map(|v| Object::from(*v as f32)).collect::<Vec<_>>(),
         "P" => page,
         // Print, which is what makes a filled field appear on paper.
         "F" => 4,
@@ -852,7 +852,7 @@ fn widget(
                 look.set("BC", vec![Object::Integer(0)]);
                 widget.set(
                     "BS",
-                    dictionary! { "W" => Object::Real(BORDER_WIDTH as f32), "S" => "S" },
+                    dictionary! { "W" => Object::from(BORDER_WIDTH as f32), "S" => "S" },
                 );
                 body.extend_from_slice(
                     forms::border_path(across, up, "0 G", BORDER_WIDTH).as_bytes(),
@@ -898,7 +898,7 @@ fn widget(
                 look.set("BC", vec![0.into()]);
                 widget.set(
                     "BS",
-                    dictionary! { "S" => "S", "W" => Object::Real(BORDER_WIDTH as f32) },
+                    dictionary! { "S" => "S", "W" => Object::from(BORDER_WIDTH as f32) },
                 );
             }
             if !look.is_empty() {
@@ -1085,7 +1085,7 @@ fn radio(
     normal.set(to.value.as_bytes().to_vec(), on);
     let button = doc.add_object(dictionary! {
         "Type" => "Annot", "Subtype" => "Widget", "Parent" => group,
-        "Rect" => rect.iter().map(|v| Object::Real(*v as f32)).collect::<Vec<_>>(),
+        "Rect" => rect.iter().map(|v| Object::from(*v as f32)).collect::<Vec<_>>(),
         "P" => page, "F" => 4, "AS" => "Off",
         "AP" => dictionary! { "N" => normal },
     });

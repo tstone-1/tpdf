@@ -34,7 +34,7 @@ fn leading(show: &Object) -> f64 {
     };
     match items.first() {
         Some(Object::Integer(value)) => *value as f64,
-        Some(Object::Real(value)) => f64::from(*value),
+        Some(Object::Real(value)) => *value,
         other => panic!("no displacement: {other:?}"),
     }
 }
@@ -942,7 +942,7 @@ fn annotated(annotation: Dictionary, rect: [f64; 4], direct: bool) -> (Document,
     annotation.set(
         "Rect",
         [rect[0], height - rect[3], rect[2], height - rect[1]]
-            .map(|v| Object::Real(v as f32))
+            .map(|v| Object::from(v as f32))
             .to_vec(),
     );
     let (entry, id) = if direct {

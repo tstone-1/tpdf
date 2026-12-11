@@ -940,7 +940,7 @@ pub fn apply(doc: &mut Document, edits: &[FieldEdit]) -> Result<(), String> {
             .set(
                 "Rect",
                 rect.iter()
-                    .map(|v| Object::Real(*v as f32))
+                    .map(|v| Object::from(*v as f32))
                     .collect::<Vec<_>>(),
             );
     }

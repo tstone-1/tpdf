@@ -575,7 +575,7 @@ fn mark_dictionary(
                             stroke
                                 .iter()
                                 .flat_map(|(x, y)| {
-                                    [Object::Real(*x as f32), Object::Real(*y as f32)]
+                                    [Object::from(*x as f32), Object::from(*y as f32)]
                                 })
                                 .collect(),
                         )
@@ -593,7 +593,7 @@ fn mark_dictionary(
             .first()
             .into_iter()
             .flatten()
-            .flat_map(|(x, y)| [Object::Real(*x as f32), Object::Real(*y as f32)])
+            .flat_map(|(x, y)| [Object::from(*x as f32), Object::from(*y as f32)])
             .collect();
         if matches!(mark.kind, MarkKind::Line | MarkKind::Arrow) {
             dictionary.set("L", Object::Array(flat));
@@ -614,16 +614,16 @@ fn mark_dictionary(
         }
         dictionary.set(
             "BS",
-            Object::Dictionary(dictionary! { "W" => Object::Real(mark.width as f32) }),
+            Object::Dictionary(dictionary! { "W" => Object::from(mark.width as f32) }),
         );
     }
     dictionary.set(
         "C",
-        Object::Array(mark.color.iter().map(|c| Object::Real(*c)).collect()),
+        Object::Array(mark.color.iter().map(|c| Object::from(*c)).collect()),
     );
     dictionary.set(
         "CA",
-        Object::Real(if is_wash(mark.kind) { WASH_ALPHA } else { 1.0 }),
+        Object::from(if is_wash(mark.kind) { WASH_ALPHA } else { 1.0 }),
     );
     dictionary.set("F", Object::Integer(4));
     dictionary.set("P", Object::Reference(page));
@@ -1209,14 +1209,14 @@ fn quad_points(quads: &[[f64; 4]]) -> Object {
             .iter()
             .flat_map(|&[llx, lly, urx, ury]| {
                 [
-                    Object::Real(llx as f32),
-                    Object::Real(ury as f32),
-                    Object::Real(urx as f32),
-                    Object::Real(ury as f32),
-                    Object::Real(llx as f32),
-                    Object::Real(lly as f32),
-                    Object::Real(urx as f32),
-                    Object::Real(lly as f32),
+                    Object::from(llx as f32),
+                    Object::from(ury as f32),
+                    Object::from(urx as f32),
+                    Object::from(ury as f32),
+                    Object::from(llx as f32),
+                    Object::from(lly as f32),
+                    Object::from(urx as f32),
+                    Object::from(lly as f32),
                 ]
             })
             .collect(),
@@ -1224,7 +1224,7 @@ fn quad_points(quads: &[[f64; 4]]) -> Object {
 }
 
 pub(super) fn numbers(values: [f64; 4]) -> Object {
-    Object::Array(values.iter().map(|v| Object::Real(*v as f32)).collect())
+    Object::Array(values.iter().map(|v| Object::from(*v as f32)).collect())
 }
 
 /// Writes each planned body over the annotation it names.

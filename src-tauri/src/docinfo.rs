@@ -4011,7 +4011,7 @@ fn same_object(before: &Object, after: &Object) -> bool {
         (Object::Real(a), Object::Real(b)) => a == b,
         #[allow(clippy::cast_precision_loss)]
         (Object::Integer(a), Object::Real(b)) | (Object::Real(b), Object::Integer(a)) => {
-            *a as f32 == *b
+            *a as f64 == *b
         }
         (Object::Name(a), Object::Name(b)) => a == b,
         (Object::String(a, _), Object::String(b, _)) => a == b,

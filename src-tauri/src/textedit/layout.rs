@@ -108,7 +108,7 @@ fn numeric(op: &str, values: &[f64]) -> Operation {
         op,
         values
             .iter()
-            .map(|value| Object::Real(*value as f32))
+            .map(|value| Object::from(*value as f32))
             .collect(),
     )
 }
@@ -1123,9 +1123,9 @@ pub(super) fn push(page: &Inspection, operator: u32, shift: f64) -> Result<Objec
     }
     let mut items = items;
     if leading {
-        items[0] = Object::Real(written);
+        items[0] = Object::from(written);
     } else {
-        items.insert(0, Object::Real(written));
+        items.insert(0, Object::from(written));
     }
     Ok(Object::Array(items))
 }
@@ -2286,7 +2286,7 @@ fn trailing_movement(items: &[Object], size: f64) -> f64 {
         movement -= match item {
             Object::String(bytes, _) if bytes.is_empty() => continue,
             Object::Integer(value) => *value as f64,
-            Object::Real(value) => f64::from(*value),
+            Object::Real(value) => *value,
             _ => break,
         };
     }
@@ -2858,7 +2858,7 @@ impl Edit<'_> {
         let mut operations = vec![
             Operation::new(
                 "Tf",
-                vec![Object::Name(name.clone()), Object::Real(size as f32)],
+                vec![Object::Name(name.clone()), Object::from(size as f32)],
             ),
             numeric("Tc", &[spacing]),
             numeric("Tw", &[word_spacing]),
@@ -3604,7 +3604,7 @@ pub(super) fn prepare(
         run.operator as usize,
     )?);
     let adjustment = (-context.cursor_after * 1000. / run.size) as f32;
-    number(&Object::Real(adjustment))?;
+    number(&Object::from(adjustment))?;
     if !adjustment.is_finite()
         || ((-f64::from(adjustment) * run.size / 1000. - context.cursor_after) * xscale).abs()
             > 0.0001
@@ -3617,7 +3617,7 @@ pub(super) fn prepare(
         "TJ",
         vec![Object::Array(vec![
             Object::string_literal(Vec::new()),
-            Object::Real(adjustment),
+            Object::from(adjustment),
         ])],
     ));
     let line = if delta > 0. {

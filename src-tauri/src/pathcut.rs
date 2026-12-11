@@ -90,7 +90,7 @@ impl Default for State {
 fn number(object: &Object) -> Option<f64> {
     match object {
         Object::Integer(value) => Some(*value as f64),
-        Object::Real(value) => Some(f64::from(*value)),
+        Object::Real(value) => Some(*value),
         _ => None,
     }
 }
@@ -824,7 +824,7 @@ fn cut_rect(rect: [f64; 4], region: [f64; 4], eps: f64) -> Option<Vec<[f64; 4]>>
 
 fn real(value: f64) -> Object {
     #[allow(clippy::cast_possible_truncation)]
-    Object::Real(value as f32)
+    Object::from(value as f32)
 }
 
 fn operation(operator: &str, values: &[f64]) -> Operation {

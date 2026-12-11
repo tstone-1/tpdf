@@ -741,7 +741,7 @@ pub fn line_extent(size: f64, u: f64, baseline: f64, text: &str) -> [f64; 4] {
 /// the two are rounded the same way.
 #[must_use]
 pub fn rect_object(rect: [f64; 4]) -> Object {
-    Object::Array(rect.iter().map(|v| Object::Real(*v as f32)).collect())
+    Object::Array(rect.iter().map(|v| Object::from(*v as f32)).collect())
 }
 
 /// Builds the appearance form for a widget whose rectangle is `rect` (page

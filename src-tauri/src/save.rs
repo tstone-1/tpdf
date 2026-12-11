@@ -5116,8 +5116,8 @@ fn make_blank_pages(
                             // `as f32` because that is what `lopdf` stores, which
                             // is also what a PDF real is: the model carries `f64`
                             // for the crop's sake and nothing here needs the range.
-                            Object::Real(size.width as f32),
-                            Object::Real(size.height as f32),
+                            Object::from(size.width as f32),
+                            Object::from(size.height as f32),
                         ]),
                     ),
                     ("Resources", Object::Dictionary(lopdf::Dictionary::new())),

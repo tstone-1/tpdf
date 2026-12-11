@@ -133,7 +133,7 @@ fn media_area(doc: &Document, page: ObjectId) -> Option<f64> {
                 .iter()
                 .filter_map(|v| match doc.dereference(v).ok()?.1 {
                     Object::Integer(n) => Some(*n as f64),
-                    Object::Real(r) => Some(f64::from(*r)),
+                    Object::Real(r) => Some(*r),
                     _ => None,
                 })
                 .collect();
@@ -183,7 +183,7 @@ fn reaches_picture(doc: &Document, res: &Dictionary, seen: &mut BTreeSet<ObjectI
 fn number(o: &Object) -> Option<f64> {
     match o {
         Object::Integer(n) => Some(*n as f64),
-        Object::Real(r) => Some(f64::from(*r)),
+        Object::Real(r) => Some(*r),
         _ => None,
     }
 }

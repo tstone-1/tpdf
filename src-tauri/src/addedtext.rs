@@ -458,8 +458,8 @@ pub fn write(doc: &mut Document, lines: &[AddedText]) -> Result<(), String> {
         .map(|line| {
             doc.add_object(dictionary! {
                 "Type" => "ExtGState",
-                "ca" => Object::Real(line.opacity),
-                "CA" => Object::Real(line.opacity),
+                "ca" => Object::from(line.opacity),
+                "CA" => Object::from(line.opacity),
             })
         })
         .collect();

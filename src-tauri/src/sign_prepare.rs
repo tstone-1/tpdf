@@ -702,7 +702,7 @@ pub fn preview(signed_at: u64, visible: &Visible) -> Result<Vec<u8>, String> {
     let page = blank.add_object(dictionary! {
         "Type" => "Page",
         "Parent" => pages,
-        "MediaBox" => vec![0.into(), 0.into(), Object::Real(width), Object::Real(height)],
+        "MediaBox" => vec![0.into(), 0.into(), Object::from(width), Object::from(height)],
     });
     blank.objects.insert(
         pages,

@@ -463,7 +463,7 @@ fn an_answer_keeps_the_border_the_field_declares() {
         appearance_of(&doc, widget)
     };
     let colour = |numbers: &[f32]| {
-        dictionary! { "BC" => numbers.iter().map(|n| Object::Real(*n)).collect::<Vec<_>>() }
+        dictionary! { "BC" => numbers.iter().map(|n| Object::from(*n)).collect::<Vec<_>>() }
     };
     // As written: black, one point, on the transparent field before the text.
     let kept = answered(&|_| {});

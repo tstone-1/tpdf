@@ -3076,7 +3076,7 @@ SOFTWARE.
 
 ## Rust crates
 
-557 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
+555 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -3137,7 +3137,6 @@ SOFTWARE.
 | cbc | 0.2.1 | MIT OR Apache-2.0 |
 | cfb | 0.14.0 | MIT |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
-| chacha20 | 0.10.2 | MIT OR Apache-2.0 |
 | chrono | 0.4.45 | MIT OR Apache-2.0 |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | cipher | 0.5.2 | MIT OR Apache-2.0 |
@@ -3324,7 +3323,7 @@ SOFTWARE.
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
 | lock_api | 0.5.0 | MIT OR Apache-2.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
-| lopdf | 0.46.0 | MIT |
+| lopdf | 0.48.0 | MIT |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 |
 | maybe-owned | 0.3.4 | MIT OR Apache-2.0 |
 | md-5 | 0.11.0 | MIT OR Apache-2.0 |
@@ -3416,7 +3415,6 @@ SOFTWARE.
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
 | quick-xml | 0.42.0 | MIT |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
-| rand | 0.10.4 | MIT OR Apache-2.0 |
 | rand | 0.8.8 | MIT OR Apache-2.0 |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |

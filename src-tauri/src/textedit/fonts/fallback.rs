@@ -277,10 +277,10 @@ impl Font {
         let bounds = face.global_bounding_box();
         let descriptor = doc.add_object(dictionary! {
             "Type" => "FontDescriptor", "FontName" => name.as_str(), "Flags" => 4,
-            "FontBBox" => vec![Object::Real((f64::from(bounds.x_min)*scale) as f32),
-                Object::Real((f64::from(bounds.y_min)*scale) as f32), Object::Real((f64::from(bounds.x_max)*scale) as f32),
-                Object::Real((f64::from(bounds.y_max)*scale) as f32)],
-            "ItalicAngle" => if self.installed.is_some() { Object::Real(face.italic_angle()) }
+            "FontBBox" => vec![Object::from((f64::from(bounds.x_min)*scale) as f32),
+                Object::from((f64::from(bounds.y_min)*scale) as f32), Object::from((f64::from(bounds.x_max)*scale) as f32),
+                Object::from((f64::from(bounds.y_max)*scale) as f32)],
+            "ItalicAngle" => if self.installed.is_some() { Object::from(face.italic_angle()) }
                 else if matches!(self.style, 2 | 3) { Object::Integer(-12) } else { Object::Integer(0) },
             "Ascent" => (f64::from(face.ascender())*scale) as i64,
             "Descent" => (f64::from(face.descender())*scale) as i64,
@@ -292,7 +292,7 @@ impl Font {
             .flat_map(|(code, width)| {
                 [
                     Object::Integer(i64::from(*code)),
-                    Object::Array(vec![Object::Real(*width as f32)]),
+                    Object::Array(vec![Object::from(*width as f32)]),
                 ]
             })
             .collect::<Vec<_>>();

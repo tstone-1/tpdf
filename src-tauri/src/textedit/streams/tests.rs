@@ -178,7 +178,7 @@ fn a_moved_path_is_accepted_only_as_a_paired_pure_translation() {
     let content = Content::decode_strict(bytes).unwrap();
     let op = |index: usize| content.operations[index].clone();
     let cm =
-        |values: [f32; 6]| Operation::new("cm", values.into_iter().map(Object::Real).collect());
+        |values: [f32; 6]| Operation::new("cm", values.into_iter().map(Object::from).collect());
     let open = |index: usize, transform: Operation| {
         (
             index,

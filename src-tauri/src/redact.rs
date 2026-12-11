@@ -6928,8 +6928,8 @@ mod tests {
             "Type" => "Annot",
             "Subtype" => "Text",
             "Rect" => vec![
-                Object::Real(rect[0]), Object::Real(rect[1]),
-                Object::Real(rect[2]), Object::Real(rect[3]),
+                Object::from(rect[0]), Object::from(rect[1]),
+                Object::from(rect[2]), Object::from(rect[3]),
             ],
             "Contents" => Object::string_literal("a note"),
         }
@@ -7464,7 +7464,7 @@ mod tests {
         );
         let stored = stream(&doc, page);
         assert!(
-            stored.contains("200 100 l") && stored.contains("250 100 m"),
+            stored.contains("200.0 100.0 l") && stored.contains("250.0 100.0 m"),
             "{stored}"
         );
         assert!(
@@ -7488,8 +7488,8 @@ mod tests {
         let stored = stream(&doc, page);
         assert_eq!(
             stored.split_whitespace().collect::<Vec<_>>().join(" "),
-            "1 w 0 100 m 200 100 l 250 100 m 500 100 l S \
-             0 200 m 200 200 l 250 200 m 500 200 l S"
+            "1 w 0.0 100.0 m 200.0 100.0 l 250.0 100.0 m 500.0 100.0 l S \
+             0.0 200.0 m 200.0 200.0 l 250.0 200.0 m 500.0 200.0 l S"
         );
     }
 

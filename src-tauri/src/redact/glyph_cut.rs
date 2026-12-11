@@ -475,7 +475,7 @@ fn cut_one(
                         if let Some(from) = open.take() {
                             // A `TJ` number moves the pen back by that many
                             // thousandths, so a gap forwards is negative.
-                            shown.push(Object::Real(cut.pens[from] - pen));
+                            shown.push(Object::from(cut.pens[from] - pen));
                         }
                         kept.extend_from_slice(code);
                     }
@@ -503,7 +503,7 @@ fn cut_one(
         // starts there.
         if continues {
             let tail = cut.tail.ok_or_else(wrong)?;
-            shown.push(Object::Real(cut.pens[from] - tail));
+            shown.push(Object::from(cut.pens[from] - tail));
         }
     }
     out.push(Operation::new("TJ", vec![Object::Array(shown)]));
@@ -537,7 +537,7 @@ fn take_all(
             .collect(),
         _ => Vec::new(),
     };
-    shown.push(Object::Real(first - tail));
+    shown.push(Object::from(first - tail));
     out.push(Operation::new("TJ", vec![Object::Array(shown)]));
     Ok(out)
 }

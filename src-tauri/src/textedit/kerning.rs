@@ -136,7 +136,7 @@ pub(super) fn kept(
         (&middle[..start], core, &middle[start + core.len()..])
     };
     for _ in lead.chars() {
-        items.push(Object::Real(-gap as f32));
+        items.push(Object::from(-gap as f32));
     }
     if !core.is_empty() {
         for item in metrics.items(core, gap).ok()? {
@@ -149,7 +149,7 @@ pub(super) fn kept(
         }
     }
     for _ in trail.chars() {
-        items.push(Object::Real(-gap as f32));
+        items.push(Object::from(-gap as f32));
     }
     let mut tail = Vec::new();
     emit(&atoms[suffix..], &mut tail);

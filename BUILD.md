@@ -1122,21 +1122,20 @@ starts at 0 and increments within the month.
      26.11.1 on the premise that it was updater code needing step 12 before the tag; that held
      for the updater crate itself, which stays pinned (below), and not for this one. Re-read
      `extract` when the updater moves, and hold `zip` again if tpdf ever ships a `.zip` update.
-   - **`lopdf` 0.47** (2026-11-04) is held for a change of its own, not taken inside a
-     release. It writes a whole-number real as `100.0` where 0.46 wrote `100` (lopdf #649),
-     and 33 Rust tests (`pathcut`, `redact::glyph_cut`, `redact`, `save`) and two in
-     `api/python` compare the rewritten content stream byte for byte. It also drops an
-     object a later section frees from the merged table (#642), which makes the premise in
-     `docinfo/freed.rs`'s header false; `read_appendix` still counts such an object through
-     `freed::after` and no longer sees it as unchanged. It writes from a copy of the trailer
-     and leaves `max_id` alone (#633), and bounds decompression at 256 MiB by default (#656),
-     which tpdf's own `MAX_DECODE` already does at every non-test load. Measured on
-     26.11.3's tree: everything else passed. Measured again with 0.48 on 2026-12-11: the
-     same 33 Rust tests fail, each on `72.0` against `72` and nothing else, and 0.48 also
-     holds `Object::Real` as `f64`, so 86 constructors in tpdf take an
-     `f32` no longer. `Object::from(f32)` widens through the shortest decimal and writes the
-     digits an `f32` real wrote before; the readers that widened with `f64::from` then read
-     the value directly. Held again, for the same change of its own.
+   - **`lopdf` moved from 0.46 to 0.48 on 2026-12-11 (26.12.3)**, after being held from
+     0.47 (2026-11-04) for the change below. A saved file now writes a whole-number real
+     as `72.0` where 0.46 wrote `72` (lopdf #649); the owner accepted that output. The
+     byte-exact vectors that compare rewritten content (Rust tests in `pathcut`,
+     `redact::glyph_cut`, `redact` and `save`, and the `/IC` colours in `api/python`'s
+     `test_api.py`) were regenerated from the code's output, and each changed line was
+     checked to turn back into its old line when `.0` is dropped from whole-number
+     reals. 0.48 holds `Object::Real` as `f64`, so tpdf builds reals with
+     `Object::from(f32)`, which widens through the shortest decimal and keeps the digits
+     an `f32` real wrote before (`14.619995` stays `14.619995`). It also drops an object a
+     later section frees from the merged table (#642; `docinfo/freed.rs`'s header says
+     what that means for `read_appendix`), writes from a copy of the trailer and leaves
+     `max_id` alone (#633), and bounds decompression at 256 MiB by default (#656), which
+     tpdf's own `MAX_DECODE` already does at every non-test load.
    - `toml`, `toml_datetime`, `toml_edit`, `brotli-decompressor` and `generic-array` are not
      named in `Cargo.toml`; what names them pins them.
    - **`windows` and `windows-sys` 0.101, `parking_lot` 0.13 and `moxcms` 0.9 were taken on

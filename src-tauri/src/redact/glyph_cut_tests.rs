@@ -532,7 +532,7 @@ fn a_run_in_the_middle_becomes_a_gap_as_wide_as_it_was() {
     // has to move 1000 forwards, which a `TJ` writes as -1000.
     assert_eq!(
         after("BT /F1 12 Tf (abcdef) Tj ET", 6, &[2, 3], None),
-        "BT /F1 12 Tf [(ab) -1000 (ef)] TJ ET"
+        "BT /F1 12 Tf [(ab) -1000.0 (ef)] TJ ET"
     );
 }
 
@@ -540,7 +540,7 @@ fn a_run_in_the_middle_becomes_a_gap_as_wide_as_it_was() {
 fn a_run_at_the_start_leaves_its_gap_before_what_stays() {
     assert_eq!(
         after("BT /F1 12 Tf (abcdef) Tj ET", 6, &[0, 1], None),
-        "BT /F1 12 Tf [-1000 (cdef)] TJ ET"
+        "BT /F1 12 Tf [-1000.0 (cdef)] TJ ET"
     );
 }
 
@@ -548,7 +548,7 @@ fn a_run_at_the_start_leaves_its_gap_before_what_stays() {
 fn two_runs_leave_two_gaps() {
     assert_eq!(
         after("BT /F1 12 Tf (abcdef) Tj ET", 6, &[1, 4], None),
-        "BT /F1 12 Tf [(a) -500 (cd) -500 (f)] TJ ET"
+        "BT /F1 12 Tf [(a) -500.0 (cd) -500.0 (f)] TJ ET"
     );
 }
 
@@ -563,7 +563,7 @@ fn a_kern_inside_what_goes_is_dropped_and_one_outside_it_stays() {
             &[2, 3],
             None
         ),
-        "BT /F1 12 Tf [(ab) -50 -1000 (ef)] TJ ET"
+        "BT /F1 12 Tf [(ab) -50 -1000.0 (ef)] TJ ET"
     );
 }
 
@@ -590,7 +590,7 @@ fn a_run_to_the_end_leaves_a_gap_up_to_a_show_that_starts_at_the_pen() {
     cut_shows(&mut doc, page, &[one], 2).expect("cut");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 12 Tf [(ab) -1600] TJ 0 Tc (next) Tj ET"
+        "BT /F1 12 Tf [(ab) -1600.0] TJ 0 Tc (next) Tj ET"
     );
 }
 
@@ -612,7 +612,7 @@ fn spacing_alone_after_a_cut_to_the_end_goes_into_the_gap() {
         content_of(&doc, page),
         // What is not a `TJ` stays, and so does the spacing after the next
         // show, which is not between the two.
-        "BT /F1 12 Tf [(ab) -1500] TJ 0 Tc () Tj (next) Tj [-70] TJ (last) Tj ET"
+        "BT /F1 12 Tf [(ab) -1500.0] TJ 0 Tc () Tj (next) Tj [-70] TJ (last) Tj ET"
     );
 
     // A cut that stops short of the end leaves the pen where the last glyph
@@ -623,7 +623,7 @@ fn spacing_alone_after_a_cut_to_the_end_goes_into_the_gap() {
     cut_shows(&mut doc, page, &[short], 3).expect("cut");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 12 Tf [(a) -1000 (d)] TJ 0 Tc [-500] TJ [()] TJ () Tj (next) Tj [-70] TJ (last) Tj ET"
+        "BT /F1 12 Tf [(a) -1000.0 (d)] TJ 0 Tc [-500] TJ [()] TJ () Tj (next) Tj [-70] TJ (last) Tj ET"
     );
 
     // And so does a cut to the end of a show whose next one is placed: no
@@ -641,7 +641,7 @@ fn spacing_alone_after_a_cut_to_the_end_goes_into_the_gap() {
 fn a_quote_operator_keeps_what_it_did_before_showing() {
     assert_eq!(
         after("BT /F1 12 Tf 14 TL (abcd) ' ET", 4, &[0], None),
-        "BT /F1 12 Tf 14 TL T* [-500 (bcd)] TJ ET"
+        "BT /F1 12 Tf 14 TL T* [-500.0 (bcd)] TJ ET"
     );
     assert_eq!(
         after("BT /F1 12 Tf 14 TL 2 1 (abcd) \" ET", 4, &[3], None),
@@ -654,7 +654,7 @@ fn a_quote_operator_keeps_what_it_did_before_showing() {
 fn a_composite_font_is_cut_between_its_two_byte_codes() {
     assert_eq!(
         after("BT /F2 12 Tf <000100020003> Tj ET", 3, &[1], None),
-        "BT /F2 12 Tf [<0001> -500 <0003>] TJ ET"
+        "BT /F2 12 Tf [<0001> -500.0 <0003>] TJ ET"
     );
 }
 
@@ -675,7 +675,7 @@ fn only_the_named_show_is_cut_and_empty_shows_are_passed_over() {
     cut_shows(&mut doc, page, &[cut(1, 3, &[0])], 3).expect("cut");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 12 Tf () Tj (one) Tj 0 -14 Td [-500 (wo)] TJ 0 -14 Td (three) Tj ET"
+        "BT /F1 12 Tf () Tj (one) Tj 0 -14 Td [-500.0 (wo)] TJ 0 -14 Td (three) Tj ET"
     );
 }
 
@@ -688,15 +688,15 @@ fn two_cuts_on_one_page_each_land_on_their_own_show() {
     cut_shows(&mut doc, page, &[cut(0, 4, &[0]), cut(1, 4, &[3])], 2).expect("cut");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 12 Tf 14 TL T* [-500 (bcd)] TJ T* [(efg)] TJ ET"
+        "BT /F1 12 Tf 14 TL T* [-500.0 (bcd)] TJ T* [(efg)] TJ ET"
     );
 }
 
 #[test]
 fn adjacent_cuts_keep_both_advances_before_surviving_text() {
     for (take, first) in [
-        (vec![0, 1, 2, 3], "[-2000] TJ"),
-        (vec![2, 3], "[(ab) -1000] TJ"),
+        (vec![0, 1, 2, 3], "[-2000.0] TJ"),
+        (vec![2, 3], "[(ab) -1000.0] TJ"),
     ] {
         let (mut doc, page) = one_page("BT /F1 12 Tf (abcd) Tj (SECRET) Tj [-400] TJ (KEEP) Tj ET");
         let mut one = cut(0, 4, &take);
@@ -704,7 +704,7 @@ fn adjacent_cuts_keep_both_advances_before_surviving_text() {
         cut_shows(&mut doc, page, &[one, all_of_secret(1, Some(3400.0))], 3).unwrap();
         assert_eq!(
             content_of(&doc, page),
-            format!("BT /F1 12 Tf {first} [-3400] TJ (KEEP) Tj ET")
+            format!("BT /F1 12 Tf {first} [-3400.0] TJ (KEEP) Tj ET")
         );
     }
 }
@@ -739,12 +739,12 @@ fn without_secret(stream: &str, ordinal: usize, shows: usize) -> String {
 fn a_whole_show_leaves_the_distance_to_a_show_that_starts_at_its_pen() {
     assert_eq!(
         without_secret("BT /F1 20 Tf 100 700 Td (SECRET) Tj (NEXT) Tj ET", 0, 2),
-        "BT /F1 20 Tf 100 700 Td [-3400] TJ (NEXT) Tj ET"
+        "BT /F1 20 Tf 100 700 Td [-3400.0] TJ (NEXT) Tj ET"
     );
     // What sets spacing or the font between the two moves no pen.
     assert_eq!(
         without_secret("BT /F1 20 Tf (SECRET) Tj 2 Tc /F1 9 Tf (NEXT) Tj ET", 0, 2),
-        "BT /F1 20 Tf [-3400] TJ 2 Tc /F1 9 Tf (NEXT) Tj ET"
+        "BT /F1 20 Tf [-3400.0] TJ 2 Tc /F1 9 Tf (NEXT) Tj ET"
     );
     // The numbers a `TJ` holds before its first string are before the first
     // pen, and stay; those after it are inside the distance.
@@ -754,7 +754,7 @@ fn a_whole_show_leaves_the_distance_to_a_show_that_starts_at_its_pen() {
             0,
             2
         ),
-        "BT /F1 20 Tf [-120 -3400] TJ (NEXT) Tj ET"
+        "BT /F1 20 Tf [-120 -3400.0] TJ (NEXT) Tj ET"
     );
 }
 
@@ -769,7 +769,7 @@ fn spacing_alone_after_a_whole_show_goes_into_the_distance() {
             0,
             2
         ),
-        "BT /F1 20 Tf [-3400] TJ (NEXT) Tj [-70] TJ ET"
+        "BT /F1 20 Tf [-3400.0] TJ (NEXT) Tj [-70] TJ ET"
     );
 }
 
@@ -820,11 +820,11 @@ fn a_whole_show_with_nothing_at_its_pen_leaves_nothing() {
 fn a_whole_quote_operator_keeps_what_it_did_before_showing() {
     assert_eq!(
         without_secret("BT /F1 20 Tf 14 TL (SECRET) ' (NEXT) Tj ET", 0, 2),
-        "BT /F1 20 Tf 14 TL T* [-3400] TJ (NEXT) Tj ET"
+        "BT /F1 20 Tf 14 TL T* [-3400.0] TJ (NEXT) Tj ET"
     );
     assert_eq!(
         without_secret("BT /F1 20 Tf 14 TL 2 1 (SECRET) \" (NEXT) Tj ET", 0, 2),
-        "BT /F1 20 Tf 14 TL 2 Tw 1 Tc T* [-3400] TJ (NEXT) Tj ET"
+        "BT /F1 20 Tf 14 TL 2 Tw 1 Tc T* [-3400.0] TJ (NEXT) Tj ET"
     );
     // With another `'` after it, nothing starts at its pen and the line
     // still moves.
@@ -840,13 +840,13 @@ fn a_whole_quote_operator_keeps_what_it_did_before_showing() {
 fn a_whole_show_counts_no_codes() {
     assert_eq!(
         without_secret("BT /F3 20 Tf (SECRET) Tj (NEXT) Tj ET", 0, 2),
-        "BT /F3 20 Tf [-3400] TJ (NEXT) Tj ET"
+        "BT /F3 20 Tf [-3400.0] TJ (NEXT) Tj ET"
     );
     let (mut doc, page) = one_page("BT /F1 20 Tf (SECRETS) Tj (NEXT) Tj ET");
     cut_shows(&mut doc, page, &[all_of_secret(0, Some(3900.0))], 2).expect("cut");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 20 Tf [-3900] TJ (NEXT) Tj ET"
+        "BT /F1 20 Tf [-3900.0] TJ (NEXT) Tj ET"
     );
 }
 
@@ -888,7 +888,7 @@ fn the_shows_after_a_cut_of_every_glyph_are_counted_from_what_is_left() {
     super::super::remove_shows(&mut doc, page, &shows, text_objects).expect("removed");
     assert_eq!(
         content_of(&doc, page),
-        "BT /F1 20 Tf (keep) Tj [-3400] TJ (NEXT) Tj 0 -14 Td (last) Tj ET"
+        "BT /F1 20 Tf (keep) Tj [-3400.0] TJ (NEXT) Tj 0 -14 Td (last) Tj ET"
     );
 }
 

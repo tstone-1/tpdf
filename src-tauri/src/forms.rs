@@ -1271,7 +1271,7 @@ pub(crate) fn turned_appearance(
             "Matrix",
             matrix
                 .iter()
-                .map(|v| Object::Real(*v as f32))
+                .map(|v| Object::from(*v as f32))
                 .collect::<Vec<_>>(),
         );
     }

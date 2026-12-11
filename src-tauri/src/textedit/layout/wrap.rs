@@ -589,7 +589,7 @@ pub(super) fn translated(
         (d * offset.0 - c * offset.1) / det,
         (a * offset.1 - b * offset.0) / det,
     );
-    let number = |value: f64| Object::Real(value as f32);
+    let number = |value: f64| Object::from(value as f32);
     Ok(vec![
         (
             u32::try_from(first).map_err(|_| said!("painted path no longer exists"))?,
@@ -675,7 +675,7 @@ pub(super) fn drawn(
         show as usize,
     )?);
     let adjustment = (-context.cursor_after * 1000. / context.size) as f32;
-    number(&Object::Real(adjustment))?;
+    number(&Object::from(adjustment))?;
     if !adjustment.is_finite()
         || ((-f64::from(adjustment) * context.size / 1000. - context.cursor_after) * context.scale)
             .abs()
@@ -689,7 +689,7 @@ pub(super) fn drawn(
         "TJ",
         vec![Object::Array(vec![
             Object::string_literal(Vec::new()),
-            Object::Real(adjustment),
+            Object::from(adjustment),
         ])],
     ));
     Ok(operations)

@@ -411,8 +411,8 @@ ROWS += [
     Mutation(
         "glyph cut: move the pen back where it should go forwards",
         "src/redact/glyph_cut.rs",
-        "                            shown.push(Object::Real(cut.pens[from] - pen));",
-        "                            shown.push(Object::Real(pen - cut.pens[from]));",
+        "                            shown.push(Object::from(cut.pens[from] - pen));",
+        "                            shown.push(Object::from(pen - cut.pens[from]));",
         "a_run_in_the_middle_becomes_a_gap_as_wide_as_it_was",
     ),
     Mutation(
@@ -425,7 +425,7 @@ ROWS += [
     Mutation(
         "glyph cut: leave the pen short of the show that follows",
         "src/redact/glyph_cut.rs",
-        "            shown.push(Object::Real(cut.pens[from] - tail));",
+        "            shown.push(Object::from(cut.pens[from] - tail));",
         "            let _ = (from, tail);",
         "a_run_to_the_end_leaves_a_gap_up_to_a_show_that_starts_at_the_pen",
     ),

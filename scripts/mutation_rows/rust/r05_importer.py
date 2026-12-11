@@ -618,7 +618,7 @@ ROWS += [
         # every key a check counting them would look for.
         "save: make a blank page of no size",
         "src/save.rs",
-        "                            Object::Real(size.width as f32),\n                            Object::Real(size.height as f32),",
+        "                            Object::from(size.width as f32),\n                            Object::from(size.height as f32),",
         "                            Object::Real(0.0),\n                            Object::Real(0.0),",
         "an_inserted_page_is_written_between_the_two_it_was_put_between",
     ),

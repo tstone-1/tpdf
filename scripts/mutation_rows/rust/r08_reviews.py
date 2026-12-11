@@ -135,8 +135,8 @@ ROWS += [
     Mutation(
         "appendix: call a number written differently a change",
         "src/docinfo.rs",
-        "            *a as f32 == *b\n",
-        "            *a as f32 != *a as f32 && *a as f32 == *b\n",
+        "            *a as f64 == *b\n",
+        "            *a as f64 != *a as f64 && *a as f64 == *b\n",
         "a_value_written_differently_is_the_same_value",
     ),
     Mutation(
@@ -816,7 +816,7 @@ ROWS += [
     Mutation(
         "glyph cut: leave no distance where a whole show was",
         "src/redact/glyph_cut.rs",
-        "    shown.push(Object::Real(first - tail));",
+        "    shown.push(Object::from(first - tail));",
         "    shown.push(Object::Real(0.0));",
         "a_whole_show_leaves_the_distance_to_a_show_that_starts_at_its_pen",
     ),

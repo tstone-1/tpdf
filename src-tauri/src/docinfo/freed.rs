@@ -11,6 +11,11 @@
 //! document's object table, byte for byte what it was. The comparison calls it
 //! unchanged.
 //!
+//! Since 0.47 `lopdf` keeps the free entry, and an object a later section
+//! frees is missing from the whole document's table rather than unchanged in
+//! it. The table still does not say *why* an object is missing, so the count
+//! of what the append freed is still read here.
+//!
 //! Readers do not agree with that, and they do not agree with each other.
 //! Measured 2026-10-09 on a one-page document with one section appended that
 //! frees the page's content stream, against the same section freeing nothing:
@@ -486,7 +491,7 @@ impl<'a> Scan<'a> {
                 let Ok(integer) = text.parse::<i64>() else {
                     // A real number, kept as one so that it is never taken
                     // for an offset.
-                    return text.parse::<f32>().ok().map(Object::Real);
+                    return text.parse::<f32>().ok().map(Object::from);
                 };
                 // `12 0 R` is one object and `12 0` is two.
                 let back = self.at;

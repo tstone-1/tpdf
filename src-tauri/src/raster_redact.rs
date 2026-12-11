@@ -211,7 +211,7 @@ fn load(bytes: &[u8], password: Option<&str>) -> Result<Document, String> {
 fn same_object(a: &Object, b: &Object) -> bool {
     match (a, b) {
         (Object::Real(a), Object::Integer(b)) | (Object::Integer(b), Object::Real(a)) => {
-            f64::from(*a) == *b as f64
+            *a == *b as f64
         }
         (Object::Array(a), Object::Array(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_object(a, b))
@@ -479,7 +479,7 @@ fn rewrite_inner(document: &OpenDocument, plan: &Plan, colour: [u8; 3]) -> Resul
             ));
         }
         let content = out.add_object(Stream::new(dictionary! {}, commands.into_bytes()));
-        let page_id = out.add_object(dictionary! {"Type"=>"Page", "Parent"=>pages_id, "MediaBox"=>vec![0.into(),0.into(),Object::Real(pw as f32),Object::Real(ph as f32)], "Resources"=>dictionary!{"XObject"=>resources}, "Contents"=>content});
+        let page_id = out.add_object(dictionary! {"Type"=>"Page", "Parent"=>pages_id, "MediaBox"=>vec![0.into(),0.into(),Object::from(pw as f32),Object::from(ph as f32)], "Resources"=>dictionary!{"XObject"=>resources}, "Contents"=>content});
         kids.push(Object::Reference(page_id));
         proofs.push(PageProof {
             width,

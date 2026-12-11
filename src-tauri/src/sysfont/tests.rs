@@ -69,7 +69,7 @@ fn document() -> lopdf::Document {
                 .glyph_index(char::from(code))
                 .and_then(|id| face.glyph_hor_advance(id))
                 .map_or(0., |advance| f64::from(advance) * 1000. / 2048.);
-            lopdf::Object::Real(width as f32)
+            lopdf::Object::from(width as f32)
         })
         .collect::<Vec<_>>();
     let program = doc.add_object(lopdf::Stream::new(

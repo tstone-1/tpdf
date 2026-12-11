@@ -604,9 +604,9 @@ fn textedit_stroke_styles_refuse_invalid_state_even_before_resets_atomically() {
 #[test]
 fn textedit_stroke_styles_refuse_nonfinite_values() {
     for value in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
-        assert!(stroke("M", &[Object::Real(value)]).is_err());
-        assert!(stroke("d", &[vec![Object::Real(value)].into(), 0.into()]).is_err());
-        assert!(stroke("d", &[vec![Object::Integer(1)].into(), Object::Real(value)]).is_err());
+        assert!(stroke("M", &[Object::from(value)]).is_err());
+        assert!(stroke("d", &[vec![Object::from(value)].into(), 0.into()]).is_err());
+        assert!(stroke("d", &[vec![Object::Integer(1)].into(), Object::from(value)]).is_err());
     }
 }
 

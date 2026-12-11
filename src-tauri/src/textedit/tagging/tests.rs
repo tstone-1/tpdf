@@ -208,9 +208,9 @@ fn textedit_tagged_layout_spacing_rejects_invalid_values_and_document_scope() {
         for indent in [
             Object::Integer(1_000_001),
             Object::Integer(-1_000_001),
-            Object::Real(f32::INFINITY),
-            Object::Real(f32::NEG_INFINITY),
-            Object::Real(f32::NAN),
+            Object::from(f32::INFINITY),
+            Object::from(f32::NEG_INFINITY),
+            Object::from(f32::NAN),
             Object::Null,
             Object::Boolean(true),
             Object::string_literal("1.6"),

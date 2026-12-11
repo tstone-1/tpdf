@@ -415,7 +415,7 @@ fn textedit_composite_width_table_bounds_and_defaults() {
             3.into(),
             vec![600.into()].into(),
         ],
-        vec![1.into(), vec![Object::Real(f32::NAN)].into()],
+        vec![1.into(), vec![Object::from(f32::NAN)].into()],
         vec![1.into(), vec![2001.into()].into()],
         vec![1.into(), vec![(-1).into()].into()],
         vec![

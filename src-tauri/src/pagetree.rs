@@ -232,7 +232,7 @@ pub(crate) fn user_unit(doc: &Document, page: ObjectId) -> Option<f64> {
     let unit = match value {
         Object::Null => 1.0,
         Object::Integer(n) => *n as f64,
-        Object::Real(n) => f64::from(*n),
+        Object::Real(n) => *n,
         _ => return None,
     };
     (unit.is_finite() && unit > 0.0).then_some(unit)
@@ -634,7 +634,7 @@ pub fn apply_crops(doc: &mut Document, crops: &[(ObjectId, [f64; 4])]) -> Result
             .map_err(|e| said!("page {page:?} is not a dictionary: {e}", page = id))?
             .set(
                 "CropBox",
-                Object::Array(box_pt.iter().map(|v| Object::Real(*v as f32)).collect()),
+                Object::Array(box_pt.iter().map(|v| Object::from(*v as f32)).collect()),
             );
     }
     Ok(())

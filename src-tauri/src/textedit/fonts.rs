@@ -456,7 +456,7 @@ impl Metrics {
                 return Err(gap_spaces());
             }
             if index > 0 {
-                items.push(lopdf::Object::Real(-gap as f32));
+                items.push(lopdf::Object::from(-gap as f32));
             }
             items.push(lopdf::Object::string_literal(self.encode(word)?));
         }

@@ -532,7 +532,7 @@ fn font(doc: &Document, resources: &Dictionary, name: &[u8]) -> Result<fonts::Me
 fn number(value: &Object) -> Result<f64, String> {
     let value = match value {
         Object::Integer(value) => *value as f64,
-        Object::Real(value) => f64::from(*value),
+        Object::Real(value) => *value,
         _ => return Err(said!("invalid text position or size")),
     };
     if !value.is_finite() || value.abs() > 1_000_000.0 {
@@ -1304,7 +1304,7 @@ fn continuation_adjustment(run: &Run, replacement_advance: f64) -> Result<Vec<Ob
         parts.push(Object::Integer(whole as i64));
     }
     if fraction != 0. || parts.is_empty() {
-        parts.push(Object::Real(fraction));
+        parts.push(Object::from(fraction));
     }
     let emitted = whole + f64::from(fraction);
     let saved_advance = replacement_advance - emitted * run.size / 1000.;
@@ -1794,7 +1794,7 @@ fn commit_batch(doc: &mut Document, prepared: BTreeMap<u32, Inspection>) -> Resu
         for (link, rect) in links {
             doc.get_dictionary_mut(link)
                 .map_err(|e| e.to_string())?
-                .set("Rect", rect.map(|v| Object::Real(v as f32)).to_vec());
+                .set("Rect", rect.map(|v| Object::from(v as f32)).to_vec());
         }
         if expanded.values().any(|value| value.fallback.is_some()) {
             let mut resources = resources(doc, page)?.clone();

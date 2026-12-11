@@ -172,7 +172,7 @@ pub(crate) fn paint(
     redactions: &[PlannedRedaction],
     fill: Fill,
 ) -> Result<(), Refusal> {
-    let colour: Vec<Object> = fill.rgb().into_iter().map(Object::Real).collect();
+    let colour: Vec<Object> = fill.rgb().into_iter().map(Object::from).collect();
     for redaction in redactions {
         let page = *pages
             .get(redaction.source as usize)
@@ -217,7 +217,7 @@ pub(crate) fn paint(
             ));
             let annotation = doc.add_object(dictionary! {
                 "Type" => "Annot", "Subtype" => "Square", "P" => page,
-                "Rect" => area.into_iter().map(Object::Real).collect::<Vec<_>>(),
+                "Rect" => area.into_iter().map(Object::from).collect::<Vec<_>>(),
                 "F" => 196, // Print, ReadOnly, Locked; never hidden or view-only.
                 "CA" => 1, "C" => colour.clone(),
                 "IC" => colour.clone(),

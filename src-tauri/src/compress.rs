@@ -248,7 +248,7 @@ fn integer(doc: &Document, dict: &Dictionary, key: &[u8]) -> Option<i64> {
 fn number(object: &Object) -> Option<f64> {
     match object {
         Object::Integer(value) => Some(*value as f64),
-        Object::Real(value) => Some(f64::from(*value)),
+        Object::Real(value) => Some(*value),
         _ => None,
     }
     .filter(|value| value.is_finite())

@@ -1813,7 +1813,7 @@ fn a_link_over_a_line_the_wrap_moves_moves_with_it() {
     let link = |grow: f64| {
         dictionary! {
             "Type" => "Annot", "Subtype" => "Link",
-            "Rect" => around(grow).map(|v| Object::Real(v as f32)).to_vec(),
+            "Rect" => around(grow).map(|v| Object::from(v as f32)).to_vec(),
         }
     };
     let saved = wrapped(&with(link(1.5), false), WIDEST, LONGER);
@@ -1885,7 +1885,7 @@ fn a_link_moves_with_its_line_on_a_turned_page() {
         };
         let link = doc.add_object(dictionary! {
             "Type" => "Annot", "Subtype" => "Link",
-            "Rect" => around(&doc).map(|v| Object::Real(v as f32)).to_vec(),
+            "Rect" => around(&doc).map(|v| Object::from(v as f32)).to_vec(),
         });
         doc.get_dictionary_mut(page)
             .unwrap()

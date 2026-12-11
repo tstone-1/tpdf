@@ -466,11 +466,11 @@ pub(crate) fn png_calibration(
 
 impl PngCalibration {
     fn pdf_space(&self) -> Object {
-        let array = |v: &[f64]| Object::Array(v.iter().map(|x| Object::Real(*x as f32)).collect());
+        let array = |v: &[f64]| Object::Array(v.iter().map(|x| Object::from(*x as f32)).collect());
         let mut params = dictionary! { "WhitePoint" => array(&self.white) };
         let name = if let Some(primaries) = self.primaries {
             params.set("Matrix", array(primaries.as_flattened()));
-            params.set("Gamma", vec![Object::Real(self.gamma); 3]);
+            params.set("Gamma", vec![Object::from(self.gamma); 3]);
             "CalRGB"
         } else {
             params.set("Gamma", self.gamma);
@@ -693,7 +693,7 @@ pub fn placement(
 
 fn number(value: f64) -> Object {
     // Two decimals of a point is finer than any reader places a page.
-    Object::Real(((value * 100.0).round() / 100.0) as f32)
+    Object::from(((value * 100.0).round() / 100.0) as f32)
 }
 
 pub(crate) fn check_count(count: usize) -> Result<(), String> {

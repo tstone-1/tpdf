@@ -1523,9 +1523,9 @@ mod tests {
             .set(
                 "MediaBox",
                 vec![
-                    Object::Real(-f32::MAX),
+                    Object::from(-f32::MAX),
                     0.into(),
-                    Object::Real(f32::MAX),
+                    Object::from(f32::MAX),
                     842.into(),
                 ],
             );
@@ -2153,7 +2153,7 @@ mod tests {
         assert!(quads_direct(null).is_empty());
 
         let mut infinite = spec_order(100, 700, 300, 720);
-        infinite[3] = Object::Real(f32::INFINITY);
+        infinite[3] = Object::from(f32::INFINITY);
         assert!(quads_direct(infinite).is_empty());
 
         // The control, through the same door: without it every assertion above
@@ -2281,7 +2281,7 @@ mod tests {
         // the process boundary instead of here.
         assert_eq!(
             color_direct(vec![
-                Object::Real(f32::INFINITY),
+                Object::from(f32::INFINITY),
                 Object::Real(0.0),
                 Object::Real(0.0)
             ]),
@@ -2289,7 +2289,7 @@ mod tests {
         );
         assert_eq!(
             color_direct(vec![
-                Object::Real(f32::NAN),
+                Object::from(f32::NAN),
                 Object::Real(0.0),
                 Object::Real(0.0)
             ]),

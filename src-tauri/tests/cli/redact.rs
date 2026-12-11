@@ -1243,7 +1243,7 @@ pub(super) fn drawings_are_removed(report: &mut Report) {
             && json["pages"][0]["left"]
                 .as_array()
                 .is_some_and(Vec::is_empty)
-            && flat.contains("72 600.25 m 100 600.25 l 150 600.25 m 539.5 600.25 l S")
+            && flat.contains("72.0 600.25 m 100.0 600.25 l 150.0 600.25 m 539.5 600.25 l S")
             && [SCRIBBLE, BOX, CLIP]
                 .iter()
                 .all(|mark| after.contains(mark)),
@@ -1329,7 +1329,7 @@ pub(super) fn drawings_are_removed(report: &mut Report) {
         code == 0
             && json["verified"] == true
             && json["pages"][0]["path_cuts"] == 1
-            && flat.contains("300 640 50 40 re 380 640 120.625 40 re 350 640 30 10 re 350 670 30 10 re f")
+            && flat.contains("300.0 640.0 50.0 40.0 re 380.0 640.0 120.625 40.0 re 350.0 640.0 30.0 10.0 re 350.0 670.0 30.0 10.0 re f")
             && grey != PAPER
             && grey != MARK
             && (350..380).all(|x| (122..142).all(|y| pixel(x, y) == MARK))
@@ -1864,7 +1864,7 @@ pub(super) fn drawings_in_blocks_are_removed(report: &mut Report) {
             && json["pages"][0]["left"]
                 .as_array()
                 .is_some_and(Vec::is_empty)
-            && after.contains("0 0 m 40 0 l 65 0 m 200 0 l S")
+            && after.contains("0.0 0.0 m 40.0 0.0 l 65.0 0.0 m 200.0 0.0 l S")
             && after.contains("20 20 10 10 re f")
             && after.contains(" c S"),
         &format!("exit {code}: {stderr}; {json}; {after}"),

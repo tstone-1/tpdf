@@ -786,9 +786,9 @@ class ClientTests(unittest.TestCase):
         # The colour is in the annotation's /IC and in its appearance; the
         # copy is not compressed there, so both are readable as bytes.
         for fill, colour in [
-            (None, b"/IC[0 0 0]"),
+            (None, b"/IC[0.0 0.0 0.0]"),
             ("red", b"/IC[0.83 0.16 0.16]"),
-            ("white", b"/IC[1 1 1]"),
+            ("white", b"/IC[1.0 1.0 1.0]"),
         ]:
             with self.subTest(fill=fill):
                 output = self.root / f"fill-{fill}.pdf"

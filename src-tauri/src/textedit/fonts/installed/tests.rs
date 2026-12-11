@@ -36,7 +36,7 @@ fn document_with(program: &[u8]) -> Document {
                 .glyph_index(char::from(code))
                 .and_then(|id| face.glyph_hor_advance(id))
                 .map_or(0., |advance| f64::from(advance) * unit);
-            Object::Real(width as f32)
+            Object::from(width as f32)
         })
         .collect::<Vec<_>>();
     let stream = doc.add_object(Stream::new(
@@ -506,7 +506,7 @@ fn type1c_document() -> Document {
             } else {
                 0.
             };
-            Object::Real(width as f32)
+            Object::from(width as f32)
         })
         .collect::<Vec<_>>();
     let stream = doc.add_object(Stream::new(
