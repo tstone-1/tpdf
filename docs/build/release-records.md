@@ -2,6 +2,37 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.3 verification and publication, 2026-12-11.** The stable tag points to
+`5778826c`. [CI](https://github.com/tstone-1/tpdf/actions/runs/48797030495) and the
+[dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/48797030562)
+passed on that commit. The release takes PDFium 8195-tpdf.2, lopdf 0.48, the current
+RustCrypto generation and windows 0.101. lopdf 0.48 refuses the cross-reference bomb that
+residual risk 21 described, so `worker_probe.rs` now asserts that the worker survives it:
+either the document parses and its rewrite is a one-page PDF, or the load is refused with
+lopdf's parse error and nothing is written.
+
+The lopdf commit `e0d40764` turned [CI red](https://github.com/tstone-1/tpdf/actions/runs/48781977981):
+worker-probe passed 46 of 48, because its two bomb checks still expected the worker to
+abort. The local gates had passed, since `gates.py` never ran worker-probe. `d5c820b2`
+rewrites the two checks and adds a `workerprobe` gate after `bins`, so the local set now
+runs what CI runs.
+
+All local gates passed on the release tree (`fmt` after `cargo fmt` on the probe edit).
+Windows window checks passed 19 of 19 on TEENYWEENY and 19 of 19 on the Mac mini, NVDA 11
+of 11, and the installed check 26 of 26 from a local unsigned setup. Mutations: Rust 185 of
+185, three not runnable on Windows (one row first stopped at a build timeout and passed
+alone), Python 70 of 70, frontend 1 of 1.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/48823016674) skipped its
+gates because CI had passed the commit, and built all legs. `publish_release.py` passed
+the four packaged API checks and published 13 assets. Updating from 26.12.2 passed 18/18
+on TEENYWEENY and 12/12 on the Mac mini. `local/post_publish.py` ran the snap workflow
+([run 48837790733](https://github.com/tstone-1/tpdf/actions/runs/48837790733)), after which
+`latest/stable` serves 26.12.3 on amd64 and arm64; opened winget update
+[#503802](https://github.com/microsoft/winget-pkgs/pull/503802); moved the Homebrew cask to
+26.12.3; uploaded the Store installer mirror, which answers HTTP 200; and created Store
+submission 1152921505702681001, in review.
+
 **26.12.2 verification and publication, 2026-12-09.** The stable tag points to
 `89ee5310`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/48371107092)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/48371106805)
