@@ -208,7 +208,7 @@ jobs:
             build="$build This run was a rehearsal against a copy of the pin set back to 8066, so the build is of a version that exists and its result is needed for nothing."
           fi
           {
-            echo "The pinned PDFium is behind what Chrome stable ships. [The run that found it]($RUN_URL) has the two findings."
+            echo "The pinned PDFium is behind what Chrome stable ships. [The run that found it]($RUN_URL) has what it found."
             echo
             echo "- Version to build: \`$VERSION\`"
             echo "- Commit: [\`$PDFIUM\`](https://pdfium.googlesource.com/pdfium/+/$PDFIUM)"
