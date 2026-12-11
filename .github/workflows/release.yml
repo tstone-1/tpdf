@@ -584,6 +584,13 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.3.** A maintenance release. The PDF engine is built
+          from the branch Chrome 160 ships. Signature checks use an RSA
+          library whose arithmetic is constant-time, and `ecdsa` 0.17.1 is a
+          security release. The update check and timestamp requests offer
+          post-quantum key exchange. A saved file writes a whole-number value
+          as `72.0` instead of `72`; readers treat both alike.
+
           **New in 26.12.2.** Returning to a tab keeps how far the page was
           scrolled sideways, and the next launch remembers it too. A second
           press on the mark whose note is open puts the keyboard back in the

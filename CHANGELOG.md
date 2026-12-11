@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.3] - Unreleased
+## [26.12.3] - 2026-12-11
 
 ### Changed
 
@@ -47,6 +47,10 @@ have the binary.)
   post-quantum key exchange (`X25519MLKEM768`). rustls 0.23.48 deprecated the `ring` provider
   used until now because it has none. On Linux the certificate trust check verifies with the
   same library.
+- `lopdf` 0.48 bounds the field widths of a cross-reference stream before it sizes a buffer,
+  so a crafted 358-byte file can no longer end the process that parses it (residual risk 21
+  in the threat model). tpdf already parsed such files in a worker process; now the file
+  opens and saves normally.
 
 ## [26.12.2] - 2026-12-09
 
