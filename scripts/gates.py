@@ -459,6 +459,24 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "a binary does not link (clippy and cargo test never link one)",
         ),
         (
+            # CI ran this probe and the gates did not, so the lopdf 0.48 update
+            # (e0d40764) passed 46/46 here and went red on every CI leg: the
+            # xref-bomb checks expected an abort that lopdf no longer produces.
+            "workerprobe",
+            [
+                "cargo",
+                "run",
+                "--manifest-path",
+                CARGO_MANIFEST,
+                "--locked",
+                "--example",
+                "worker-probe",
+                "--",
+                str(ROOT / "testdata" / "text-wide.pdf"),
+            ],
+            "the worker boundary probe failed (the same step CI runs)",
+        ),
+        (
             "api",
             [
                 sys.executable,

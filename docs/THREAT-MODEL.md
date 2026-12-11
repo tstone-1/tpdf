@@ -5592,6 +5592,15 @@ because the arm it ran was the one written for "any other platform".
     fuzz corpus has not been rerun against 0.45, so this closes the reproducer's
     observed abort, not every possible allocation failure described here.
 
+    **Closed upstream by lopdf 0.48, 2026-12-11:** its cross-reference stream
+    parser now refuses any `/W` width over 8 bytes, a zero total width, and an
+    `/Index` that claims more entries than the stream body can hold, before it
+    sizes a buffer. The reproducer is no longer refused either: lopdf drops the
+    forged stream, rebuilds the table, and the rewrite completes. `worker-probe`
+    now asserts that the rewrite completes or is refused, never a dead worker,
+    and that a completed rewrite loads with the fixture's one page (48/48 on
+    Windows). The fixture stays as the regression check.
+
     Nothing here is a memory-safety defect and nothing is exploitable beyond availability: the
     allocation is refused, not made. The fixes available are upstream in `lopdf`, or a
     pre-parse of the cross-reference stream's `/W` before handing the bytes over, which means

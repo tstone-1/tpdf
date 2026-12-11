@@ -1470,28 +1470,42 @@ fn main() {
         // gets that far: the parse that reads the page tree is the one that
         // aborts.
         let bombed = save::write_copy(&bomb, &turn_plan(1), &out, None, &rewrite_in_worker);
-        check(
-            "a document that aborts its parser takes the worker and not this process",
-            bombed.is_err(),
-            format!("worker {:?}", bombed.as_ref().err().map(|why| &why.message)),
-        );
-        // lopdf 0.45 rejects this fixture normally instead of aborting. Accept
-        // that specific parser refusal as well as a contained worker death;
+        // lopdf 0.45 refused this fixture instead of aborting; lopdf 0.48 bounds
+        // every `/W` width at 8 bytes, drops the forged cross-reference stream and
+        // rebuilds the table, so the rewrite completes. Either answer means the
+        // parser no longer ends a process. A message naming the worker means it
+        // died here again, which is the regression this check exists to catch;
         // the explicit kill above still proves crash reporting independently.
-        let named_the_worker = bombed.as_ref().err().is_some_and(|why| {
-            why.message.contains("worker")
-                || why.message == "could not parse the document: couldn't parse input"
-        });
+        let refused = bombed
+            .as_ref()
+            .err()
+            .is_some_and(|why| why.message == "could not parse the document: couldn't parse input");
         check(
-            "and the xref bomb is refused by the parser or its contained worker",
-            named_the_worker,
+            "the xref bomb no longer ends the worker that parses it",
+            bombed.is_ok() || refused,
             format!("said {:?}", bombed.as_ref().err().map(|why| &why.message)),
+        );
+        // A completed rewrite must have written a document that loads, with the
+        // fixture's one page; a refusal must have written nothing.
+        let written = lopdf::Document::load(&out).map(|doc| doc.get_pages().len());
+        check(
+            "and a completed rewrite of it is a PDF with its one page",
+            if bombed.is_ok() {
+                matches!(written, Ok(1))
+            } else {
+                !out.exists()
+            },
+            format!(
+                "pages {:?}, output exists {}",
+                written.as_ref().ok(),
+                out.exists()
+            ),
         );
         let _ = std::fs::remove_file(&out);
     } else {
         for what in [
-            "a document that aborts its parser takes the worker and not this process",
-            "and the xref bomb is refused by the parser or its contained worker",
+            "the xref bomb no longer ends the worker that parses it",
+            "and a completed rewrite of it is a PDF with its one page",
         ] {
             skipped += 1;
             println!("[SKIP] {what:52} not applicable --- xref-bomb.pdf is not generated");
