@@ -16,7 +16,9 @@
 [advisories]
 ignore = [
     # rsa 0.9: the Marvin attack, a timing side channel in *private-key*
-    # operations (decryption and signing), with no fixed release. tpdf holds no
+    # operations (decryption and signing). Fixed in 0.10, which tpdf's own code
+    # uses since 2026-12-11; 0.9 stays in the tree only through `cms` 0.2's
+    # builder (and `pkcs12` through `cms`), which has no release on 0.10. tpdf holds no
     # RSA private key anywhere: `integrity.rs` only verifies, in the worker,
     # which is a public-key operation the advisory does not cover. Revisited
     # 2026-09-26 with Phase 6 step 2 (signing): the shipped path signs in the
@@ -24,7 +26,8 @@ ignore = [
     # test build --- `sign_cms/testkeys.rs`, with keys the tests generate ---
     # where a timing leak exposes nothing. The control is
     # `sign_cms::tests::no_private_key_type_is_named_outside_the_tests`, which
-    # fails the day `RsaPrivateKey` is named in a shipped source file; that is
+    # fails the day `RsaPrivateKey` or `rsa::PrivateKey` (its 0.10 name) is
+    # named in a shipped source file; that is
     # the day this entry is wrong. Since 2026-10-14 it allows ECDSA's
     # `SigningKey` in `pkcs12.rs`, which signs from a certificate file on
     # Linux with p256/p384 and refuses an RSA key (`pkcs12::Refusal::Rsa`). Recorded 2026-09-26, against both

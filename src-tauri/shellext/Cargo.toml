@@ -25,6 +25,15 @@ crate-type = ["cdylib", "rlib"]
 # Both already in `Cargo.lock` through the application and Tauri; MIT OR
 # Apache-2.0. `windows-core` is named for `#[implement]`, whose expansion
 # refers to it by path.
+#
+# Held at 0.62 while the application is on 0.101 (2026-12-11). 0.101 requires
+# every `#[implement]` type to be `Send + Sync`, `Agile = false` included, and
+# the preview handler keeps its pane in an `Rc<RefCell<..>>` handed to the
+# window procedure and its site as an `IUnknown`, which 0.101 makes `!Send`.
+# Moving means `Arc<Mutex<..>>` for the pane (a re-entrant lock then hangs
+# where a `RefCell` panicked) and an `AgileReference` or a `Send` wrapper for
+# the site; both want `examples/explorer_probe.rs` in a real Explorer before
+# they ship. 0.62 stays in the tree through Tauri, so the hold costs no package.
 windows-core = "0.62"
 windows = { version = "0.62", features = [
     "Win32_Foundation",

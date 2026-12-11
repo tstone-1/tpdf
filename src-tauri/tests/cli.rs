@@ -83,7 +83,7 @@ use std::str::FromStr as _;
 use der::asn1::{BitString, GeneralizedTime, ObjectIdentifier};
 use der::Encode as _;
 use ecdsa::signature::hazmat::PrehashSigner as _;
-use sha2_10::Digest as _;
+use sha2::Digest as _;
 use tpdf_lib::cli::{self, Env, Held, Store};
 use tpdf_lib::sign_cms::{Key, KeyKind};
 use tpdf_lib::{worker, worker_child};
@@ -1817,7 +1817,7 @@ fn certificate(now: u64) -> Vec<u8> {
         subject_unique_id: None,
         extensions: None,
     };
-    let digest: [u8; 32] = sha2_10::Sha256::digest(tbs.to_der().expect("tbs")).into();
+    let digest: [u8; 32] = sha2::Sha256::digest(tbs.to_der().expect("tbs")).into();
     let value = Soft(key())
         .sign_digest(KeyKind::P256, &digest)
         .expect("signed");

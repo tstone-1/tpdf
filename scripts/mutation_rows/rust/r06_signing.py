@@ -1891,8 +1891,8 @@ ROWS += [
         # Ask for a timestamp of something other than the signature's value.
         "tsa: ask for the imprint of other bytes",
         "src/tsa.rs",
-        "    let digest: [u8; 32] = sha2_10::Sha256::digest(value).into();",
-        "    let digest: [u8; 32] = sha2_10::Sha256::digest(&value[1..]).into();",
+        "    let digest: [u8; 32] = sha2::Sha256::digest(value).into();",
+        "    let digest: [u8; 32] = sha2::Sha256::digest(&value[1..]).into();",
         "a_sound_answer_to_this_request_is_accepted",
     ),
     Mutation(

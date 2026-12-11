@@ -242,7 +242,7 @@ fn the_signing_certificate_attribute_names_this_certificate_by_hash_and_serial()
     };
     assert_eq!(
         id.cert_hash.as_bytes(),
-        sha2_10::Sha256::digest(&cert).as_slice()
+        sha2::Sha256::digest(&cert).as_slice()
     );
     assert_eq!(
         id.issuer_serial.serial_number,
@@ -723,7 +723,11 @@ fn no_private_key_type_is_named_outside_the_tests() {
         |path: &std::path::Path| path.file_name().and_then(|n| n.to_str()) == Some("pkcs12.rs");
     let naming = |path: &std::path::Path| {
         let text = std::fs::read_to_string(path).expect("source");
-        text.contains("RsaPrivateKey") || (!excepted(path) && text.contains("SigningKey"))
+        // `rsa` 0.10 renamed `RsaPrivateKey` to `PrivateKey` and kept the old
+        // name as a deprecated alias, so both spellings count.
+        text.contains("RsaPrivateKey")
+            || text.contains("rsa::PrivateKey")
+            || (!excepted(path) && text.contains("SigningKey"))
     };
     // The emptiness control: the scan reaches the files that do name them.
     let seen: Vec<_> = files.iter().filter(|p| test_only(p) && naming(p)).collect();

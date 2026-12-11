@@ -108,7 +108,7 @@ getrandom = "0.4"
 # punycode instead of as the homoglyph a stranger chose.
 url = "2"
 
-parking_lot = "0.12"
+parking_lot = "0.13"
 anyhow = "1"
 
 # Tile encoding. `png` is one of the two formats the tile protocol serves --- see
@@ -118,7 +118,7 @@ anyhow = "1"
 # ask for `raw`, and `autobench` is what measures the two against each other.
 png = "0.18"
 # Convert calibrated PNG samples to the sRGB pixels used for picture placement.
-moxcms = "0.8.1"
+moxcms = "0.9.2"
 
 # getrusage, for peak RSS in the tile bench. Pdfium allocates natively, so a
 # Rust allocator hook would report almost nothing.
@@ -243,12 +243,12 @@ x509-cert = { version = "0.2", default-features = false }
 x509-ocsp = { version = "0.2.1", default-features = false }
 
 # Whether a signature still covers the bytes it was made over: `integrity.rs`.
-# RSA remains on the `cms`/`x509-cert`/`spki`/`der` generation above because
-# its key arrives as an `spki` 0.7 structure. It verifies PKCS#1 v1.5 and PSS
-# with digest-0.10 hashes. `p256`/`p384` use ECDSA's newer generation separately.
-# `sha2` 0.10 is the package already in the tree through `tauri-codegen`, renamed
-# here because the direct `sha2` above is 0.11; `sha1` 0.10 is new, and SHA-1 is
-# computed so that a match under it can be reported as the weak thing it is.
+# RSA is on the newer generation (`rsa` 0.10, `pkcs1` 0.8, `der` 0.8, digest
+# 0.11) since 2026-12-11, like `p256`/`p384`. The key still arrives as an `spki`
+# 0.7 structure from `x509-cert` 0.2, so it crosses as DER bytes: the bit
+# string's RSAPublicKey, and a PSS identifier's parameters, re-read by `pkcs1`.
+# It verifies PKCS#1 v1.5 and PSS with `sha1`/`sha2` 0.11. SHA-1 is computed so
+# that a match under it can be reported as the weak thing it is.
 #
 # Every package `Apache-2.0 OR MIT` --- checked with `cargo metadata` over the
 # whole tree, the standing rule for anything the licensing constraint touches.
@@ -258,12 +258,11 @@ x509-ocsp = { version = "0.2.1", default-features = false }
 # so it can use the current curve generation independently of RSA/CMS.
 # crypto-bigint >=0.7.6 fixes RUSTSEC-2026-0387; retain this security floor.
 crypto-bigint = { version = "0.7.6", default-features = false }
-rsa = { version = "0.9", default-features = false, features = ["std", "u64_digit"] }
+rsa = { version = "0.10", default-features = false, features = ["std", "encoding", "pkcs1v15"] }
 p256 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
 p384 = { version = "0.14", default-features = false, features = ["ecdsa", "std"] }
 ecdsa = { version = "0.17", default-features = false, features = ["der", "std"] }
-sha1 = { version = "0.10", default-features = false, features = ["oid"] }
-sha2_10 = { package = "sha2", version = "0.10", default-features = false, features = ["oid"] }
+sha1 = { version = "0.11", default-features = false, features = ["oid"] }
 
 # The catalog's `/Metadata` packet, for conformance claims. MIT, and it adds
 # **no package**: it was already in the tree through Tauri's `plist`, checked
@@ -357,13 +356,14 @@ objc2-core-text = { version = "0.3.2", default-features = false, features = ["CT
 # Windows containment, for `examples/win_sandbox_probe.rs`. macOS gets its boundary
 # from `sandbox_init`, which has no counterpart here: job objects, integrity
 # levels and restricted tokens are all Win32, so there is no version of this that
-# avoids a direct dependency. `windows-sys 0.61` is already in the tree
-# transitively (Tauri, and several build scripts), so this adds no crate at all
+# avoids a direct dependency. It is on 0.101 since 2026-12-11, while Tauri and
+# several build scripts keep `windows-sys` 0.61 and older in the tree, so this
+# version is its own package
 # --- and it is `MIT OR Apache-2.0`, checked with `cargo metadata` rather than
 # assumed, because one copyleft crate anywhere removes the option of making this
 # repository public (AGENTS.md).
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     # *Copy page for PowerPoint* (`pagecopy.rs`): a metafile DC and the text
     # written into it, `FPDF_RenderPage` found in the mapped engine, and the
@@ -384,6 +384,10 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_JobObjects",
     "Win32_System_Memory",
     "Win32_System_Pipes",
+    # `WriteFile`, for a test in `sandbox_win.rs`; it takes an
+    # `OVERLAPPED`, so it is behind this feature too. Until 0.101 another
+    # crate on the same `windows-sys` turned it on.
+    "Win32_System_IO",
     # `GetFileInformationByHandle`, which is the Windows answer to `st_dev` /
     # `st_ino`: `fingerprint.rs` asks whether a pathname still names the file a
     # save is writing through. `std::os::windows::fs::MetadataExt::file_index`
@@ -422,10 +426,13 @@ windows-sys = { version = "0.61", features = [
 #   the job is rasterised page by page onto a printer DC, which is what every
 #   Windows PDF viewer does. `PrintDlg` for the panel, `StretchDIBits` for the page.
 #
-# Same licensing and no-new-crate argument as `windows-sys` above: `windows 0.61`
-# is already in `Cargo.lock` transitively through Tauri's WebView2 stack, with
-# `windows-future` and `windows-core` beside it, and it is `MIT OR Apache-2.0`.
-windows = { version = "0.62", features = [
+# Same licensing argument as `windows-sys` above. `windows` 0.62, with
+# `windows-future` and `windows-core` beside it, is in `Cargo.lock` through
+# Tauri's WebView2 stack and the Explorer handler (`shellext/Cargo.toml` says
+# why that one is held); this is 0.101 since 2026-12-11, its own family of
+# packages (`windows-core`, `-future`, `-strings`, `-result` and the rest at
+# 0.101), all `MIT OR Apache-2.0`.
+windows = { version = "0.101", features = [
     # PdfDocument, PdfPage, PdfPageRenderOptions.
     "Data_Pdf",
     # Blocking on the WinRT async operations the loader returns.
@@ -468,6 +475,9 @@ windows = { version = "0.62", features = [
     # PostScript name and the file and face index it lives in (`sysfont.rs`).
     # A feature on a crate already here; no package.
     "Win32_Graphics_DirectWrite",
+    # `MessageBoxW`, the stalled-queue warning in `print_win.rs`. Until 0.101
+    # Tauri's `windows` of the same version turned it on.
+    "Win32_UI_WindowsAndMessaging",
 ] }
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
@@ -485,9 +495,9 @@ windows = { version = "0.62", features = [
 tauri-plugin-single-instance = "2.4.4"
 
 # Test-only software keys for `sign_cms.rs` and `sign_prepare.rs`, so every gate
-# run covers the CMS assembly and the splice without an OS key store. Both
-# already in the tree (rand 0.8.8, rand_chacha 0.3.1 over rand_core 0.6.4), so
-# this adds no package; nothing here reaches the shipped binary.
+# run covers the CMS assembly and the splice without an OS key store.
+# `rand_chacha` 0.10, over the `rand_core` 0.10 that `rsa` 0.10 takes, was new to
+# the lockfile on 2026-12-11 (Apache-2.0 OR MIT); nothing here reaches the shipped binary.
 [dev-dependencies]
 # The same crate with its encoders, so `codes.rs`'s tests can draw the codes
 # they read. Tests only: the shipped binary reads and never writes a code.
@@ -495,7 +505,7 @@ rxing = { version = "0.9.4", default-features = false, features = ["decoders", "
 # The Explorer handler's class ids, which `explorer.rs` registers and a test
 # holds equal to the DLL's own.
 tpdf-shell = { path = "shellext" }
-rand_chacha = "0.3"
+rand_chacha = "0.10"
 # The key-usage flags a test certificate states. Already in the tree through
 # `x509-cert`; Apache-2.0.
 flagset = "0.4"
@@ -542,12 +552,21 @@ gio-unix = "0.22"
 # generation of `cms`/`der`/`spki` above. New packages: pkcs12, pkcs5, pbkdf2,
 # scrypt and salsa20 (which `pkcs5`'s PBES2 brings), des and rc2; aes, cbc and
 # hmac were in the tree. All Apache-2.0 OR MIT.
+#
+# Since 2026-12-11 `pkcs5`, `des`, `rc2`, `cbc` and `hmac` are on the newer
+# generation (der 0.8, cipher 0.5, digest 0.11); `pkcs12` 0.1 is not, so the
+# PBES2 identifier crosses to `pkcs5` as DER bytes, and `pkcs12::kdf` takes a
+# digest-0.10 hash: `sha1_10` and `sha2_10`, renamed because the direct `sha1`
+# and `sha2` are 0.11. Both were already in the tree through `cms`'s builder
+# and `tauri-codegen`. `pkcs5` 0.8 brings `aes-gcm` with its PBES2 support.
 pkcs12 = { version = "0.1", features = ["kdf"] }
-pkcs5 = { version = "0.7", features = ["pbes2", "alloc"] }
-des = "0.8"
-rc2 = "0.8"
-cbc = "0.1"
-hmac = "0.12"
+pkcs5 = { version = "0.8", features = ["pbes2", "alloc"] }
+des = "0.9"
+rc2 = "0.9"
+cbc = "0.2"
+hmac = "0.13"
+sha1_10 = { package = "sha1", version = "0.10", default-features = false, features = ["oid"] }
+sha2_10 = { package = "sha2", version = "0.10", default-features = false, features = ["oid"] }
 zeroize = "1"
 # Reads a PIN or password out of `cryptoki`'s `SecretString`; already in the
 # tree through `cryptoki`.

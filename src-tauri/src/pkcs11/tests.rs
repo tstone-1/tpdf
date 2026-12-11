@@ -237,13 +237,12 @@ fn a_token_lists_its_certificates_and_signs_after_its_pin() {
             _ => {}
         }
     }
-    let key = rsa::RsaPublicKey::new(
-        rsa::BigUint::from_bytes_be(&n),
-        rsa::BigUint::from_bytes_be(&e),
+    let key = rsa::PublicKey::new(
+        rsa::BoxedUint::from_be_slice_vartime(&n),
+        rsa::BoxedUint::from_be_slice_vartime(&e),
     )
     .unwrap();
-    let verifying = rsa::pkcs1v15::VerifyingKey::<sha2_10::Sha256>::new(key);
-    use rsa::signature::hazmat::PrehashVerifier as _;
+    let verifying = rsa::pkcs1v15::VerifyingKey::<sha2::Sha256>::new(key);
     let parsed = rsa::pkcs1v15::Signature::try_from(signature.as_slice()).unwrap();
     verifying
         .verify_prehash(&rsa_digest, &parsed)

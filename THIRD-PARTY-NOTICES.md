@@ -3076,13 +3076,15 @@ SOFTWARE.
 
 ## Rust crates
 
-531 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
+557 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
 
 | Crate | Version | Licence |
 |---|---|---|
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| aead | 0.6.1 | MIT OR Apache-2.0 |
 | aes | 0.8.4 | MIT OR Apache-2.0 |
 | aes | 0.9.4 | MIT OR Apache-2.0 |
+| aes-gcm | 0.11.1 | Apache-2.0 OR MIT |
 | aho-corasick | 1.1.5 | Unlicense OR MIT |
 | alloc-no-stdlib | 2.0.4 | BSD-3-Clause |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause |
@@ -3112,7 +3114,7 @@ SOFTWARE.
 | bit-vec | 0.10.2 | Apache-2.0 OR MIT |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
-| block-buffer | 0.12.1 | MIT OR Apache-2.0 |
+| block-buffer | 0.12.2 | MIT OR Apache-2.0 |
 | block-padding | 0.3.3 | MIT OR Apache-2.0 |
 | block-padding | 0.4.2 | MIT OR Apache-2.0 |
 | block2 | 0.6.2 | MIT |
@@ -3161,15 +3163,17 @@ SOFTWARE.
 | crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 |
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 |
-| crypto-bigint | 0.7.11 | Apache-2.0 OR MIT |
+| crypto-bigint | 0.7.12 | Apache-2.0 OR MIT |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 |
+| crypto-primes | 0.7.2 | Apache-2.0 OR MIT |
 | cryptoki | 0.12.1 | Apache-2.0 |
 | cryptoki-sys | 0.5.0 | Apache-2.0 |
 | cssparser | 0.38.0 | MPL-2.0 |
 | cssparser-macros | 0.7.1 | MPL-2.0 |
 | ctor | 1.0.14 | Apache-2.0 OR MIT |
-| ctutils | 0.4.8 | Apache-2.0 OR MIT |
+| ctr | 0.10.1 | MIT OR Apache-2.0 |
+| ctutils | 0.4.9 | Apache-2.0 OR MIT |
 | darling | 0.24.1 | MIT |
 | darling_core | 0.24.1 | MIT |
 | darling_macro | 0.24.1 | MIT |
@@ -3180,7 +3184,7 @@ SOFTWARE.
 | deranged | 0.5.9 | MIT OR Apache-2.0 |
 | derive_more | 2.1.1 | MIT |
 | derive_more-impl | 2.1.1 | MIT |
-| des | 0.8.1 | MIT OR Apache-2.0 |
+| des | 0.9.0 | MIT OR Apache-2.0 |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
 | digest | 0.11.3 | MIT OR Apache-2.0 |
 | dirs | 7.0.0 | MIT OR Apache-2.0 |
@@ -3242,7 +3246,8 @@ SOFTWARE.
 | generic-array | 0.14.7 | MIT |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 |
+| ghash | 0.6.0 | Apache-2.0 OR MIT |
 | gio | 0.22.11 | MIT |
 | gio-sys | 0.22.11 | MIT |
 | gio-unix | 0.22.11 | MIT |
@@ -3260,7 +3265,6 @@ SOFTWARE.
 | hashbrown | 0.17.2 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
 | hex | 0.4.3 | MIT OR Apache-2.0 |
-| hmac | 0.12.1 | MIT OR Apache-2.0 |
 | hmac | 0.13.0 | MIT OR Apache-2.0 |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 |
 | http | 1.6.0 | MIT OR Apache-2.0 |
@@ -3268,7 +3272,7 @@ SOFTWARE.
 | http-body-util | 0.1.5 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 |
-| hyper | 1.13.0 | MIT |
+| hyper | 1.13.1 | MIT |
 | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT |
 | hyper-util | 0.1.21 | MIT |
 | iana-time-zone | 0.1.65 | MIT OR Apache-2.0 |
@@ -3318,6 +3322,7 @@ SOFTWARE.
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
+| lock_api | 0.5.0 | MIT OR Apache-2.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
 | lopdf | 0.46.0 | MIT |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 |
@@ -3331,6 +3336,7 @@ SOFTWARE.
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
 | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
+| moxcms | 0.9.2 | BSD-3-Clause OR Apache-2.0 |
 | muda | 0.22.2 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | new_debug_unreachable | 1.0.6 | MIT |
@@ -3374,10 +3380,13 @@ SOFTWARE.
 | pango-sys | 0.22.11 | MIT |
 | parking | 2.2.1 | Apache-2.0 OR MIT |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 |
+| parking_lot | 0.13.0 | MIT OR Apache-2.0 |
+| parking_lot_core | 0.10.0 | MIT OR Apache-2.0 |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 |
-| pbkdf2 | 0.12.2 | MIT OR Apache-2.0 |
-| pdfium-render | 0.9.6 | MIT OR Apache-2.0 |
+| pbkdf2 | 0.13.0 | MIT OR Apache-2.0 |
+| pdfium-render | 0.9.7 | MIT OR Apache-2.0 |
 | pem-rfc7468 | 0.7.0 | Apache-2.0 OR MIT |
+| pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
 | phf | 0.14.0 | MIT |
 | phf_generator | 0.14.0 | MIT |
@@ -3387,13 +3396,15 @@ SOFTWARE.
 | piper | 0.2.5 | MIT OR Apache-2.0 |
 | piston-float | 1.0.1 | MIT |
 | pkcs1 | 0.7.5 | Apache-2.0 OR MIT |
+| pkcs1 | 0.8.0 | Apache-2.0 OR MIT |
 | pkcs12 | 0.1.0 | Apache-2.0 OR MIT |
-| pkcs5 | 0.7.1 | Apache-2.0 OR MIT |
+| pkcs5 | 0.8.1 | Apache-2.0 OR MIT |
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
 | plist | 1.10.5 | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | polling | 3.12.0 | Apache-2.0 OR MIT |
+| polyval | 0.7.3 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.6 | Unicode-3.0 |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 |
@@ -3414,7 +3425,7 @@ SOFTWARE.
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib |
 | rayon | 1.12.0 | MIT OR Apache-2.0 |
 | rayon-core | 1.13.0 | MIT OR Apache-2.0 |
-| rc2 | 0.8.1 | MIT OR Apache-2.0 |
+| rc2 | 0.9.0 | MIT OR Apache-2.0 |
 | ref-cast | 1.0.27 | MIT OR Apache-2.0 |
 | ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 |
 | regex | 1.13.2 | MIT OR Apache-2.0 |
@@ -3424,6 +3435,7 @@ SOFTWARE.
 | rfc6979 | 0.6.0 | Apache-2.0 OR MIT |
 | rfd | 0.18.0 | MIT |
 | ring | 0.17.14 | Apache-2.0 AND ISC |
+| rsa | 0.10.0 | MIT OR Apache-2.0 |
 | rsa | 0.9.10 | MIT OR Apache-2.0 |
 | rustc-hash | 2.1.4 | Apache-2.0 OR MIT |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
@@ -3433,14 +3445,14 @@ SOFTWARE.
 | rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 |
 | rustls-webpki | 0.103.17 | ISC |
 | rxing | 0.9.4 | Apache-2.0 |
-| salsa20 | 0.10.2 | MIT OR Apache-2.0 |
+| salsa20 | 0.11.0 | MIT OR Apache-2.0 |
 | same-file | 1.0.6 | Unlicense/MIT |
 | schemars | 0.8.22 | MIT |
 | schemars | 0.9.0 | MIT |
 | schemars | 1.2.3 | MIT |
 | schemars_derive | 0.8.22 | MIT |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 |
-| scrypt | 0.11.0 | MIT OR Apache-2.0 |
+| scrypt | 0.12.0 | MIT OR Apache-2.0 |
 | sec1 | 0.8.1 | Apache-2.0 OR MIT |
 | seccompiler | 0.5.0 | Apache-2.0 OR BSD-3-Clause |
 | secrecy | 0.10.3 | Apache-2.0 OR MIT |
@@ -3463,6 +3475,7 @@ SOFTWARE.
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 |
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 |
 | sha1 | 0.10.7 | MIT OR Apache-2.0 |
+| sha1 | 0.11.0 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
 | sha2 | 0.11.3 | MIT OR Apache-2.0 |
 | sha3 | 0.10.9 | MIT OR Apache-2.0 |
@@ -3544,6 +3557,7 @@ SOFTWARE.
 | unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-properties | 0.1.5 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
+| universal-hash | 0.6.1 | MIT OR Apache-2.0 |
 | untrusted | 0.9.0 | ISC |
 | url | 2.5.9 | MIT OR Apache-2.0 |
 | urlpattern | 0.6.0 | MIT |
@@ -3564,21 +3578,33 @@ SOFTWARE.
 | weezl | 0.2.1 | MIT OR Apache-2.0 |
 | winapi-util | 0.1.11 | Unlicense OR MIT |
 | window-vibrancy | 0.8.1 | Apache-2.0 OR MIT |
+| windows | 0.101.0 | MIT OR Apache-2.0 |
 | windows | 0.62.2 | MIT OR Apache-2.0 |
+| windows-collections | 0.101.0 | MIT OR Apache-2.0 |
 | windows-collections | 0.3.2 | MIT OR Apache-2.0 |
+| windows-core | 0.101.0 | MIT OR Apache-2.0 |
 | windows-core | 0.62.2 | MIT OR Apache-2.0 |
+| windows-future | 0.101.0 | MIT OR Apache-2.0 |
 | windows-future | 0.3.2 | MIT OR Apache-2.0 |
+| windows-implement | 0.101.0 | MIT OR Apache-2.0 |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 |
+| windows-interface | 0.101.0 | MIT OR Apache-2.0 |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 |
 | windows-link | 0.101.0 | MIT OR Apache-2.0 |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 |
+| windows-numerics | 0.101.0 | MIT OR Apache-2.0 |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
+| windows-reference | 0.101.0 | MIT OR Apache-2.0 |
 | windows-registry | 0.6.1 | MIT OR Apache-2.0 |
+| windows-result | 0.101.0 | MIT OR Apache-2.0 |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
+| windows-strings | 0.101.0 | MIT OR Apache-2.0 |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 |
 | windows-sys | 0.101.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
+| windows-threading | 0.101.0 | MIT OR Apache-2.0 |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 |
+| windows-time | 0.101.0 | MIT OR Apache-2.0 |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 |
 | winnow | 1.0.5 | MIT |
 | wnaf | 0.14.1 | Apache-2.0 OR MIT |
@@ -3726,6 +3752,7 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright (c) 2017-2021 qDot
 - Copyright (c) 2017-2021, The Gtk-rs Project Developers.
 - Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
+- Copyright (c) 2017-2024 The RustCrypto Project Developers
 - Copyright (c) 2017-2024 oyvindln
 - Copyright (c) 2017-2025 RustCrypto Developers
 - Copyright (c) 2018 Akash Kurdekar
@@ -3760,6 +3787,7 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright (c) 2019 Eric McCorkle
 - Copyright (c) 2019 Graham Esau
 - Copyright (c) 2019 Manish Goregaokar
+- Copyright (c) 2019 MobileCoin, LLC
 - Copyright (c) 2019 Osspial
 - Copyright (c) 2019 The Crossbeam Project Developers
 - Copyright (c) 2019 The CryptoCorrosion Contributors
@@ -3768,6 +3796,7 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright (c) 2019-2021 Tower Contributors
 - Copyright (c) 2019-2024 iqlusion
 - Copyright (c) 2019-2025 Frank Denis
+- Copyright (c) 2019-2025 RustCrypto Developers
 - Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
 - Copyright (c) 2019-2026 The RustCrypto Project Developers
 - Copyright (c) 2020 Andrew D. Straw
@@ -3875,6 +3904,7 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright 2020 Yoshua Wuyts
 - Copyright 2021 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 - Copyright 2022 Kirill Chibisov
+- Copyright 2022-* Bogdan Opanchuk
 - Copyright 2023 Dirkjan Ochtman
 - Copyright 2023 Jacob Pratt et al.
 - Copyright 2023 The Fuchsia Authors
@@ -6199,7 +6229,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-	http://www.apache.org/licenses/LICENSE-2.0
+   http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -6392,6 +6422,8 @@ Apache License
 #### Apache-2.0 OR MIT — LICENSE-MIT
 
 ```
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the
@@ -10118,7 +10150,8 @@ Apache License
 #### MIT OR Apache-2.0 — LICENSE-MIT
 
 ```
-Copyright (c) 2018 Artyom Pavlov
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+Copyright (c) 2019 MobileCoin, LLC
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated

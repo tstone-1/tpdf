@@ -70,7 +70,7 @@ use std::time::Duration;
 
 use der::asn1::{ObjectIdentifier, OctetString};
 use der::{Decode as _, Encode as _};
-use sha2_10::Digest as _;
+use sha2::Digest as _;
 
 use crate::integrity::token::{self, MessageImprint};
 use crate::integrity::Verdict;
@@ -444,7 +444,7 @@ fn unpadded(bytes: &[u8]) -> Vec<u8> {
 ///
 /// Every [`Refusal`] from [`Refusal::Unreadable`] on.
 pub fn accept(answer: &[u8], value: &[u8], nonce: &[u8]) -> Result<Vec<u8>, Refusal> {
-    let asked: [u8; 32] = sha2_10::Sha256::digest(value).into();
+    let asked: [u8; 32] = sha2::Sha256::digest(value).into();
     accept_over(answer, token::Target::Signature(value), &asked, nonce)
 }
 
@@ -620,7 +620,7 @@ fn without_url(error: &reqwest::Error) -> String {
 /// Every [`Refusal`] but [`Refusal::Address`] and [`Refusal::Fit`].
 pub async fn ask(url: &url::Url, value: &[u8], limits: &Limits) -> Result<Vec<u8>, Refusal> {
     let nonce = fresh_nonce()?;
-    let digest: [u8; 32] = sha2_10::Sha256::digest(value).into();
+    let digest: [u8; 32] = sha2::Sha256::digest(value).into();
     let body = request(&digest, &nonce).map_err(Refusal::Unreachable)?;
     let answer = post(url, body, limits).await?;
     accept(&answer, value, &nonce)
@@ -652,7 +652,7 @@ pub async fn ask_over_range(
     limits: &Limits,
 ) -> Result<Vec<u8>, Refusal> {
     let nonce = fresh_nonce()?;
-    let mut hasher = sha2_10::Sha256::new();
+    let mut hasher = sha2::Sha256::new();
     for piece in pieces {
         hasher.update(piece);
     }

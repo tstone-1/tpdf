@@ -332,7 +332,7 @@ fn matches_key(cert: &x509_cert::Certificate, key: &EcKey) -> bool {
 
 /// The file's MAC, against the password.
 fn check_mac(mac: &pkcs12::mac_data::MacData, auth: &[u8], password: &str) -> Result<(), Refusal> {
-    use hmac::Mac as _;
+    use hmac::{KeyInit as _, Mac as _};
     use pkcs12::kdf::{derive_key_utf8, Pkcs12KeyType};
 
     let salt = mac.mac_salt.as_bytes();
@@ -344,9 +344,9 @@ fn check_mac(mac: &pkcs12::mac_data::MacData, auth: &[u8], password: &str) -> Re
         ))
     };
     macro_rules! with {
-        ($digest:ty, $len:expr) => {{
+        ($kdf:ty, $digest:ty, $len:expr) => {{
             let key = Zeroizing::new(
-                derive_key_utf8::<$digest>(password, salt, Pkcs12KeyType::Mac, rounds, $len)
+                derive_key_utf8::<$kdf>(password, salt, Pkcs12KeyType::Mac, rounds, $len)
                     .map_err(unreadable)?,
             );
             let mut hmac = hmac::Hmac::<$digest>::new_from_slice(&key)
@@ -357,10 +357,10 @@ fn check_mac(mac: &pkcs12::mac_data::MacData, auth: &[u8], password: &str) -> Re
         }};
     }
     match mac.mac.algorithm.oid.to_string().as_str() {
-        "1.3.14.3.2.26" => with!(sha1::Sha1, 20),
-        "2.16.840.1.101.3.4.2.1" => with!(sha2_10::Sha256, 32),
-        "2.16.840.1.101.3.4.2.2" => with!(sha2_10::Sha384, 48),
-        "2.16.840.1.101.3.4.2.3" => with!(sha2_10::Sha512, 64),
+        "1.3.14.3.2.26" => with!(sha1_10::Sha1, sha1::Sha1, 20),
+        "2.16.840.1.101.3.4.2.1" => with!(sha2_10::Sha256, sha2::Sha256, 32),
+        "2.16.840.1.101.3.4.2.2" => with!(sha2_10::Sha384, sha2::Sha384, 48),
+        "2.16.840.1.101.3.4.2.3" => with!(sha2_10::Sha512, sha2::Sha512, 64),
         PBMAC1 => Err(Refusal::Unsupported(said!("a PBMAC1 integrity check"))),
         other => Err(Refusal::Unsupported(said!(
             "an integrity check with the hash {other}"
@@ -374,19 +374,21 @@ fn decrypt(
     data: &[u8],
     password: &str,
 ) -> Result<Zeroizing<Vec<u8>>, Refusal> {
-    use cbc::cipher::{block_padding::Pkcs7, BlockDecryptMut, InnerIvInit, KeyIvInit};
+    use cbc::cipher::{block_padding::Pkcs7, BlockModeDecrypt, InnerIvInit, KeyIvInit};
     use pkcs12::kdf::{derive_key_utf8, Pkcs12KeyType};
 
     let oid = algorithm.oid.to_string();
     let mut plain = Zeroizing::new(data.to_vec());
     if oid == PBES2 {
-        // `pkcs5` reads the scheme from the borrowed form of the identifier.
+        // `pkcs5` is on `der` 0.8 and `pkcs12` on 0.7, so the identifier
+        // crosses as DER. Reading it here first keeps a malformed one named
+        // as malformed rather than as unsupported.
         let encoded = algorithm
             .to_der()
             .map_err(malformed("an encryption scheme"))?;
-        let borrowed = x509_cert::spki::AlgorithmIdentifierRef::from_der(&encoded)
+        x509_cert::spki::AlgorithmIdentifierRef::from_der(&encoded)
             .map_err(malformed("an encryption scheme"))?;
-        let scheme = pkcs5::EncryptionScheme::try_from(borrowed)
+        let scheme = pkcs5::EncryptionScheme::try_from(encoded.as_slice())
             .map_err(|e| Refusal::Unsupported(said!("the encryption scheme it names ({e})")))?;
         let len = scheme
             .decrypt_in_place(password.as_bytes(), &mut plain)
@@ -409,7 +411,8 @@ fn decrypt(
     };
     let derive = |kind, len| -> Result<Zeroizing<Vec<u8>>, Refusal> {
         Ok(Zeroizing::new(
-            derive_key_utf8::<sha1::Sha1>(password, salt, kind, rounds, len).map_err(unreadable)?,
+            derive_key_utf8::<sha1_10::Sha1>(password, salt, kind, rounds, len)
+                .map_err(unreadable)?,
         ))
     };
     let iv = derive(Pkcs12KeyType::Iv, 8)?;
@@ -420,7 +423,7 @@ fn decrypt(
             let key = derive(Pkcs12KeyType::EncryptionKey, 24)?;
             cbc::Decryptor::<des::TdesEde3>::new_from_slices(&key, &iv)
                 .map_err(|_| Refusal::Malformed(said!("a triple-DES key of the wrong length")))?
-                .decrypt_padded_mut::<Pkcs7>(&mut plain)
+                .decrypt_padded::<Pkcs7>(&mut plain)
                 .map_err(padding)?
                 .len()
         }
@@ -428,7 +431,7 @@ fn decrypt(
             let key = derive(Pkcs12KeyType::EncryptionKey, 16)?;
             cbc::Decryptor::<des::TdesEde2>::new_from_slices(&key, &iv)
                 .map_err(|_| Refusal::Malformed(said!("a triple-DES key of the wrong length")))?
-                .decrypt_padded_mut::<Pkcs7>(&mut plain)
+                .decrypt_padded::<Pkcs7>(&mut plain)
                 .map_err(padding)?
                 .len()
         }
@@ -439,7 +442,7 @@ fn decrypt(
             let cipher = rc2::Rc2::new_with_eff_key_len(&key, bits);
             cbc::Decryptor::<rc2::Rc2>::inner_iv_slice_init(cipher, &iv)
                 .map_err(|_| Refusal::Malformed(said!("an RC2 IV of the wrong length")))?
-                .decrypt_padded_mut::<Pkcs7>(&mut plain)
+                .decrypt_padded::<Pkcs7>(&mut plain)
                 .map_err(padding)?
                 .len()
         }

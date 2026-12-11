@@ -192,7 +192,7 @@ fn a_sound_answer_to_this_request_is_accepted() {
     let token = ask_quick(&fake).expect("accepted");
     let request = fake.seen.recv().expect("the request arrived");
     let (digest, nonce) = asked(&request);
-    let wanted: [u8; 32] = sha2_10::Sha256::digest(VALUE).into();
+    let wanted: [u8; 32] = sha2::Sha256::digest(VALUE).into();
     assert_eq!(
         digest, wanted,
         "the imprint is SHA-256 over the value octets"
@@ -372,7 +372,7 @@ fn a_nonce_is_compared_as_a_number() {
     // A nonce with leading zero bytes is the same INTEGER without them.
     let token = mint(
         Imprint::Sha256,
-        &sha2_10::Sha256::digest(VALUE),
+        &sha2::Sha256::digest(VALUE),
         Some(&[1, 2, 3]),
         NOW,
         &TestTsa::new(),
@@ -592,7 +592,7 @@ fn a_timestamp_asked_for_and_not_had_is_an_error_never_a_signature_without_one()
     let value = signature.value().expect("a value");
     let token = mint(
         Imprint::Sha256,
-        &sha2_10::Sha256::digest(&value),
+        &sha2::Sha256::digest(&value),
         Some(&[9; 8]),
         SIGNED_AT,
         &TestTsa::new(),
@@ -642,7 +642,7 @@ fn an_archive_timestamp_is_asked_over_the_covered_range_and_checked_over_it() {
     let token = ask_over_range_blocking(&fake.url, &pieces, &QUICK).expect("accepted");
     let request = fake.seen.recv().expect("the request arrived");
     let (digest, _) = asked(&request);
-    let wanted: [u8; 32] = sha2_10::Sha256::digest(pieces.concat()).into();
+    let wanted: [u8; 32] = sha2::Sha256::digest(pieces.concat()).into();
     assert_eq!(digest, wanted, "the imprint is over the pieces, joined");
     let verdict = token::check(
         &token,

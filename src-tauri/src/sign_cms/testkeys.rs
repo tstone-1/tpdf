@@ -18,7 +18,7 @@ use der::asn1::{BitString, GeneralizedTime, ObjectIdentifier, OctetString};
 use der::Encode;
 use ecdsa::signature::hazmat::PrehashSigner as _;
 use rand_chacha::rand_core::SeedableRng as _;
-use sha2_10::Digest as _;
+use sha2::Digest as _;
 use x509_cert::certificate::{TbsCertificate, Version};
 use x509_cert::ext::pkix::{KeyUsage, KeyUsages};
 use x509_cert::ext::Extension;
@@ -32,7 +32,7 @@ use super::{Key, KeyKind};
 
 /// A private key in this process, which only a test may have.
 pub enum Soft {
-    Rsa(Box<rsa::RsaPrivateKey>),
+    Rsa(Box<rsa::PrivateKey>),
     P256(p256::ecdsa::SigningKey),
     P384(p384::ecdsa::SigningKey),
 }
@@ -43,10 +43,10 @@ impl Soft {
     /// Once, because generating it in a debug build costs seconds and a dozen
     /// tests want one; fixed, so a failure reproduces.
     pub fn rsa() -> Soft {
-        static KEY: OnceLock<rsa::RsaPrivateKey> = OnceLock::new();
+        static KEY: OnceLock<rsa::PrivateKey> = OnceLock::new();
         let key = KEY.get_or_init(|| {
             let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(0x7064_6673);
-            rsa::RsaPrivateKey::new(&mut rng, 2048).expect("an RSA key")
+            rsa::PrivateKey::new(&mut rng, 2048).expect("an RSA key")
         });
         Soft::Rsa(Box::new(key.clone()))
     }
@@ -55,7 +55,7 @@ impl Soft {
     pub fn rsa_of(bits: usize) -> Soft {
         let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(bits as u64);
         Soft::Rsa(Box::new(
-            rsa::RsaPrivateKey::new(&mut rng, bits).expect("an RSA key"),
+            rsa::PrivateKey::new(&mut rng, bits).expect("an RSA key"),
         ))
     }
 
@@ -73,7 +73,9 @@ impl Soft {
     /// The kind `sign_cms::key_kind` reads off this key's certificate.
     pub fn kind(&self) -> KeyKind {
         match self {
-            Soft::Rsa(key) => KeyKind::Rsa(rsa::traits::PublicKeyParts::n(key.as_ref()).bits()),
+            Soft::Rsa(key) => {
+                KeyKind::Rsa(rsa::traits::PublicKeyParts::n(key.as_ref()).bit_width() as usize)
+            }
             Soft::P256(_) => KeyKind::P256,
             Soft::P384(_) => KeyKind::P384,
         }
@@ -84,8 +86,8 @@ impl Soft {
         match self {
             Soft::Rsa(key) => {
                 use rsa::traits::PublicKeyParts as _;
-                let n = key.n().to_bytes_be();
-                let e = key.e().to_bytes_be();
+                let n = key.n().to_be_bytes_trimmed_vartime();
+                let e = key.e().to_be_bytes_trimmed_vartime();
                 let public = rsa::pkcs1::RsaPublicKey {
                     modulus: rsa::pkcs1::UintRef::new(&n).expect("n"),
                     public_exponent: rsa::pkcs1::UintRef::new(&e).expect("e"),
@@ -95,8 +97,10 @@ impl Soft {
                         oid: ObjectIdentifier::new_unwrap("1.2.840.113549.1.1.1"),
                         parameters: Some(der::asn1::Null.into()),
                     },
-                    subject_public_key: BitString::from_bytes(&public.to_der().expect("der"))
-                        .expect("bits"),
+                    subject_public_key: BitString::from_bytes(
+                        &rsa::pkcs1::der::Encode::to_der(&public).expect("der"),
+                    )
+                    .expect("bits"),
                 }
             }
             Soft::P256(key) => ec_spki(
@@ -140,7 +144,7 @@ impl Key for Soft {
     fn sign_digest(&self, _kind: KeyKind, digest: &[u8; 32]) -> Result<Vec<u8>, String> {
         match self {
             Soft::Rsa(key) => key
-                .sign(rsa::Pkcs1v15Sign::new::<sha2_10::Sha256>(), digest)
+                .sign(rsa::Pkcs1v15Sign::new::<sha2::Sha256>(), digest)
                 .map_err(|e| e.to_string()),
             Soft::P256(key) => {
                 let signature: p256::ecdsa::Signature =
@@ -289,7 +293,7 @@ pub fn certificate_of(
         subject_unique_id: None,
         extensions,
     };
-    let digest: [u8; 32] = sha2_10::Sha256::digest(tbs.to_der().expect("tbs")).into();
+    let digest: [u8; 32] = sha2::Sha256::digest(tbs.to_der().expect("tbs")).into();
     let value = signer.sign_digest(kind, &digest).expect("signed");
     Certificate {
         tbs_certificate: tbs,

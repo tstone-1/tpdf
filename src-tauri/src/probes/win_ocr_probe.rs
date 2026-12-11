@@ -119,10 +119,10 @@ fn languages() -> Result<Vec<(String, String)>, String> {
         .map(|lang| {
             (
                 lang.LanguageTag()
-                    .map(|t| t.to_string())
+                    .map(|t| t.to_string_lossy())
                     .unwrap_or_default(),
                 lang.DisplayName()
-                    .map(|t| t.to_string())
+                    .map(|t| t.to_string_lossy())
                     .unwrap_or_default(),
             )
         })

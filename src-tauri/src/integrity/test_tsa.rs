@@ -55,7 +55,7 @@ use cms::signed_data::{
 use der::asn1::{BitString, GeneralizedTime, ObjectIdentifier, OctetString, SetOfVec};
 use der::{Decode as _, Encode as _};
 use ecdsa::signature::hazmat::PrehashSigner as _;
-use sha2_10::Digest as _;
+use sha2::Digest as _;
 use x509_cert::attr::Attribute;
 use x509_cert::certificate::{TbsCertificate, Version};
 use x509_cert::ext::Extension;
@@ -116,9 +116,9 @@ impl Imprint {
     pub fn digest(self, data: &[u8]) -> Vec<u8> {
         match self {
             Imprint::Sha1 => sha1::Sha1::digest(data).to_vec(),
-            Imprint::Sha256 => sha2_10::Sha256::digest(data).to_vec(),
-            Imprint::Sha384 => sha2_10::Sha384::digest(data).to_vec(),
-            Imprint::Sha512 => sha2_10::Sha512::digest(data).to_vec(),
+            Imprint::Sha256 => sha2::Sha256::digest(data).to_vec(),
+            Imprint::Sha384 => sha2::Sha384::digest(data).to_vec(),
+            Imprint::Sha512 => sha2::Sha512::digest(data).to_vec(),
         }
     }
 }
@@ -666,7 +666,7 @@ fn certificate_with(spec: &Spec<'_>, dates: Dates, more: &[Extension]) -> Vec<u8
         subject_unique_id: None,
         extensions: Some(extensions),
     };
-    let digest = sha2_10::Sha256::digest(tbs.to_der().expect("tbs"));
+    let digest = sha2::Sha256::digest(tbs.to_der().expect("tbs"));
     let value: p256::ecdsa::Signature = spec.signer.sign_prehash(&digest).expect("signed");
     Certificate {
         tbs_certificate: tbs,
@@ -1389,7 +1389,7 @@ fn ecdsa_sha256() -> AlgorithmIdentifierOwned {
 
 /// ECDSA P-256 over SHA-256 of `data`, DER.
 fn sign_p256(key: &p256::ecdsa::SigningKey, data: &[u8]) -> Vec<u8> {
-    let digest = sha2_10::Sha256::digest(data);
+    let digest = sha2::Sha256::digest(data);
     let value: p256::ecdsa::Signature = key.sign_prehash(&digest).expect("signed");
     value.to_der().as_bytes().to_vec()
 }

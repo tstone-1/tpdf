@@ -68,7 +68,7 @@ pub fn installed_languages() -> Result<Vec<String>, RecogniseError> {
         .map_err(|e| RecogniseError::Unavailable(said!("listing languages: {e}")))?;
     Ok(installed
         .into_iter()
-        .filter_map(|lang| lang.LanguageTag().ok().map(|t| t.to_string()))
+        .filter_map(|lang| lang.LanguageTag().ok().map(|t| t.to_string_lossy()))
         .collect())
 }
 
@@ -140,7 +140,7 @@ impl WindowsOcr {
         let language = engine
             .RecognizerLanguage()
             .and_then(|l| l.LanguageTag())
-            .map(|t| t.to_string())
+            .map(|t| t.to_string_lossy())
             .unwrap_or_else(|_| tags[0].clone());
 
         Ok(Self { engine, language })
@@ -386,7 +386,7 @@ impl Recogniser for WindowsOcr {
                 let text = word
                     .Text()
                     .map_err(|e| RecogniseError::Crashed(format!("reading a word: {e}")))?
-                    .to_string();
+                    .to_string_lossy();
                 let rect = word
                     .BoundingRect()
                     .map_err(|e| RecogniseError::Crashed(format!("reading a box: {e}")))?;

@@ -205,6 +205,13 @@ ways: `cargo audit --file src-tauri/Cargo.lock` exits 0 with the entry and 1 wit
 entry becomes wrong the day anything here signs with `rsa`; Phase 6 step 2 signs inside the
 OS key store instead, which is part of why.
 
+Since 2026-12-11 the checkers are `rsa` 0.10, `sha1` 0.11 and `sha2` 0.11, one generation
+past `cms`'s, so the signer's key reaches `rsa` as the DER of its RSAPublicKey and a PSS
+identifier's parameters as DER too (`integrity.rs`); `BUILD.md` step 1 has the held rest.
+`rsa` 0.10 fixes RUSTSEC-2023-0071, and the entry stays for the 0.9 copy `cms`'s builder
+keeps in the tree. 0.10 also sets a 1024-bit floor on a public key by default; `integrity.rs`
+passes its own range, with no floor, as 0.9 had none.
+
 **Signing, 2026-09-26: one feature, one direct crate, and ten packages in the lockfile.**
 Phase 6 step 2 assembles the CMS in the **app process** with `cms`'s `builder` feature. That
 feature was a decision taken before its cost was measured, and the cost is ten packages

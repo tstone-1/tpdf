@@ -121,8 +121,12 @@ impl Opened {
     fn new(name: &HSTRING) -> Result<Self, String> {
         let mut handle = PRINTER_HANDLE::default();
         // SAFETY: a wide name and a handle slot that outlive the call.
-        unsafe { OpenPrinterW(name, &mut handle, None) }
-            .map_err(|e| said!("the printer {name} could not be opened: {e}"))?;
+        unsafe { OpenPrinterW(name, &mut handle, None) }.map_err(|e| {
+            said!(
+                "the printer {name} could not be opened: {e}",
+                name = name.display()
+            )
+        })?;
         Ok(Self(handle))
     }
 }
@@ -431,14 +435,20 @@ impl Printer {
 pub(crate) fn check_unattended_port(name: &HSTRING) -> Result<(), String> {
     let port = port_of(&Opened::new(name)?)
         .filter(|port| !port.trim().is_empty())
-        .ok_or_else(|| format!("could not determine the port for printer {name}"))?;
+        .ok_or_else(|| {
+            format!(
+                "could not determine the port for printer {name}",
+                name = name.display()
+            )
+        })?;
     if port
         .split(',')
         .map(str::trim)
         .any(|port| port.eq_ignore_ascii_case("FILE:") || port.eq_ignore_ascii_case("PORTPROMPT:"))
     {
         return Err(format!(
-            "printer {name} asks for an output file; use the window to choose where to save"
+            "printer {name} asks for an output file; use the window to choose where to save",
+            name = name.display()
         ));
     }
     Ok(())

@@ -1094,15 +1094,18 @@ starts at 0 and increments within the month.
    crate still held back, ask `cargo tree -i <crate>@<version>` what holds it, and take it
    when the answer has changed. Held on 2026-10-13, 26.10.18:
 
-   - **`der`, `x509-cert`, `sha1`, and the second `sha2`** remain on the generation
-     required by `cms` 0.2.3 and `rsa` 0.9,
-     because the stable CMS builder still uses their types. RSA 0.10 is stable,
-     while CMS 0.3 is still a release candidate. Take the set when CMS 0.3 is stable. ECDSA is
+   - **`der` 0.7, `x509-cert` 0.2 and `signature` 2** remain on the generation `cms` 0.2.3
+     requires, because the stable CMS builder uses their types (its `Keypair` and `Signer`
+     are `signature` 2's). `x509-ocsp` 0.2.1 and `pkcs12` 0.1.0 are on it too. On
+     2026-12-11 the versions on `der` 0.8 were all prereleases: `cms` 0.3.0-rc.2,
+     `x509-ocsp` 0.3.0-rc.1, `pkcs12` 0.2.0-rc.0. Take the three with them when they are
+     stable. What exchanges only bytes with that generation moved without it (26.12.3):
+     `rsa` 0.10, `sha1` 0.11, and the Linux certificate-file reader's `pkcs5` 0.8, `des` and
+     `rc2` 0.9, `cbc` 0.2 and `hmac` 0.13. A PSS identifier's parameters, an RSAPublicKey and
+     a PBES2 identifier cross as DER (`integrity.rs`, `pkcs12.rs`); `pkcs12::kdf` still takes
+     a digest-0.10 hash, which is what `sha1_10` and `sha2_10` are for. ECDSA was already
      independent: it exchanges prehashed bytes and SEC1 points, not their ASN.1 types.
-     `ecdsa` 0.17 and `p256`/`p384` 0.14 move to fixed `crypto-bigint` 0.7.6 for
-     RUSTSEC-2026-0387. The earlier requirement to hold them together was wrong.
-     The Linux certificate-file reader's `pkcs5`, `des`, `rc2`, `cbc` and `hmac` belong to the same
-     generation (`Cargo.toml` says so beside `pkcs12`) and move with it (26.10.20).
+     `rsa` 0.9 stays in the tree through `cms`'s builder, and with it RUSTSEC-2023-0071.
    - **`gtk` moved to 0.19 with Tauri 2.13** (26.12.0): `tao` 0.38 and `muda` 0.22 name
      0.19, and `tauri-plugin-dialog` 2.9 brings `rfd` 0.18 on it, so tpdf's own `gtk` range
      has to move in the same update, or the two `gtk-sys` copies refuse to link. The move
@@ -1128,14 +1131,23 @@ starts at 0 and increments within the month.
      `freed::after` and no longer sees it as unchanged. It writes from a copy of the trailer
      and leaves `max_id` alone (#633), and bounds decompression at 256 MiB by default (#656),
      which tpdf's own `MAX_DECODE` already does at every non-test load. Measured on
-     26.11.3's tree: everything else passed.
-   - `toml`, `toml_datetime`, `toml_edit`, `brotli-decompressor`, `generic-array` and
-     `rand_chacha` are not named in `Cargo.toml`; what names them pins them.
-   - **`windows-core` 0.100** is held by Tauri: `tao`, `wry` and `webview2-com` name 0.62.
-     **`parking_lot` 0.13** would be a second copy beside `tao`'s 0.12, the reason `base64` is
-     held. Take each when Tauri does (26.10.24).
-   - Colour conversion shares `moxcms` 0.8 with `image` 0.25.10, which PDFium rendering also uses.
-     Moving the application alone to 0.9 would ship both copies.
+     26.11.3's tree: everything else passed. Measured again with 0.48 on 2026-12-11: the
+     same 33 Rust tests fail, each on `72.0` against `72` and nothing else, and 0.48 also
+     holds `Object::Real` as `f64`, so 86 constructors in tpdf take an
+     `f32` no longer. `Object::from(f32)` widens through the shortest decimal and writes the
+     digits an `f32` real wrote before; the readers that widened with `f64::from` then read
+     the value directly. Held again, for the same change of its own.
+   - `toml`, `toml_datetime`, `toml_edit`, `brotli-decompressor` and `generic-array` are not
+     named in `Cargo.toml`; what names them pins them.
+   - **`windows` and `windows-sys` 0.101, `parking_lot` 0.13 and `moxcms` 0.9 were taken on
+     2026-12-11 (26.12.3), each as a second copy:** Tauri's `tao`, `wry` and `webview2-com`
+     still name `windows` 0.62 and `parking_lot` 0.12, and `image` 0.25 names `moxcms` 0.8.
+     Until then each was held so as not to ship two copies (26.10.24). The Explorer handler
+     stays on `windows` 0.62: 0.101 wants every COM implementation `Send + Sync`
+     (`shellext/Cargo.toml`). 0.101 also dropped `Display` from `HSTRING` (use
+     `to_string_lossy` or `display`) and `HRESULT::from_win32` (`WIN32_ERROR(..).to_hresult()`),
+     and two API features the 0.62 copy used to switch on for tpdf are now named in
+     `Cargo.toml`.
    - **`tauri-plugin-updater` is pinned exactly in both ecosystems** (`Cargo.toml` and
      `package.json`): a hold recorded only here was once undone by the routine
      dependency-update commands above. A new updater is taken only in a release that runs

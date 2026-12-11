@@ -453,7 +453,11 @@ pub mod windows {
                     &raw mut length,
                 )
             };
-            if status == ::windows::core::HRESULT::from_win32(ERROR_NO_ASSOCIATION).0 {
+            if status
+                == ::windows::core::WIN32_ERROR(ERROR_NO_ASSOCIATION)
+                    .to_hresult()
+                    .0
+            {
                 return Ok(None);
             }
             if status == S_OK && clsid[0] != 0 {

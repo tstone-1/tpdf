@@ -365,7 +365,7 @@ impl Hash {
 
     /// The digest of `pieces`, concatenated.
     pub(crate) fn digest(self, pieces: &[&[u8]]) -> Vec<u8> {
-        fn run<D: sha2_10::Digest>(pieces: &[&[u8]]) -> Vec<u8> {
+        fn run<D: sha2::Digest>(pieces: &[&[u8]]) -> Vec<u8> {
             let mut hasher = D::new();
             for piece in pieces {
                 hasher.update(piece);
@@ -374,10 +374,10 @@ impl Hash {
         }
         match self {
             Hash::Sha1 => run::<sha1::Sha1>(pieces),
-            Hash::Sha224 => run::<sha2_10::Sha224>(pieces),
-            Hash::Sha256 => run::<sha2_10::Sha256>(pieces),
-            Hash::Sha384 => run::<sha2_10::Sha384>(pieces),
-            Hash::Sha512 => run::<sha2_10::Sha512>(pieces),
+            Hash::Sha224 => run::<sha2::Sha224>(pieces),
+            Hash::Sha256 => run::<sha2::Sha256>(pieces),
+            Hash::Sha384 => run::<sha2::Sha384>(pieces),
+            Hash::Sha512 => run::<sha2::Sha512>(pieces),
         }
     }
 }
@@ -432,7 +432,7 @@ struct Signer {
 
 /// A public key this can verify with.
 enum Key {
-    Rsa(Box<rsa::RsaPublicKey>, RsaUse),
+    Rsa(Box<rsa::PublicKey>, RsaUse),
     P256(p256::ecdsa::VerifyingKey),
     P384(p384::ecdsa::VerifyingKey),
 }
@@ -697,7 +697,12 @@ fn pss_parameters(
         .ok_or(Why::Algorithm)?
         .to_der()
         .map_err(|_| Why::Algorithm)?;
-    let params = rsa::pkcs1::RsaPssParams::from_der(&parameters).map_err(|_| Why::Algorithm)?;
+    // `rsa` is on `der` 0.8 and the certificate on 0.7, so the parameters cross
+    // as DER and `pkcs1` reads them with its own decoder.
+    let params = {
+        use rsa::pkcs1::der::Decode as _;
+        rsa::pkcs1::RsaPssParamsOwned::from_der(&parameters).map_err(|_| Why::Algorithm)?
+    };
     let named = Hash::from_oid(&params.hash.oid.to_string()).ok_or(Why::Algorithm)?;
     // 1.2.840.113549.1.1.8, MGF1, whose own parameter is the hash it uses.
     let mask = params
@@ -706,9 +711,9 @@ fn pss_parameters(
         .as_ref()
         .map(|inner| inner.oid.to_string());
     let mgf1 = params.mask_gen.oid.to_string() == "1.2.840.113549.1.1.8";
-    let digest_parameters_ok = |id: &x509_cert::spki::AlgorithmIdentifierRef<'_>| {
-        id.parameters.is_none_or(|p| p == der::AnyRef::NULL)
-    };
+    fn digest_parameters_ok(id: &rsa::pkcs8::spki::AlgorithmIdentifierOwned) -> bool {
+        id.parameters.as_ref().is_none_or(|p| p.is_null())
+    }
     if !digest_parameters_ok(&params.hash)
         || !params
             .mask_gen
@@ -887,10 +892,15 @@ fn read_key(certificate: &x509_cert::Certificate) -> Result<Key, Why> {
                 let (hash, minimum_salt) = pss_parameters(&spki.algorithm, None)?;
                 RsaUse::Restricted { hash, minimum_salt }
             };
-            let parsed = rsa::pkcs1::RsaPublicKey::from_der(bits).map_err(|_| Why::Certificate)?;
-            let n = rsa::BigUint::from_bytes_be(parsed.modulus.as_bytes());
-            let e = rsa::BigUint::from_bytes_be(parsed.public_exponent.as_bytes());
-            rsa::RsaPublicKey::new_with_max_size(n, e, MAX_RSA_BITS)
+            let parsed =
+                <rsa::pkcs1::RsaPublicKeyRef<'_> as rsa::pkcs1::der::Decode>::from_der(bits)
+                    .map_err(|_| Why::Certificate)?;
+            let n = rsa::BoxedUint::from_be_slice_vartime(parsed.modulus.as_bytes());
+            let e = rsa::BoxedUint::from_be_slice_vartime(parsed.public_exponent.as_bytes());
+            // No floor, as with `rsa` 0.9: 0.10's default 1024-bit one would
+            // report a small key's certificate as unreadable. The ceiling is the
+            // one `usable` signs under.
+            rsa::PublicKey::new_with_size_limits(n, e, 1..=MAX_RSA_BITS)
                 .map(|key| Key::Rsa(Box::new(key), usage))
                 .map_err(|_| Why::Certificate)
         }
@@ -926,22 +936,44 @@ fn verify(key: &Key, method: Method, hash: Hash, digest: &[u8], signature: &[u8]
         (Key::Rsa(key, _), Method::Rsa) => {
             let scheme = match hash {
                 Hash::Sha1 => rsa::Pkcs1v15Sign::new::<sha1::Sha1>(),
-                Hash::Sha224 => rsa::Pkcs1v15Sign::new::<sha2_10::Sha224>(),
-                Hash::Sha256 => rsa::Pkcs1v15Sign::new::<sha2_10::Sha256>(),
-                Hash::Sha384 => rsa::Pkcs1v15Sign::new::<sha2_10::Sha384>(),
-                Hash::Sha512 => rsa::Pkcs1v15Sign::new::<sha2_10::Sha512>(),
+                Hash::Sha224 => rsa::Pkcs1v15Sign::new::<sha2::Sha224>(),
+                Hash::Sha256 => rsa::Pkcs1v15Sign::new::<sha2::Sha256>(),
+                Hash::Sha384 => rsa::Pkcs1v15Sign::new::<sha2::Sha384>(),
+                Hash::Sha512 => rsa::Pkcs1v15Sign::new::<sha2::Sha512>(),
             };
             key.verify(scheme, digest, signature).is_ok()
         }
         (Key::Rsa(key, _), Method::Pss { salt }) => {
-            let scheme = match hash {
-                Hash::Sha1 => rsa::Pss::new_with_salt::<sha1::Sha1>(salt),
-                Hash::Sha224 => rsa::Pss::new_with_salt::<sha2_10::Sha224>(salt),
-                Hash::Sha256 => rsa::Pss::new_with_salt::<sha2_10::Sha256>(salt),
-                Hash::Sha384 => rsa::Pss::new_with_salt::<sha2_10::Sha384>(salt),
-                Hash::Sha512 => rsa::Pss::new_with_salt::<sha2_10::Sha512>(salt),
-            };
-            key.verify(scheme, digest, signature).is_ok()
+            // `rsa` 0.10's `Pss` is generic over its digest, so each arm
+            // verifies with its own type.
+            match hash {
+                Hash::Sha1 => key.verify(
+                    rsa::Pss::<sha1::Sha1>::new_with_salt(salt),
+                    digest,
+                    signature,
+                ),
+                Hash::Sha224 => key.verify(
+                    rsa::Pss::<sha2::Sha224>::new_with_salt(salt),
+                    digest,
+                    signature,
+                ),
+                Hash::Sha256 => key.verify(
+                    rsa::Pss::<sha2::Sha256>::new_with_salt(salt),
+                    digest,
+                    signature,
+                ),
+                Hash::Sha384 => key.verify(
+                    rsa::Pss::<sha2::Sha384>::new_with_salt(salt),
+                    digest,
+                    signature,
+                ),
+                Hash::Sha512 => key.verify(
+                    rsa::Pss::<sha2::Sha512>::new_with_salt(salt),
+                    digest,
+                    signature,
+                ),
+            }
+            .is_ok()
         }
         (Key::P256(key), Method::Ecdsa) => p256::ecdsa::Signature::from_der(signature)
             .is_ok_and(|sig| key.verify_prehash(digest, &sig).is_ok()),
@@ -1064,7 +1096,7 @@ mod tests {
             testkeys::{certificate, Soft, Spec, NOW},
             usable,
         };
-        use der::asn1::{BitString, UintRef};
+        use der::asn1::BitString;
         let mut cert =
             x509_cert::Certificate::from_der(&certificate(&Soft::rsa(), &Spec::new("Size test")))
                 .unwrap();
@@ -1072,12 +1104,13 @@ mod tests {
             let mut modulus = vec![0xff; bits.div_ceil(8)];
             modulus[0] = if bits % 8 == 0 { 0xff } else { 1 };
             let key = rsa::pkcs1::RsaPublicKey {
-                modulus: UintRef::new(&modulus).unwrap(),
-                public_exponent: UintRef::new(&[1, 0, 1]).unwrap(),
+                modulus: rsa::pkcs1::UintRef::new(&modulus).unwrap(),
+                public_exponent: rsa::pkcs1::UintRef::new(&[1, 0, 1]).unwrap(),
             };
             cert.tbs_certificate
                 .subject_public_key_info
-                .subject_public_key = BitString::from_bytes(&key.to_der().unwrap()).unwrap();
+                .subject_public_key =
+                BitString::from_bytes(&rsa::pkcs1::der::Encode::to_der(&key).unwrap()).unwrap();
             let offer = usable(&cert.to_der().unwrap(), NOW);
             assert_eq!(
                 read_key(&cert).is_ok(),
@@ -1104,11 +1137,12 @@ mod tests {
         assert!(key.permits(Method::Pss { salt: 32 }, Hash::Sha256));
         assert!(!key.permits(Method::Rsa, Hash::Sha256));
 
-        let params = rsa::pkcs1::RsaPssParams::new::<sha2_10::Sha256>(32);
+        let params = rsa::pkcs1::RsaPssParamsRef::new::<sha2::Sha256>(32);
         cert.tbs_certificate
             .subject_public_key_info
             .algorithm
-            .parameters = Some(der::Any::encode_from(&params).unwrap());
+            .parameters =
+            Some(der::Any::from_der(&rsa::pkcs1::der::Encode::to_der(&params).unwrap()).unwrap());
         let key = read_key(&cert).unwrap();
         assert!(key.permits(Method::Pss { salt: 32 }, Hash::Sha256));
         assert!(key.permits(Method::Pss { salt: 40 }, Hash::Sha256));

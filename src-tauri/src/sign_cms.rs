@@ -42,7 +42,7 @@ use cms::cert::{CertificateChoices, IssuerAndSerialNumber};
 use cms::signed_data::{EncapsulatedContentInfo, SignerIdentifier};
 use der::asn1::{ObjectIdentifier, OctetString};
 use der::{Decode, Encode, Sequence};
-use sha2_10::Digest as _;
+use sha2::Digest as _;
 use x509_cert::ext::pkix::name::GeneralName;
 use x509_cert::serial_number::SerialNumber;
 use x509_cert::spki::AlgorithmIdentifierOwned;
@@ -380,7 +380,10 @@ pub fn key_kind(certificate: &Certificate) -> Result<KeyKind, String> {
             let bits = spki
                 .subject_public_key
                 .as_bytes()
-                .and_then(|bits| rsa::pkcs1::RsaPublicKey::from_der(bits).ok())
+                .and_then(|bits| {
+                    use rsa::pkcs1::der::Decode as _;
+                    rsa::pkcs1::RsaPublicKeyRef::from_der(bits).ok()
+                })
                 .map(|key| {
                     let modulus = key.modulus.as_bytes();
                     let leading = modulus.iter().take_while(|b| **b == 0).count();
@@ -600,7 +603,7 @@ fn signing_certificate(
 ) -> Result<x509_cert::attr::Attribute, String> {
     let value = SigningCertificateV2 {
         certs: vec![EssCertIdV2 {
-            cert_hash: OctetString::new(sha2_10::Sha256::digest(der).to_vec())
+            cert_hash: OctetString::new(sha2::Sha256::digest(der).to_vec())
                 .map_err(|e| e.to_string())?,
             issuer_serial: IssuerSerial {
                 issuer: vec![GeneralName::DirectoryName(
@@ -654,7 +657,7 @@ impl x509_cert::spki::DynSignatureAlgorithmIdentifier for Signing<'_> {
 
 impl signature::Signer<Value> for Signing<'_> {
     fn try_sign(&self, message: &[u8]) -> Result<Value, signature::Error> {
-        let digest: [u8; 32] = sha2_10::Sha256::digest(message).into();
+        let digest: [u8; 32] = sha2::Sha256::digest(message).into();
         self.key
             .sign_digest(self.kind, &digest)
             .map(Value)
@@ -850,7 +853,7 @@ pub fn check(original: &[u8], unsigned: &Unsigned) -> Result<[u8; 32], String> {
             "has something other than an empty value in its hole"
         )));
     }
-    let mut hasher = sha2_10::Sha256::new();
+    let mut hasher = sha2::Sha256::new();
     hasher.update(original);
     hasher.update(&unsigned.update[..first - was]);
     hasher.update(&unsigned.update[second - was..]);

@@ -28,6 +28,13 @@ have the binary.)
 - When the PDFium pin falls behind, the candidate build now uses the supplier's builder and the
   upstream test counts that fit the new branch, checked in seconds before the build starts.
   Three branch moves in a row had failed on the old branch's values.
+- Dependency updates. Signature checks use `rsa` 0.10 (from 0.9), whose arithmetic is
+  constant-time, with `sha1` 0.11 (from 0.10). The Linux certificate-file reader uses `pkcs5`
+  0.8, `des` and `rc2` 0.9, `cbc` 0.2 and `hmac` 0.13. On Windows the print, OCR and sandbox
+  code uses `windows` and `windows-sys` 0.101 (from 0.62 and 0.61). Also `parking_lot` 0.13,
+  `moxcms` 0.9, and within their ranges `crypto-bigint` 0.7.12, `pdfium-render` 0.9.7,
+  `hyper` 1.13.1 and other crates; in the frontend Vite 8.4.2, `typescript-eslint` 8.75 and
+  `knip` 6.53.
 
 ### Security
 
