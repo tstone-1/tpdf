@@ -3998,7 +3998,7 @@ Redirects are not followed. The system's proxy settings apply, as for the update
 
 **What is sent.** An HTTP `POST` of `application/timestamp-query`: a `TimeStampReq` carrying
 SHA-256 of **the new signature's value octets** (RFC 3161 Appendix A), a fresh 128-bit nonce from
-the OS random source (`ring` through `rustls`'s provider), and `certReq TRUE`. Nothing of the
+the OS random source (`aws-lc-rs` through `rustls`'s provider), and `certReq TRUE`. Nothing of the
 document, its name, the signer's certificate or the reader's identity. Around it: the reader's
 IP address, the authority's host name in a DNS query, and `reqwest`'s default headers --- tpdf
 sets no `User-Agent`. `tsa::tests::the_request_is_the_der_rfc_3161_describes` pins the bytes, and

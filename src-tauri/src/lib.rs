@@ -858,6 +858,11 @@ pub fn run() {
         launch.deliver(opening);
     }
 
+    // Before the updater plugin exists: it installs `ring`'s TLS provider on
+    // its first request unless a default is already there, and a default
+    // cannot be replaced. This makes the updater's connections post-quantum.
+    tsa::install_provider();
+
     let mut builder = tauri::Builder::default()
         .manage(launch)
         // One edit model per open document. Managed on the builder rather than in

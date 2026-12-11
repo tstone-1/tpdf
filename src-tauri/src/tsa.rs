@@ -490,27 +490,36 @@ fn accept_over(
     Ok(token)
 }
 
-/// `rustls`'s `ring` provider, the one the updater installs too.
+/// `rustls`'s `aws-lc-rs` provider, for every TLS connection tpdf makes.
 ///
 /// rustls 0.23.48 deprecated `ring::default_provider` because `ring` has no
-/// post-quantum key exchange, and offers no `ring` constructor in its place:
-/// the provider struct is private. The provider is the one every earlier
-/// release used, so allowing the deprecation changes nothing a connection
-/// does. Moving to `aws-lc-rs` is a change of its own (`BACKLOG.md`).
-#[allow(deprecated)]
-fn ring_provider() -> rustls::crypto::CryptoProvider {
-    rustls::crypto::ring::default_provider()
+/// post-quantum key exchange; this provider offers `X25519MLKEM768` first.
+/// The updater still compiles `ring` (2.14.1 asks for the feature), but it
+/// installs `ring`'s provider only when no process default exists, so
+/// [`install_provider`] at launch makes its connections use this one too.
+pub(crate) fn provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::aws_lc_rs::default_provider()
+}
+
+/// Makes [`provider`] the process-wide default, and does nothing when one is
+/// already installed --- `install_default` refuses a second.
+///
+/// The application calls this in `run()` before the updater plugin exists,
+/// because the updater installs `ring`'s provider on its first request when
+/// nothing got there first, and the default cannot be replaced afterwards.
+pub(crate) fn install_provider() {
+    let _ = provider().install_default();
 }
 
 /// A fresh nonce, from the operating system's random source through the same
-/// `ring` provider the TLS connection uses.
+/// provider the TLS connection uses.
 ///
 /// # Errors
 ///
 /// The system's random source failed, which is not worth guessing around.
 fn fresh_nonce() -> Result<[u8; 16], Refusal> {
     let mut nonce = [0u8; 16];
-    ring_provider()
+    provider()
         .secure_random
         .fill(&mut nonce)
         .map_err(|_| Refusal::Unreachable(said!("the system's random source failed")))?;
@@ -520,12 +529,11 @@ fn fresh_nonce() -> Result<[u8; 16], Refusal> {
 /// The HTTP client, under `limits`.
 ///
 /// `rustls` needs a process-wide crypto provider before a client can be built,
-/// and `reqwest` with `rustls-no-provider` panics without one. The updater
-/// installs `ring`'s; this installs the same one, and does nothing when either
-/// got there first --- `install_default` refuses a second, which is the
-/// idempotence wanted.
+/// and `reqwest` with `rustls-no-provider` panics without one. The application
+/// has installed it at launch; the command-line tool has no updater, so its
+/// first install is this one.
 fn client(limits: &Limits) -> Result<reqwest::Client, Refusal> {
-    let _ = ring_provider().install_default();
+    install_provider();
     reqwest::Client::builder()
         .connect_timeout(limits.connect)
         .timeout(limits.total)

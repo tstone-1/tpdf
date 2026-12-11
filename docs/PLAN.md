@@ -17127,7 +17127,9 @@ Decisions taken in building it, each with its reason:
   `ring`, declared directly: `cargo metadata` counts 617 packages before and 617 after. The
   `blocking` feature was not taken; `tsa::ask_blocking` is `block_on` over the async client on
   the application's runtime, from a blocking thread. `ring`'s provider is installed if none is,
-  idempotently, as the updater does --- `reqwest` panics without one.
+  idempotently, as the updater does --- `reqwest` panics without one. (Since 26.12.3 the
+  provider is `aws-lc-rs`, installed at launch before the updater can install `ring`'s, at a cost of
+  five packages.)
 - **The OS is not asked twice.** A failed request leaves a signature that is already made, over
   a file already read; asking the key again for it would be a second PIN on a smart card because
   a server was down. So `Made` is a value, and the window keeps one in `commands::sign::Pending`

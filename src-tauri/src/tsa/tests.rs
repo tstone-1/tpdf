@@ -664,3 +664,22 @@ fn an_archive_timestamp_is_asked_over_the_covered_range_and_checked_over_it() {
         Err(Refusal::Token(_) | Refusal::Imprint)
     ));
 }
+
+/// The provider every connection uses offers the post-quantum hybrid group
+/// first, which `ring`'s never did --- and after `install_provider` the process
+/// default is that provider, whoever in this test binary installed first,
+/// since nothing in tpdf installs any other.
+#[test]
+fn the_tls_provider_is_post_quantum_and_is_the_process_default() {
+    use rustls::NamedGroup;
+    let first = provider().kx_groups.first().map(|group| group.name());
+    assert_eq!(first, Some(NamedGroup::X25519MLKEM768));
+
+    install_provider();
+    let installed = rustls::crypto::CryptoProvider::get_default()
+        .expect("install_provider leaves a process default");
+    assert!(installed
+        .kx_groups
+        .iter()
+        .any(|group| group.name() == NamedGroup::X25519MLKEM768));
+}

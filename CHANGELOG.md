@@ -31,6 +31,10 @@ have the binary.)
 
 - `ecdsa` 0.17.1, a security release that fixes P-521 signing and verification; 0.17.0 was
   yanked with it. tpdf uses the crate for P-256 and P-384 only.
+- The update check and timestamp requests use rustls's `aws-lc-rs` provider, which offers
+  post-quantum key exchange (`X25519MLKEM768`). rustls 0.23.48 deprecated the `ring` provider
+  used until now because it has none. On Linux the certificate trust check verifies with the
+  same library.
 
 ## [26.12.2] - 2026-12-09
 
