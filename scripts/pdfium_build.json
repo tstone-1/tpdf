@@ -1,7 +1,7 @@
 {
-  "version": "8195-tpdf.1",
-  "pdfium": "d58b0bd23f85b20f603d16effe387ac4bfaedab3",
-  "builder": "02feff9f75486f5caac18147db45087b6ffbbec6",
+  "version": "8195-tpdf.2",
+  "pdfium": "2fa2c9379bbb8842a626b7a4e90c85c0742df8bc",
+  "builder": "af2a0d74208664986eb3875612e7a5d10ebaffbe",
   "depot_tools": "56b8271b3f10e046bffac2cfc44b2f81162cd97e",
   "font_url": "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.tar.bz2",
   "font_archive_sha256": "fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7",

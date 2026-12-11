@@ -2,6 +2,30 @@
 
 Each engine pin since 8044: what moved, the candidate run that built it, the probes that cleared it, and the release verifications that turned on the engine. Newest first; the record of a new pin goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**PDFium 8195-tpdf.2 (2026-12-11).** `Audit` on `4fce4bee` went red: `chromium/8195` had
+gained *[M160] Observe PageView and Widget across GetPageViewAtIndex() call-outs* (`2fa2c937`),
+a use-after-free fix in `CFFL_InteractiveFormFiller::UpdateFormFieldTextDirection()` and
+`CJS_Field::setFocus()`. tpdf calls neither: its form environment has no JavaScript, and it
+calls only `FORM_OnAfterLoadPage` and `FORM_OnBeforeClosePage`; `CJS_Field` is not compiled
+without V8. `pdfium-bump` opened issue #15 and started the candidate with the newest builder
+whose patches apply (`af2a0d74`) and unchanged counts
+([run 48742791895](https://github.com/tstone-1/tpdf/actions/runs/48742791895)), which built all
+four platforms at once: 68 upstream text tests on macOS and both Linux architectures, 67 on
+Windows, no failures, and right-to-left observations identical to 8195-tpdf.1's on every
+platform. **The code moved**: against 8195-tpdf.1 the Windows DLL's `.text` is 192 bytes
+longer, so the probes were run. `THIRD-PARTY-NOTICES.md` does not change. Probes on Windows 11:
+`remove-probe c`; multilingual search 68/68 and encoding search 23/23 with `--lib
+vendor/pdfium/bin`; `progressive-probe` identical on vector-heavy and the form; `backend-probe`
+42/44 on `vector-heavy.pdf` with two skipped and 41/44 on `text-heavy.pdf` with three skipped,
+the descriptor check passing since `4fce4bee`; `worker-probe` 48/48; `win-sandbox-probe`
+identical up to the job with low integrity and UI limits. On the Mac mini, on the published mac
+archive (digest checked): the engine scan found no V8, only the no-op JavaScript stub, and no
+XFA; `worker-bench --mode authority` denied the file read, the temp write and both socket binds
+under the worker profile and rendered pixel-identically. The prerelease's evidence archive is
+the run's four artifacts without their archives, 76 entries. All 46 gates passed on the
+installed engine on Windows, among them 3,875 Rust tests and 834 command-line checks with 3
+skipped.
+
 **PDFium 8195-tpdf.1 (2026-12-10).** `Audit` went red with Chrome stable 160 on
 `chromium/8195`, and `pdfium-bump` opened issue #14 and started the candidate
 ([run 48406474890](https://github.com/tstone-1/tpdf/actions/runs/48406474890)), which failed on

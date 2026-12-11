@@ -339,7 +339,7 @@ Verify an existing install without touching the network:
 scripts/fetch_pdfium.py --check
 ```
 
-The pin is `pdfium-8195-tpdf.1` since 2026-12-10; Phase 0 measurements in `AGENTS.md` and
+The pin is `pdfium-8195-tpdf.2` since 2026-12-11; Phase 0 measurements in `AGENTS.md` and
 `docs/PLAN.md` used `chromium/7881`. Bumping it means `scripts/check_pdfium_age.py --repin
 <version> <commit>` for `scripts/pdfium_build.json`, editing `TAG` and the whole `PINS`
 table in `scripts/fetch_pdfium.py` together, then re-running the checks that a digest
