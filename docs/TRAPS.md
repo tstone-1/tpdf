@@ -879,6 +879,7 @@ hop through the index.
 - A section over the document's file held every other program off it, and Python called that `Invalid argument`
 - Keys sent into the installed window landed in two runs of five, and the dialog's buttons cannot be invoked
 - A WSL build can exhaust the Windows volume while the guest reports free space
+- A spare that was named but still warming held one thread handle more, so the descriptor check failed on Windows
 
 ## Fixtures
 - The test fixtures are generated, not committed
@@ -27934,3 +27935,31 @@ files by extension before reading any diff, and compare its count with the count
 the language it was meant for.
 
 Paid for on 2026-12-07.
+
+### A spare that was named but still warming held one thread handle more, so the descriptor check failed on Windows
+
+`backend-probe testdata/text-heavy.pdf` failed *closing gives back every descriptor opening
+took* on the Windows desktop, at first one run in two (133 quiet, 132 or 133 after closing,
+2026-12-10), then five runs of five (133 quiet, 134 after closing, 2026-12-11). It was filed in
+`BACKLOG.md` as a handle nobody could name, because the check compares `GetProcessHandleCount`
+samples and a count says "one more" but never which one.
+
+The check now snapshots the handle table at each sample (value, object type, and for a thread
+its owner and name) and prints the difference when the counts disagree. The first run named it:
+the worker set swapped for a fresh worker's, which cancels, plus `Thread (own tid ..., 'tpdf-warm')`,
+and the count was back at the first re-poll. `tpdf-warm` is the scoped reader thread in
+`PreWorker::supervise_warm` that reads a spare's readiness line, and it exists only while the
+spare is warming.
+
+`settled_descriptors` waited for "a spare pid exists and no spawn is in progress", which a
+warming spare already satisfies. After a close the replacement spare is still warming, so the
+sample caught the reader thread. `/dev/fd` does not count threads, so macOS was never exposed.
+The wait now asks for a ready spare (`spare_pid()`), which has no reader thread: five runs of
+five green, against eight of eight red on the same build before.
+
+What to take from it: a wait for a settled state has to exclude every intermediate state that
+holds resources the sample counts, and what counts differs by platform: Windows handles
+include threads, POSIX descriptors do not. When a count disagrees, diff the sets before you
+reason about the number.
+
+Paid for on 2026-12-11.

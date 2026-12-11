@@ -822,7 +822,14 @@ pub fn main() {
             // raw until pre-spawning reached Windows, where the replacement is
             // slower to appear than on macOS; the race was always here and macOS
             // was winning it.
+            //
+            // On Windows each sample also takes the handle table, so that when
+            // the counts disagree the detail names the handles that differ, and
+            // says whether the count comes back by itself within two seconds
+            // (a late release) or not (a held handle). Nothing here changes the
+            // verdict: `BACKLOG.md` has the open question it is for.
             let quiet = settled_descriptors(&workers);
+            let quiet_table = handle_table();
             let throwaway = wait(|reply| workers.open(document.clone(), true, None, reply));
             let opened_fds = settled_descriptors(&workers);
             let released = match &throwaway {
@@ -830,10 +837,28 @@ pub fn main() {
                 Err(e) => Err(e.reason.clone()),
             };
             let settled = settled_descriptors(&workers);
+            let settled_table = handle_table();
+            let mut detail =
+                format!("{quiet} quiet, {opened_fds} with it open, {settled} after closing it");
+            if cfg!(windows) && settled != quiet {
+                let diff = handle_diff(&quiet_table, &settled_table);
+                let watch = Instant::now();
+                let back = settle_for(Duration::from_secs(2), || open_descriptors() == quiet);
+                let after = if back {
+                    format!("back to {quiet} after {} ms", watch.elapsed().as_millis())
+                } else {
+                    format!(
+                        "still {} after 2 s ({})",
+                        open_descriptors(),
+                        handle_diff(&quiet_table, &handle_table())
+                    )
+                };
+                detail.push_str(&format!("; differing handles: [{diff}]; {after}"));
+            }
             report.check(
                 "closing gives back every descriptor opening took",
                 released.is_ok() && opened_fds > quiet && settled == quiet,
-                format!("{quiet} quiet, {opened_fds} with it open, {settled} after closing it"),
+                detail,
             );
 
             // And the id itself is spent. A backend that filled the hole would
@@ -1500,6 +1525,161 @@ fn open_descriptors() -> usize {
     count as usize
 }
 
+/// This process's handles by value, each with its kernel object type: `Event`,
+/// `Section`, `File (pipe)` and so on.
+///
+/// The diagnosis behind *closing gives back every descriptor opening took*,
+/// which on Windows compares counts and so can say "one more" but never which
+/// one. Two of these, taken where the counts disagree, name the handle.
+/// Read-only and only ever printed: no verdict rests on it.
+///
+/// Every value from 4 up to 2^20 in steps of 4 is asked, because the table is
+/// sparse and has no enumeration call for one's own process short of
+/// `NtQuerySystemInformation` over the whole machine. That is about 260,000
+/// `GetHandleInformation` calls, a few tens of milliseconds. A handle another
+/// thread opens or closes during the walk may be missed or seen; the diff says
+/// what each snapshot held, not more.
+#[cfg(windows)]
+fn handle_table() -> std::collections::BTreeMap<usize, String> {
+    use windows_sys::Win32::Foundation::{GetHandleInformation, HANDLE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileType, FILE_TYPE_CHAR, FILE_TYPE_DISK, FILE_TYPE_PIPE,
+    };
+
+    // `ObjectTypeInformation`. Declared here because the `Wdk` features of
+    // `windows-sys` are not enabled for one diagnostic.
+    const OBJECT_TYPE_INFORMATION: u32 = 2;
+    #[link(name = "ntdll")]
+    unsafe extern "system" {
+        fn NtQueryObject(
+            handle: HANDLE,
+            class: u32,
+            info: *mut core::ffi::c_void,
+            length: u32,
+            returned: *mut u32,
+        ) -> i32;
+    }
+
+    let mut table = std::collections::BTreeMap::new();
+    // u64 for the alignment of the `UNICODE_STRING` at the start of the answer.
+    let mut buffer = vec![0u64; 512];
+    for value in (4..1usize << 20).step_by(4) {
+        let handle = value as HANDLE;
+        let mut flags = 0u32;
+        // SAFETY: a query on a value that may not be a handle, which fails
+        // rather than touching anything; `flags` outlives the call.
+        if unsafe { GetHandleInformation(handle, &raw mut flags) } == 0 {
+            continue;
+        }
+        let mut returned = 0u32;
+        // SAFETY: `buffer` is writable for the length given and outlives the
+        // call. The answer is a `UNICODE_STRING` (u16 length in bytes, u16
+        // capacity, padding, pointer) whose buffer points into `buffer`.
+        let status = unsafe {
+            NtQueryObject(
+                handle,
+                OBJECT_TYPE_INFORMATION,
+                buffer.as_mut_ptr().cast(),
+                (buffer.len() * 8) as u32,
+                &raw mut returned,
+            )
+        };
+        let mut kind = if status >= 0 {
+            let bytes = buffer[0] as u16 as usize;
+            let start = buffer[1] as *const u16;
+            if start.is_null() {
+                String::from("?")
+            } else {
+                // SAFETY: NtQueryObject succeeded, so `start` points at `bytes`
+                // bytes of UTF-16 inside `buffer`, which is still alive.
+                String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(start, bytes / 2) })
+            }
+        } else {
+            format!("? (NTSTATUS {status:#x})")
+        };
+        if kind == "File" {
+            // SAFETY: a handle this process holds; GetFileType does not block,
+            // a pipe included.
+            let sort = match unsafe { GetFileType(handle) } {
+                FILE_TYPE_DISK => "disk",
+                FILE_TYPE_PIPE => "pipe",
+                FILE_TYPE_CHAR => "char",
+                _ => "other",
+            };
+            kind = format!("File ({sort})");
+        } else if kind == "Thread" {
+            kind = format!("Thread ({})", thread_of(handle));
+        } else if kind == "Process" {
+            // SAFETY: a handle this process holds.
+            let pid = unsafe { windows_sys::Win32::System::Threading::GetProcessId(handle) };
+            kind = format!("Process (pid {pid})");
+        }
+        table.insert(value, kind);
+    }
+    table
+}
+
+/// Whose thread a thread handle is: this process's, with the name `std` gave
+/// it (`std::thread::Builder::name` sets the Windows thread description), or
+/// another process's, by pid --- a worker's primary thread, from `CreateProcess`.
+#[cfg(windows)]
+fn thread_of(handle: windows_sys::Win32::Foundation::HANDLE) -> String {
+    use windows_sys::Win32::Foundation::LocalFree;
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcessId, GetProcessIdOfThread, GetThreadDescription, GetThreadId,
+    };
+    // SAFETY: a thread handle this process holds.
+    let (tid, pid) = unsafe { (GetThreadId(handle), GetProcessIdOfThread(handle)) };
+    // SAFETY: no arguments.
+    if pid != unsafe { GetCurrentProcessId() } {
+        return format!("tid {tid} of pid {pid}");
+    }
+    let mut name: *mut u16 = std::ptr::null_mut();
+    // SAFETY: `name` receives a LocalAlloc'd string, freed below.
+    let described = unsafe { GetThreadDescription(handle, &raw mut name) } >= 0 && !name.is_null();
+    let label = if described {
+        // SAFETY: a NUL-terminated UTF-16 string the call allocated.
+        let text = unsafe {
+            let len = (0..).take_while(|&i| *name.add(i) != 0).count();
+            String::from_utf16_lossy(std::slice::from_raw_parts(name, len))
+        };
+        // SAFETY: allocated by GetThreadDescription, freed once.
+        unsafe { LocalFree(name.cast()) };
+        if text.is_empty() {
+            String::from("unnamed")
+        } else {
+            format!("'{text}'")
+        }
+    } else {
+        String::from("unnamed")
+    };
+    format!("own tid {tid}, {label}")
+}
+
+/// Empty on macOS and Linux: `/dev/fd` descriptors carry no object type, and
+/// the check's diff is printed only on Windows.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn handle_table() -> std::collections::BTreeMap<usize, String> {
+    std::collections::BTreeMap::new()
+}
+
+/// What `after` holds that `before` did not, and the reverse, as
+/// `+0x1a4 Event, -0x2c0 Section`; empty when the two agree.
+fn handle_diff(
+    before: &std::collections::BTreeMap<usize, String>,
+    after: &std::collections::BTreeMap<usize, String>,
+) -> String {
+    let added = after
+        .iter()
+        .filter(|(value, kind)| before.get(*value) != Some(*kind))
+        .map(|(value, kind)| format!("+{value:#x} {kind}"));
+    let removed = before
+        .iter()
+        .filter(|(value, kind)| after.get(*value) != Some(*kind))
+        .map(|(value, kind)| format!("-{value:#x} {kind}"));
+    added.chain(removed).collect::<Vec<_>>().join(", ")
+}
+
 /// How many descriptors this process currently holds open.
 ///
 /// `/dev/fd` is the kernel's own answer, listing exactly what this process has.
@@ -1675,10 +1855,21 @@ fn pool_pids_besides(service: &RenderService, others: &[u32]) -> Vec<u32> {
 /// So the verdict is no longer discarded. A wait that expires where it was meant
 /// to succeed is a broken sample rather than a slow one, and the next platform
 /// without spares must not be able to reintroduce this quietly.
+///
+/// **Ready, not merely named.** Until 2026-12-11 a *warming* spare satisfied
+/// this wait, and on Windows that state holds one handle more than the ready
+/// one: the scoped reader thread `tpdf-warm` (`PreWorker::supervise_warm`),
+/// which exists only until the readiness line is read. `/dev/fd` does not count
+/// threads, so macOS never saw it. On Windows the sample after a close caught
+/// it, the check read one handle over (133 quiet, 134 after closing, five runs
+/// of five on the desktop), and the count was back before a re-poll could
+/// measure a delay. The handle-table diff in the check named it. A ready spare
+/// has no reader thread, so both samples now describe the same state.
 fn settled_descriptors(service: &RenderService) -> usize {
     let bound = Duration::from_secs(5);
     let settled = settle_for(bound, || {
-        (!PRESPAWNS || !service.spare_pids().is_empty()) && service.spares_settled()
+        (!PRESPAWNS || (service.spare_pid().is_some() && service.spare_pids().len() == 1))
+            && service.spares_settled()
     });
     if !settled {
         eprintln!(
