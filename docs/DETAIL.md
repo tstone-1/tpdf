@@ -734,7 +734,10 @@ cargo **feature**, not by the profile. Both are in `docs/TRAPS.md`.
 - `scripts/window_checks.py` runs the release subset against one checks build, and
   `scripts/installed_check.py` runs the Windows installer and uses what it installed. Both
   need a desktop and are release steps, not gates (`BUILD.md`, *Cutting a release*, steps 5
-  and 8).
+  and 8). Use `--list` for the release commands and `--list-separate` for the other
+  phases and their inputs. The `diskrequests` gate checks the `opencheck.ts` dispatcher
+  against the launcher choices and requires each phase in exactly one group. When adding
+  a phase, give it a release row or record its separate probe in `SEPARATE`.
 
 ## Quality gates: render constants on Windows
 

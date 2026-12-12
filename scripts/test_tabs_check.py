@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Holds `answer_rewrites`, the half of the disk-change phase that runs outside the app.
+"""Check phase coverage, launch deadlines, signing outputs and disk-change requests.
 
 The app cannot write a file, so `src/lib/diskchangecheck.ts` prints a request line
 and waits until the copy on disk has changed. A request this side does not answer
@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -27,7 +28,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import stray
 from run_on_mac import RECEIVE, REMOTE, VOICEOVER_DRIVER, remote_path
-from tabs_check import answer_rewrites, main, signed_files
+from tabs_check import PHASES, answer_rewrites, main, signed_files
+from window_checks import CHECKS, ROOT, SEPARATE
 
 PDF = b"%PDF-1.7\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF\n"
 
@@ -52,6 +54,41 @@ with log.open("a", encoding="utf-8") as out:
 ask(2)
 sys.exit(code)
 """
+
+
+class PhaseCoverage(unittest.TestCase):
+    def test_every_dispatch_phase_has_one_driver_and_one_release_decision(self):
+        source = (ROOT / "src/lib/opencheck.ts").read_text(encoding="utf-8")
+        switch = source.split("switch (phase) {", 1)[1].split("default:", 1)[0]
+        cases = re.findall(r'^\s*case "([^"]+)":', switch, re.MULTILINE)
+        self.assertTrue(cases)
+        self.assertEqual(len(cases), len(re.findall(r"^\s*case\b", switch, re.MULTILINE)))
+
+        launches = {"opened", "arrives", "printed", "race"}
+        dedicated = {"signed-save-accept", "signed-save-cancel", "screenshots"}
+        self.assertCountEqual(cases, [*PHASES, *launches, *dedicated])
+
+        release = []
+        for name, script, fixture, args in CHECKS:
+            if script == "tabs_check.py":
+                self.assertEqual(args.count("--phase"), 1, name)
+                phase = args[args.index("--phase") + 1]
+                self.assertIn(phase, PHASES)
+                release.append(phase)
+            elif script == "open_check.py":
+                # Without the optional inputs the runner skips race and printed.
+                for flag in ("--other", "--labels"):
+                    self.assertEqual(args.count(flag), 1, name)
+                    alternate = args[args.index(flag) + 1]
+                    self.assertTrue(alternate.startswith("testdata/"), name)
+                    self.assertNotEqual((ROOT / fixture).resolve(), (ROOT / alternate).resolve())
+                release.extend(launches)
+
+        self.assertCountEqual(cases, [*release, *SEPARATE])
+        self.assertTrue(dedicated <= SEPARATE.keys())
+        self.assertIn("sign", SEPARATE)
+        for phase, reason in SEPARATE.items():
+            self.assertTrue(reason.strip(), phase)
 
 
 class PhaseDeadline(unittest.TestCase):

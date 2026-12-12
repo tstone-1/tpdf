@@ -1,6 +1,6 @@
 # Backlog
 
-The first section lists agreed work. Review proposals below await a decision.
+The first section lists agreed work. Completed review recommendations follow.
 
 ## Post-quantum key exchange for the network connections
 
@@ -19,16 +19,15 @@ no default is there. Left:
 
 Value ranks the expected benefit against the work involved, from 5 (highest)
 to 1 (lowest). The round numbers identify where each recommendation arose.
-Completed changes are listed separately to keep the open list actionable.
 
-### For decision
+### Completed after the review
 
-| Value | Round | Scope | Recommendation and payoff |
+| Value | Round | Scope | Change and payoff |
 |---|---|---|---|
-| 5/5 | 2 | Medium | Classify each window phase as part of the release run or a separate probe. Check the classification against the dispatcher and `scripts/window_checks.py`. Give each separate probe a reason and fixture requirement. This catches omissions without starting interactive signing on an unattended run. |
-| 4/5 | 1, 2 | Medium | Put the text-edit page, source, replacement, nearby text and geometry together in typed rows in `src/lib/opencheck/editing.ts`. Keep special actions explicit. Adding a fixture currently requires tracing several independent chains of conditions. |
-| 3/5 | 2 | Medium | Exercise generated completions in installed shells alongside the Bash probe in `src-tauri/src/cli/completions.rs`. Start with a shared option on two commands. Checking registry rows alone cannot tell whether the shell offers the option. |
-| 2/5 | 2 | Small | Share the two test-only `NoStore` implementations in the timestamp and long-term CLI tests. Fail immediately on unexpected identity or image access. Keep the two command adapters separate. |
+| 5/5 | 2 | Medium | The `diskrequests` gate checks each open-window phase against the driver and the release list. `scripts/window_checks.py --list-separate` names the other probes and their inputs. Interactive signing stays out of unattended runs. |
+| 4/5 | 1, 2 | Medium | Typed fixture rows in `src/lib/opencheck/editing.ts` keep the text, geometry and page together. The W3C single-line check now requires an exact match. |
+| 3/5 | 2 | Medium | Installed shells exercise the generated completions. Both verify and render must offer `--json`, and only verify may offer `--strict`. |
+| 2/5 | 2 | Small | The timestamp and long-term tests share a `NoStore` that fails immediately if either command requests an identity or image. |
 
 ### Addressed during the review
 

@@ -60,16 +60,6 @@ fn long_term(
     extra: &[&str],
     roots: &[Vec<u8>],
 ) -> (i32, String, String) {
-    // No identity is asked for: a store that would fail if it were.
-    struct NoStore;
-    impl tpdf_lib::cli::Store for NoStore {
-        fn identities(&self) -> Result<Vec<tpdf_lib::cli::Held>, String> {
-            Err("long-term asked the key store for an identity".into())
-        }
-        fn saved_image(&self) -> Result<Option<tpdf_lib::signature::Image>, String> {
-            Err("long-term asked for the saved signature image".into())
-        }
-    }
     let mut args: Vec<String> = ["long-term", &s(input), "-o", &s(out), "--timestamp", url]
         .iter()
         .map(ToString::to_string)
@@ -77,7 +67,7 @@ fn long_term(
     args.extend(extra.iter().map(ToString::to_string));
     signs_under(
         &args,
-        &NoStore,
+        &super::NoStore,
         now(),
         tpdf_lib::trust::Anchors::Only(roots),
     )

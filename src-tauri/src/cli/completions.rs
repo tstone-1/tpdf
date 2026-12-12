@@ -326,3 +326,102 @@ fn bash_completes_a_filename_with_spaces_as_one_argument() {
         .unwrap();
     assert!(status.success());
 }
+
+/// Exercise the registered functions, independent of the usage-line extractor.
+/// Both commands accept --json. Only verify accepts --strict.
+#[cfg(test)]
+#[test]
+fn installed_shells_offer_options_for_the_selected_command() {
+    use std::process::Command;
+
+    let dir = crate::testutil::TempDir::new("shell-options");
+    let run = |program: &str, flags: &[&str], body: String| {
+        let result = Command::new(program)
+            .args(flags)
+            .arg(body)
+            .current_dir(dir.join("."))
+            .output();
+        if result
+            .as_ref()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+        {
+            eprintln!("[SKIP] {program} is not installed");
+            return;
+        }
+        let output = result.unwrap();
+        assert!(
+            output.status.success(),
+            "{program}: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+    };
+
+    #[cfg(unix)]
+    {
+        run(
+            "bash",
+            &["--noprofile", "--norc", "-c"],
+            script(Shell::Bash)
+                + r#"
+for name in tpdf tpdf-cli; do
+    [[ $(complete -p "$name") == *" -F _tpdf "* ]] || exit 1
+done
+COMP_CWORD=2
+COMP_WORDS=(tpdf verify --)
+_tpdf
+[[ " ${COMPREPLY[*]} " == *" --json "* && " ${COMPREPLY[*]} " == *" --strict "* ]] || exit 1
+COMP_WORDS=(tpdf-cli render --)
+_tpdf
+[[ " ${COMPREPLY[*]} " == *" --json "* && " ${COMPREPLY[*]} " != *" --strict "* ]]
+"#,
+        );
+        // compadd requires an interactive line editor. Capture the candidates
+        // at that boundary, after real compdef registration and dispatch.
+        run(
+            "zsh",
+            &["-f", "-c"],
+            "autoload -Uz compinit; compinit -D -i || exit 1\n".to_owned()
+                + &script(Shell::Zsh)
+                + r#"
+compadd() { [[ $1 == -a ]] && reply=("${(@P)2}"); }
+CURRENT=3
+words=(tpdf verify --)
+"$_comps[tpdf]" || exit 1
+[[ " ${reply[*]} " == *" --json "* && " ${reply[*]} " == *" --strict "* ]] || exit 1
+reply=()
+words=(tpdf-cli render --)
+"$_comps[tpdf-cli]" || exit 1
+[[ " ${reply[*]} " == *" --json "* && " ${reply[*]} " != *" --strict "* ]]
+"#,
+        );
+        run(
+            "fish",
+            &["--no-config", "-c"],
+            script(Shell::Fish)
+                + r#"
+set verify (complete -C 'tpdf verify --' | string split -f1 \t)
+set render (complete -C 'tpdf-cli render --' | string split -f1 \t)
+contains -- --json $verify; or exit 1
+contains -- --strict $verify; or exit 1
+contains -- --json $render; or exit 1
+not contains -- --strict $render
+"#,
+        );
+    }
+    run(
+        "pwsh",
+        &["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"],
+        "$ErrorActionPreference = 'Stop'\n".to_owned()
+            + &script(Shell::PowerShell)
+            + r#"
+foreach ($line in 'tpdf verify --', 'tpdf-cli render --') {
+    $items = (TabExpansion2 $line $line.Length).CompletionMatches.CompletionText
+    if ($items -notcontains '--json') { throw "Missing --json for $line" }
+    if (($items -contains '--strict') -ne ($line -eq 'tpdf verify --')) {
+        throw "Wrong --strict completion for $line"
+    }
+}
+"#,
+    );
+}

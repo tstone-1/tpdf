@@ -721,108 +721,160 @@ export async function signedSaveCheck(
   );
 }
 
-/**
- * The `textedit` phases: `textedit` and the twenty variants `phase` names, each
- * a fixture or a way of typing that `opencheck.ts` lists in its switch.
- */
+interface TextFixture {
+  page: number;
+  original: string;
+  replacement: string;
+  /** Null for a page containing only the line being edited. */
+  adjacent: string | null;
+  overflow: string;
+  sample: [left: number, top: number, right: number, bottom: number];
+  minWidth: number;
+  firstPage?: string;
+}
+
+const synthetic: TextFixture = {
+  page: 0,
+  original: "SYNTHETIC FIRST",
+  replacement: "EDITED FIRST",
+  adjacent: "SYNTHETIC SECOND",
+  overflow: "S",
+  sample: [35, 40, 250, 70],
+  minWidth: 50,
+};
+
+// The synthetic variants share a layout. Producer samples have their own
+// rectangles in page coordinates and must name the nearby text to preserve.
+const textFixtures = {
+  textedit: synthetic,
+  "textedit-w3c": {
+    page: 0,
+    original: "Dummy PDF file",
+    replacement: "Dummy PDF fill",
+    adjacent: null,
+    overflow: "l",
+    sample: [55, 68, 190, 90],
+    minWidth: 5,
+  },
+  "textedit-dash": {
+    ...synthetic,
+    original: "SYNTHETIC\u2013FIRST",
+    replacement: "EDITED\u2013FIRST",
+  },
+  "textedit-cff-unicode": {
+    ...synthetic,
+    original: "SYNTHETIC \u2212\u00a0\u2018\u2019\u2013£",
+    replacement: "EDITED £\u2013\u2019\u2018\u00a0\u2212",
+  },
+  "textedit-cff-ligatures": {
+    ...synthetic,
+    original: "SYNTHETIC ffi ffi fi fl ff",
+    replacement: "EDITED ffi fi fl ff",
+  },
+  "textedit-passport": {
+    page: 15,
+    original: "ILB 53 (09.22)",
+    replacement: "ILB 53",
+    adjacent: "Your passport",
+    overflow: "I",
+    sample: [372, 473, 388, 525],
+    minWidth: 5,
+  },
+  "textedit-agenda": {
+    page: 0,
+    original: "REGULAR",
+    replacement: "ANNUAL",
+    adjacent: "PARISH COUNCIL",
+    overflow: "R",
+    sample: [370, 78, 440, 100],
+    minWidth: 5,
+  },
+  "textedit-agenda-page2": {
+    page: 1,
+    original: "Community Hub",
+    replacement: "Community",
+    adjacent: "Parish Council",
+    overflow: "C",
+    sample: [110, 40, 200, 67],
+    firstPage: "REGULAR",
+    minWidth: 5,
+  },
+  // The EC factsheet edits a table cell and a body heading, both with ActualText.
+  "textedit-factsheet": {
+    page: 1,
+    original: "Action taken",
+    replacement: "Action done",
+    adjacent: "Consumer",
+    overflow: "a",
+    sample: [55, 278, 140, 296],
+    firstPage: "Consumer",
+    minWidth: 5,
+  },
+  "textedit-factsheet-body": {
+    page: 1,
+    original: "Detailed results",
+    replacement: "Detailed data",
+    adjacent: "Consumer",
+    overflow: "a",
+    sample: [435, 20, 530, 37],
+    firstPage: "Consumer",
+    minWidth: 5,
+  },
+  "textedit-multipage": { ...synthetic, page: 1, firstPage: "SYNTHETIC FIRST" },
+  "textedit-list-child": {
+    ...synthetic,
+    original: "SYNTHETIC SECOND",
+    replacement: "EDITED SECOND",
+    adjacent: "SYNTHETIC FIRST",
+  },
+  "textedit-grow": synthetic,
+  "textedit-push": synthetic,
+  "textedit-wide-spacing": synthetic,
+  "textedit-wrapped": { ...synthetic, page: 1, firstPage: "SYNTHETIC FIRST" },
+  "textedit-overhang": { ...synthetic, original: "SYNTHETIC ÄÖÜ äöü ß", replacement: "ÖÄÜ äöü ß" },
+  "textedit-cid-latin1": {
+    ...synthetic,
+    original: "SYNTHETIC ÄÖÜ äöü ß",
+    replacement: "ÄÖÜ äöü ß",
+  },
+  // The W-9 disallows editing in its font. The replacement uses Noto Sans.
+  "textedit-w9": {
+    page: 0,
+    original: "Before you begin.",
+    replacement: "Before you start.",
+    adjacent: "For guidance",
+    overflow: "S",
+    sample: [30, 80, 110, 98],
+    minWidth: 50,
+  },
+  // The Healdsburg title stays centred as it shrinks.
+  "textedit-centred": {
+    page: 2,
+    original: "Items",
+    replacement: "Item",
+    adjacent: "Public Comment",
+    overflow: "I",
+    sample: [95, 155, 180, 205],
+    minWidth: 50,
+  },
+  "textedit-latin1": { ...synthetic, original: "SYNTHETIC ÄÖÜ ß", replacement: "GEPRÜFT ß" },
+} satisfies Record<string, TextFixture>;
+
 export async function textEditCheck(
   host: OpenCheckHost,
-  phase: string,
+  phase: keyof typeof textFixtures,
   expected: string,
 ): Promise<void> {
-  const listChild = phase === "textedit-list-child";
+  const fixture: TextFixture = textFixtures[phase];
+  const { page, original, replacement, adjacent, sample, minWidth } = fixture;
   const passport = phase === "textedit-passport";
-  const agendaPage2 = phase === "textedit-agenda-page2";
-  const agenda = phase === "textedit-agenda" || agendaPage2;
-  // The unchanged EC consumer factsheet (BUILD.md, *PowerPoint factsheet*):
-  // on page 2 a table cell's words (TD > Textbox > P > Span) and the body
-  // header's, both Spans whose ActualText is rewritten with them.
-  const factsheetBody = phase === "textedit-factsheet-body";
-  const factsheet = phase === "textedit-factsheet" || factsheetBody;
-  const dash = phase === "textedit-dash";
-  const cffLigatures = phase === "textedit-cff-ligatures";
-  const cffUnicode = phase === "textedit-cff-unicode";
   const overhang = phase === "textedit-overhang";
-  const w3c = phase === "textedit-w3c";
-  const cidLatin1 = phase === "textedit-cid-latin1" || overhang;
   const wrapped = phase === "textedit-wrapped";
   const wideSpacing = phase === "textedit-wide-spacing";
   const grow = phase === "textedit-grow";
   const pushes = phase === "textedit-push";
-  // The unchanged IRS W-9, page 1 (BUILD.md, *Content on an empty
-  // parent-tree slot*): a left-aligned run in a font that does not permit
-  // editing, so the replacement is set in Noto Sans.
   const w9 = phase === "textedit-w9";
-  // The unchanged Healdsburg slides, page 3 (BUILD.md, *Centred lines are
-  // edited about their centre*): one line of a centred title.
   const centred = phase === "textedit-centred";
-  const page = centred
-    ? 2
-    : passport
-      ? 15
-      : phase === "textedit-multipage" || wrapped || agendaPage2 || factsheet
-        ? 1
-        : 0;
-  const original = w9
-    ? "Before you begin."
-    : centred
-      ? "Items"
-      : factsheetBody
-        ? "Detailed results"
-        : factsheet
-          ? "Action taken"
-          : listChild
-            ? "SYNTHETIC SECOND"
-            : passport
-              ? "ILB 53 (09.22)"
-              : cffLigatures
-                ? "SYNTHETIC ffi ffi fi fl ff"
-                : cffUnicode
-                  ? "SYNTHETIC \u2212\u00a0\u2018\u2019\u2013£"
-                  : agendaPage2
-                    ? "Community Hub"
-                    : agenda
-                      ? "REGULAR"
-                      : dash
-                        ? "SYNTHETIC\u2013FIRST"
-                        : w3c
-                          ? "Dummy PDF file"
-                          : cidLatin1
-                            ? "SYNTHETIC ÄÖÜ äöü ß"
-                            : phase === "textedit-latin1"
-                              ? "SYNTHETIC ÄÖÜ ß"
-                              : "SYNTHETIC FIRST";
-  const replacement = w9
-    ? "Before you start."
-    : centred
-      ? "Item"
-      : factsheetBody
-        ? "Detailed data"
-        : factsheet
-          ? "Action done"
-          : listChild
-            ? "EDITED SECOND"
-            : passport
-              ? "ILB 53"
-              : cffLigatures
-                ? "EDITED ffi fi fl ff"
-                : cffUnicode
-                  ? "EDITED £\u2013\u2019\u2018\u00a0\u2212"
-                  : agendaPage2
-                    ? "Community"
-                    : agenda
-                      ? "ANNUAL"
-                      : dash
-                        ? "EDITED\u2013FIRST"
-                        : w3c
-                          ? "Dummy PDF fill"
-                          : overhang
-                            ? "ÖÄÜ äöü ß"
-                            : cidLatin1
-                              ? "ÄÖÜ äöü ß"
-                              : phase === "textedit-latin1"
-                                ? "GEPRÜFT ß"
-                                : "EDITED FIRST";
   const check = (name: string, ok: boolean) => report.check(name, ok, "text editing workflow");
   const [first, second] = expected.split("|");
   if (!first || !second) throw new Error("two disposable text fixture paths required");
@@ -861,21 +913,7 @@ export async function textEditCheck(
   // only one of the two was found by running a phase. At 1,000 every one of
   // the five is refused, and refused for the room rather than for a
   // character bound (4,096) or a missing glyph.
-  const overflow = (
-    centred
-      ? "I"
-      : passport
-        ? "I"
-        : agendaPage2
-          ? "C"
-          : agenda
-            ? "R"
-            : w3c
-              ? "l"
-              : factsheet
-                ? "a"
-                : "S"
-  ).repeat(1000);
+  const overflow = fixture.overflow.repeat(1000);
   // The run's own characters, which is what a longer draft is built from
   // wherever one has to be accepted: a glyph the font lacks, or one wider
   // than the line has room for, would refuse it for a reason of its own.
@@ -917,8 +955,7 @@ export async function textEditCheck(
   if (page === 1)
     check(
       "both source pages have their original text",
-      untouched.includes(agenda ? "REGULAR" : factsheet ? "Consumer" : original) &&
-        (await read(1)).includes(original),
+      untouched.includes(fixture.firstPage ?? original) && (await read(1)).includes(original),
     );
   await start();
   check(
@@ -1118,7 +1155,7 @@ export async function textEditCheck(
   const hit = target()!.getBoundingClientRect();
   check(
     "the text target is visible and has area",
-    hit.width > (w3c || agenda || passport || factsheet ? 5 : 50) && hit.height > 5 && hit.top >= 0,
+    hit.width > minWidth && hit.height > 5 && hit.top >= 0,
   );
   if (passport) {
     // Independent source matrix: 0 8 -8 0 382.6772 31.0394, on a
@@ -1195,81 +1232,10 @@ export async function textEditCheck(
       canvas = viewer.compositedSurface;
     const context = canvas?.getContext("2d", { willReadFrequently: true });
     if (!canvas || !context) throw new Error("text check needs a readable composited surface");
-    const a = viewer.screenPoint(
-        page,
-        w9
-          ? 30
-          : centred
-            ? 95
-            : factsheetBody
-              ? 435
-              : factsheet
-                ? 55
-                : passport
-                  ? 372
-                  : agendaPage2
-                    ? 110
-                    : agenda
-                      ? 370
-                      : w3c
-                        ? 55
-                        : 35,
-        w9
-          ? 80
-          : centred
-            ? 155
-            : factsheetBody
-              ? 20
-              : factsheet
-                ? 278
-                : passport
-                  ? 473
-                  : agendaPage2
-                    ? 40
-                    : agenda
-                      ? 78
-                      : w3c
-                        ? 68
-                        : 40,
-      ),
-      b = viewer.screenPoint(
-        page,
-        w9
-          ? 110
-          : centred
-            ? 180
-            : factsheetBody
-              ? 530
-              : factsheet
-                ? 140
-                : passport
-                  ? 388
-                  : agendaPage2
-                    ? 200
-                    : agenda
-                      ? 440
-                      : w3c
-                        ? 190
-                        : 250,
-        w9
-          ? 98
-          : centred
-            ? 205
-            : factsheetBody
-              ? 37
-              : factsheet
-                ? 296
-                : passport
-                  ? 525
-                  : agendaPage2
-                    ? 67
-                    : agenda
-                      ? 100
-                      : w3c
-                        ? 90
-                        : 70,
-      ),
-      dpr = devicePixelRatio;
+    const [x0, y0, x1, y1] = sample;
+    const a = viewer.screenPoint(page, x0, y0);
+    const b = viewer.screenPoint(page, x1, y1);
+    const dpr = devicePixelRatio;
     const left = Math.round(a.x * dpr),
       top = Math.round(a.y * dpr);
     const width = Math.round((b.x - a.x) * dpr),
@@ -1327,30 +1293,14 @@ export async function textEditCheck(
     check("mixed-direction selection survives every view turn", true);
   }
   const edited = await read();
-  check(
-    "unsaved extraction sees replacement and preserves adjacent text",
-    edited.includes(replacement) &&
-      !edited.includes(original) &&
-      edited.includes(
-        w9
-          ? "For guidance"
-          : centred
-            ? "Public Comment"
-            : factsheet
-              ? "Consumer"
-              : listChild
-                ? "SYNTHETIC FIRST"
-                : passport
-                  ? "Your passport"
-                  : agendaPage2
-                    ? "Parish Council"
-                    : agenda
-                      ? "PARISH COUNCIL"
-                      : w3c
-                        ? "Dummy PDF fi"
-                        : "SYNTHETIC SECOND",
-      ),
-  );
+  if (adjacent === null) {
+    check("unsaved extraction matches the entire edited line", edited.trim() === replacement);
+  } else {
+    check(
+      "unsaved extraction sees replacement and preserves adjacent text",
+      edited.includes(replacement) && !edited.includes(original) && edited.includes(adjacent),
+    );
+  }
   const matches = await call("search_page", {
     doc: host.edits()!.doc,
     page: filePage(page),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs every window check against one checks build, and says which failed.
+"""Runs the release window checks against one checks build, and says which failed.
 
 Usage:
     scripts/window_checks.py <checks-binary> [--only TEXT]... [--list]
@@ -9,7 +9,7 @@ run them: on a machine with no unlocked screen they hang. That left them to be
 run one at a time by whoever remembered, and on 2026-10-09 two of them had been
 red for days without anyone reading them: the viewer check's command lists had
 fallen behind the registry, and the mark check aimed its drag in the wrong
-coordinates. One command that runs them all is what a release step can name.
+coordinates. One command that runs the release set is what a release step can name.
 
 WHAT IT RUNS. The list below, each as its own process, one after the other:
 they all want the screen. A check that exits non-zero, cannot start, or names
@@ -92,6 +92,49 @@ CHECKS: list[tuple[str, str, str, list[str]]] = [
 ]
 
 
+# Every dispatcher phase outside the release run needs a reason and an input.
+# Keep these explicit: a blanket textedit-* exemption would hide a new phase.
+SEPARATE = {
+    "sign": "Interactive certificate and network access, text-base14.pdf plus --identity",
+    "screen": "Takes over the desktop, run on an idle display with text-heavy.pdf",
+    "screenshots": "Publication images, demo and signed inputs from screenshots.py",
+    "signed-save-accept": "Consent and byte comparison, signed_save_check.py with a signed PDF",
+    "signed-save-cancel": "Consent and byte comparison, signed_save_check.py with a signed PDF",
+    "tabs-rotation": "Custom three-page PDF with a wide middle page",
+    "thumbnail-menu": "Custom PDF with four distinct text pages",
+    "forms": "PDFium compatibility probe, generated TPDF_FORM_FIXTURE",
+    "forms-mixed": "Choice-field probe, generated mixed choice form",
+    "signatures": "Visual signature probe, generated signature-source-0.pdf",
+    "protect": "PDFium password round trip on text-base14.pdf",
+    "pictures": "PDFium picture import probe with generated images and text-base14.pdf",
+    "compress": "PDFium compression probe with a scan rendered from text-base14.pdf",
+    "fields": "PDFium field placement probe on text-base14.pdf",
+    "fields-turned": "PDFium rotated field probe on rotated-90.pdf",
+    "redact-pages": "Four destructive redaction cases on generated redact-pages.pdf copies",
+    "textedit": "Text round trip on the generated textedit-embedded.pdf or a producer sample",
+    "textedit-grow": "Growth probe with the spare line width of textedit-embedded.pdf",
+    "textedit-push": "Line movement probe on generated textedit-push.pdf",
+    "textedit-dash": "Generated symbolic font with a mapped en dash",
+    "textedit-cff-unicode": "Generated CFF unicode-mapped.pdf",
+    "textedit-cff-ligatures": "Generated CFF ligatures.pdf",
+    "textedit-passport": "Public passport guide, vertical label on page 16",
+    "textedit-agenda": "Public agenda, first page header",
+    "textedit-agenda-page2": "Public agenda, second page heading",
+    "textedit-factsheet": "Public consumer factsheet, page two table cell",
+    "textedit-factsheet-body": "Public consumer factsheet, page two body heading",
+    "textedit-w3c": "Public W3C dummy PDF",
+    "textedit-latin1": "Generated Latin-1 producer sample",
+    "textedit-cid-latin1": "Browser-exported CID Latin-1 sample",
+    "textedit-overhang": "CID Latin-1 sample with an overhanging glyph",
+    "textedit-multipage": "Two-page producer sample with independently editable pages",
+    "textedit-wrapped": "Wrapped producer sample with a trailing source space",
+    "textedit-wide-spacing": "Generated sample with a wide gap between columns",
+    "textedit-list-child": "Browser-exported nested list sample",
+    "textedit-w9": "Public W-9 form, first page",
+    "textedit-centred": "Healdsburg slides, centred title on page three",
+}
+
+
 def fixtures_of(fixture: str, extra: list[str]) -> list[str]:
     """Every file under `testdata/` one check reads."""
     return [fixture, *[arg for arg in extra if arg.startswith("testdata/")]]
@@ -109,7 +152,17 @@ def main() -> int:
         help="run the checks whose name contains this; repeatable",
     )
     parser.add_argument("--list", action="store_true")
+    parser.add_argument(
+        "--list-separate", action="store_true", help="show separate phases and inputs"
+    )
     args = parser.parse_args()
+
+    if args.list_separate:
+        if args.only or args.list or args.binary:
+            parser.error("--list-separate is a standalone inventory")
+        for phase, reason in sorted(SEPARATE.items()):
+            print(f"{phase:<26} {reason}")
+        return 0
 
     unmatched = [
         text for text in args.only if not any(text.lower() in name.lower() for name, *_ in CHECKS)

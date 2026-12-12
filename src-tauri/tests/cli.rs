@@ -1830,6 +1830,20 @@ fn certificate(now: u64) -> Vec<u8> {
     .expect("certificate")
 }
 
+/// Timestamping and archiving must not consult the user's signing store.
+/// Returning an error would allow a caller that ignores it to pass.
+struct NoStore;
+
+impl Store for NoStore {
+    fn identities(&self) -> Result<Vec<Held>, String> {
+        panic!("unexpected signing identity lookup")
+    }
+
+    fn saved_image(&self) -> Result<Option<tpdf_lib::signature::Image>, String> {
+        panic!("unexpected signature image lookup")
+    }
+}
+
 /// The store the tool is handed: this file's key, and a saved image.
 struct TestStore {
     certificate: Vec<u8>,

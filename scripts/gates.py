@@ -308,7 +308,7 @@ def gates() -> "list[tuple[str, list[str], str]]":
             # window that never noticed; that half runs nowhere but a screen.
             "diskrequests",
             [sys.executable, str(ROOT / "scripts" / "test_tabs_check.py")],
-            "tabs_check.py no longer answers the disk-change phase's requests once each",
+            "window phase coverage or launcher checks failed",
         ),
         (
             # Beside parity rather than folded into it, because parity is
