@@ -17,6 +17,17 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.4] - 2026-12-12
+
+### Changed
+
+- Dependency updates within their ranges: `serde` 1.0.230, `jiff` 1.1.1,
+  `unicode-segmentation` 1.14, `combine` 4.6.10 and, on Windows, `schannel` 0.1.31; in the
+  frontend `knip` 6.55.
+- The checks that drive the window now cover every phase they declare, and the shell
+  completions are tested in bash, zsh, fish and PowerShell themselves. The README names
+  what the standalone `tpdf timestamp` command sends to the timestamp authority.
+
 ## [26.12.3] - 2026-12-11
 
 ### Changed

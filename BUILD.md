@@ -1157,6 +1157,10 @@ starts at 0 and increments within the month.
      `Cargo.lock` except the yanked one and `tpdf` as `-p` arguments (`name@version` where
      a name is locked twice), then `--precise` for anything held.
      `scripts/check_cargo_audit.py` is where `Audit` allows such a yank.
+     The same refusal comes when the only version that is not yanked is younger than the
+     three-day minimum publish age: on 2026-12-12 (26.12.4) `ecdsa` 0.17.0 was yanked and
+     the locked 0.17.1 was three days old, so both `cargo update` commands above exited 101.
+     The by-name update, with `ecdsa` and `tpdf` left out, took the rest in both lockfiles.
 2. <a id="release-step-2"></a>Bump **all four** version files so they agree:
    - `package.json`
    - `package-lock.json` (top-level *and* the root package entry — `npm version <v> --no-git-tag-version` does both)

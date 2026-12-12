@@ -584,6 +584,10 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.4.** A maintenance release with routine dependency
+          updates. The README now says what `tpdf timestamp` sends to the
+          timestamp authority.
+
           **New in 26.12.3.** A maintenance release. The PDF engine is built
           from the branch Chrome 160 ships. Signature checks use an RSA
           library whose arithmetic is constant-time, and `ecdsa` 0.17.1 is a

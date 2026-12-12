@@ -34,6 +34,10 @@ sort of thing that should live in a file rather than in somebody's memory:
 
   * `CFLAGS_<triple>` --- `ring` (from the updater's TLS stack) compiles C, and
     without the splatted headers it stops at `'assert.h' file not found`.
+    They go in with `-idirafter`, not `-I`: the splatted CRT carries MSVC's own
+    `emmintrin.h`, where `__m128i` is a union, and `-I` put it ahead of clang's,
+    so `aws-lc-sys` (in the tree since 26.12.3) failed in `hrss.c` with
+    `invalid operands to binary expression`. Found 2026-12-12 cutting 26.12.4.
   * `AR_<triple>` --- `cc-rs` then wants MSVC's `lib.exe`; `llvm-lib` stands in.
   * `PATH` --- `tauri-winres` compiles a Windows resource and panics with
     `NotAttempted("llvm-rc")` unless LLVM's bin directory is on the path.
@@ -127,10 +131,10 @@ def main() -> int:
     env[f"CFLAGS_{TRIPLE.replace('-', '_')}"] = " ".join(
         [
             "-Wno-unused-command-line-argument",
-            f"-I{XWIN}/crt/include",
-            f"-I{XWIN}/sdk/include/ucrt",
-            f"-I{XWIN}/sdk/include/um",
-            f"-I{XWIN}/sdk/include/shared",
+            f"-idirafter{XWIN}/crt/include",
+            f"-idirafter{XWIN}/sdk/include/ucrt",
+            f"-idirafter{XWIN}/sdk/include/um",
+            f"-idirafter{XWIN}/sdk/include/shared",
         ]
     )
     env[f"AR_{TRIPLE.replace('-', '_')}"] = str(LLVM_BIN / "llvm-lib")
