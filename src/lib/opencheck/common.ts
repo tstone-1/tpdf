@@ -58,8 +58,8 @@ export function sideProbe(host: OpenCheckHost) {
     ).length;
   const shownSidebars = () =>
     Array.from(document.querySelectorAll<HTMLElement>(`.${SIDEBAR_CLASS}`)).filter(
-      (panel) => panel.style.display !== "none",
-    ).length;
+      (panel) => panel.getClientRects().length > 0,
+    );
   const check = (name: string, ok: boolean) =>
     report.check(
       name,

@@ -943,6 +943,7 @@ export async function textEditCheck(
       // 250 ms of debounce, then a worker round trip for the preview.
       await settle(() => status() !== "Preparing preview..." && status() !== "", SETTLE_MS);
     };
+    const beforePush = await read();
     const longer = `${original} ${original}`;
     await type(longer);
     check(
@@ -975,9 +976,7 @@ export async function textEditCheck(
     await host.idle();
     check(
       "undo puts the whole line back",
-      (await read()).includes(`${original}SECOND`) === false &&
-        (await read()).includes(original) &&
-        (host.edits()?.state.text_edits?.length ?? 0) === 0,
+      (await read()) === beforePush && (host.edits()?.state.text_edits?.length ?? 0) === 0,
     );
     return;
   }
@@ -1472,10 +1471,8 @@ export async function textEditCheck(
   await host.idle();
   if (!(await settle(() => !host.edits()?.state.dirty, SETTLE_MS)))
     throw new Error("text save did not finish");
-  check(
-    "saved and reopened text matches the unsaved revision",
-    (await read()).includes(replacement),
-  );
+  // A shorter replacement such as "Item" already occurs in "Items".
+  check("saved and reopened text matches the unsaved revision", (await read()) === edited);
   if (page === 1) check("saving page two preserves page one", (await read(0)) === untouched);
   await host.activate(otherTab.id);
   await host.idle();

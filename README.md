@@ -2518,7 +2518,10 @@ including the connection's IP address and request metadata, to GitHub. Downloadi
 and installing an update requires a click, and finishing it is another: tpdf restarts only
 when asked, and asks first if an open document has unsaved changes. GitHub's handling of those requests is
 covered by its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
-When you sign with a timestamp, and only then, tpdf sends the timestamp authority you chose
+The standalone `tpdf timestamp` command sends the chosen authority a hash of the document
+and a random number. The authority sees your IP address. With `--long-term`, the command
+also requests revocation data and an archive timestamp as described below.
+When you sign with a timestamp, tpdf sends the timestamp authority you chose
 a hash of the new signature and a random number — nothing of the document — along with the
 connection's IP address; DigiCert and GlobalSign are asked over plain HTTP, because that is all
 they offer, so anybody on the network path can see that you signed something at that moment.

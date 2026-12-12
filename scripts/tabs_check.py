@@ -20,7 +20,7 @@ refusal about those glyphs rather than about growth.
 --phase textedit-push types past the room the line has and reads what the application
 does about it: a draft longer than the room has to preview rather than refuse, because
 the run after it on the line moves along; a draft of 1,000 characters has to say the
-page edge stopped it, since that run cannot move any further; applying the first one
+line cannot wrap because the next line is in the way. Applying the first draft
 has to leave both the replacement and the run it moved on the page, and the line below
 untouched. It needs testdata/textedit-push.pdf, which is the only fixture in testdata
 whose first line has a second run on it -- both runs of textedit-embedded.pdf are on
@@ -223,7 +223,10 @@ def main() -> int:
     if (args.phase == "sign") != (args.identity is not None):
         parser.error("--identity is required by --phase sign, and taken by nothing else")
     if args.timeout is None:
-        args.timeout = 900 if args.phase == "sign" else 90
+        # Leave time for cold OCR (up to 150 s in the window) in addition
+        # to the ordinary 90 s for the rest of the workflow.
+        defaults = {"sign": 900, "compare": 240, "redact-pages": 240, "recognise": 240}
+        args.timeout = defaults.get(args.phase, 90)
     if not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error("--timeout must be a positive finite number")
     if args.saved_copy:
@@ -373,10 +376,14 @@ def main() -> int:
             copies = [first, signed]
             copies.append(args.identity)
         joined = "|".join(str(copy) for copy in copies)
+        watchdog = math.ceil(args.timeout)
+        # The app starts its timer after launch. Give it time to print the
+        # startup timeline and exit before killing an unresponsive process.
+        parent_timeout = watchdog + 5
         env = dict(
             os.environ,
             TPDF_OPENCHECK=f"{args.phase}:{joined}",
-            TPDF_OPENCHECK_TIMEOUT=str(math.ceil(args.timeout)),
+            TPDF_OPENCHECK_TIMEOUT=str(watchdog),
             TPDF_SESSION_FILE=str(room / "session.json"),
         )
         if os.name == "nt":
@@ -406,9 +413,9 @@ def main() -> int:
             )
             try:
                 if args.phase == "disk-change":
-                    code = answer_rewrites(process, log, first, args.timeout)
+                    code = answer_rewrites(process, log, first, parent_timeout)
                 else:
-                    code = process.wait(timeout=args.timeout)
+                    code = process.wait(timeout=parent_timeout)
             except subprocess.TimeoutExpired:
                 if os.name == "nt":
                     subprocess.run(
@@ -1005,17 +1012,20 @@ def signed_files(directory: Path) -> bool:
     about the disk that the webview cannot see. Written by the first two
     signings, and nothing at all by the cancelled one.
     """
+    expected = {"digicert.pdf", "sectigo.pdf"}
+    found = {entry.name for entry in directory.iterdir()}
+    if found != expected:
+        print(f"[FAIL] signing outputs: expected {sorted(expected)}, found {sorted(found)}")
+        return False
     ok = True
-    for name, wanted in (("digicert.pdf", True), ("sectigo.pdf", True), ("cancelled.pdf", False)):
+    for name in sorted(expected):
         path = directory / name
-        present = path.is_file() and path.read_bytes()[:5] == b"%PDF-"
-        good = present == wanted
+        good = False
+        if path.is_file():
+            with path.open("rb") as stream:
+                good = stream.read(5) == b"%PDF-"
+        print(f"[{'OK' if good else 'FAIL'}]   {name} has a PDF header")
         ok = ok and good
-        verdict = "written" if present else "not written"
-        print(
-            f"[{'OK' if good else 'FAIL'}]   the {name} signing: {verdict}"
-            f" ({path.stat().st_size if path.exists() else 0} bytes)"
-        )
     return ok
 
 

@@ -13,7 +13,7 @@
  * a check that called the commands directly would be testing a second
  * implementation of the thing most likely to be wrong.
  *
- * Two modes, and the second carries its own control:
+ * The launch modes are listed here. The other phases exercise the open window.
  *
  * - `opened:<path>` --- a document is open once the boot settles, and it is that
  *   one. Used for every route that delivers before the frontend is listening.

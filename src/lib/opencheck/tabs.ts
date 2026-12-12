@@ -500,9 +500,12 @@ export async function tabsRotationCheck(host: OpenCheckHost, expected: string): 
     viewer.goToPage(page);
     await quiet();
     for (let turn = 1; turn <= 4; turn++) {
+      const expectedRotation = (viewer.rotation + 1) % 4;
       host.run("view.rotateClockwise");
       await host.idle();
       await quiet();
+      if (viewer.rotation !== expectedRotation)
+        throw new Error(`rotation did not apply for ${fit}, turn ${turn}`);
       const rotated = viewer.currentZoom;
       // A reader can explicitly return to the target and refit it. The
       // rotation itself must choose that same scale without this correction.
@@ -566,8 +569,13 @@ export async function tabsPositionCheck(host: OpenCheckHost, expected: string): 
       for (let round = 0; round < 2; round++) {
         await host.open(second);
         await host.idle();
+        const away = host.edits();
+        if (!away || away.doc === firstTab.id || host.path() !== second)
+          throw new Error("tab position check did not leave the first document");
         await host.activate(firstTab.id);
         await host.idle();
+        if (host.edits()?.doc !== firstTab.id || host.path() !== first)
+          throw new Error("tab position check did not return to the first document");
         await quiet();
         const after = host.viewer()!;
         const actual = { ...after.position, zoom: after.currentZoom, fit: after.fitMode };

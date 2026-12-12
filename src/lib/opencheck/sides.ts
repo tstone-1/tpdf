@@ -113,7 +113,29 @@ export async function sidesCheck(host: OpenCheckHost, expected: string): Promise
     "the reader is in the moved document",
     focusedSide() === "right" && host.edits()?.doc === c.id,
   );
-  check("one sidebar is shown, the focused document's", shownSidebars() <= 1);
+  // A fresh session starts with the sidebar hidden. Track the actual panel
+  // through a round trip so zero panels or a stale panel cannot pass.
+  host.run("view.toggleSidebar");
+  await host.idle();
+  const [rightPanel] = shownSidebars();
+  check("only the right sidebar is shown", shownSidebars().length === 1);
+  host.run("view.focusOtherSide");
+  await host.idle();
+  const leftPanels = shownSidebars();
+  check(
+    "the left document shows its own sidebar",
+    host.edits()?.doc === b.id && leftPanels.length === 1 && leftPanels[0] !== rightPanel,
+  );
+  host.run("view.focusOtherSide");
+  await host.idle();
+  const returned = shownSidebars();
+  check(
+    "the right document gets its sidebar back",
+    host.edits()?.doc === c.id && returned.length === 1 && returned[0] === rightPanel,
+  );
+  host.run("view.toggleSidebar");
+  await host.idle();
+  check("hiding the sidebar hides both panels", shownSidebars().length === 0);
   const rightViewer = host.viewer();
 
   // Focus and Paste in the same event turn, while Copy is waiting for
@@ -291,6 +313,7 @@ export async function sidesCheck(host: OpenCheckHost, expected: string): Promise
   await host.idle();
 
   report.emit("[sides] switching sides");
+  const partner = host.beside();
   host.run("view.switchSides");
   await host.idle();
   check(
@@ -299,7 +322,9 @@ export async function sidesCheck(host: OpenCheckHost, expected: string): Promise
   );
   check(
     "and rebuilds neither viewer, with the reader in the same document",
-    host.viewer() === rightViewer &&
+    partner !== null &&
+      host.beside() === partner &&
+      host.viewer() === rightViewer &&
       host.edits()?.doc === c.id &&
       focusedSide() === "left" &&
       mountedAreas() === 2,

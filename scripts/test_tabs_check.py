@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import stray
 from run_on_mac import RECEIVE, REMOTE, VOICEOVER_DRIVER, remote_path
-from tabs_check import answer_rewrites, main
+from tabs_check import answer_rewrites, main, signed_files
 
 PDF = b"%PDF-1.7\n1 0 obj\n<< >>\nendobj\ntrailer\n<< >>\n%%EOF\n"
 
@@ -54,40 +54,73 @@ sys.exit(code)
 """
 
 
-class SigningDeadline(unittest.TestCase):
-    def test_child_receives_default_and_overridden_signing_deadline(self):
+class PhaseDeadline(unittest.TestCase):
+    def test_child_and_parent_receive_phase_deadlines_and_overrides(self):
         room = tempfile.TemporaryDirectory()
         self.addCleanup(room.cleanup)
         fixture = Path(room.name) / "input.pdf"
         fixture.write_bytes(PDF)
-        for extra, seconds in [([], 900), (["--timeout", "327.5"], 327.5)]:
-            with (
-                self.subTest(seconds=seconds),
-                patch(
-                    "sys.argv",
-                    [
-                        "tabs_check.py",
-                        "test-viewer",
-                        str(fixture),
-                        "--phase",
-                        "sign",
-                        "--identity",
-                        "test-certificate",
-                        *extra,
-                    ],
-                ),
-                patch("tabs_check.subprocess.Popen") as launch,
-                patch("tabs_check.signed_files", return_value=True),
-                patch("tabs_check.report", return_value=True),
-                patch("tabs_check.check_worker_exit", return_value=True),
-            ):
-                launch.return_value.wait.return_value = 0
-                self.assertEqual(main(), 0)
-                self.assertEqual(
-                    launch.call_args.kwargs["env"]["TPDF_OPENCHECK_TIMEOUT"],
-                    "900" if not extra else "328",
-                )
-                launch.return_value.wait.assert_called_once_with(timeout=seconds)
+
+        def render(command, **kwargs):
+            Path(command[4]).write_bytes(b"picture")
+            return subprocess.CompletedProcess(command, 0)
+
+        for phase, options, seconds in [
+            ("sign", ["--identity", "test-certificate"], 900),
+            ("compare", ["--other", str(fixture)], 240),
+            ("redact-pages", [], 240),
+            ("recognise", [], 240),
+            ("tabs", [], 90),
+        ]:
+            for extra, wait, watchdog in [
+                ([], seconds, str(seconds)),
+                (["--timeout", "327.5"], 327.5, "328"),
+            ]:
+                with (
+                    self.subTest(phase=phase, wait=wait),
+                    patch(
+                        "sys.argv",
+                        [
+                            "tabs_check.py",
+                            "test-viewer",
+                            str(fixture),
+                            "--phase",
+                            phase,
+                            *options,
+                            *extra,
+                        ],
+                    ),
+                    patch("tabs_check.subprocess.Popen") as launch,
+                    patch("tabs_check.subprocess.run", side_effect=render),
+                    patch("tabs_check.scan_pdf", return_value=PDF),
+                    patch("tabs_check.signed_files", return_value=True),
+                    patch("tabs_check.recognised_files", return_value=True),
+                    patch("tabs_check.report", return_value=True),
+                    patch("tabs_check.check_worker_exit", return_value=True),
+                ):
+                    launch.return_value.wait.return_value = 0
+                    self.assertEqual(main(), 0)
+                    self.assertEqual(
+                        launch.call_args.kwargs["env"]["TPDF_OPENCHECK_TIMEOUT"], watchdog
+                    )
+                    launch.return_value.wait.assert_called_once_with(timeout=int(watchdog) + 5)
+
+
+class SignedFiles(unittest.TestCase):
+    def test_only_the_two_successful_signings_may_leave_files(self):
+        with tempfile.TemporaryDirectory() as room, contextlib.redirect_stdout(io.StringIO()):
+            directory = Path(room)
+            for name in ("digicert.pdf", "sectigo.pdf"):
+                (directory / name).write_bytes(PDF)
+            self.assertTrue(signed_files(directory))
+            for name in ("cancelled.pdf", ".stage"):
+                with self.subTest(name=name):
+                    extra = directory / name
+                    extra.touch()
+                    self.assertFalse(signed_files(directory))
+                    extra.unlink()
+            (directory / "sectigo.pdf").write_bytes(b"")
+            self.assertFalse(signed_files(directory))
 
 
 @unittest.skipUnless(sys.platform in {"darwin", "linux"}, "POSIX image lookup")

@@ -4,9 +4,8 @@
 //! each built by a sandboxed child of this process, and the written file is
 //! read back by one.
 //!
-//! The authority's root is the only root the run may trust (and with
-//! `--long-term` the signer's, which nothing here uses), so no keychain or
-//! certificate store is read.
+//! The injected roots govern timestamp acceptance. Read-back separately
+//! reports system trust for the written signatures.
 use super::test_tsa::{self, Pki, Plan, Serve};
 use super::{authority_by, plain_pdf, read_back, scratch, signs_under, tool, Answer, Report};
 use std::path::Path;
@@ -71,6 +70,7 @@ pub(super) fn adds_a_first_timestamp(report: &mut Report) {
             && said["timestamp"] == "Signature1"
             && said["archive"].is_null()
             && said["signatures"].as_array().map(Vec::len) == Some(1)
+            && said["signatures"][0]["trust"]["standing"] == "untrusted"
             && said["summary"]
                 .as_str()
                 .is_some_and(|text| text.contains("saved the result to stamped.pdf")),
@@ -91,6 +91,7 @@ pub(super) fn adds_a_first_timestamp(report: &mut Report) {
             report.check(
                 "timestamp: one document timestamp over the whole file, intact",
                 json["files"][0]["signatures"].as_array().map(Vec::len) == Some(1)
+                    && stamp["trust"]["standing"] == said["signatures"][0]["trust"]["standing"]
                     && stamp["document_timestamp"] == true
                     && stamp["covers_whole_file"] == true
                     && stamp["integrity"]["verdict"] == "intact",
@@ -104,6 +105,25 @@ pub(super) fn adds_a_first_timestamp(report: &mut Report) {
         &format!("{:?}", pki.paths()),
     );
 
+    let (code, stdout, stderr) = tool(
+        &[
+            "verify",
+            "--strict",
+            "--accept-timestamps",
+            "--json",
+            &s(&stamped),
+        ],
+        &[],
+    );
+    let strict: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_default();
+    report.check(
+        "accepting document timestamps still requires a trusted authority",
+        code == 1
+            && strict["strict_passed"] == false
+            && strict["files"][0]["signatures"][0]["trust"]["standing"] == "untrusted",
+        &format!("exit {code}: {stdout}{stderr}"),
+    );
+
     // With --long-term: one file, the timestamp then validation data and an
     // archive timestamp, as long-term on the stamped copy would add.
     let kept = dir.join("kept.pdf");
@@ -115,6 +135,8 @@ pub(super) fn adds_a_first_timestamp(report: &mut Report) {
             && said["timestamp"] == "Signature1"
             && said["archive"] == "Signature2"
             && said["signatures"].as_array().map(Vec::len) == Some(2)
+            && said["signatures"][0]["trust"]["standing"] == "untrusted"
+            && said["signatures"][1]["trust"]["standing"] == "untrusted"
             && said["summary"].as_str().is_some_and(|text| {
                 text.contains("document timestamp Signature1")
                     && text.contains("archive timestamp Signature2")
@@ -132,6 +154,10 @@ pub(super) fn adds_a_first_timestamp(report: &mut Report) {
             report.check(
                 "timestamp --long-term: the first timestamp reads good, the archive covers all",
                 signatures.as_array().map(Vec::len) == Some(2)
+                    && signatures[0]["trust"]["standing"]
+                        == said["signatures"][0]["trust"]["standing"]
+                    && signatures[1]["trust"]["standing"]
+                        == said["signatures"][1]["trust"]["standing"]
                     && signatures[0]["integrity"]["verdict"] == "intact"
                     && signatures[0]["revocation"]["standing"] == "good"
                     && signatures[1]["covers_whole_file"] == true

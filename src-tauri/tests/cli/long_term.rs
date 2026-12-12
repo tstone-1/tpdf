@@ -6,8 +6,8 @@
 //!
 //! The document is signed first by `sign --timestamp`, with the fake PKI's
 //! signer; nothing of that signing is kept but the file. Then `long-term`
-//! is given the file as anybody's: the signer's root and the authority's are
-//! the only roots it may trust, so no keychain or certificate store is read.
+//! validates against the signer's and authority's injected roots. Read-back
+//! separately reports system trust for the written signatures.
 use super::test_tsa::{self, Pki, Plan, Serve};
 use super::{
     authority_by, fixture, from_json, in_process, now, os_key, plain_pdf, read_back, scratch,
@@ -172,6 +172,8 @@ pub(super) fn adds_to_a_signed_document(report: &mut Report) {
             && said["covered"] == serde_json::json!(["Signature1"])
             && said["archive"] == "Signature2"
             && said["signatures"].as_array().map(Vec::len) == Some(2)
+            && said["signatures"][0]["trust"]["standing"] == "untrusted"
+            && said["signatures"][1]["trust"]["standing"] == "untrusted"
             && said["summary"]
                 .as_str()
                 .is_some_and(|text| text.contains("saved the result to kept.pdf")),
@@ -192,6 +194,7 @@ pub(super) fn adds_to_a_signed_document(report: &mut Report) {
             report.check(
                 "long-term: the earlier signature reads intact, its certificates good",
                 signature["document_timestamp"] == false
+                    && signature["trust"]["standing"] == said["signatures"][0]["trust"]["standing"]
                     && signature["integrity"]["verdict"] == "intact"
                     && signature["revocation"]["standing"] == "good"
                     && signature["timestamp"]["integrity"]["verdict"] == "intact"
@@ -202,6 +205,7 @@ pub(super) fn adds_to_a_signed_document(report: &mut Report) {
             report.check(
                 "long-term: an archive timestamp over the whole file follows, intact",
                 json["files"][0]["signatures"].as_array().map(Vec::len) == Some(2)
+                    && archive["trust"]["standing"] == said["signatures"][1]["trust"]["standing"]
                     && archive["document_timestamp"] == true
                     && archive["covers_whole_file"] == true
                     && archive["timestamp"]["integrity"]["verdict"] == "intact",

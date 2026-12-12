@@ -731,7 +731,7 @@ cargo **feature**, not by the profile. Both are in `docs/TRAPS.md`.
   names a secret or an environment and uses `Swatinem/rust-cache`, or uses `actions/cache`
   without comparing a recorded digest, and holds `SSIGN_REV` and `SSIGN_SHA256` equal in
   `release.yml` and `sign-rehearsal.yml`.
-- `scripts/window_checks.py` runs every window check against one checks build, and
+- `scripts/window_checks.py` runs the release subset against one checks build, and
   `scripts/installed_check.py` runs the Windows installer and uses what it installed. Both
   need a desktop and are release steps, not gates (`BUILD.md`, *Cutting a release*, steps 5
   and 8).
