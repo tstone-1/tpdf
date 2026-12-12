@@ -2,6 +2,47 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.4 verification and publication, 2026-12-12.** The stable tag points to
+`d2dd0406`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/49016344793)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/49016344762)
+passed on that commit. A maintenance release: routine dependency updates and the window,
+timestamp and completion checks committed since 26.12.3. `cargo update` with no `-p` exited
+101 in both lockfiles, because `ecdsa` 0.17.0 is yanked and the locked 0.17.1 is inside the
+three-day publish age; the by-name update took the rest (`BUILD.md` step 1).
+
+All 47 local gates passed on the release tree. `check_windows.py` first failed in
+`aws-lc-sys`: the splatted MSVC `emmintrin.h` came ahead of clang's, so `__m128i` was a union.
+With the headers passed by `-idirafter` it passed. `aws-lc-rs` came in with 26.12.3, whose
+record names no run of it. The threat model needed no change: no code it describes moved.
+Mutations: Rust selected none (`--near` and `--since v26.12.3`), because only tests changed
+in Rust; frontend 1 of 1; Python 70 of 70.
+
+**Window checks did not pass, and the tagged 26.12.3 tree fails them the same way today.**
+On TEENYWEENY 16 of 19: the three *marks on ...* phases each failed *a region dragged out is
+copied* with `Write permission denied` from the clipboard. Alone, they failed again, and the
+26.12.3 tree also failed there in a control run. WebView2 on that machine moved from 158 to
+159 on 2026-12-11 19:43. On the Mac mini the first phase, `viewer`, stopped after opening its
+document until the 840 s limit, twice, and the 26.12.3 tree did the same. `BACKLOG.md` has
+both. NVDA heard 11 of 11. The installed check passed 26 of 26 on TEENYWEENY with the signed
+installer from the draft, not with a local build.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/49022542264) skipped its
+gates because CI had passed the commit, and built all four legs. `publish_release.py` passed
+the four packaged API checks and published 13 assets. `latest.json`, the `-setup.exe` and
+the `.dmg` answer HTTP 200, and `latest.json` offers 26.12.4. Updating from 26.12.3 passed
+18 of 18 on TEENYWEENY (first launch offered the update). On the Mac mini it passed 11 of 12
+twice: the update installed, the bundle came back as 26.12.4 and notarized, and *the document
+is open again* failed, as the window checks there did.
+
+`local/post_publish.py` uploaded the Store installer mirror, which answers HTTP 200 with the
+release digest. The Store's `POST /packages/commit` timed out after 120 s on the client side
+while Partner Center went on with the upload, and the next run then read the state as done.
+The draft became ready, and submission 1152921505702689844 was made directly; it is in review.
+The snap workflow ([run 49029559875](https://github.com/tstone-1/tpdf/actions/runs/49029559875))
+published 26.12.4 to `latest/stable` on both architectures, the Homebrew cask is at 26.12.4
+(`brew audit --online` and `brew livecheck` clean), and winget update
+[#504813](https://github.com/microsoft/winget-pkgs/pull/504813) is open.
+
 **26.12.3 verification and publication, 2026-12-11.** The stable tag points to
 `5778826c`. [CI](https://github.com/tstone-1/tpdf/actions/runs/48797030495) and the
 [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/48797030562)
