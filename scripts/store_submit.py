@@ -168,7 +168,17 @@ def submit(store: Store, url: str, sha256: str) -> None:
     else:
         store.call("PATCH", f"/packages/{package['packageId']}", {"packageUrl": url})
         print(f"[OK] package {package['packageId']} now points at {url}")
-    store.call("POST", "/packages/commit")
+    try:
+        store.call("POST", "/packages/commit")
+    except (TimeoutError, urllib.error.URLError) as e:
+        # 26.12.4: this call timed out after 120 s on our side while Partner Center went
+        # on with the commit, and the run died between the package change and the
+        # submission, leaving a state `post_publish.py --check` reads as published.
+        # The readiness poll below is the real signal, so a client-side timeout falls
+        # through to it. An HTTP error is a Refused from call() and still stops here.
+        if isinstance(e, urllib.error.URLError) and not isinstance(e.reason, TimeoutError):
+            raise Refused(f"POST /packages/commit: {e.reason}")
+        print("[..] the commit call timed out on our side; waiting for the draft instead")
     deadline = time.monotonic() + 1800
     while not store.draft().get("isReady"):
         if time.monotonic() > deadline:
