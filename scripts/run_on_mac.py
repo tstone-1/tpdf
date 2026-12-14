@@ -373,7 +373,7 @@ def remote(args: argparse.Namespace, sha: str, capture: str, run_id: str) -> str
     else:
         job = f'python3 scripts/window_checks.py "$app/Contents/MacOS/tpdf" {only}'
         show = (
-            "grep -E '^\\[FAIL\\]|\\[NOTE\\]|not made' \"$run/checks.log\"\n"
+            "grep -E '^\\[FAIL\\]|^\\[viewer( |\\])|\\[NOTE\\]|not made' \"$run/checks.log\"\n"
             "sed -n '/^=== summary/,$p' \"$run/checks.log\" | grep -v '^EXIT'"
         )
     phase_input = PurePosixPath(args.phase[1]) if args.phase else None

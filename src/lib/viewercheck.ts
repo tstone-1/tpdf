@@ -96,8 +96,18 @@ export async function runViewerCheckIfRequested(): Promise<boolean> {
   return true;
 }
 
+// Emit before each wait. Even the deadline in eventually() needs another
+// animation frame, which WebKit may never deliver to a covered window.
+function progress(step: string): void {
+  const text = `[viewer ${new Date().toISOString()}] ${step}; page=${document.visibilityState} focused=${document.hasFocus()}`;
+  // Don't add an IPC round trip to the frame loop being measured.
+  void invoke("spike_print", { text }).catch(console.error);
+}
+
 async function run(path: string): Promise<void> {
+  progress("waiting for open_document reply");
   const doc = await invoke<DocumentInfo>("open_document", { path });
+  progress("open_document returned; building the page and sidebar");
   const page = doc.pages[0];
   if (!page) throw new Error("document reports no pages");
 
@@ -235,6 +245,7 @@ async function run(path: string): Promise<void> {
     onTab: (tab) => tabsSeen.push(tab),
   });
 
+  progress("sidebar ready; constructing Viewer");
   const viewer = new Viewer(root, {
     doc: doc.id,
     pageCount: doc.page_count,
@@ -244,6 +255,7 @@ async function run(path: string): Promise<void> {
     onStatus: (next) => {
       seen.status = next;
       seen.updates += 1;
+      if (seen.updates === 1) progress(`first viewer status: pending=${next.pending} ${pct()}`);
       // The wiring the yield depends on, taken from `App.svelte` rather than
       // invented here: without this line the strip never learns the viewer is
       // busy and the check below would be testing a mechanism nothing drives.
@@ -275,6 +287,9 @@ async function run(path: string): Promise<void> {
   // The constructor sizes itself against a root the layout has not reached, so
   // the real fit-width arrives through the ResizeObserver. Nothing below means
   // anything until that has happened.
+  const state = () =>
+    `updates=${seen.updates} pending=${seen.status?.pending ?? "unknown"} ${pct()}`;
+  progress(`waiting for fit-width (85-100% after layout); ${state()}`);
   if (
     !(await eventually(
       "fits the page to the window",
@@ -293,13 +308,16 @@ async function run(path: string): Promise<void> {
   // check below would pass on nothing.
   check("runs a frame loop while working", !viewer.idle, `idle=${viewer.idle}`);
 
+  progress(`fit-width reached; waiting for first screen >=99.9% sharp; ${state()}`);
   await eventually("covers the first screen", covered, pct);
+  progress(`waiting for the frame loop to stop; ${state()}`);
   await eventually(
     "stops the frame loop when settled",
     () => viewer.idle,
     () => "loop stopped",
   );
 
+  progress(`starting wheel scroll; idle=${viewer.idle} ${state()}`);
   const before = viewer.offset;
   wheel(root, 400);
   check(

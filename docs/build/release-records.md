@@ -22,9 +22,11 @@ On TEENYWEENY 16 of 19: the three *marks on ...* phases each failed *a region dr
 copied* with `Write permission denied` from the clipboard. Alone, they failed again, and the
 26.12.3 tree also failed there in a control run. WebView2 on that machine moved from 158 to
 159 on 2026-12-11 19:43. On the Mac mini the first phase, `viewer`, stopped after opening its
-document until the 840 s limit, twice, and the 26.12.3 tree did the same. `BACKLOG.md` tracks
-the viewer stall. See `docs/TRAPS.md`, *WebView2 can refuse a synthetic region copy even in
-the foreground*, for the Windows follow-up. NVDA heard 11 of 11. The installed check passed
+document until the 840 s limit, twice, and the 26.12.3 tree did the same. All three logs
+show the fit and frame-loop checks passed before the wait for first-screen coverage.
+See `docs/TRAPS.md`, *A hidden viewer can pass the layout check before WebKit delivers a frame*
+and *WebView2 can refuse a synthetic region copy even in the foreground*, for the follow-up.
+NVDA heard 11 of 11. The installed check passed
 26 of 26 checks on the Windows build host with the signed installer from the draft.
 
 The [release run](https://github.com/tstone-1/tpdf/actions/runs/49022542264) skipped its

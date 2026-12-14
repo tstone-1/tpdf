@@ -607,6 +607,48 @@ pub(crate) fn env_list<T: std::str::FromStr>(name: &str, default: Vec<T>) -> Vec
     }
 }
 
+// Only the viewer check retains a handle. A watchdog can expire before
+// setup even gets as far as creating the window.
+#[cfg(target_os = "macos")]
+static VIEWER_WINDOW: std::sync::OnceLock<tauri::WebviewWindow> = std::sync::OnceLock::new();
+
+#[cfg(target_os = "macos")]
+fn viewer_window_snapshot() -> String {
+    use objc2_app_kit::{NSWindow, NSWindowOcclusionState};
+
+    let Some(webview) = VIEWER_WINDOW.get() else {
+        return "unknown (window not registered)".into();
+    };
+    let (send, receive) = std::sync::mpsc::channel();
+    // Neither scheduling nor reading AppKit may hold up the watchdog if
+    // the event loop itself is stuck. Only touch the NSWindow on its thread.
+    let _ = std::thread::Builder::new().spawn(move || {
+        let _ = webview.run_on_main_thread(move || {
+            let Ok(raw) = webview.ns_window() else {
+                return;
+            };
+            // SAFETY: Tauri owns the live main window for this main-thread callback.
+            let window = unsafe { &*raw.cast::<NSWindow>() };
+            let visible = window.occlusionState().contains(NSWindowOcclusionState::Visible);
+            let _ = send.send(format!(
+                "at {:.1} ms: visiblePixels={visible} orderedIn={} minimized={} activeSpace={} key={}",
+                startup::since_process_start_ms(),
+                window.isVisible(),
+                window.isMiniaturized(),
+                window.isOnActiveSpace(),
+                window.isKeyWindow(),
+            ));
+        });
+    });
+    match receive.recv_timeout(std::time::Duration::from_secs(1)) {
+        Ok(state) => state,
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+            "unknown (AppKit did not answer within 1 s)".into()
+        }
+        Err(_) => "unknown (window unavailable)".into(),
+    }
+}
+
 /// Kills the process if an automated spike run has not finished in time.
 ///
 /// Every automated run ends by calling `spike_exit` from the webview, so a
@@ -643,7 +685,14 @@ fn start_watchdog() {
     std::thread::Builder::new()
         .name("tpdf-watchdog".into())
         .spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(seconds));
+            let budget = std::time::Duration::from_secs(seconds);
+            let started = std::time::Instant::now();
+            #[cfg(target_os = "macos")]
+            if seconds > 0 && std::env::var_os("TPDF_VIEWERCHECK").is_some() {
+                std::thread::sleep(budget - std::time::Duration::from_secs(1));
+                eprintln!("[viewer] AppKit window {}", viewer_window_snapshot());
+            }
+            std::thread::sleep(budget.saturating_sub(started.elapsed()));
             eprintln!("[FAIL] spike run did not finish within {seconds} s. Reached:");
             let marks = startup::timeline();
             for (name, at) in &marks {
@@ -1044,6 +1093,10 @@ pub fn run() {
             // is how the dark window gets looked at without changing a setting
             // on the machine that takes the pictures. Any other value is ignored.
             if let Some(window) = app.get_webview_window("main") {
+                #[cfg(target_os = "macos")]
+                if std::env::var_os("TPDF_VIEWERCHECK").is_some() {
+                    let _ = VIEWER_WINDOW.set(window.clone());
+                }
                 #[cfg(target_os = "macos")]
                 if mode == ShellMode::Config && std::env::var_os("TPDF_WINDOW_SIZE").is_none() {
                     let mut path = commands::session::session_file(app.handle()).into_os_string();

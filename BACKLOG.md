@@ -15,15 +15,6 @@ no default is there. Left:
   (2.14.1 does; 3.0 is alpha). `BUILD.md` step 1 allows a new updater only in a release that
   runs step 12 on it before the tag.
 
-## Viewer check stalls on the Mac mini
-
-On 2026-12-12 the Mac mini's window checks stopped at the first phase: `viewer_check.py` opened
-its document (*document open complete* at about 1.4 s) and then printed nothing until its
-840 s limit, twice on the 26.12.4 tree and once on the tagged 26.12.3 tree, which had passed
-19 of 19 there on 2026-12-11. The session was not locked and no other tpdf was running; what
-stops the page there is not known. That is the shape of the trap *A browser window left
-covering the second Mac's screen made the open check hang on every tree*.
-
 ## Review recommendations, 2026-12-12
 
 Value ranks the expected benefit against the work involved, from 5 (highest)

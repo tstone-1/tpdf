@@ -28,6 +28,7 @@ import run_on_mac
 import run_on_windows as windows
 import session_check
 import stray
+import viewer_check
 import win_modules
 
 
@@ -161,6 +162,72 @@ class ReviewCoverage(unittest.TestCase):
 
 
 class Observations(unittest.TestCase):
+    def test_viewer_progress_is_live_and_preserves_the_validation_transcript(self):
+        stream = io.StringIO()
+        line = "[viewer] layout\n"
+        result = line + "Größe\n[OK] rendered\n"
+        prefix = line.replace("\n", "\r\n").encode() + b"Gr\xc3"
+
+        with patch("subprocess.Popen") as launch, redirect_stdout(stream):
+            app = launch.return_value
+
+            def read(*, timeout):
+                self.assertLessEqual(timeout, 2)
+                if app.communicate.call_count <= 2:
+                    raise subprocess.TimeoutExpired("viewer", 2, output=prefix)
+                self.assertEqual(stream.getvalue(), line)
+                return result, "watchdog"
+
+            app.communicate.side_effect = read
+            self.assertEqual(viewer_check._read_viewer(app, 20), (result, "watchdog"))
+        self.assertEqual(stream.getvalue(), result)
+
+    def test_viewer_timeout_preserves_partial_line_and_original_deadline(self):
+        stream = io.StringIO()
+        with patch("subprocess.Popen") as launch, redirect_stdout(stream):
+            app = launch.return_value
+            app.communicate.side_effect = [
+                subprocess.TimeoutExpired("viewer", 2, output=b"layout\nre"),
+                subprocess.TimeoutExpired("viewer", 1, output=b"layout\nrender"),
+            ]
+            with (
+                patch.object(viewer_check.time, "monotonic", side_effect=[0, 0, 2, 2]),
+                self.assertRaises(subprocess.TimeoutExpired),
+            ):
+                viewer_check._read_viewer(app, 3)
+            self.assertEqual(app.communicate.call_args.kwargs["timeout"], 1)
+        self.assertEqual(stream.getvalue(), "layout\nrender")
+
+    def test_only_a_live_hidden_viewer_gets_one_focus_request(self):
+        bundle = Path("tpdf Checks.app")
+        hidden = b"[viewer 1] page=hidden\n"
+        visible = b"[viewer 2] page=visible\n"
+        for output, code, target, expected in (
+            (hidden, None, bundle, 1),
+            (hidden + visible, None, bundle, 0),
+            (hidden, 0, bundle, 0),
+            (hidden, None, None, 0),
+        ):
+            with (
+                self.subTest(output=output, code=code, target=target),
+                patch("subprocess.Popen") as launch,
+                patch("subprocess.run") as request,
+                redirect_stdout(io.StringIO()),
+            ):
+                app = launch.return_value
+                app.poll.return_value = code
+                app.communicate.side_effect = [
+                    subprocess.TimeoutExpired("viewer", 2, output=output),
+                    subprocess.TimeoutExpired("viewer", 2, output=output * 2),
+                    (output.decode() * 2, ""),
+                ]
+                viewer_check._read_viewer(app, 20, bundle=target)
+                self.assertEqual(request.call_count, expected)
+                if expected:
+                    self.assertEqual(
+                        request.call_args.args[0], ["/usr/bin/open", "-a", str(bundle)]
+                    )
+
     def test_uninstall_preserves_recovery_files_until_the_installation_is_gone(self):
         for registered, payload, code in [(True, False, 7), (False, True, 0), (False, False, 0)]:
             with (

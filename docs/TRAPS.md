@@ -786,6 +786,7 @@ hop through the index.
 - `-o --force` failed once with Access is denied in the full suite, and passed three times alone
 - `check_linux.py` cannot run from a `git worktree`, and two runs of it share one ref and one clone
 - A browser window left covering the second Mac's screen made the open check hang on every tree
+- A hidden viewer can pass the layout check before WebKit delivers a frame
 - A key pressed at a machine running the window checks moved the open check's page
 - Driving NVDA from a script: three mistakes in the driver read as tpdf defects first
 - VoiceOver answers AppleScript from an SSH session and times out for a launchd job
@@ -27599,6 +27600,34 @@ the same reason.
 Run it from the main checkout, one run at a time. Work in a second worktree is checked for
 Linux by applying its diff to a WSL clone of its own and running the gate there
 (`python3 scripts/gates.py --gate clippy`), or after it is merged.
+
+### A hidden viewer can pass the layout check before WebKit delivers a frame
+
+The three macOS viewer timeouts on 2026-12-12 ended their native timelines at
+`document open complete`. The checks on stdout had already passed fit-width and
+`runs a frame loop while working`. The latter asserts `!viewer.idle`. It can
+pass before the first status update. The next check waits for 99.9% sharp
+coverage. Its 30 s deadline is itself checked on animation frames.
+
+On 2026-12-14 WebKit reported `page=hidden` with zero updates at that wait.
+Bringing the window forward after 94 s produced the first status immediately
+and 100% coverage 75 ms later. The WindowServer list had shown the window
+on screen. A separate 8 s watchdog run showed AppKit's `visiblePixels=false`
+despite `orderedIn=true`, `minimized=false` and `activeSpace=true`. The older
+logs cannot establish what obscured the page or whether another app did.
+
+For a control, set `TPDF_VIEWERCHECK_TIMEOUT=8` and run `scripts/viewer_check.py`
+directly on the checks bundle and `testdata/text-heavy.pdf`. The watchdog
+samples AppKit in its final second independently of WebKit. An unanswered
+main-thread request leaves visibility unknown. The Python driver relays
+complete lines every two seconds while preserving the original transcript.
+
+The release suite passes `--raise-if-hidden`. On macOS this asks Launch Services
+once for the running bundle by path if the last page report says hidden.
+`TPDF_RAISE=1` alone left the page hidden, and System Events could itself
+stall. Compare the next page report and the first status, not the exit
+code of the activation request. The release viewer phase passed 409/409 in
+18 s on the same host after activation.
 
 ### A browser window left covering the second Mac's screen made the open check hang on every tree
 

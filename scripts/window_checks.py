@@ -43,7 +43,7 @@ SIGNED = "testdata/incr-signed.pdf"
 # Name, script, fixture, further arguments. A name is what `--only` matches and
 # what the summary prints; the fixture is checked for before the script starts.
 CHECKS: list[tuple[str, str, str, list[str]]] = [
-    ("viewer", "viewer_check.py", TEXT, ["--signed", SIGNED]),
+    ("viewer", "viewer_check.py", TEXT, ["--signed", SIGNED, "--raise-if-hidden"]),
     ("marks on links", "mark_check.py", "testdata/links.pdf", []),
     ("marks on text", "mark_check.py", TEXT, []),
     # One embedded file: *Save an attachment* saves it with no question.

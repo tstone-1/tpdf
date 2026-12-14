@@ -13,8 +13,9 @@ It does not require a *release* build -- it asserts behaviour rather than timing
 it, so a debug binary is only slower -- but it does require a **bundle**. A raw
 `cargo build` executable opens a window and never runs a line of JavaScript,
 because WKWebView needs the bundle identity; the failure is a blank window, no
-error, and no output at all. Build with `npm run tauri build -- --bundles app`
-and point this at `target/release/bundle/macos/tpdf.app/Contents/MacOS/tpdf`.
+error, and no output at all. Build with
+`npm run tauri build -- --config src-tauri/tauri.checks.conf.json --bundles app`
+and point this at `src-tauri/target/release/bundle/macos/tpdf Checks.app/Contents/MacOS/tpdf`.
 (The earlier wording here said only "does not require a release bundle", which
 is true and cost an afternoon.)
 
@@ -39,6 +40,7 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 
 from harness_launch import outcome_of
 from live_output import stream_results
@@ -261,6 +263,51 @@ def _validation_self_test() -> bool:
     return ok
 
 
+def _read_viewer(
+    process: subprocess.Popen[str], timeout: float, *, bundle: Path | None = None
+) -> tuple[str, str]:
+    """Relay complete lines during a macOS run, keeping the transcript for validation."""
+    deadline = time.monotonic() + timeout
+    sent = 0
+    lines = 0
+    while True:
+        remaining = max(0.0, deadline - time.monotonic())
+        try:
+            out, err = process.communicate(timeout=min(2.0, remaining))
+        except subprocess.TimeoutExpired as expired:
+            # POSIX communicate retries return cumulative bytes. A UTF-8
+            # character may straddle reads. Only release complete lines.
+            raw = expired.stdout or b""
+            end = raw.rfind(b"\n") + 1
+            if remaining <= 2.0 or time.monotonic() >= deadline:
+                print(raw[sent:].decode("utf-8", "replace"), end="")
+                raise
+            if end > sent:
+                chunk = raw[sent:end].replace(b"\r\n", b"\n")
+                print(chunk.decode("utf-8", "replace"), end="", flush=True)
+                sent = end
+                lines = raw[:sent].count(b"\n")
+                if bundle is not None:
+                    steps = [line for line in chunk.splitlines() if line.startswith(b"[viewer ")]
+                    if steps and b"page=hidden" in steps[-1] and process.poll() is None:
+                        # Ask Launch Services for the running checks bundle by
+                        # full path. Never activate the installed app by name.
+                        print(f"[viewer] hidden page: requesting focus for pid {process.pid}")
+                        try:
+                            subprocess.run(
+                                ["/usr/bin/open", "-a", str(bundle)],
+                                check=True,
+                                timeout=min(3.0, max(0.0, deadline - time.monotonic())),
+                            )
+                        except (OSError, subprocess.SubprocessError) as error:
+                            print(f"[viewer] focus request failed: {error}")
+                        bundle = None
+        else:
+            # Text mode normalises CRLF at EOF. Count lines, not bytes.
+            print(out.split("\n", lines)[-1], end="")
+            return out, err
+
+
 def main() -> int:
     # Before anything prints: a redirected run is block-buffered otherwise,
     # and then a partial transcript is an empty file. See `live_output`.
@@ -275,12 +322,15 @@ def main() -> int:
     parser.add_argument("pdf")
     # 300 s was marginal and produced an intermittent failure that looked like a
     # hang: `vector-multi` renders twelve A0 pages and measured 276 s, i.e. it
-    # passed or timed out depending on the machine's mood. A timeout is not a
-    # useful signal here --- nothing in this check can wedge quietly, and every
-    # real failure prints a `[FAIL]` line --- so the bound exists only to stop an
-    # unattended run hanging forever, and belongs well clear of the slowest
-    # corpus rather than next to it.
+    # passed or timed out depending on the machine's mood. Keep this above
+    # the slowest corpus. A suspended animation frame also suspends the
+    # viewer's own 30-second checks, so the native watchdog must fire first.
     parser.add_argument("--timeout", type=float, default=900.0)
+    parser.add_argument(
+        "--raise-if-hidden",
+        action="store_true",
+        help="on macOS, activate this test once if WebKit reports a hidden page",
+    )
     parser.add_argument(
         "--signed", metavar="PDF", help="a document whose signer this computer does not trust"
     )
@@ -289,6 +339,12 @@ def main() -> int:
     # which is how a shell on Windows completes it, is refused by CreateProcess
     # with "The system cannot find the file specified" before anything starts.
     args.binary = os.path.abspath(args.binary)
+    bundle = None
+    if sys.platform == "darwin" and args.raise_if_hidden:
+        executable = Path(args.binary)
+        bundle = executable.parent.parent.parent
+        if bundle.suffix != ".app" or executable.parent != bundle / "Contents" / "MacOS":
+            parser.error("--raise-if-hidden requires an executable inside a macOS app bundle")
 
     if not require_visible_session():
         return 1
@@ -395,7 +451,11 @@ def main() -> int:
     watcher = _watch_modules(process)
 
     try:
-        stdout, stderr = process.communicate(timeout=args.timeout)
+        if sys.platform == "darwin":
+            stdout, stderr = _read_viewer(process, args.timeout, bundle=bundle)
+        else:
+            stdout, stderr = process.communicate(timeout=args.timeout)
+            print(stdout, end="")
         completed = subprocess.CompletedProcess([args.binary], process.returncode, stdout, stderr)
     except subprocess.TimeoutExpired as expired:
         # Diagnosed *before* the kill, because the observable is the live
@@ -432,13 +492,13 @@ def main() -> int:
         partial = expired.stdout or b""
         if isinstance(partial, bytes):
             partial = partial.decode("utf-8", "replace")
-        print(partial, end="")
+        if sys.platform != "darwin":
+            print(partial, end="")
         done = partial.count("[OK]") + partial.count("[FAIL]") + partial.count("[SKIP]")
         print(f"[FAIL] run timed out after {args.timeout:.0f}s, {done} checks in", file=sys.stderr)
         print(f"[FAIL] {silence}", file=sys.stderr)
         return 1
 
-    print(completed.stdout, end="")
     if completed.returncode != 0:
         print(completed.stderr, end="", file=sys.stderr)
         print(f"[FAIL] exit {completed.returncode}", file=sys.stderr)
