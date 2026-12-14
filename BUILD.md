@@ -1506,8 +1506,14 @@ starts at 0 and increments within the month.
    git -C "$W" checkout --detach "$(git rev-parse HEAD)"   # afterwards
    rsync -ac --delete vendor/pdfium/ "$W/vendor/pdfium/" && rsync -a testdata/ "$W/testdata/"
    (cd "$W" && npm ci --ignore-scripts)
+   (cd "$W" && npm run build)                     # dist/ and its sourcemaps, for `notices`
    (cd "$W" && python3 scripts/mutate_rust.py --near <last tag>)
    ```
+
+   `npm run build` is there for `mutate_python.py`, whose control run starts with every
+   gate: `notices` reads the shipped npm packages from `dist/`'s sourcemaps, which git does
+   not carry, so without it the table stops before its first row with *gate 'notices' is
+   already red on a clean tree* (26.12.5, 2026-12-14).
 
    Mirror the generated PDFium directory exactly. Old license files change the notices,
    and archive members from different builds can share a size and modification time.

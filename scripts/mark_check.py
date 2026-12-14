@@ -129,7 +129,15 @@ def launch(binary: str, pdf: str, timeout: float) -> tuple[int, str]:
     # A scratch path for the region the check saves as a picture, removed
     # with its directory after the run: the webview has no file system to put
     # one in (`viewercheck_scratch`).
-    with tempfile.TemporaryDirectory(prefix="tpdf-markcheck-") as scratch:
+    #
+    # `ignore_cleanup_errors` for `open_check.py`'s reason: on Windows the app's
+    # stdout goes to `marks.log` in here and its render workers inherit that
+    # handle, so the file can still be locked a moment after the app exits.
+    # Without it a run on TEENYWEENY (26.12.5, 2026-12-14) ended in a
+    # `PermissionError: [WinError 32]` traceback, with no result read at all.
+    with tempfile.TemporaryDirectory(
+        prefix="tpdf-markcheck-", ignore_cleanup_errors=True
+    ) as scratch:
         env = dict(
             os.environ,
             TPDF_MARKCHECK=str(ICON),
