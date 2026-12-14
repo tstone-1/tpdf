@@ -15,6 +15,25 @@ no default is there. Left:
   (2.14.1 does; 3.0 is alpha). `BUILD.md` step 1 allows a new updater only in a release that
   runs step 12 on it before the tag.
 
+## Inherited WebView2 settings on Windows
+
+A program that opens a document in tpdf passes on its environment, and WebView2 honours
+`WEBVIEW2_USER_DATA_FOLDER` over the folder Tauri names (`docs/TRAPS.md`, *A program that
+opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebView2*).
+26.12.5 closes the window when that WebView2 is ended. Left:
+
+- measure whether tpdf honours an inherited `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`. A
+  `--remote-debugging-port` in it would open the page, and through it the Tauri commands, to
+  any local process. This is the part with a security cost, and it is unmeasured;
+- remove both variables at startup in a normal Windows build, before the web view exists.
+  A checks build keeps them: `webview_lost_check.py` and `tabs_check.py` set them on purpose;
+- a check that starts tpdf with a foreign folder and holds three things: tpdf's own
+  `EBWebView` folder is the one in use, the foreign folder is unchanged, and a `localStorage`
+  setting survives a restart. Until then such a session reads default settings and writes
+  them into the other program's folder, where a second Tauri app shares the
+  `tauri.localhost` origin;
+- a folder set by Windows policy is left alone. That is the administrator's decision.
+
 ## Review recommendations, 2026-12-12
 
 Value ranks the expected benefit against the work involved, from 5 (highest)
