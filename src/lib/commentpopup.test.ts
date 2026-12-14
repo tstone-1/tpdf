@@ -306,6 +306,48 @@ describe("CommentPopup", () => {
     expect(drawn(note)).toEqual([134, 200]);
   });
 
+  /** The line from the note to its mark, with the style the fake DOM stores. */
+  function lead(note: CommentPopup): Record<string, string> {
+    return note.leadNode!.style as unknown as Record<string, string>;
+  }
+
+  it("draws a line from the mark to the note's nearest edge", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    // The mark ends at 124, the note opens 10 to its right at 134, level with
+    // the mark's top: a level line 10 long from the mark's edge.
+    expect(lead(note).display).toBe("block");
+    expect([lead(note).left, lead(note).top, lead(note).width]).toEqual(["124px", "200px", "10px"]);
+    expect(lead(note).transform).toBe("rotate(0rad)");
+  });
+
+  it("follows the note when it is dragged", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    drag(note, [0, 300]);
+    // The note's top left is now at (134, 500); the line runs from the mark's
+    // foot to it, going down and to the right.
+    expect(lead(note).display).toBe("block");
+    expect([lead(note).left, lead(note).top]).toEqual(["124px", "224px"]);
+    expect(lead(note).transform).not.toBe("rotate(0rad)");
+  });
+
+  it("draws no line where the note sits on its mark, and none once it closes", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor({ left: 100, right: 700 }), false);
+    // Opened under the wide mark at (100, 234); dragged up 30 its top is at
+    // 204, inside the mark's 200 to 224, and nothing is left to connect.
+    expect(drawn(note)).toEqual([100, 234]);
+    expect(lead(note).display).toBe("block");
+    drag(note, [0, -30]);
+    expect(lead(note).display).toBe("none");
+
+    note.show(comment({ id: 1 }), [], anchor(), false);
+    expect(lead(note).display).toBe("block");
+    note.hide();
+    expect(lead(note).display).toBe("none");
+  });
+
   it("closes on its own button", () => {
     const note = popup();
     note.show(comment({ id: 0 }), [], anchor(), false);

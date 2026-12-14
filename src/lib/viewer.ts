@@ -60,7 +60,7 @@ import type { TileSource } from "./tiles";
 import type { GraphicRequest } from "./graphicexport";
 import type { SourceRect } from "./forward";
 import type { Painted } from "./comparison";
-import { CommentPopup } from "./commentpopup";
+import { CommentNotes } from "./commentnotes";
 import { intoCrop, outOfCrop, pageGeometry, uncropped, type CropGeometry } from "./crop";
 import {
   boxQuad,
@@ -1583,8 +1583,8 @@ export class Viewer {
   private shownRegion: { page: PageId; rect: [number, number, number, number] } | null = null;
   /** The ring over {@link shownRegion}. {@link ring}'s twin, for a place that is not a link. */
   private readonly regionRing: HTMLElement;
-  /** The note shown on the page, built once and reused. */
-  private readonly popup: CommentPopup;
+  /** The comment notes open on the page, as many as the reader opened. */
+  private readonly notes: CommentNotes;
   private readonly markNote: MarkPopup;
   /**
    * What is being typed in {@link markNote}, for {@link paintMarks} to draw in
@@ -2031,8 +2031,12 @@ export class Viewer {
     // `aria-hidden`, and a dialog inside it would be unreachable by a screen
     // reader --- which is the one reader who cannot see the mark it is anchored
     // to either.
-    this.popup = new CommentPopup(root, {
-      onClose: (restoreFocus) => this.closeComment(restoreFocus),
+    this.notes = new CommentNotes(root, {
+      onFront: (id) => this.opts.onComment?.(id),
+      // A hidden editor must give the scrolling keys back to the page.
+      onClosed: (restoreFocus) => {
+        if (restoreFocus) this.root.focus();
+      },
       onRewrite: (comment, body, ...style) => this.opts.onCommentEdit?.(comment, body, ...style),
       onReply: (comment, body, ...style) => this.opts.onCommentReply?.(comment, body, ...style),
       onDiscard: (comment) => this.opts.onCommentDelete?.(comment),
@@ -2632,7 +2636,7 @@ export class Viewer {
     // model behind this viewer is going away with it --- the text would be sent
     // to a handle nobody holds. The comment popup needed this the day it learned
     // to commit; before that its `hide` had nothing to suppress.
-    this.popup.hide(false);
+    this.notes.closeAll(false);
     this.markNote.hide(false);
     this.clearLinkFocus();
     clearTimeout(this.retryTimer);
@@ -4331,7 +4335,7 @@ export class Viewer {
         this.cropDrawing
       ) {
         this.cancelDraw();
-      } else if (this.popup.openId !== null) this.closeComment();
+      } else if (this.notes.openId !== null) this.closeFrontComment();
       else if (this.markNote.openId !== null) this.closeMark();
       else if (this.focusedLink) this.clearLinkFocus();
       else if (this.selection) this.clearSelection();
@@ -4436,10 +4440,14 @@ export class Viewer {
    */
   setComments(items: readonly Comment[]): void {
     this.commentItems = items;
-    const id = this.popup.openId;
-    if (id === null) return;
-    const open = items.find((item) => item.id === id);
-    if (!open) {
+    for (const note of [...this.notes.open]) {
+      const id = note.openId;
+      if (id === null) continue;
+      const open = items.find((item) => item.id === id);
+      if (open) {
+        if (!note.editing) note.show(open, this.repliesTo(id), this.anchorFor(open), false);
+        continue;
+      }
       // The open note is not in the new list --- a different document, or a
       // reload. Closing it is the only honest option: leaving it up would
       // attribute somebody's words to a page that does not have them.
@@ -4449,10 +4457,7 @@ export class Viewer {
       // more, so sending its text would name an object the reader is no longer
       // looking at. The reader loses what they typed, and that is the smaller
       // harm --- the alternative writes it somewhere they did not mean.
-      this.popup.hide(false);
-      this.opts.onComment?.(null);
-    } else if (!this.popup.editing) {
-      this.popup.show(open, this.repliesTo(id), this.anchorFor(open), false);
+      this.notes.close(note, false);
     }
   }
 
@@ -4849,19 +4854,29 @@ export class Viewer {
     this.opts.onNavigate?.();
   }
 
-  /** The comment whose note is open, or -1. For the check harness. */
+  /** The comment whose note is in front, or -1. For the check harness. */
   get commentOpen(): number {
-    return this.popup.openId ?? -1;
+    return this.notes.openId ?? -1;
   }
 
-  /** What the open note says. For the check harness. */
+  /** Every comment with a note open, the one in front last. For the check harness. */
+  get commentsOpen(): number[] {
+    return this.notes.open.map((note) => note.openId ?? -1);
+  }
+
+  /** What the note in front says, or "" with none open. For the check harness. */
   get commentText(): string {
-    return this.popup.text;
+    return this.notes.front?.text ?? "";
   }
 
-  /** The note element, so the check harness can look at it. */
-  get commentPopup(): HTMLElement {
-    return this.popup.node;
+  /** The note in front, so the check harness can look at it. */
+  get commentPopup(): HTMLElement | null {
+    return this.notes.front?.node ?? null;
+  }
+
+  /** The line from the note in front to its mark. For the check harness. */
+  get commentLead(): HTMLElement | null {
+    return this.notes.front?.leadNode ?? null;
   }
 
   /**
@@ -4869,7 +4884,7 @@ export class Viewer {
    *
    * `focus` moves the keyboard into the note, which is what a reader arriving
    * from the sidebar wants and what a reader clicking the mark does not --- see
-   * {@link CommentPopup.show}.
+   * `CommentPopup.show`.
    */
   showComment(id: number, focus = true): void {
     const comment = this.commentItems.find((item) => item.id === id);
@@ -4893,9 +4908,7 @@ export class Viewer {
       this.scrollToDestination(comment.page, this.topPtOf(comment));
     }
     // Re-read after the scroll above, which moves it.
-    this.popup.show(comment, this.repliesTo(id), this.anchorFor(comment), focus, () =>
-      this.opts.onComment?.(id),
-    );
+    this.notes.show(comment, this.repliesTo(id), this.anchorFor(comment), focus);
     this.wake();
   }
 
@@ -4907,12 +4920,12 @@ export class Viewer {
    * popup is what knows whether one is open and what it is.
    */
   get commentEditable(): boolean {
-    return this.popup.editable;
+    return this.notes.front?.editable ?? false;
   }
 
   /** Turns the open comment's body into an editor. Does nothing if it cannot. */
   editComment(): void {
-    this.popup.edit();
+    this.notes.front?.edit();
   }
 
   /**
@@ -4923,12 +4936,12 @@ export class Viewer {
    * ask different questions and only happen to agree today.
    */
   get commentReplyable(): boolean {
-    return this.popup.replyable;
+    return this.notes.front?.replyable ?? false;
   }
 
   /** Opens an empty editor for a reply. Does nothing if it cannot. */
   replyToComment(): void {
-    this.popup.reply();
+    this.notes.front?.reply();
   }
 
   /**
@@ -4939,22 +4952,27 @@ export class Viewer {
    * agree today.
    */
   get commentDeletable(): boolean {
-    return this.popup.deletable;
+    return this.notes.front?.deletable ?? false;
   }
 
   /** Deletes the comment on show. Does nothing if it cannot. */
   deleteComment(): void {
-    this.popup.remove();
+    this.notes.front?.remove();
   }
 
-  /** Closes the note, if one is open. */
+  /** Closes every open note. */
   closeComment(restoreFocus = true): void {
-    if (this.popup.openId === null) return;
-    this.popup.hide(true, () => {
-      this.opts.onComment?.(null);
+    if (this.notes.openId === null) return;
+    this.notes.closeAll(true, () => {
       // A hidden editor must give the scrolling keys back to the page.
       if (restoreFocus) this.root.focus();
     });
+  }
+
+  /** Closes the note in front, which is what Escape on the page does. */
+  private closeFrontComment(): void {
+    const front = this.notes.front;
+    if (front) this.notes.close(front, true, () => this.root.focus());
   }
 
   /** The replies to one comment, in document order. */
@@ -5573,14 +5591,16 @@ export class Viewer {
    * text with nothing to attribute it to.
    */
   private syncComment(visible: readonly number[]): void {
-    const id = this.popup.openId;
-    if (id === null) return;
-    const comment = this.commentItems.find((item) => item.id === id);
-    if (!comment || !visible.includes(comment.page)) {
-      if (this.popup.canCloseOnScroll) this.closeComment();
-      return;
+    for (const note of [...this.notes.open]) {
+      const id = note.openId;
+      if (id === null) continue;
+      const comment = this.commentItems.find((item) => item.id === id);
+      if (!comment || !visible.includes(comment.page)) {
+        if (note.canCloseOnScroll) this.notes.close(note);
+        continue;
+      }
+      note.place(this.anchorFor(comment));
     }
-    this.popup.place(this.anchorFor(comment));
   }
 
   /**
@@ -5967,7 +5987,7 @@ export class Viewer {
    */
   armDraw(kind: MarkKind, stamp: StampName | null = null, field?: ArmedField): void {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     // A drawing in progress belongs to the kind it was started with. Another
     // kind drops it, as every other arming does and as Escape does: kept, two
     // ink strokes would become a polygon's first corners, because the corner
@@ -6055,7 +6075,7 @@ export class Viewer {
    */
   armPlacement(): Promise<Placed | null> {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = NO_TOOL;
     return new Promise((resolve) => {
@@ -6077,7 +6097,7 @@ export class Viewer {
    */
   armRegion(): Promise<Region | null> {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = NO_TOOL;
     return new Promise((resolve) => {
@@ -6099,7 +6119,7 @@ export class Viewer {
    */
   armMeasure(): void {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = { kind: "measure" };
     this.showCursor();
@@ -6240,7 +6260,7 @@ export class Viewer {
    */
   armCrop(): void {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = { kind: "crop" };
     this.showCursor();
@@ -6274,7 +6294,7 @@ export class Viewer {
    */
   armRedact(): void {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = { kind: "redact" };
     this.showCursor();
@@ -6321,7 +6341,7 @@ export class Viewer {
    */
   armErase(): void {
     if (this.markNote.openId !== null) this.closeMark();
-    if (this.popup.openId !== null) this.closeComment();
+    if (this.notes.openId !== null) this.closeComment();
     this.inking = null;
     this.tool = { kind: "erase" };
     this.showCursor();
@@ -6832,11 +6852,8 @@ export class Viewer {
    * means the next press of the walk key would go to the field and do nothing.
    */
   showMark(id: number, focus = true): void {
-    if (this.popup.openId !== null) {
-      this.popup.hide(true, () => {
-        this.opts.onComment?.(null);
-        this.showMark(id, focus);
-      });
+    if (this.notes.openId !== null) {
+      this.notes.closeAll(true, () => this.showMark(id, focus));
       return;
     }
     const mark = this.markById(id);
@@ -7045,7 +7062,7 @@ export class Viewer {
   settleNotes(restoreFocus = true, beforeClose?: Promise<unknown>): Promise<void> {
     return (this.settlingNotes ??= Promise.all([
       this.markNote.settleDraft(restoreFocus, beforeClose),
-      this.popup.settleDraft(restoreFocus),
+      this.notes.settleDraft(restoreFocus),
     ])
       .then(() => {})
       .finally(() => {
@@ -7058,7 +7075,7 @@ export class Viewer {
   }
 
   get hasNoteDraft(): boolean {
-    return this.markNote.hasDraft || this.popup.hasDraft;
+    return this.markNote.hasDraft || this.notes.hasDraft;
   }
 
   /** Closes the note editor, committing what was typed in it. */
@@ -7408,7 +7425,7 @@ export class Viewer {
     }
     if (own) {
       event.preventDefault();
-      if (this.popup.openId !== null) this.closeComment();
+      if (this.notes.openId !== null) this.closeComment();
       // **A placed rectangle is picked by one press and opened by two.** A
       // field, a box, an ellipse or a text box is mostly moved, sized and
       // lined up, and its box took the keyboard from the arrow keys and hid
@@ -7473,7 +7490,7 @@ export class Viewer {
     const target = this.linkUnder(event);
     if (target) {
       event.preventDefault();
-      if (this.popup.openId !== null) this.closeComment();
+      if (this.notes.openId !== null) this.closeComment();
       // The keyboard follows the pointer onto the link, so a reader who clicks
       // one and then presses "next link" continues from there rather than from
       // wherever the keyboard was left.
@@ -7484,9 +7501,10 @@ export class Viewer {
     }
     this.clearLinkFocus();
 
-    // A press anywhere else closes an open note, which is what every popup in
-    // every application does and is the only gesture a reader will try.
-    if (this.popup.openId !== null) this.closeComment();
+    // A press anywhere else closes every open note, which is what every popup
+    // in every application does and is the only gesture a reader will try. A
+    // press on another comment's mark, above, opens its note beside the others.
+    if (this.notes.openId !== null) this.closeComment();
 
     this.beginSelection(event);
   };

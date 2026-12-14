@@ -31,6 +31,14 @@ have the binary.)
   near the window's bottom edge. The note can also be dragged aside by its header, as the
   note of your own marks already could, and it follows the page from where you put it.
 
+### Changed
+
+- Several comment notes can be open at once: clicking another comment opens its note beside
+  the ones already open instead of replacing them. A thin line runs from each note to its
+  mark, so a note dragged aside still shows which text it belongs to. Edit, Reply and Delete
+  act on the note you opened or clicked last; Escape closes that note, and a click on the
+  page away from the comments closes them all.
+
 ## [26.12.4] - 2026-12-12
 
 ### Changed

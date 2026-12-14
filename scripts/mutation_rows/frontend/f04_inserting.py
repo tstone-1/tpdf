@@ -1055,6 +1055,65 @@ ROWS += [
         'keeps the drag through a refresh, and drops it for another comment or a reopen'),
 ]
 
+# Several comment notes open at once, each with a line to its mark (2026-12-14).
+# Before, opening a second comment replaced the first, and nothing on the page
+# said which highlight a dragged note belonged to. `commentnotes.ts` holds the
+# notes; the line is `PopupPosition`'s, in `popup.ts`.
+ROWS += [
+    Mutation('comment notes: the next comment replaces the open note', "src/lib/commentnotes.ts",
+        '    const note = this.notes.find((each) => each.openId === comment.id) ?? this.add();',
+        '    const note = this.notes[0] ?? this.add();',
+        'keeps the notes already open when another opens, the newest in front'),
+    Mutation('comment notes: leave a closed note in the page', "src/lib/commentnotes.ts",
+        '      note.dispose();\n',
+        '',
+        'closes only the note whose own button was pressed'),
+    Mutation('comment notes: keep the sidebar on a note that closed', "src/lib/commentnotes.ts",
+        '      if (wasFront) this.opts.onFront(this.openId);',
+        '      if (wasFront && this.openId !== null) this.opts.onFront(this.openId);',
+        'names the next note in front when the front one closes, and none after the last'),
+    Mutation('comment notes: say all closed after the first', "src/lib/commentnotes.ts",
+        '        if (left === 0) closed?.();',
+        '        closed?.();',
+        'closes every note, and says so once all have gone'),
+    Mutation('comment notes: a press inside a note leaves it behind', "src/lib/commentnotes.ts",
+        '    note.node.addEventListener("pointerdown", () => this.toFront(note));\n',
+        '',
+        'brings a note to the front when the reader presses inside it'),
+    Mutation('comment notes: keep two editors open', "src/lib/commentnotes.ts",
+        '      for (const other of this.notes) if (other !== note && other.editing) this.close(other);',
+        '      for (const other of this.notes) if (other !== note && other.editing && false) this.close(other);',
+        'commits and closes a note\'s open editor when another note comes to the front'),
+    Mutation('comment notes: close every other note when one comes to the front', "src/lib/commentnotes.ts",
+        '      for (const other of this.notes) if (other !== note && other.editing) this.close(other);',
+        '      for (const other of this.notes) if (other !== note) this.close(other);',
+        'leaves a note without an editor open when another comes to the front'),
+    Mutation('comment notes: draw the note in front under the others', "src/lib/commentnotes.ts",
+        '    for (const note of this.notes) note.front = note === front;',
+        '    for (const note of this.notes) note.front = false;',
+        'keeps the notes already open when another opens, the newest in front'),
+    Mutation('comment notes: Escape closes every note', "src/lib/viewer.ts",
+        '      } else if (this.notes.openId !== null) this.closeFrontComment();',
+        '      } else if (this.notes.openId !== null) this.closeComment();',
+        "opens a second comment's note beside the first, and Escape closes the newest"),
+    Mutation('comment line: never drawn', "src/lib/popup.ts",
+        '    this.drawLead(Math.round(left), Math.round(top));\n',
+        '',
+        "draws a line from the mark to the note's nearest edge"),
+    Mutation('comment line: drawn into the middle of the note', "src/lib/popup.ts",
+        '  const to = nearest(popup, from);',
+        '  const to = nearest(popup, centre);',
+        "draws a line from the mark to the note's nearest edge"),
+    Mutation('comment line: drawn when the note sits on its mark', "src/lib/popup.ts",
+        '  if (Math.hypot(to.x - from.x, to.y - from.y) < MIN_LEAD) return null;\n',
+        '',
+        'draws no line where the note sits on its mark, and none once it closes'),
+    Mutation('comment line: left behind when the note closes', "src/lib/commentpopup.ts",
+        '    this.position.hideLead();\n',
+        '',
+        'draws no line where the note sits on its mark, and none once it closes'),
+]
+
 # One mark picked says that Shift adds another, and the line about the picked
 # marks goes when it stops being true (2026-10-05). The owner pressed one field and
 # then a second and nothing on screen named Shift.

@@ -32,6 +32,9 @@ const GAP = 10;
 /** Margin kept between the popup and the window's edges, in CSS pixels. */
 const MARGIN = 8;
 
+/** The shortest line from a mark to its popup worth drawing, in CSS pixels. */
+const MIN_LEAD = 4;
+
 /** A rectangle in the host's coordinates, which is what the viewer computes. */
 export interface Anchor {
   left: number;
@@ -111,10 +114,36 @@ export class PopupPosition {
   private moved = { x: 0, y: 0 };
   /** Where the popup was last placed, before {@link moved}. */
   private placed = { left: 0, top: 0 };
+  /** The line from the mark to the popup, or `null` for a popup that draws none. */
+  private readonly lead: HTMLElement | null;
+  /** The mark's rectangle at the last placement, which the line runs to. */
+  private at: Anchor | null = null;
 
-  constructor(host: HTMLElement, element: HTMLElement) {
+  /**
+   * `lead` draws a line from the popup to its mark. The comment note asks for
+   * one: with several notes open, and any of them dragged, the line is what
+   * says which highlight a note belongs to.
+   */
+  constructor(host: HTMLElement, element: HTMLElement, lead = false) {
     this.host = host;
     this.element = element;
+    if (lead) {
+      const line = document.createElement("div");
+      line.setAttribute("aria-hidden", "true");
+      // Under the popups (5 and up) and above the page; it takes no pointer,
+      // so a press on it reaches the text underneath.
+      line.style.cssText =
+        "position:absolute;display:none;z-index:4;pointer-events:none;height:0;" +
+        "transform-origin:0 0;" +
+        "border-top:1.5px solid color-mix(in srgb, CanvasText 55%, transparent);";
+      host.appendChild(line);
+      this.lead = line;
+    } else this.lead = null;
+  }
+
+  /** The line element, or `null`. For tests and the check harness. */
+  get leadNode(): HTMLElement | null {
+    return this.lead;
   }
 
   /** Forgets the drag, so the next placement is beside the mark again. */
@@ -122,8 +151,20 @@ export class PopupPosition {
     this.moved = { x: 0, y: 0 };
   }
 
+  /** Hides the line, for a popup that is closing. */
+  hideLead(): void {
+    this.at = null;
+    if (this.lead) this.lead.style.display = "none";
+  }
+
+  /** Takes the line out of the host, for a popup that is going away for good. */
+  dispose(): void {
+    this.lead?.remove();
+  }
+
   /** Places the popup beside `at`, then moves it by the drag. */
   place(at: Anchor): void {
+    this.at = at;
     place(this.host, this.element, at);
     this.placed = {
       left: Number.parseFloat(this.element.style.left) || 0,
@@ -185,7 +226,62 @@ export class PopupPosition {
     this.moved = { x: left - this.placed.left, y: top - this.placed.top };
     this.element.style.left = `${Math.round(left)}px`;
     this.element.style.top = `${Math.round(top)}px`;
+    this.drawLead(Math.round(left), Math.round(top));
   }
+
+  /** Runs the line from the mark to the popup's nearest edge, or hides it. */
+  private drawLead(left: number, top: number): void {
+    const line = this.lead;
+    if (!line) return;
+    const own = this.element.offsetHeight || 0;
+    const segment = this.at
+      ? leader(this.at, { left, top, right: left + POPUP_WIDTH, bottom: top + own })
+      : null;
+    if (!segment) {
+      line.style.display = "none";
+      return;
+    }
+    const dx = segment.to.x - segment.from.x;
+    const dy = segment.to.y - segment.from.y;
+    line.style.display = "block";
+    line.style.left = `${segment.from.x}px`;
+    line.style.top = `${segment.from.y}px`;
+    line.style.width = `${Math.round(Math.hypot(dx, dy))}px`;
+    line.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+  }
+}
+
+/** A point in the host's coordinates. */
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** The point of `rect` nearest to `point`. */
+function nearest(rect: Anchor, point: Point): Point {
+  return {
+    x: Math.min(Math.max(point.x, rect.left), rect.right),
+    y: Math.min(Math.max(point.y, rect.top), rect.bottom),
+  };
+}
+
+/**
+ * The line from a mark to its popup, or `null` where none should be drawn.
+ *
+ * It starts at the point of the mark nearest the popup's centre and ends at the
+ * point of the popup nearest that start, so it is the short way across the gap
+ * and meets the popup on the edge that faces the mark. A popup that overlaps
+ * its mark, or sits closer than {@link MIN_LEAD} to it, needs no line.
+ */
+function leader(mark: Anchor, popup: Anchor): { from: Point; to: Point } | null {
+  const centre = { x: (popup.left + popup.right) / 2, y: (popup.top + popup.bottom) / 2 };
+  const from = nearest(mark, centre);
+  const to = nearest(popup, from);
+  if (Math.hypot(to.x - from.x, to.y - from.y) < MIN_LEAD) return null;
+  return {
+    from: { x: Math.round(from.x), y: Math.round(from.y) },
+    to: { x: Math.round(to.x), y: Math.round(to.y) },
+  };
 }
 
 /** One in-flight journal edit per popup. Only the latest navigation request

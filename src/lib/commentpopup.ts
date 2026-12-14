@@ -176,7 +176,7 @@ export class CommentPopup {
     this.element.setAttribute("role", "dialog");
     this.element.setAttribute("aria-label", TEXT().comment);
     this.element.tabIndex = -1;
-    this.position = new PopupPosition(host, this.element);
+    this.position = new PopupPosition(host, this.element, true);
     this.element.style.cssText =
       "position:absolute;display:none;z-index:5;box-sizing:border-box;" +
       `width:${POPUP_WIDTH}px;max-height:60%;overflow-y:auto;` +
@@ -213,6 +213,11 @@ export class CommentPopup {
   /** The popup element. For the check harness. */
   get node(): HTMLElement {
     return this.element;
+  }
+
+  /** The line from the note to its mark. For the check harness. */
+  get leadNode(): HTMLElement | null {
+    return this.position.leadNode;
   }
 
   /** What the popup says, read back out of the DOM. For the check harness. */
@@ -431,7 +436,30 @@ export class CommentPopup {
     this.mode = null;
     this.element.style.display = "none";
     this.element.replaceChildren();
+    this.position.hideLead();
     closed?.();
+  }
+
+  /**
+   * Takes the note and its line out of the host, for good.
+   *
+   * For a note that has closed: `commentnotes.ts` builds one per open comment
+   * and throws each away when it closes, so a long reading session does not
+   * leave a hidden box behind for every comment it ever opened.
+   */
+  dispose(): void {
+    this.element.remove();
+    this.position.dispose();
+  }
+
+  /**
+   * Puts the note in front of the others, or behind them.
+   *
+   * The note in front is the one the Edit, Reply and Delete commands act on, so
+   * it is also the one drawn on top where two overlap.
+   */
+  set front(on: boolean) {
+    this.element.style.zIndex = on ? "6" : "5";
   }
 
   /** Keeps a refused rewrite or reply in its own editor for correction. */

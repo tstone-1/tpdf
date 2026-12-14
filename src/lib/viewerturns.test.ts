@@ -366,6 +366,42 @@ describe("a rectangle on a page an edit turned", () => {
     }
   });
 
+  it("opens a second comment's note beside the first, and Escape closes the newest", async () => {
+    const dom = installFakeDom();
+    const viewer = build(dom, 1);
+    viewer.setComments([comment(), { ...comment(), id: 8, rect: [300, 50, 340, 90] }]);
+    await settle();
+    const escape = (): void =>
+      dom.root.dispatch("keydown", {
+        key: "Escape",
+        shiftKey: false,
+        altKey: false,
+        metaKey: false,
+        ctrlKey: false,
+        target: dom.root,
+      });
+    try {
+      expect(pressAt(dom, viewer, 120, 85, () => viewer.commentOpen)).toBe(7);
+      expect(pressAt(dom, viewer, 320, 85, () => viewer.commentOpen)).toBe(8);
+      expect(viewer.commentsOpen).toEqual([7, 8]);
+      // Each note has its own line to its mark.
+      expect(viewer.commentLead).not.toBeNull();
+
+      escape();
+      expect(viewer.commentsOpen).toEqual([7]);
+
+      // A press away from every comment closes the rest.
+      pressAt(dom, viewer, 120, 85, () => viewer.commentOpen);
+      pressAt(dom, viewer, 320, 85, () => viewer.commentOpen);
+      expect(viewer.commentsOpen).toEqual([7, 8]);
+      pressAt(dom, viewer, 500, 600, () => viewer.commentOpen);
+      expect(viewer.commentsOpen).toEqual([]);
+    } finally {
+      viewer.destroy();
+      dom.restore();
+    }
+  });
+
   it("puts the rectangle somewhere else once the page is turned", async () => {
     // The control for the eight above: a placement that ignored every turn
     // would satisfy them all, because all three subsystems would ignore it
@@ -582,7 +618,7 @@ it("submits an open reply on its original page when thumbnails swap", async () =
     viewer.setComments(commentsIn([{ ...comment(), object: [12, 0] }], map));
     viewer.showComment(7);
     viewer.replyToComment();
-    const box = Array.from(viewer.commentPopup.children).find(
+    const box = Array.from(viewer.commentPopup?.children ?? []).find(
       (n) => n.getAttribute("role") === "textbox",
     );
     expect(box).toBeDefined();
