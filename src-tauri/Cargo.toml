@@ -479,6 +479,11 @@ windows = { version = "0.101", features = [
     # Tauri's `windows` of the same version turned it on.
     "Win32_UI_WindowsAndMessaging",
 ] }
+# MIT. The WebView2 interfaces, for `webview_lost.rs`: its `ProcessFailed`
+# event is the only notice that the page died under the window. Already in
+# `Cargo.lock` through wry, which names the same version; no new package. Keep
+# the major in step with wry's, or `controller()` returns another crate's type.
+webview2-com = "0.39"
 
 [target.'cfg(any(windows, target_os = "linux"))'.dependencies]
 # Windows and Linux. Apache-2.0 OR MIT. What gives these platforms the document

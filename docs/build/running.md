@@ -2744,6 +2744,25 @@ second, and it is not a substitute for the run: it tests the predicate, not the 
 It is **not** a gate, for the same reason `viewer_check.py` is not — an accessibility read
 needs a real session, and on a headless runner it would not fail, it would hang.
 
+### Checking that a lost web view closes the window
+
+Windows only. `scripts/webview_lost_check.py` starts tpdf with a WebView2 folder of its own,
+ends that folder's WebView2 processes once the page runs, and requires the message box, exit
+code 3, the end of the render workers and one log line (`webview_lost.rs`; the trap entry *A
+program that opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's
+WebView2* has the incident). It needs a binary with the page built in, and no other tpdf
+running, which the single-instance plugin would hand the launch to:
+
+```
+npm run build
+cargo build --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol --bin tpdf
+python scripts/webview_lost_check.py src-tauri/target/debug/tpdf.exe
+```
+
+Nine checks, two of them controls (tpdf still running before the web view is ended, a render
+worker started). With the `watch` call removed from `lib.rs` five fail and the controls pass
+(2026-12-14).
+
 ### The command-line tool
 
 `tpdf-cli` is the second `[[bin]]` (`src/bin/tpdf-cli.rs`, `src/cli.rs`). `cargo build --bins`

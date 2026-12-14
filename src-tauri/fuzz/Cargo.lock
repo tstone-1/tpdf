@@ -5826,6 +5826,7 @@ dependencies = [
  "unicode-bidi",
  "unicode-normalization",
  "url",
+ "webview2-com",
  "weezl",
  "windows 0.101.0",
  "windows-sys 0.101.0",

@@ -1839,13 +1839,45 @@ impl Pki {
     }
 }
 
+/// Sends one request to `address` and reads the answer to its end, so that a
+/// server that answers has recorded the path by the time this returns. A refused
+/// or broken connection is no answer, which is what the caller asks about.
+fn ask_once(address: std::net::SocketAddr, path: &str) {
+    use std::io::{Read, Write};
+    let Ok(mut stream) = std::net::TcpStream::connect(address) else {
+        return;
+    };
+    let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+    let _ = write!(stream, "GET {path} HTTP/1.0\r\nContent-Length: 0\r\n\r\n");
+    let _ = stream.read_to_end(&mut Vec::new());
+}
+
+/// Asked of the server's record, not of the port: once the listener closes, its
+/// port is free, and a test running beside this one can bind it. Asking whether
+/// anything still accepted there failed one full `cargo test` run in two on
+/// 2026-12-14 and passed six runs of six alone.
 #[test]
 fn dropping_the_test_pki_closes_its_listener() {
     let pki = Pki::start(Plan::default());
     let address: std::net::SocketAddr = pki.base.strip_prefix("http://").unwrap().parse().unwrap();
-    assert!(std::net::TcpStream::connect(address).is_ok());
+    let asked = pki.asked.clone();
+    let paths = || -> Vec<String> {
+        asked
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(p, _)| p.clone())
+            .collect()
+    };
+    ask_once(address, "/before-drop");
+    assert_eq!(
+        paths(),
+        ["/before-drop"],
+        "the control: the running server records a request"
+    );
     drop(pki);
-    assert!(std::net::TcpStream::connect(address).is_err());
+    ask_once(address, "/after-drop");
+    assert_eq!(paths(), ["/before-drop"], "a dropped server answered");
 }
 
 /// Reads one request and answers it as `plan` says for its path.

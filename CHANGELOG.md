@@ -17,6 +17,16 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.5] - Unreleased
+
+### Fixed
+
+- Windows: when the window's web view (Microsoft Edge WebView2) ends under a running tpdf,
+  tpdf says so in a message and closes. Before, the window stayed black and its close button
+  did nothing, so only Task Manager could end it. A program that opened a PDF in tpdf could
+  cause this by ending its own WebView2 processes, which tpdf had inherited along with that
+  program's settings.
+
 ## [26.12.4] - 2026-12-12
 
 ### Changed

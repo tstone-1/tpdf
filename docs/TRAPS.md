@@ -346,6 +346,7 @@ hop through the index.
 - VoiceOver drops what is announced while the window is not key, and does not speak a focused field's new name
 - A report nobody asked for, said through the message bar, replaces the one the reader has not read
 - A reply enum crosses the boundary as JSON, so the TypeScript union is a claim
+- A program that opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebView2
 
 ## Rust and macOS
 - A locked macOS session cannot be unlocked from a script, so it must be prevented
@@ -28020,3 +28021,40 @@ include threads, POSIX descriptors do not. When a count disagrees, diff the sets
 reason about the number.
 
 Paid for on 2026-12-11.
+
+### A program that opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebView2
+
+On 2026-12-14 a tpdf window on the Windows desktop was black, did not close from its close
+button, and only Task Manager ended it. The process was alive with both render workers, and had
+no `msedgewebview2.exe` under it at all.
+
+What started it was another program's end-to-end check. That check runs its Tauri app with
+`WEBVIEW2_USER_DATA_FOLDER` pointing at a scratch folder, so it can reach the app's debugging
+port. The app saves a PDF and opens it in the default viewer, and the viewer inherits the
+environment. WebView2 honours that variable over the folder Tauri names, so tpdf's own
+`EBWebView` folder was not touched that day. On finishing, the check ends every WebView2 process
+whose command line names its scratch folder, so it ended tpdf's WebView2 as well. The page had
+loaded (tpdf's update check, which only the page asks for, is in the log a second after start),
+so this was not a WebView2 that failed to start but one that died under a running window.
+
+The close button did nothing because `App.svelte` registers `onCloseRequested`. With a JavaScript
+listener present, Tauri holds the close for the page, and a dead page never answers.
+
+`webview_lost.rs` subscribes to WebView2's `ProcessFailed`. For a browser or page-renderer exit it
+writes `[webview] the page is lost; tpdf closes`, shows a native message and calls `app.exit(3)`.
+`scripts/webview_lost_check.py` reproduces the incident and holds that to a red mutant: with the
+`watch` call removed, five of its checks fail and its two controls still pass. Ending the browser
+process raised one `ProcessFailed`, kind 0; no second event arrived for the renderer.
+
+Two things the check paid for. A `WM_COMMAND` `IDOK` posted to the message box left it open with
+its thread answering: the single button of an `MB_OK` box has control id 2, not `IDOK`. The check
+clicks the box's one `Button` child instead. And the first failed run read as "`app.exit` hangs"
+and was coded around with `std::process::exit` before the box was found to be still open;
+`app.exit(3)` passed twice once the click reached the button.
+
+What to take from it: a document handed to tpdf by another program comes with that program's
+environment, `WEBVIEW2_*` included, and any check that opens tpdf must not end processes by a
+folder tpdf may have inherited. Anything that keeps the window open on the page's word needs a
+route that does not depend on the page.
+
+Paid for on 2026-12-14.

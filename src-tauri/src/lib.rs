@@ -174,6 +174,9 @@ pub mod textcache;
 /// The invisible text written over a scanned page.
 pub mod textlayer;
 pub mod trust;
+/// Ends tpdf with a message when WebView2 loses the page; see the module note.
+#[cfg(windows)]
+mod webview_lost;
 #[cfg(target_os = "macos")]
 mod window_placement;
 // Asking a timestamp authority for a token when signing: the application's
@@ -1127,6 +1130,7 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let suffix = if tauri::is_dev() { " DEV" } else { "" };
                 window.set_title(&format!("tpdf v{}{suffix}", env!("CARGO_PKG_VERSION")))?;
+                webview_lost::watch(&window);
             }
             Ok(())
         })
