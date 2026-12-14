@@ -3137,7 +3137,7 @@ SOFTWARE.
 | cbc | 0.2.1 | MIT OR Apache-2.0 |
 | cfb | 0.14.0 | MIT |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
-| chrono | 0.4.45 | MIT OR Apache-2.0 |
+| chrono | 0.4.46 | MIT OR Apache-2.0 |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
 | cipher | 0.5.2 | MIT OR Apache-2.0 |
 | cmov | 0.5.4 | Apache-2.0 OR MIT |
@@ -3147,16 +3147,15 @@ SOFTWARE.
 | const-oid | 0.10.3 | Apache-2.0 OR MIT |
 | const-oid | 0.9.6 | Apache-2.0 OR MIT |
 | constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
-| cookie | 0.18.3 | MIT OR Apache-2.0 |
+| cookie | 0.18.4 | MIT OR Apache-2.0 |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 |
-| core-foundation | 0.9.4 | MIT OR Apache-2.0 |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 |
 | core-graphics | 0.25.0 | MIT OR Apache-2.0 |
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 |
 | core_detect | 1.0.0 | MIT/Apache-2.0 |
 | cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
-| cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 |
 | crc32fast | 1.5.6 | MIT OR Apache-2.0 |
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 |
 | crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 |
@@ -3270,10 +3269,10 @@ SOFTWARE.
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
-| hybrid-array | 0.4.15 | MIT OR Apache-2.0 |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 |
 | hyper | 1.13.1 | MIT |
 | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT |
-| hyper-util | 0.1.21 | MIT |
+| hyper-util | 0.1.22 | MIT |
 | iana-time-zone | 0.1.65 | MIT OR Apache-2.0 |
 | ico | 0.6.0 | MIT |
 | icu_collections | 2.4.0 | Unicode-3.0 |
@@ -3330,11 +3329,11 @@ SOFTWARE.
 | memchr | 2.8.4 | Unlicense OR MIT |
 | memoffset | 0.9.1 | MIT |
 | mime | 0.3.18 | MIT OR Apache-2.0 |
-| minisign-verify | 0.3.0 | MIT |
+| minisign-verify | 0.3.2 | MIT |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | mio | 1.2.5 | MIT |
-| moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 |
+| moxcms | 0.8.2 | BSD-3-Clause OR Apache-2.0 |
 | moxcms | 0.9.2 | BSD-3-Clause OR Apache-2.0 |
 | muda | 0.22.2 | Apache-2.0 OR MIT |
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
@@ -3413,6 +3412,7 @@ SOFTWARE.
 | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 |
+| pxfm | 0.2.1 | BSD-3-Clause OR Apache-2.0 |
 | quick-xml | 0.42.0 | MIT |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | rand | 0.8.8 | MIT OR Apache-2.0 |
@@ -3482,7 +3482,7 @@ SOFTWARE.
 | signature | 3.0.0 | Apache-2.0 OR MIT |
 | simd-adler32 | 0.3.10 | MIT |
 | simdutf8 | 0.1.5 | MIT OR Apache-2.0 |
-| siphasher | 1.0.4 | MIT OR Apache-2.0 |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 |
 | slab | 0.4.12 | MIT |
 | smallvec | 1.16.6 | MIT OR Apache-2.0 |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 |
@@ -3503,7 +3503,7 @@ SOFTWARE.
 | syn | 3.0.10 | MIT OR Apache-2.0 |
 | sync_wrapper | 1.0.3 | Apache-2.0 |
 | synstructure | 0.14.0 | MIT |
-| system-configuration | 0.7.0 | MIT OR Apache-2.0 |
+| system-configuration | 0.8.0 | MIT OR Apache-2.0 |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 |
 | tao | 0.38.0 | Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
@@ -3593,7 +3593,7 @@ SOFTWARE.
 | windows-numerics | 0.101.0 | MIT OR Apache-2.0 |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
 | windows-reference | 0.101.0 | MIT OR Apache-2.0 |
-| windows-registry | 0.6.1 | MIT OR Apache-2.0 |
+| windows-registry | 0.101.0 | MIT OR Apache-2.0 |
 | windows-result | 0.101.0 | MIT OR Apache-2.0 |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 |
 | windows-strings | 0.101.0 | MIT OR Apache-2.0 |
@@ -3793,8 +3793,8 @@ MIT and the BSD family require the copyright notice itself to be reproduced, whi
 - Copyright (c) 2019 Tower Contributors
 - Copyright (c) 2019-2021 Tower Contributors
 - Copyright (c) 2019-2024 iqlusion
-- Copyright (c) 2019-2025 Frank Denis
 - Copyright (c) 2019-2025 RustCrypto Developers
+- Copyright (c) 2019-2026 Frank Denis
 - Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
 - Copyright (c) 2019-2026 The RustCrypto Project Developers
 - Copyright (c) 2020 Andrew D. Straw

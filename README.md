@@ -848,7 +848,9 @@ measured the Windows render constants come out 1.5–1.8x worse.
   and it is written by adding to the file rather than rewriting it: the revision the
   comment came in is still there, byte for byte. A comment the file wrote directly into a
   page rather than as an object of its own cannot be edited — there is nothing to
-  override — and those offer no Edit button rather than one that fails.
+  override — and those offer no Edit button rather than one that fails. Several notes can
+  be open at once, each with a line to its text; Edit, Reply and Delete from the palette
+  act on the one you opened or clicked last.
   <!-- built: edit.editForeignMark -->
 - **Reply to a comment somebody else left.** The answer is a comment of your own, written
   into the file's own thread rather than beside it: it carries `/IRT`, which is the key
