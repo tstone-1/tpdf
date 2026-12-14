@@ -27287,6 +27287,16 @@ Read that message as a harness condition first: run the phase alone, and treat a
 failure, or the same failure alone, as a finding about the copy. The application's own
 message for this case names the cause, which is why it could be read from the transcript.
 
+Since the F24 driver (next entry), the same condition stops the run before the copy:
+`mark_check.py` refuses with *The mark check's web view does not have focus* and the phase
+ends with no summary line. 26.12.5, 2026-12-14, TEENYWEENY: while someone was working at
+the machine (`run_on_windows.py` printed *session 1 is in use; left as it is*), the three
+*marks on ...* phases went 0 of 3, 2 of 3 and 0 of 3 on the release tree, and NVDA stopped
+at its first announcement on the 26.12.4 tag. With the desktop left alone, the same tree
+passed 3 of 3 and NVDA heard 11 of 11. Read that message, and an NVDA walk that hears
+nothing, as "the desktop is in use" before suspecting the change; the runner cannot tell a
+person's session from an idle one, because both read as *Active*.
+
 ### WebView2 can refuse a synthetic region copy even in the foreground
 
 On Windows, run `scripts/mark_check.py` with a checks build and `testdata/links.pdf`.

@@ -2,6 +2,46 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.5 verification and publication, 2026-12-14.** The stable tag points to
+`bf4b8892`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/49328593432)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/49328593479)
+passed on that commit. The release changes how comment notes open: a note goes under or
+over a mark that leaves no room beside it, its header drags it, several notes can be open
+at once and each has a line to its mark. It also carries the WebView2 crash message on
+Windows (`01ce4877`) and routine dependency updates.
+
+All 47 local gates passed on the release tree, and `check_linux.py` passed. The threat model
+needed no change: the WebView2 handler is a Windows-only message box, and no boundary it
+describes moved. Mutations: frontend 90 of 90 (`--near v26.12.4`), Python 70 of 70, Rust
+3 of 3 (`--since v26.12.4`; `--near` selected none while Rust had changed). The Python
+table needs `dist/` in the worktree, so `BUILD.md` step 7 now builds it there.
+
+**Window checks passed on TEENYWEENY only once the desktop was left alone.** The first run
+was 16 of 19: each *marks on ...* phase stopped at *The mark check's web view does not
+have focus*, and NVDA heard nothing within 45 s, on this tree and on the 26.12.4 tag. Both
+runs printed *session 1 is in use*. One re-run also ended in a `WinError 32` traceback from
+`mark_check.py`'s temporary folder, fixed in `1153de39`. With the machine free, the mark
+phases passed 3 of 3 and NVDA heard 11 of 11; the first run's other 16 phases had passed.
+See `docs/TRAPS.md`, *A window check that copies to the clipboard fails when the window
+loses focus, and passes run alone*. On the Mac mini the `viewer` phase passed 409 of 409;
+the mark phases timed out and the three tabs phases did not finish within 90 s, until the
+900 s limit. The same phases fail the same way on `01ce4877`, before this release's changes.
+The installed check passed 26 of 26 on TEENYWEENY with the signed installer from the draft.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/49340182275) skipped its
+gates because CI had passed the commit, and built all four legs. `publish_release.py` passed
+the four packaged API checks and published 13 assets. `latest.json`, the `-setup.exe` and
+the `.dmg` answer HTTP 200, and `latest.json` offers 26.12.5. Updating from 26.12.4 passed
+18 of 18 on TEENYWEENY. On the Mac mini it passed 11 of 12 over ssh: the update installed,
+and *the document is open again* failed, as for 26.12.4.
+
+`local/post_publish.py` ran in three places. Mirror and store ran on the MacBook as a
+`gui/501` launchd job: the Store installer mirror answers HTTP 200 with the release digest,
+and submission 1152921505702709161 is in review. The cask (`898424f`) moved on the Mac mini.
+The snap workflow ([run 49355977980](https://github.com/tstone-1/tpdf/actions/runs/49355977980))
+published 26.12.5 to `latest/stable` on both architectures, and winget update
+[#506442](https://github.com/microsoft/winget-pkgs/pull/506442) is open.
+
 **26.12.4 verification and publication, 2026-12-12.** The stable tag points to
 `d2dd0406`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/49016344793)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/49016344762)
