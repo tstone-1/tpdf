@@ -986,36 +986,73 @@ ROWS += [
 ]
 
 # The note box is dragged aside by its heading (2026-10-05): it opens beside its
-# mark and can cover the next field. Each entry is one rule of `markpopup.ts`.
+# mark and can cover the next field. Since 2026-12-14 the drag is `PopupPosition`
+# in `popup.ts`, shared with the comment note, so the rules below mutate that
+# class; the mark note's tests still name what each one breaks.
 ROWS += [
     Mutation('note box: keep a drag for the next mark', "src/lib/markpopup.ts",
-        '    if (was !== mark.id) this.moved = { x: 0, y: 0 };\n',
+        '    if (was !== mark.id) this.position.reset();\n',
         '',
         'opens beside the next mark, and beside the same one after it was closed'),
-    Mutation('note box: place the box where its mark is, drag or none', "src/lib/markpopup.ts",
+    Mutation('note box: place the box where its mark is, drag or none', "src/lib/popup.ts",
         '      top: Number.parseFloat(this.element.style.top) || 0,\n    };\n    this.settle();\n  }\n',
         '      top: Number.parseFloat(this.element.style.top) || 0,\n    };\n  }\n',
         'is dragged aside by its heading, and goes on following its mark from there'),
-    Mutation('note box: keep the part of a drag that left the window', "src/lib/markpopup.ts",
+    Mutation('note box: keep the part of a drag that left the window', "src/lib/popup.ts",
         '    this.moved = { x: left - this.placed.left, y: top - this.placed.top };\n',
         '',
         'stays inside the window however far it is dragged, and comes straight back'),
-    Mutation('note box: let a drag take the box out of the window', "src/lib/markpopup.ts",
-        '      Math.max(DRAG_MARGIN, Math.min(value, Math.max(DRAG_MARGIN, room - size - DRAG_MARGIN)));',
-        '      value + 0 * (size + room);',
+    Mutation('note box: let a drag take the box out of the window', "src/lib/popup.ts",
+        '    const left = clamp(this.placed.left + this.moved.x, POPUP_WIDTH, this.host.clientWidth);',
+        '    const left = this.placed.left + this.moved.x;',
         'stays inside the window however far it is dragged, and comes straight back'),
-    Mutation('note box: keep a drag the browser took away', "src/lib/markpopup.ts",
+    Mutation('note box: keep a drag the browser took away', "src/lib/popup.ts",
         '        if (committed) return;\n        this.moved = from.moved;',
         '        if (committed) return;',
         'goes back where the drag found it when the pointer is taken away'),
-    Mutation('note box: start every drag from where the box is placed', "src/lib/markpopup.ts",
+    Mutation('note box: start every drag from where the box is placed', "src/lib/popup.ts",
         '        from = { pointer: at, moved: this.moved };',
         '        from = { pointer: at, moved: { x: 0, y: 0 } };',
         'is dragged aside by its heading, and goes on following its mark from there'),
-    Mutation('note box: a heading that drags nothing', "src/lib/markpopup.ts",
+    Mutation('note box: a heading that drags nothing', "src/lib/popup.ts",
         '      drag.start(event);\n',
         '',
         'is dragged aside by its heading, and goes on following its mark from there'),
+    Mutation('note box: a mark note heading with no drag on it', "src/lib/markpopup.ts",
+        '    this.position.grip(kind);\n',
+        '',
+        'is dragged aside by its heading, and goes on following its mark from there'),
+]
+
+# A comment's note opened across the words it was about when its highlight ran
+# margin to margin (2026-12-14): no room either side, and the fallback was the
+# window's left edge level with the mark. It now goes under the mark, or over it,
+# and its header drags it aside as the mark note's heading does.
+ROWS += [
+    Mutation('comment note: no place under a wide mark', "src/lib/popup.ts",
+        '  if (below + own + MARGIN <= height) return { left: aligned, top: below };\n',
+        '',
+        'opens under a mark with no room either side, clear of the marked words'),
+    Mutation('comment note: no place over a wide mark', "src/lib/popup.ts",
+        '  if (above >= MARGIN) return { left: aligned, top: above };\n',
+        '',
+        'opens over such a mark when there is no room under it'),
+    Mutation('comment note: put it under a mark however low the mark is', "src/lib/popup.ts",
+        '  if (below + own + MARGIN <= height) return { left: aligned, top: below };',
+        '  if (below <= height) return { left: aligned, top: below };',
+        'opens over such a mark when there is no room under it'),
+    Mutation('comment note: a header with no drag on it', "src/lib/commentpopup.ts",
+        '    this.position.grip(top);\n',
+        '',
+        'is dragged aside by its header, and goes on following its mark from there'),
+    Mutation('comment note: keep a drag for the next comment', "src/lib/commentpopup.ts",
+        '    if (this.shown !== comment.id) this.position.reset();\n',
+        '',
+        'keeps the drag through a refresh, and drops it for another comment or a reopen'),
+    Mutation('comment note: drop the drag on a refresh', "src/lib/commentpopup.ts",
+        '    if (this.shown !== comment.id) this.position.reset();\n',
+        '    this.position.reset();\n',
+        'keeps the drag through a refresh, and drops it for another comment or a reopen'),
 ]
 
 # One mark picked says that Shift adds another, and the line about the picked

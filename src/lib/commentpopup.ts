@@ -18,9 +18,16 @@
  *
  * A comment near the right edge of a wide page would otherwise open past the
  * window. Preferred placement is to the right of the mark and level with its
- * top; when there is no room it flips to the left, and it is clamped vertically
- * either way. The clamp is the reason the mark's rectangle is passed in whole
- * rather than as a point.
+ * top; when there is no room it flips to the left, then goes under the mark,
+ * then over it, and it is clamped into the window every way. The clamp is the
+ * reason the mark's rectangle is passed in whole rather than as a point.
+ *
+ * ## The header drags it aside
+ *
+ * A highlight across a page zoomed to fill the window leaves no free space, so
+ * wherever the note opens it covers some text. Its header (author, kind, date)
+ * is the handle; the drag is kept as an offset from the mark, so the note still
+ * follows a scroll from where the reader put it (`popup.ts`, `PopupPosition`).
  *
  * ## The body is read-only until the reader asks for it
  *
@@ -58,7 +65,7 @@ import {
 import { bylineOf, labelFor, noCommentLabel, type Comment } from "./comments";
 import { catalog } from "./i18n";
 import { matches } from "./keys";
-import { place, POPUP_WIDTH, PopupSubmission, type Anchor } from "./popup";
+import { POPUP_WIDTH, PopupPosition, PopupSubmission, type Anchor } from "./popup";
 
 const TEXT = catalog({
   "en-US": {
@@ -133,10 +140,15 @@ export interface CommentPopupOptions {
 
 /** The note shown for one comment, with its replies under it. */
 export class CommentPopup {
-  private readonly host: HTMLElement;
   private readonly element: HTMLElement;
   private readonly opts: CommentPopupOptions;
   private readonly submission = new PopupSubmission();
+  /**
+   * Where the note sits: beside its mark, plus however far the reader dragged
+   * it by its header. A note always covers something at a zoom that fills the
+   * window, and the reader is the one who knows which lines they need.
+   */
+  private readonly position: PopupPosition;
   private shown: number | null = null;
   /** The comment on show, kept so a commit knows what it is committing to. */
   private subject: Comment | null = null;
@@ -158,13 +170,13 @@ export class CommentPopup {
   private formatting: CommentFormatting | null = null;
 
   constructor(host: HTMLElement, opts: CommentPopupOptions) {
-    this.host = host;
     this.opts = opts;
 
     this.element = document.createElement("div");
     this.element.setAttribute("role", "dialog");
     this.element.setAttribute("aria-label", TEXT().comment);
     this.element.tabIndex = -1;
+    this.position = new PopupPosition(host, this.element);
     this.element.style.cssText =
       "position:absolute;display:none;z-index:5;box-sizing:border-box;" +
       `width:${POPUP_WIDTH}px;max-height:60%;overflow-y:auto;` +
@@ -241,6 +253,9 @@ export class CommentPopup {
   }
 
   private display(comment: Comment, replies: readonly Comment[], at: Anchor, focus: boolean): void {
+    // The same comment shown again, as a refresh does, stays where it was
+    // dragged; another comment, or this one after a close, opens beside its mark.
+    if (this.shown !== comment.id) this.position.reset();
     this.shown = comment.id;
     this.subject = comment;
     this.replies = replies;
@@ -465,9 +480,11 @@ export class CommentPopup {
     const comment = this.subject;
     if (!comment) return;
     const box = this.editor;
+    const top = header(comment);
+    this.position.grip(top);
     this.element.replaceChildren(
       this.closeButton(),
-      header(comment),
+      top,
       ...(comment.subject.trim() ? [subject(comment)] : []),
       ...(box && this.formatting ? [this.formatting.element] : []),
       box ?? body(comment),
@@ -557,7 +574,7 @@ export class CommentPopup {
   /** Moves the popup to a new anchor, without rebuilding it. See `popup.ts`. */
   place(at: Anchor): void {
     if (this.shown === null) return;
-    place(this.host, this.element, at);
+    this.position.place(at);
   }
 }
 

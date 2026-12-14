@@ -26,6 +26,10 @@ have the binary.)
   did nothing, so only Task Manager could end it. A program that opened a PDF in tpdf could
   cause this by ending its own WebView2 processes, which tpdf had inherited along with that
   program's settings.
+- A comment's note no longer opens on top of the text it belongs to when the mark spans
+  the page's width. With no room beside the mark, the note now opens under it, or over it
+  near the window's bottom edge. The note can also be dragged aside by its header, as the
+  note of your own marks already could, and it follows the page from where you put it.
 
 ## [26.12.4] - 2026-12-12
 

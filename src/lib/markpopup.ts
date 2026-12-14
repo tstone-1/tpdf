@@ -59,8 +59,7 @@ import { isSaved } from "./savedfields";
 import { CommentFormatting, type CommentField, type CommentStyle } from "./commentformat";
 import type { MarkKind, MarkView } from "./pages";
 import { catalog, message } from "./i18n";
-import { PointerDrag, type DragPoint } from "./drag";
-import { place, POPUP_WIDTH, PopupSubmission, type Anchor } from "./popup";
+import { POPUP_WIDTH, PopupPosition, PopupSubmission, type Anchor } from "./popup";
 import { cssColor, PALETTE, sameColor, type MarkColor, type Swatch } from "./markcolors";
 
 export function canRecolorMark(mark: MarkView): boolean {
@@ -279,14 +278,10 @@ export function removeLabel(kind: MarkKind): string {
 /** What the box says when a press with Shift would pick another mark to arrange with this one. */
 export const TOGETHER = TEXT().together;
 
-/** The least room kept between a dragged box and the host's edge, in pixels. */
-const DRAG_MARGIN = 8;
-
 /** The note editor for one mark the reader made. */
 export class MarkPopup {
   private readonly signatureSize = document.createElement("div");
   private signatureWidth = 0;
-  private readonly host: HTMLElement;
   private readonly element: HTMLElement;
   private readonly formatting: CommentFormatting;
   private input: CommentField;
@@ -295,17 +290,11 @@ export class MarkPopup {
   private readonly submission = new PopupSubmission();
   private shown: number | null = null;
   /**
-   * How far the reader has dragged the box from where it is placed.
-   *
-   * The box sits beside its mark and can cover the next field or the line a
-   * reader is working from, so its heading drags it aside. Kept as an offset
-   * and not as a position, because the box is placed again on every frame
-   * while it is open: a position would be overwritten by the next scroll, and
-   * an offset goes with the mark. It is for one opening of one mark.
+   * Where the box sits, beside its mark plus however far its heading was
+   * dragged. The box can cover the next field or the line a reader is working
+   * from; `popup.ts` says why the drag is an offset.
    */
-  private moved = { x: 0, y: 0 };
-  /** Where the box was last placed, before {@link moved}. */
-  private placed = { left: 0, top: 0 };
+  private readonly position: PopupPosition;
   /**
    * The line that says Shift picks another mark to arrange with this one.
    *
@@ -335,7 +324,6 @@ export class MarkPopup {
   );
 
   constructor(host: HTMLElement, opts: MarkPopupOptions) {
-    this.host = host;
     this.opts = opts;
     // Built here rather than in `header` and `actions`, which run once each in
     // the constructor: `show` has to rewrite both when a mark of another kind
@@ -344,6 +332,7 @@ export class MarkPopup {
     this.remove = document.createElement("button");
 
     this.element = document.createElement("div");
+    this.position = new PopupPosition(host, this.element);
     this.element.setAttribute("role", "dialog");
     // Not the kind. The label names the *dialog*, and a screen reader announces
     // it when the box opens; a name that changed per mark would read as three
@@ -487,7 +476,7 @@ export class MarkPopup {
   private display(mark: MarkView, at: Anchor, focus: boolean, together: boolean): void {
     const was = this.shown;
     this.shown = mark.id;
-    if (was !== mark.id) this.moved = { x: 0, y: 0 };
+    if (was !== mark.id) this.position.reset();
     // Both labels follow the mark, because the box is the one place that knows
     // which mark a reader means --- the Edit menu's item says "Remove mark",
     // since it is chosen with the pointer somewhere else entirely and cannot.
@@ -645,33 +634,7 @@ export class MarkPopup {
   /** Moves the popup to a new anchor, without rebuilding it. See `popup.ts`. */
   place(at: Anchor): void {
     if (this.shown === null) return;
-    place(this.host, this.element, at);
-    this.placed = {
-      left: Number.parseFloat(this.element.style.left) || 0,
-      top: Number.parseFloat(this.element.style.top) || 0,
-    };
-    this.settle();
-  }
-
-  /**
-   * Puts the box where it was placed plus where it was dragged, inside the host.
-   *
-   * Held to the host's edges by the offset itself and not only by what is
-   * drawn: an offset left pointing past an edge would have to be dragged back
-   * through before the box moved again.
-   */
-  private settle(): void {
-    const within = (value: number, size: number, room: number): number =>
-      Math.max(DRAG_MARGIN, Math.min(value, Math.max(DRAG_MARGIN, room - size - DRAG_MARGIN)));
-    const left = within(this.placed.left + this.moved.x, POPUP_WIDTH, this.host.clientWidth);
-    const top = within(
-      this.placed.top + this.moved.y,
-      this.element.offsetHeight || 0,
-      this.host.clientHeight,
-    );
-    this.moved = { x: left - this.placed.left, y: top - this.placed.top };
-    this.element.style.left = `${Math.round(left)}px`;
-    this.element.style.top = `${Math.round(top)}px`;
+    this.position.place(at);
   }
 
   /**
@@ -749,34 +712,9 @@ export class MarkPopup {
     row.style.cssText = "display:flex;gap:0.5rem;align-items:baseline;margin-bottom:0.35rem;";
 
     const kind = this.title;
-    kind.style.cssText = "flex:1;min-width:0;cursor:move;";
-    // The heading is the handle. An Escape or a pointer the browser takes away
-    // puts the box back where the drag found it.
-    let from = { pointer: { clientX: 0, clientY: 0 } as DragPoint, moved: this.moved };
-    const drag = new PointerDrag(kind, {
-      begin: (at) => {
-        from = { pointer: at, moved: this.moved };
-        return true;
-      },
-      move: (at) => {
-        this.moved = {
-          x: from.moved.x + at.clientX - from.pointer.clientX,
-          y: from.moved.y + at.clientY - from.pointer.clientY,
-        };
-        this.settle();
-      },
-      end: (_at, committed) => {
-        if (committed) return;
-        this.moved = from.moved;
-        this.settle();
-      },
-    });
-    kind.addEventListener("pointerdown", (event) => {
-      // Prevented so that the press selects no text and takes no focus from
-      // the field being typed in.
-      event.preventDefault();
-      drag.start(event);
-    });
+    kind.style.cssText = "flex:1;min-width:0;";
+    // The heading is the handle.
+    this.position.grip(kind);
 
     const close = document.createElement("button");
     close.type = "button";

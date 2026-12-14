@@ -203,6 +203,109 @@ describe("CommentPopup", () => {
     expect(note.node.style.left).toBeUndefined();
   });
 
+  /** Gives the note a drawn height, which the fake DOM does not compute. */
+  function tall(note: CommentPopup, height: number): void {
+    (note.node as unknown as { offsetHeight: number }).offsetHeight = height;
+  }
+
+  /** Where the note is drawn. */
+  function drawn(note: CommentPopup): [number, number] {
+    const style = note.node.style as unknown as Record<string, string>;
+    return [Number.parseFloat(style.left ?? ""), Number.parseFloat(style.top ?? "")];
+  }
+
+  // A highlight running nearly margin to margin in the 900-wide window: neither
+  // 280 to its right nor to its left fits. The 26.12.4 rule put the note at the
+  // window's left edge, level with the mark --- across the marked words.
+  const wide = { left: 140, right: 860 };
+
+  it("opens under a mark with no room either side, clear of the marked words", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor({ ...wide, top: 200, bottom: 260 }), false);
+    tall(note, 150);
+    note.place(anchor({ ...wide, top: 200, bottom: 260 }));
+    expect(drawn(note)).toEqual([140, 270]);
+  });
+
+  it("opens over such a mark when there is no room under it", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor({ ...wide, top: 500, bottom: 600 }), false);
+    tall(note, 150);
+    note.place(anchor({ ...wide, top: 500, bottom: 600 }));
+    expect(drawn(note)).toEqual([140, 340]);
+  });
+
+  it("falls back to the left edge, level with the mark, when no side has room", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor({ ...wide, top: 100, bottom: 600 }), false);
+    tall(note, 150);
+    note.place(anchor({ ...wide, top: 100, bottom: 600 }));
+    expect(drawn(note)).toEqual([8, 100]);
+  });
+
+  /** The header block, which is the handle the note is dragged by. */
+  function header(note: CommentPopup): { dispatch: (t: string, e: object) => void } {
+    // Child 0 is the close button; the header follows it.
+    return note.node.children[1] as unknown as { dispatch: (t: string, e: object) => void };
+  }
+
+  function drag(note: CommentPopup, to: [number, number], end = "pointerup"): void {
+    const handle = header(note);
+    handle.dispatch("pointerdown", { pointerId: 1, clientX: 0, clientY: 0 });
+    handle.dispatch("pointermove", { pointerId: 1, clientX: to[0], clientY: to[1] });
+    handle.dispatch(end, { pointerId: 1, clientX: to[0], clientY: to[1] });
+  }
+
+  it("is dragged aside by its header, and goes on following its mark from there", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    expect(drawn(note)).toEqual([134, 200]);
+
+    drag(note, [200, -60]);
+    expect(drawn(note)).toEqual([334, 140]);
+
+    // The page scrolls 60 px: the note is placed again and keeps its distance.
+    note.place(anchor({ top: 260, bottom: 284 }));
+    expect(drawn(note)).toEqual([334, 200]);
+    expect(closed).toBe(0);
+  });
+
+  it("stays inside the window however far it is dragged", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    drag(note, [5000, 5000]);
+    expect(drawn(note)).toEqual([900 - POPUP_WIDTH - 8, 692]);
+    drag(note, [-5000, -5000]);
+    expect(drawn(note)).toEqual([8, 8]);
+  });
+
+  it("goes back where the drag found it when the pointer is taken away", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    drag(note, [100, 100], "pointercancel");
+    expect(drawn(note)).toEqual([134, 200]);
+  });
+
+  it("keeps the drag through a refresh, and drops it for another comment or a reopen", () => {
+    const note = popup();
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    drag(note, [40, 40]);
+    // Shown again with its replies, as a refresh does: the header is rebuilt
+    // and the note stays where it was put, and the new header still drags it.
+    note.show(comment({ id: 0 }), [], anchor(), false);
+    expect(drawn(note)).toEqual([174, 240]);
+    drag(note, [10, 10]);
+    expect(drawn(note)).toEqual([184, 250]);
+
+    note.show(comment({ id: 1 }), [], anchor(), false);
+    expect(drawn(note)).toEqual([134, 200]);
+
+    drag(note, [40, 40]);
+    note.hide();
+    note.show(comment({ id: 1 }), [], anchor(), false);
+    expect(drawn(note)).toEqual([134, 200]);
+  });
+
   it("closes on its own button", () => {
     const note = popup();
     note.show(comment({ id: 0 }), [], anchor(), false);
