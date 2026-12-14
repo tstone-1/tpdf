@@ -34,6 +34,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import harness_launch
@@ -58,11 +59,72 @@ PRECONDITION = "a document is open to put a mark on"
 KEYSTONE = "and it is recorded on the page it was pressed on"
 
 
+def activate_copy(pid: int) -> None:
+    """Send an unused F24 press to the focused WebView2 child of this test only."""
+    if sys.platform != "win32":
+        raise RuntimeError("The WebView2 input helper requires Windows")
+
+    import ctypes
+    from ctypes import wintypes
+
+    class GuiThreadInfo(ctypes.Structure):
+        _fields_ = [
+            ("size", wintypes.DWORD),
+            ("flags", wintypes.DWORD),
+            ("active", wintypes.HWND),
+            ("focus", wintypes.HWND),
+            ("other_windows", wintypes.HWND * 4),
+            ("caret", wintypes.RECT),
+        ]
+
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    info = GuiThreadInfo()
+    info.size = ctypes.sizeof(info)
+    if not user.GetGUIThreadInfo(0, ctypes.byref(info)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    owner = wintypes.DWORD()
+    window = wintypes.HWND(info.active)
+    target = wintypes.HWND(info.focus)
+    user.GetWindowThreadProcessId(window, ctypes.byref(owner))
+    if owner.value != pid or not info.focus or not user.IsChild(window, target):
+        raise RuntimeError("The mark check's web view does not have focus")
+    for message, flags in ((0x100, 1), (0x101, 0xC0000001)):  # WM_KEYDOWN, WM_KEYUP
+        if not user.PostMessageW(target, message, 0x87, flags):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+def windows_marks(
+    command: list[str], env: dict[str, str], timeout: float, log: Path
+) -> tuple[int, str]:
+    """WebView2 needs a native input event just before the synthetic region drag."""
+    deadline = time.monotonic() + timeout
+    with (
+        log.open("wb") as stream,
+        subprocess.Popen(command, env=env, stdout=stream, stderr=subprocess.STDOUT) as app,
+    ):
+        try:
+            while app.poll() is None:
+                if time.monotonic() >= deadline:
+                    raise subprocess.TimeoutExpired(command, timeout)
+                if b"MARKCHECK-REGION-READY" in log.read_bytes().splitlines():
+                    activate_copy(app.pid)
+                    app.wait(timeout=max(0, deadline - time.monotonic()))
+                    break
+                time.sleep(0.05)
+        except subprocess.TimeoutExpired:
+            return 1, harness_launch.TIMED_OUT
+        except (OSError, RuntimeError) as error:
+            return 1, f"[FAIL] {error}\n"
+        finally:
+            if app.poll() is None:
+                app.kill()
+    return app.returncode, log.read_text(encoding="utf-8", errors="replace")
+
+
 def launch(binary: str, pdf: str, timeout: float) -> tuple[int, str]:
     """Runs the check once, returning its exit code and transcript.
 
-    The launch and the transcript reader are `harness_launch.py`'s; what is left
-    here is the one environment variable this check needs.
+    Windows also watches for the copy request while the application runs.
     """
     # A scratch path for the region the check saves as a picture, removed
     # with its directory after the run: the webview has no file system to put
@@ -74,6 +136,8 @@ def launch(binary: str, pdf: str, timeout: float) -> tuple[int, str]:
             TPDF_SESSION_FILE=str(Path(scratch) / "session.json"),
             TPDF_VIEWERCHECK_SCRATCH=str(Path(scratch) / "scratch.pdf"),
         )
+        if sys.platform == "win32":
+            return windows_marks([binary, pdf], env, timeout, Path(scratch) / "marks.log")
         done = run_app([binary, pdf], env=env, timeout=timeout)
     return done.code, done.out
 

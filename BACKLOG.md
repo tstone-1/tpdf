@@ -15,23 +15,9 @@ no default is there. Left:
   (2.14.1 does; 3.0 is alpha). `BUILD.md` step 1 allows a new updater only in a release that
   runs step 12 on it before the tag.
 
-## Copy a region on Windows after WebView2 159
+## Viewer check stalls on the Mac mini
 
-On 2026-12-12, cutting 26.12.4, the three *marks on ...* window phases failed on the Windows
-build machine in every run: *a region dragged out is copied* read `The region was not copied:
-Failed to execute 'write' on 'Clipboard': Write permission denied.` The tagged 26.12.3 tree
-failed the same check the same way in a control run, and it had passed 19 of 19 there on
-2026-12-11. Between the two, that machine's WebView2 runtime moved from 158.0.4370.61 to
-159.0.4402.55 (installed 2026-12-11 19:43). The message is not the *Document is not focused*
-of the trap *A window check that copies to the clipboard fails when the window loses focus*,
-and running the phases alone did not clear it. Left:
-
-- whether a reader's real drag is still allowed to write, or only the check's synthetic drag
-  is refused (`copyRegion` in `App.svelte` starts the write at the drag's end for the
-  gesture);
-- then either the copy or the check, and a trap entry for whichever it was.
-
-The same day the Mac mini's window checks stopped at the first phase: `viewer_check.py` opened
+On 2026-12-12 the Mac mini's window checks stopped at the first phase: `viewer_check.py` opened
 its document (*document open complete* at about 1.4 s) and then printed nothing until its
 840 s limit, twice on the 26.12.4 tree and once on the tagged 26.12.3 tree, which had passed
 19 of 19 there on 2026-12-11. The session was not locked and no other tpdf was running; what

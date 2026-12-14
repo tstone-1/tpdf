@@ -782,6 +782,7 @@ hop through the index.
 - A new window phase is not run at a release until `window_checks.py` lists it
 - A mutant that failed to compile once was a busy machine, and `--resume` kept the verdict
 - A window check that copies to the clipboard fails when the window loses focus, and passes run alone
+- WebView2 can refuse a synthetic region copy even in the foreground
 - `-o --force` failed once with Access is denied in the full suite, and passed three times alone
 - `check_linux.py` cannot run from a `git worktree`, and two runs of it share one ref and one clone
 - A browser window left covering the second Mac's screen made the open check hang on every tree
@@ -27283,6 +27284,33 @@ anything that raises a window in that time can do it.
 Read that message as a harness condition first: run the phase alone, and treat a second
 failure, or the same failure alone, as a finding about the copy. The application's own
 message for this case names the cause, which is why it could be read from the transcript.
+
+### WebView2 can refuse a synthetic region copy even in the foreground
+
+On Windows, run `scripts/mark_check.py` with a checks build and `testdata/links.pdf`.
+On 2026-12-14 the 26.12.4 build with the installed WebView2 159.0.4402.55 passed
+the arming check, then failed *a region dragged out is copied, and the window says
+its size*. The app reported `Write permission denied`. The control text
+`tpdf-sentinel` was still on the Windows clipboard after exit. The check waits
+for the app to report success after `navigator.clipboard.write` resolves. It never
+reads the Windows clipboard itself, so delaying a read cannot fix that failure.
+
+With the same executable and PDF, explicitly selecting the runtime through
+`WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` passed on both 158.0.4370.61 and 159.0.4402.55.
+Always include the default launch in a comparison. Windows mouse input produced
+a 95 by 53 pixel image on both versions. Ctrl+A and Ctrl+C followed by Ctrl+V
+in a Windows text box transferred all 36 lines of the first page (2,990 characters).
+The failing check exercises PNG copy, a separate path from text copy.
+
+The check's `dispatchEvent` drag supplies coordinates but no user activation.
+Sending a native key to the focused WebView2 child made the default launch pass.
+The harness now waits for the armed command before sending F24 and the page
+waits for transient activation before dragging. With the new checks build and
+the old driver, the wait expired with `focused: true` and the sentinel intact.
+With the new driver, all 36 applicable checks passed and Windows held the
+95 by 53 pixel image on both versions and the default 159 launch. Keep the
+write and its size assertion intact. Focus loss has its own diagnostic in
+the preceding entry.
 
 ### PDFium's EMF output draws every glyph as an outline, so a page pasted into PowerPoint has no text
 

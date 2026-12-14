@@ -963,6 +963,15 @@ async function run(host: MarkCheckHost, icon: string): Promise<void> {
       request !== null && said?.includes(`${request.width} by ${request.height} pixels`) === true;
     const copyArmed = host.run("edit.copyRegionAsPicture") && viewer.regionArmed;
     check("the copy-region command arms a drag", copyArmed, `armed: ${viewer.regionArmed}`);
+    // dispatchEvent cannot give WebView2 a user activation. Ask mark_check.py
+    // for a native key only once the drag is armed, then use the same drag,
+    // ClipboardItem and size assertion as on the other platforms.
+    if (copyArmed && !isMac() && !isLinux()) {
+      await call("spike_print", { text: "MARKCHECK-REGION-READY" });
+      if (!(await settle(() => navigator.userActivation.isActive))) {
+        throw new Error(`No activation for region copy (focused: ${document.hasFocus()})`);
+      }
+    }
     if (copyArmed) dragRegion();
     const copiedSaid = await settle(() => host.told()?.startsWith("Copied the region") === true);
     const copied = host.lastRegion();
