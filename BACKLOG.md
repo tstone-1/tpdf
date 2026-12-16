@@ -34,6 +34,43 @@ opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebV
   `tauri.localhost` origin;
 - a folder set by Windows policy is left alone. That is the administrator's decision.
 
+## Window checks on a Windows machine somebody is using
+
+On TEENYWEENY a person at the keyboard takes focus from the mark check, which then stops
+with *The mark check's web view does not have focus* (`docs/TRAPS.md`, *A window check that
+copies to the clipboard fails when the window loses focus, and passes run alone*). 26.12.5's
+first run read 16 of 19 for that reason alone. `run_on_windows.py` sees the session as
+`Active` either way and goes on. Left:
+
+- read the session's last input time inside the session, and wait or refuse before the
+  focus-sensitive phases when it is recent;
+- a focus refusal is its own outcome: an exit code and a `[BLOCKED]` line from
+  `mark_check.py`, counted apart from failures in `window_checks.py`'s total.
+
+## Reopening after an update on the Mac mini
+
+Since 2026-12-11 `update_check_mac.py` ends 11 of 12 on the Mac mini: the update installs and
+*the document is open again* fails (26.12.4, 26.12.5). It passed 12/12 over ssh for every
+earlier release, the last one on 2026-12-11. The Mac mini's window checks began failing then
+too, and the tagged 26.12.3 tree fails them the same way, so the machine changed. Left:
+
+- re-run the 26.12.2 to 26.12.3 update there; a failure clears the code;
+- `document_open()` reports its two halves apart: whether the process holds the file, and
+  whether *Close tab* is enabled;
+- find what changed on the Mac mini on 2026-12-11, together with the `viewer` phase's wait
+  for WebKit's first frame.
+
+## Mutation rows for the WebView2 crash handler
+
+26.12.5 added `src-tauri/src/webview_lost.rs`, and no row in `scripts/mutation_rows/rust/`
+aims at it: `mutate_rust.py --since v26.12.4` lists it under *no mutation aims at*. The
+module is `#[cfg(windows)]`, so a Mac run cannot reach it even with rows. Left:
+
+- rows for `page_lost`, which decides which `ProcessFailed` kinds close the window, and for
+  `EXIT_CODE`, which harnesses read to tell this end from a crash;
+- run them with `mutate_rust.py` on TEENYWEENY, and record the result with the next
+  release's mutations.
+
 ## Review recommendations, 2026-12-12
 
 Value ranks the expected benefit against the work involved, from 5 (highest)
