@@ -4488,6 +4488,26 @@ tile protocol and the IPC origin, and no `'unsafe-inline'` anywhere. Tauri's sca
 is still scaffold is the **capability set**: `core:default` plus `dialog:allow-open`, where
 `core:default` is the template's own bundle and has not been pared to what the app calls.
 
+**What the webview is started with comes from the environment too, added 2026-12-16.** On
+Windows, WebView2 reads `WEBVIEW2_*` environment variables when tpdf creates its web view,
+and they override what Tauri asks for: the profile folder, the runtime, the release channel,
+two script-debugger hooks, and browser switches, which it adds to Tauri's. A program that
+opens a document in tpdf passes its environment on. Measured on the Windows test machine
+(a normal release build of `55b204f1`, WebView2 159.0.4402.55): with an inherited
+`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334`, `127.0.0.1:9334/json`
+listed tpdf's page at `http://tauri.localhost/`; without it the port stayed closed. A
+debugging port is a way into this section's command surface that needs no injected content:
+any local process that can open a socket could run script in the page. That includes, by
+reasoning and not measured, a compromised Windows worker, which is contained but may open
+sockets (§6). Since 26.12.6 a normal Windows build removes every `WEBVIEW2_*` variable as
+the first statement of `main` (`webview_env.rs`); `scripts/webview_env_check.py` holds the
+closed port, tpdf's own profile folder, an untouched inherited folder and a setting that
+survives a restart, and with the removal call deleted six of its checks fail and its four
+controls pass. Two things stay as they are. A checks build keeps the variables, because two
+window checks set them on purpose, and is not shipped. And the same settings made by Windows
+policy, registry values under `Software\Policies\Microsoft\Edge\WebView2`, still apply:
+the loader reads them when the variable is absent, and they are the administrator's decision.
+
 ## 5. The sandbox policy
 
 macOS, applied in the worker after the mappings are in place and PDFium is bound, and

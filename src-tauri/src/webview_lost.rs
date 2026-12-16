@@ -122,4 +122,33 @@ mod tests {
             assert!(!page_lost(recovered), "kind {}", recovered.0);
         }
     }
+
+    #[test]
+    fn the_exit_code_is_not_one_a_normal_end_or_a_crash_gives() {
+        // 0 is a normal exit, 1 an error a check reports, 101 a Rust panic, and a
+        // crash on Windows ends with an NTSTATUS such as 0xC0000005, negative as
+        // an `i32`. A harness tells this end from those by the code alone.
+        for ordinary in [0, 1, 101] {
+            assert_ne!(EXIT_CODE, ordinary);
+        }
+        assert_eq!(EXIT_CODE.signum(), 1, "a crash's code is negative");
+    }
+
+    #[test]
+    fn the_exit_code_is_the_one_the_harness_reads() {
+        // `webview_lost_check.py` requires this code after OK; a change here that
+        // left it behind would turn that check red for the right end.
+        let harness = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("..")
+                .join("scripts")
+                .join("webview_lost_check.py"),
+        )
+        .expect("scripts/webview_lost_check.py");
+        let line = format!("\nEXIT_CODE = {EXIT_CODE}\n");
+        assert!(
+            harness.contains(&line),
+            "no {line:?} in webview_lost_check.py"
+        );
+    }
 }

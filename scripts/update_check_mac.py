@@ -14,6 +14,9 @@ WHAT IT DOES, in order, and each line it prints is one check:
   2. copies the previous release's application out of its disk image into a
      scratch folder, and starts it on a copy of the document that lies under a
      folder with a space in its name;
+     every other visible app is hidden for the run and shown again
+     after it, because a window in front of the relaunched copy keeps its
+     page from drawing (`other_apps_hidden`);
   3. waits for *Install update* in the application's menu to become available,
      which is the offer, and chooses it; when the copy's own check was
      answered `current`, it quits the copy and starts it once more
@@ -21,7 +24,8 @@ WHAT IT DOES, in order, and each line it prints is one check:
   4. waits for *Restart to finish update* and chooses that;
   5. waits for the application to come back: another process from the same
      bundle, the tool inside the bundle at the new version, the document open
-     again, and *Install update* not available in the new copy;
+     again as two checks (the new process holds the file, and its menu has
+     *Close tab* enabled), and *Install update* not available in the new copy;
   6. reads the replaced bundle's signature, which has to be the notarized
      Developer ID one;
   7. quits the application and removes the scratch folder.
@@ -39,7 +43,9 @@ the menu is the application's own second way to the same command.
 
 THE SESSION. As in `update_check.py`: the application is started with
 `TPDF_SESSION_FILE` in the scratch folder, the real session file is moved away
-for the run and put back, and after the restart the new process must hold the PDF open and offer Close tab.
+for the run and put back, and after the restart the new process must hold the PDF open and offer
+Close tab. The two are printed apart, so a failure names the half that failed: the file
+handle is the back end's, the enabled menu item is the page's.
 
 It refuses to start while tpdf is running. It needs the network.
 
@@ -53,6 +59,7 @@ Exit codes: 0 every check passed, 1 a check failed, 2 the run could not start.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import re
 import shutil
@@ -61,6 +68,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 from update_log import (
@@ -77,6 +85,21 @@ from update_log import (
 LATEST = "https://github.com/tstone-1/tpdf/releases/latest/download/latest.json"
 NAME = re.compile(r"^tpdf_(\d+\.\d+\.\d+)_aarch64\.dmg$")
 REAL_SESSION = Path.home() / "Library/Application Support/com.timostein.tpdf/session.json"
+# The names of the visible apps, one per line, so a name with a comma stays whole.
+LIST_VISIBLE = (
+    'tell application "System Events"\n'
+    "set found to name of every process whose visible is true\n"
+    "set AppleScript's text item delimiters to linefeed\n"
+    "return found as text\n"
+    "end tell"
+)
+# Sets one process's visibility; the name and the value come in as arguments.
+SET_VISIBLE = (
+    "on run argv\n"
+    'tell application "System Events" to set visible of process (item 1 of argv) '
+    'to ((item 2 of argv) is "true")\n'
+    "end run"
+)
 
 NO_PRESS = [
     "Install update is chosen",
@@ -84,7 +107,8 @@ NO_PRESS = [
     "the application that was running ends",
     "the application comes back",
     "the tool in the bundle is version",
-    "the document is open again",
+    "the new process holds the document",
+    "the new process offers Close tab",
     "the new copy offers no update",
 ]
 
@@ -174,8 +198,8 @@ def wait_for(pid: int, item: str, want: str, limit: float) -> str:
     return said
 
 
-def document_open(pid: int, document: Path) -> bool:
-    """The new window has a document and its process holds the exact fixture open.
+def holds_file(pid: int, document: Path) -> bool:
+    """The process holds the exact fixture open.
 
     The app retains the source handle for the deferred edit fingerprint. A recent
     path has no such handle. lsof intersects the PID and the file with -a.
@@ -183,11 +207,16 @@ def document_open(pid: int, document: Path) -> bool:
     held = run(
         "/usr/sbin/lsof", "-nP", "-a", "-p", str(pid), "-Fp", "--", str(document), timeout=10
     )
-    return (
-        held.returncode == 0
-        and f"p{pid}" in held.stdout.splitlines()
-        and menu(pid, "Close tab") == "enabled"
-    )
+    return held.returncode == 0 and f"p{pid}" in held.stdout.splitlines()
+
+
+def document_open(pid: int, document: Path) -> tuple[bool, str]:
+    """The two halves of *the document is open again*, for one process.
+
+    Whether it holds the file, and what its menu says of *Close tab*: `enabled`
+    once the page has a tab. Both have to hold for the same process.
+    """
+    return holds_file(pid, document), menu(pid, "Close tab")
 
 
 def update(
@@ -249,21 +278,30 @@ def update(
             time.sleep(0.3)
         checks.note(pid not in copies(binary), "the application that was running ends")
         again: list[int] = []
-        named = False
+        # Per new process: (holds the file, Close tab). The best one is reported.
+        seen: dict[int, tuple[bool, str]] = {}
         deadline = time.monotonic() + (wait if ready == "enabled" else 5)
         while time.monotonic() < deadline:
             again = [p for p in copies(binary) if p != pid]
-            named = any(document_open(p, document) for p in again)
-            if again and named:
+            seen = {p: document_open(p, document) for p in again}
+            if any(held and tab == "enabled" for held, tab in seen.values()):
                 break
             time.sleep(0.5)
         checks.note(bool(again), "the application comes back, from the same bundle")
         said = run(str(cli), "--version").stdout.strip()
         checks.note(said.endswith(new), f"the tool in the bundle is version {new}", said)
+        held, tab = max(
+            seen.values(), key=lambda s: (s[0] and s[1] == "enabled", s[0]), default=(False, "")
+        )
         checks.note(
-            bool(named),
-            "the document is open again, from under a folder with a space",
+            held,
+            "the new process holds the document, from under a folder with a space",
             str(document),
+        )
+        checks.note(
+            tab == "enabled",
+            "the new process offers Close tab",
+            tab or "no new copy to ask",
         )
         if again:
             default_log = Path.home() / "Library/Logs/com.timostein.tpdf/tpdf.log"
@@ -315,6 +353,39 @@ def stop(binary: Path) -> None:
     time.sleep(1)
     for running in copies(binary):
         run("kill", "-9", str(running))
+
+
+@contextlib.contextmanager
+def other_apps_hidden() -> Iterator[None]:
+    """Hides every visible app for the run and shows each again afterwards.
+
+    A window in front of the relaunched copy keeps WebKit from drawing its page,
+    and the reopen half of step 5 then fails on a machine, not on the code: from
+    2026-12-12 to 2026-12-14 the same release images failed here and passed after
+    a restart. `run_on_mac.py` hides apps for the window checks for the same
+    reason (`docs/TRAPS.md`, *A browser window left covering the second Mac's
+    screen made the open check hang on every tree*). Hidden, never quit: each app
+    keeps its windows and its work. When System Events refuses, the run says so
+    and goes on.
+    """
+    listed = run("osascript", "-e", LIST_VISIBLE)
+    names = [n for n in listed.stdout.splitlines() if n] if listed.returncode == 0 else []
+    if listed.returncode != 0:
+        print(f"[WARN] could not list the visible apps: {listed.stderr.strip()}")
+    hidden: list[str] = []
+    try:
+        for name in names:
+            done = run("osascript", "-e", SET_VISIBLE, name, "false")
+            if done.returncode == 0:
+                hidden.append(name)
+            else:
+                print(f"[WARN] could not hide {name}: {done.stderr.strip()}")
+        if hidden:
+            print(f"--- hidden for the run: {', '.join(hidden)} ---")
+        yield
+    finally:
+        for name in hidden:
+            run("osascript", "-e", SET_VISIBLE, name, "true")
 
 
 def main() -> int:
@@ -389,17 +460,18 @@ def main() -> int:
                 "the application is copied out of the disk image",
                 "" if copied else attached.stderr.strip(),
             ):
-                update(
-                    checks,
-                    app,
-                    document,
-                    scratch,
-                    old,
-                    new,
-                    args.wait,
-                    press=control != "no-press",
-                    attempt=attempt,
-                )
+                with other_apps_hidden():
+                    update(
+                        checks,
+                        app,
+                        document,
+                        scratch,
+                        old,
+                        new,
+                        args.wait,
+                        press=control != "no-press",
+                        attempt=attempt,
+                    )
     except (OSError, RuntimeError) as exc:
         print(f"[ERROR] {exc}")
         return 2

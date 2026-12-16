@@ -2,7 +2,8 @@
   "identifier": "com.timostein.tpdf.checks",
   "productName": "tpdf Checks",
   "build": {
-    "beforeBuildCommand": "npm run build:checks"
+    "beforeBuildCommand": "npm run build:checks",
+    "features": ["checks"]
   },
   "bundle": {
     "fileAssociations": []

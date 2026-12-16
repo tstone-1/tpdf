@@ -792,6 +792,7 @@ hop through the index.
 - Driving NVDA from a script: three mistakes in the driver read as tpdf defects first
 - VoiceOver answers AppleScript from an SSH session and times out for a launchd job
 - Ruff's formatter rewrites the Python blocks of a Markdown file
+- A gate that lists files with `git ls-files` passes a new file nobody has staged
 
 ## Windows and portability
 - The gates had never run on the platform where they fail
@@ -27308,6 +27309,17 @@ on the desktop before the run. `mark_check.py` now sends one F24 press and calls
 `SetForegroundWindow` on tpdf's window before it checks, and the same three phases passed
 3 of 3. If the message comes back, read the window it names before reading it as a person.
 
+What a person at the machine still does, and how a run now says so. Since 2026-12-16 the mark
+check reads the session's last input time, in the session (`GetLastInputInfo` over ssh
+answers for the ssh session), and waits until there has been none for 10 s, or for 60 s at
+most, before it starts tpdf (`desktop_quiet.py`). A focus refusal, and a desktop that never
+went quiet, end the phase with a `[BLOCKED]` line and exit 3, which `window_checks.py` counts
+apart: a run with nothing failed and something blocked ends `[BLOCKED] 1 of 3 window checks
+were blocked by a desktop in use` and exit 3, not `[FAIL]`. The check's own F24 press counts
+as input too, so on the Windows test machine each mark phase after the first started 0.8 to
+1.6 s after the last one's press and waited out the 10 s; tpdf needed the focus for 0.3 to
+0.6 s from raising the window to its exit.
+
 ### WebView2 can refuse a synthetic region copy even in the foreground
 
 On Windows, run `scripts/mark_check.py` with a checks build and `testdata/links.pdf`.
@@ -28079,3 +28091,45 @@ folder tpdf may have inherited. Anything that keeps the window open on the page'
 route that does not depend on the page.
 
 Paid for on 2026-12-14.
+
+The folder was not the worst of what tpdf inherited. 2026-12-16, the Windows test machine, a
+normal release build of `55b204f1`, WebView2 159.0.4402.55: started with
+`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9334` in its environment, tpdf
+answered `http://127.0.0.1:9334/json` with a `page` target at `http://tauri.localhost/`, titled
+`tpdf`. The same start without the variable, before and after, left the port closed. Any local
+process could then have driven the page and, through it, every Tauri command. WebView2's
+documentation lists seven such variables (an eighth in older versions), and it adds the
+switches from the environment to the ones the application passes; the application's do not
+win.
+
+Since then a normal Windows build removes every variable named `WEBVIEW2_*`, in any case, as
+the first statement of `main` (`webview_env.rs`), and writes which ones to its log. A checks
+build keeps them through the `checks` cargo feature that `tauri.checks.conf.json` sets, because
+`webview_lost_check.py` and `tabs_check.py` set them on purpose; a check that needs them must
+be given a checks build, and one that is about them, `webview_env_check.py`, a normal one.
+Values set by Windows policy are registry values, which the loader reads when the variable is
+absent, so the removal leaves them to apply.
+
+`webview_env_check.py` (`run_on_windows.py --webview-env`) holds it on a normal build. With the
+removal call deleted from `main`, six of its checks failed: the port opened, the browser process
+carried `--remote-debugging-port`, its `--user-data-dir` was the inherited folder, the log named
+nothing, the inherited folder gained a whole `EBWebView` tree, and *Disable automatic update
+checks* typed in that session was gone after a restart. Its four controls passed in the same
+run. The setting is the one item that needed the window: the only way to change a setting in a
+normal build is to type a command, so the check opens the palette and waits for a quiet desktop
+first.
+
+### A gate that lists files with `git ls-files` passes a new file nobody has staged
+
+2026-12-16: a change added `src-tauri/src/webview_env.rs`, and its test sets the variable
+`TPDF_WEBVIEW2_TEST_KEPT`. The `environment` gate (`check_env_table.py`) was run on its own
+and passed, although no row in `docs/build/running.md` named that variable. The full suite,
+run after the new files were staged, failed it at once. The gate takes its files from
+`git ls-files`, on purpose, so that build output never counts, and so it does not see a file
+that is not in the index yet. Four `check_*.py` scripts read the tree that way.
+
+`untracked` is the gate that reports such a file, and it does, but only when it runs. A
+session that runs single gates while it iterates gets a green answer from each of them for
+a file none of them read. Stage a new file with `git add` before running any gate on it (staging
+is not committing), and read a green single-gate run on a tree with untracked files as
+"not checked".

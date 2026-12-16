@@ -38,6 +38,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import desktop_quiet
 import harness_launch
 from harness_launch import outcome_of, run_app
 from live_output import stream_results
@@ -97,6 +98,10 @@ def raise_window(user: Any, pid: int) -> None:
         time.sleep(0.05)
 
 
+class FocusRefused(RuntimeError):
+    """tpdf's web view did not have the focus when the copy needed it."""
+
+
 def activate_copy(pid: int) -> None:
     """Send an unused F24 press to the focused WebView2 child of this test only."""
     if sys.platform != "win32":
@@ -140,7 +145,7 @@ def activate_copy(pid: int) -> None:
             if kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
                 image = Path(path.value).name
             kernel.CloseHandle(handle)
-        raise RuntimeError(
+        raise FocusRefused(
             "The mark check's web view does not have focus: foreground window "
             f"{info.active or 0:#x} {title.value!r} of pid {owner.value} ({image}), "
             f"tpdf is pid {pid}; focus {info.focus or 0:#x}, "
@@ -165,12 +170,22 @@ def windows_marks(
                 if time.monotonic() >= deadline:
                     raise subprocess.TimeoutExpired(command, timeout)
                 if b"MARKCHECK-REGION-READY" in log.read_bytes().splitlines():
+                    raised = time.monotonic()
                     activate_copy(app.pid)
                     app.wait(timeout=max(0, deadline - time.monotonic()))
+                    # What `desktop_quiet.QUIET_SECONDS` is weighed against.
+                    print(
+                        f"[INFO] from raising the window to tpdf's exit: "
+                        f"{time.monotonic() - raised:.1f} s"
+                    )
                     break
                 time.sleep(0.05)
         except subprocess.TimeoutExpired:
             return 1, harness_launch.TIMED_OUT
+        except FocusRefused as error:
+            # Its own outcome, not a failure: something else held the foreground,
+            # which on a machine somebody is using is that person.
+            return desktop_quiet.BLOCKED, f"[BLOCKED] {error}\n"
         except (OSError, RuntimeError) as error:
             return 1, f"[FAIL] {error}\n"
         finally:
@@ -395,6 +410,11 @@ def main() -> int:
 
     if not require_visible_session():
         return 1
+    # The copy below needs the focus for a few seconds; a person at the machine
+    # takes it. Wait for the desktop to be left alone, or refuse as blocked.
+    busy = desktop_quiet.wait_until_quiet()
+    if busy:
+        return desktop_quiet.refuse(busy)
 
     # A stray from an earlier run silently absorbs every later launch on Windows,
     # where single-instance forwards the argv and exits. See `stray`.
@@ -404,6 +424,9 @@ def main() -> int:
     if not seed_clipboard():
         return 1
     code, out = launch(args.binary, pdf, args.timeout)
+    if code == desktop_quiet.BLOCKED and out.startswith("[BLOCKED] "):
+        print(out, end="")
+        return desktop_quiet.BLOCKED
     return 0 if report(code, out) else 1
 
 

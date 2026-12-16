@@ -17,6 +17,17 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.6] - Unreleased
+
+### Security
+
+- Windows: tpdf no longer takes Microsoft Edge WebView2 settings from the program that
+  started it. A program that opens a PDF in tpdf passes on its environment, and its
+  `WEBVIEW2_*` variables could open tpdf's window to any program on the computer through a
+  remote debugging port, choose which WebView2 runtime runs it, or make tpdf keep its
+  settings in that program's folder, where they were lost on the next start. Settings an
+  administrator makes by Windows policy still apply.
+
 ## [26.12.5] - 2026-12-14
 
 ### Fixed

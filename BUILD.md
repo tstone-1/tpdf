@@ -1432,6 +1432,19 @@ starts at 0 and increments within the month.
    extraction saved through the dialog. Before it existed every release record said *Not heard*, and 26.11.8
    shipped three things NVDA did not say; run against that release it fails 7 of its 11 checks.
 
+   **And with another program's WebView2 settings** (2026-12-16), on the same machine:
+
+   ```
+   scripts/run_on_windows.py --host HOST --clone 'C:\path\to\tpdf' --webview-env
+   ```
+
+   It builds the *normal* binary, not the checks one, and runs `scripts/webview_env_check.py`:
+   tpdf started with an inherited `--remote-debugging-port` and an inherited
+   `WEBVIEW2_USER_DATA_FOLDER`, which a normal build removes at startup and a checks build
+   keeps. It types two palette commands, so it waits for the desktop to be left alone, and
+   exit 3 means it was blocked rather than failed. It changes *automatic update checks* in
+   tpdf's own WebView2 folder and puts the setting back.
+
    **And with VoiceOver** (2026-11-15), the same walk on a second Mac:
 
    ```

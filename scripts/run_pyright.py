@@ -57,6 +57,7 @@ ONLY: dict[str, str] = {
     "scripts/nvda_check.py": "Windows",
     "scripts/update_check.py": "Windows",
     "scripts/update_edit_check.py": "Windows",
+    "scripts/webview_env_check.py": "Windows",
     "scripts/webview_lost_check.py": "Windows",
     "scripts/win_modules.py": "Windows",
     "scripts/win_worker_exit.py": "Windows",

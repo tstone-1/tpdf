@@ -19,6 +19,7 @@ from unittest.mock import patch
 import check_classified
 import check_dates
 import check_doc_comments
+import desktop_quiet
 import fetch_pdfium
 import installed_check
 import mark_check
@@ -30,6 +31,7 @@ import session_check
 import stray
 import viewer_check
 import win_modules
+import window_checks
 
 
 class SourceGates(unittest.TestCase):
@@ -617,6 +619,117 @@ Set-Location -LiteralPath '{self.tree}'
                     self.assertFalse((fixtures / name).exists())
             self.assertEqual((fixtures / "local.pdf").read_bytes(), b"generated")
             self.assertFalse((fixtures / "withdrawn.pdf").exists())
+
+
+class BusyDesktop(unittest.TestCase):
+    """A check refused because somebody is using the desktop is its own outcome."""
+
+    def test_a_blocked_check_is_counted_apart_from_a_failure(self):
+        ok = ("viewer", window_checks.PASSED, "30s")
+        blocked = ("marks on text", window_checks.REFUSED, "exit 3 after 40s")
+        failed = ("tabs", window_checks.FAILED, "exit 1 after 20s")
+
+        lines, code = window_checks.summary([ok, ok], 0)
+        self.assertEqual(code, 0)
+        self.assertEqual(lines[-1], "[OK] 2/2 window checks passed")
+
+        lines, code = window_checks.summary([ok, blocked], 0)
+        self.assertEqual(code, desktop_quiet.BLOCKED)
+        self.assertNotIn("[FAIL]", "\n".join(lines))
+        self.assertIn("[BLOCKED] marks on text    exit 3 after 40s", lines)
+        self.assertIn(
+            "[BLOCKED] 1 of 2 window checks were blocked by a desktop in use, "
+            "and neither passed nor failed: marks on text",
+            lines,
+        )
+        self.assertEqual(lines[-1], "[NOTE] 1 of 2 passed; run the blocked ones again")
+
+        lines, code = window_checks.summary([ok, blocked, failed], 0)
+        self.assertEqual(code, 1)
+        self.assertEqual(lines[-1], "[FAIL] 1 of 3 window checks failed: tabs")
+        self.assertIn("marks on text", lines[-2])
+
+    def test_only_exit_3_is_read_as_blocked(self):
+        self.assertEqual(
+            [window_checks.outcome(code) for code in (0, 1, 2, 3, 4)],
+            ["passed", "failed", "failed", "blocked", "failed"],
+        )
+
+    def test_the_remote_runner_passes_blocked_through_and_nothing_else_above_2(self):
+        self.assertEqual(windows.verdict(f"{windows.MARKER} 3"), desktop_quiet.BLOCKED)
+        self.assertEqual(windows.verdict(f"{windows.MARKER} 4"), 2)
+        self.assertEqual(windows.verdict(f"{windows.MARKER} 1"), 1)
+
+    def wait(self, idles: list[float | None], quiet: float = 30, limit: float = 120):
+        """`wait_until_quiet` over a desktop whose idle time is read from `idles`,
+        with a clock that moves only when the function sleeps."""
+        now = [0.0]
+        slept: list[float] = []
+        readings = iter(idles)
+
+        def sleep(seconds: float) -> None:
+            slept.append(seconds)
+            now[0] += seconds
+
+        with redirect_stdout(io.StringIO()):
+            reason = desktop_quiet.wait_until_quiet(
+                quiet, limit, idle=lambda: next(readings), sleep=sleep, clock=lambda: now[0]
+            )
+        return reason, slept
+
+    def test_a_quiet_desktop_goes_on_at_once(self):
+        self.assertEqual(self.wait([45.0]), (None, []))
+        # Off Windows there is no reading, and nothing to wait for.
+        self.assertEqual(self.wait([None]), (None, []))
+
+    def test_recent_input_is_waited_out(self):
+        reason, slept = self.wait([2.0, 7.0, 12.0, 17.0, 22.0, 27.0, 31.0])
+        self.assertIsNone(reason)
+        # Never longer than until the quiet would be reached, and in steps of 5 s.
+        self.assertEqual(slept, [5.0] * 5 + [3.0])
+
+    def test_input_that_goes_on_is_refused(self):
+        reason, slept = self.wait([1.0] * 100)
+        self.assertIsNotNone(reason)
+        self.assertIn("somebody is using this machine", reason or "")
+        self.assertLessEqual(sum(slept), 120)
+        self.assertGreater(len(slept), 0)
+
+    def test_refusing_prints_one_blocked_line_and_returns_its_code(self):
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(desktop_quiet.refuse("why"), desktop_quiet.BLOCKED)
+        self.assertEqual(out.getvalue(), "[BLOCKED] why\n")
+
+    def test_a_focus_refusal_in_the_mark_check_is_blocked_not_failed(self):
+        def refuse(pid: int) -> None:
+            raise mark_check.FocusRefused("The mark check's web view does not have focus")
+
+        app = [
+            sys.executable,
+            "-c",
+            "import time; print('MARKCHECK-REGION-READY', flush=True); time.sleep(30)",
+        ]
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(mark_check, "activate_copy", refuse),
+        ):
+            code, out = mark_check.windows_marks(
+                app, dict(os.environ), 20, Path(temp) / "marks.log"
+            )
+        self.assertEqual(code, desktop_quiet.BLOCKED)
+        self.assertTrue(out.startswith("[BLOCKED] The mark check's web view does not have focus"))
+
+        def broken(pid: int) -> None:
+            raise RuntimeError("something else")
+
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.object(mark_check, "activate_copy", broken),
+        ):
+            code, out = mark_check.windows_marks(
+                app, dict(os.environ), 20, Path(temp) / "marks.log"
+            )
+        self.assertEqual((code, out), (1, "[FAIL] something else\n"))
 
 
 if __name__ == "__main__":

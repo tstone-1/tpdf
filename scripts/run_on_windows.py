@@ -4,7 +4,7 @@
     scripts/run_on_windows.py --host HOST --clone 'C:\\Users\\me\\tpdf'
         [--suite cli|lib|all] [--rev REV] [--timeout SECONDS]
         [--pictures FOLDER [--picture-arg ARG]...]
-        [--window-checks [--only TEXT]...] [--nvda]
+        [--window-checks [--only TEXT]...] [--nvda] [--webview-env]
         [--installed INSTALLER] [--update INSTALLER] [--update-edits INSTALLER]
 
 WHY THIS EXISTS. `check_windows.py` type-checks the Windows tree from a Mac and
@@ -83,6 +83,14 @@ taken. Every `[FAIL]` line and the summary come back; the whole transcript
 stays in `<clone>-check-run\\<run-id>\\window.txt`. `--only` is passed on. The exit is
 `window_checks.py`'s.
 
+INHERITED WEBVIEW2 SETTINGS INSTEAD. `--webview-env` builds a *normal* binary,
+not the checks binary, and runs `webview_env_check.py` on it in the desktop
+session the same way: tpdf started with another program's `WEBVIEW2_*`
+variables. A checks build keeps those variables on purpose, so the check needs
+the build a reader gets. It writes to tpdf's own WebView2 folder on the host and
+puts the one setting it changes back. All of its output comes back; the exit is
+the check's, 3 when it was blocked by a desktop in use.
+
 THE NVDA CHECK INSTEAD. `--nvda` builds the checks binary and generates the
 fixtures as `--window-checks` does, and runs `nvda_check.py` in the desktop
 session the same way: what NVDA says while tpdf opens a labelled document and
@@ -122,6 +130,7 @@ import time
 import uuid
 from pathlib import Path
 
+from desktop_quiet import BLOCKED
 from installed_check import NAME as INSTALLER
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -362,7 +371,7 @@ def window_checks_task(clone: str, only: list[str]) -> str:
     """The script that runs `window_checks.py` in the desktop session.
 
     Its whole transcript stays in `window.txt` on the host. What comes back is
-    every `[FAIL]` line and the summary, because one viewer check alone prints
+    every `[FAIL]` and `[BLOCKED]` line and the summary, because one viewer check alone prints
     hundreds of passing lines; a run with no summary sends its last lines, where
     the reason it stopped is (an `--only` matching nothing said so only there).
     """
@@ -378,7 +387,7 @@ $code = $LASTEXITCODE
 $after = $false
 $shown = foreach ($line in @(Get-Content "$run\\window.txt")) {{
   if ($line -eq '=== summary') {{ $after = $true }}
-  if ($after -or $line -match '^\\[FAIL\\]') {{ $line }}
+  if ($after -or $line -match '^\\[(FAIL|BLOCKED)\\]') {{ $line }}
 }}
 # No summary: the run stopped before it, and the reason is at the end.
 if (-not $after) {{ $shown = @(Get-Content "$run\\window.txt" -Tail 12) }}
@@ -404,6 +413,29 @@ python -u scripts\\nvda_check.py src-tauri\\target\\release\\tpdf.exe --keep "$r
 "exit $LASTEXITCODE" | Add-Content "$run\\nvda.txt"
 'done' | Set-Content "$run\\nvda.done"
 """
+
+
+# How long the inherited-settings check may take: five starts of tpdf, two of
+# which wait out the launch update check, and room for a quiet desktop.
+WEBVIEW_ENV_LIMIT = 600
+
+
+def webview_env_task(clone: str) -> str:
+    """The script that runs `webview_env_check.py` on the normal build in the desktop session."""
+    tree = clone.rstrip("\\/") + "-check"
+    run = run_directory(clone)
+    return f"""$run = '{run}'
+Remove-Item "$run\\webviewenv.txt" -ErrorAction SilentlyContinue
+Set-Location '{tree}'
+$env:PYTHONIOENCODING = "utf-8"
+python -u scripts\\webview_env_check.py src-tauri\\target\\release\\tpdf.exe *> "$run\\webviewenv.txt"
+"exit $LASTEXITCODE" | Add-Content "$run\\webviewenv.txt"
+'done' | Set-Content "$run\\webviewenv.done"
+"""
+
+
+# The jobs that build the binary a reader gets rather than the checks binary.
+NORMAL_BUILD = frozenset({"webviewenv"})
 
 
 # How long an install check may take: 26 checks in about two minutes on
@@ -446,12 +478,21 @@ LOCK_TASK = """rundll32.exe user32.dll,LockWorkStation
 # What runs in the desktop session, as `<job>.ps1` ending in `<job>.done`: the task's
 # name, the lines to show at the end, the transcript to show when it runs out of
 # time, how long it may take, whether it needs the fixtures CI generates, and
-# whether it needs the checks binary built. The two installer runs test what an
-# installer put on the machine, so a build there would only cost time.
+# whether it needs a binary built: the checks binary, or for the jobs in
+# `NORMAL_BUILD` the normal one. The two installer runs test what an installer
+# put on the machine, so a build there would only cost time.
 JOBS = {
     "pictures": ("tpdf-pictures", "pictures.txt", "pictures.txt", PICTURE_LIMIT, False, True),
     "window": ("tpdf-window", "window-shown.txt", "window.txt", WINDOW_LIMIT, True, True),
     "nvda": ("tpdf-nvda", "nvda.txt", "nvda.txt", NVDA_LIMIT, True, True),
+    "webviewenv": (
+        "tpdf-webview-env",
+        "webviewenv.txt",
+        "webviewenv.txt",
+        WEBVIEW_ENV_LIMIT,
+        False,
+        True,
+    ),
     "installed": ("tpdf-installed", "installed.txt", "installed.txt", INSTALLED_LIMIT, True, False),
     "update": ("tpdf-update", "update.txt", "update.txt", UPDATE_LIMIT, True, False),
     "updateedit": (
@@ -468,15 +509,28 @@ JOBS = {
 def powershell_desktop(clone: str, sha: str, job: str) -> str:
     """Builds the checks binary when the job needs it, gets a screen, runs `<job>.ps1` there, locks again."""
     task, shown, progress, limit, fixtures, build = JOBS[job]
+    # Only the inherited-settings check wants the build a reader gets: the
+    # checks build keeps the `WEBVIEW2_*` variables that check is about.
+    config, kind = (
+        ("", "normal")
+        if job in NORMAL_BUILD
+        else (" --config src-tauri/tauri.checks.conf.json", "checks")
+    )
     built = (
         """python scripts\\fetch_pdfium.py 2>&1 | Select-Object -Last 1
 if ($LASTEXITCODE) { Stop-Run "PDFium could not be fetched" 2 }
 """
         + (FIXTURES if fixtures else "")
         + """$env:CARGO_BUILD_JOBS = "2"
-npm run tauri build -- --config src-tauri/tauri.checks.conf.json --no-bundle *> "$run\\build.txt"
-if ($LASTEXITCODE) { Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the checks build failed" 2 }
-"[OK] built tpdf.exe " + (Get-Item src-tauri\\target\\release\\tpdf.exe).LastWriteTime
+npm run tauri build --"""
+        + config
+        + """ --no-bundle *> "$run\\build.txt"
+if ($LASTEXITCODE) { Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the """
+        + kind
+        + """ build failed" 2 }
+"[OK] built the """
+        + kind
+        + """ tpdf.exe " + (Get-Item src-tauri\\target\\release\\tpdf.exe).LastWriteTime
 """
     )
     return (
@@ -536,7 +590,8 @@ if (Get-Locked $session) {{
   $lines = @(Get-Content "$run\\{shown}")
   $lines | Where-Object {{ $_ -notmatch "^exit " }}
   $last = $lines | Where-Object {{ $_ -match "^exit (\\d+)$" }} | Select-Object -Last 1
-  if ($last -match "^exit (\\d+)$") {{ $code = [Math]::Min([int]$Matches[1], 2) }}
+  # 3 is a check refused because the desktop was in use (`desktop_quiet.py`).
+  if ($last -match "^exit (\\d+)$") {{ $code = if ([int]$Matches[1] -eq 3) {{ 3 }} else {{ [Math]::Min([int]$Matches[1], 2) }} }}
 }}
 
 # Locked again only when this run unlocked it.
@@ -766,11 +821,17 @@ def run_under_powershell(
 
 
 def verdict(output: str) -> int:
-    """The remote run's own exit, or 2 when it never said one."""
+    """The remote run's own exit, or 2 when it never said one.
+
+    0, 1 and 2 as the run said them, anything above 2 as 2, except 3: a window
+    check that refused because somebody was using the desktop
+    (`desktop_quiet.BLOCKED`), which is neither a pass nor a failure.
+    """
     found = re.findall(rf"^{MARKER} (\d+)\s*$", output, flags=re.MULTILINE)
     if not found:
         return 2
-    return min(int(found[-1]), 2)
+    code = int(found[-1])
+    return code if code == BLOCKED else min(code, 2)
 
 
 def main() -> int:
@@ -814,6 +875,11 @@ def main() -> int:
         help="build the checks binary and run nvda_check.py there, instead of the tests",
     )
     parser.add_argument(
+        "--webview-env",
+        action="store_true",
+        help="build the normal binary and run webview_env_check.py there, instead of the tests",
+    )
+    parser.add_argument(
         "--installed",
         type=Path,
         metavar="INSTALLER",
@@ -852,14 +918,15 @@ def main() -> int:
         args.pictures,
         args.window_checks,
         args.nvda,
+        args.webview_env,
         args.installed,
         args.update,
         args.update_edits,
     )
     if sum(map(bool, modes)) > 1:
         print(
-            "[FAIL] --pictures, --window-checks, --nvda, --installed, --update and --update-edits "
-            "are separate runs; ask for one"
+            "[FAIL] --pictures, --window-checks, --nvda, --webview-env, --installed, --update "
+            "and --update-edits are separate runs; ask for one"
         )
         return 2
     installer = args.installed or args.update or args.update_edits
@@ -896,6 +963,8 @@ def main() -> int:
         if args.window_checks
         else "nvda"
         if args.nvda
+        else "webviewenv"
+        if args.webview_env
         else "installed"
         if args.installed
         else "update"
@@ -908,6 +977,7 @@ def main() -> int:
         "pictures": "pictures",
         "window": "window checks",
         "nvda": "NVDA check",
+        "webviewenv": "inherited WebView2 settings check",
         "installed": f"install check of {installer.name if installer else ''}",
         "update": f"update check from {installer.name if installer else ''}",
         "updateedit": f"update-with-edits check from {installer.name if installer else ''}",
@@ -927,6 +997,7 @@ def main() -> int:
                 "pictures": "--pictures",
                 "window": "--window-checks",
                 "nvda": "--nvda",
+                "webviewenv": "--webview-env",
                 "installed": "--installed",
                 "update": "--update",
                 "updateedit": "--update-edits",
@@ -959,6 +1030,10 @@ def main() -> int:
         elif job == "nvda":
             read = run_desktop(
                 args.host, args.clone, sha, bundle, job, nvda_check_task(args.clone), args.timeout
+            )
+        elif job == "webviewenv":
+            read = run_desktop(
+                args.host, args.clone, sha, bundle, job, webview_env_task(args.clone), args.timeout
             )
         elif job in ("installed", "update", "updateedit") and installer is not None:
             read = run_desktop(
@@ -1016,6 +1091,16 @@ def main() -> int:
         else:
             print(f"[FAIL] the {what} run on {args.host} could not start or did not finish")
         return code
+    if job == "webviewenv":
+        verdicts = {
+            0: "[OK] webview_env_check.py passed on",
+            1: "[FAIL] webview_env_check.py failed on",
+            3: "[BLOCKED] webview_env_check.py was blocked by a desktop in use on",
+        }
+        print(
+            f"{verdicts.get(code, '[FAIL] the inherited-settings run did not finish on')} {args.host}"
+        )
+        return code
     if job == "nvda":
         verdicts = {
             0: "[OK] NVDA said what tpdf should on",
@@ -1026,6 +1111,11 @@ def main() -> int:
     if job == "window":
         if code == 0:
             print(f"[OK] window_checks.py passed on {args.host}")
+        elif code == BLOCKED:
+            print(
+                f"[BLOCKED] window_checks.py failed nothing on {args.host}, but some checks "
+                "were refused because somebody was using the desktop; run them again later"
+            )
         elif code == 1:
             print(
                 f"[FAIL] window_checks.py failed on {args.host}; "

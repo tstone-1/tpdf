@@ -20,8 +20,11 @@ names that folder, and then requires, in order:
   3. after OK, tpdf gone with exit code 3, and the log line
      `[webview] the page is lost; tpdf closes`.
 
-The binary must have the page built in: `npm run build`, then
-`cargo build --features tauri/custom-protocol --bin tpdf`. No other tpdf of the same
+The binary must have the page built in and keep the inherited folder: `npm run build`,
+then `cargo build --features tauri/custom-protocol,checks --bin tpdf`. Without the
+`checks` feature tpdf removes every `WEBVIEW2_*` variable at startup
+(`src-tauri/src/webview_env.rs`), its WebView2 never uses this folder, and the check
+stops at *the page's renderer never started*. No other tpdf of the same
 identifier may run: the single-instance plugin would hand this launch to it, and
 the check reports that rather than a pass.
 
@@ -196,7 +199,10 @@ def main() -> int:
                 )
                 return 1
             if not renderer:
-                print("[FAIL] the page's renderer never started")
+                print(
+                    "[FAIL] the page's renderer never started in the folder this check gave; "
+                    "a build without the `checks` feature ignores WEBVIEW2_USER_DATA_FOLDER"
+                )
                 return 1
             time.sleep(3)  # the page loads and registers its close handler
             check("tpdf runs until its web view is ended", app.poll() is None, app.returncode)

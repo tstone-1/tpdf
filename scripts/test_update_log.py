@@ -161,12 +161,12 @@ class FirstAttempt(unittest.TestCase):
             pdf = Path(folder) / "paper.pdf"
             pdf.touch()
             with patch("update_check_mac.menu", return_value="enabled") as menu:
-                self.assertFalse(document_open(os.getpid(), pdf))
+                self.assertEqual(document_open(os.getpid(), pdf), (False, "enabled"))
                 with pdf.open("rb"):
-                    self.assertTrue(document_open(os.getpid(), pdf))
+                    self.assertEqual(document_open(os.getpid(), pdf), (True, "enabled"))
                     menu.assert_called_with(os.getpid(), "Close tab")
                     menu.return_value = "disabled"
-                    self.assertFalse(document_open(os.getpid(), pdf))
+                    self.assertEqual(document_open(os.getpid(), pdf), (True, "disabled"))
 
     def test_offers_match_the_full_version_in_both_languages(self) -> None:
         for prefix in ("Update to", "Update auf"):

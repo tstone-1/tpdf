@@ -3541,3 +3541,4 @@ registry key fragment in `explorer_check.py` look like variables and are not.
 | `TPDF_SIGNATURE_PROBE` | `src-tauri/src/save/tests.rs` | Where a save test writes its signature pictures, for `signature_pdf_check.py` | test |
 | `TPDF_TEST_SOFTHSM_MODULE` | `src-tauri/src/pkcs11/tests.rs` | SoftHSM shared library for the isolated signing test when installed outside the system paths | test |
 | `TPDF_TOKEN_DIR` | `src-tauri/src/integrity/token/tests.rs` | Where an ignored test writes minted timestamp tokens for `openssl ts -verify` | test |
+| `TPDF_WEBVIEW2_TEST_KEPT` | `src-tauri/src/webview_env.rs` | A name that starts with `TPDF_`, not `WEBVIEW2_`, which a test sets and asserts the startup removal leaves in place | test |

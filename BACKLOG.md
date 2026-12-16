@@ -15,64 +15,48 @@ no default is there. Left:
   (2.14.1 does; 3.0 is alpha). `BUILD.md` step 1 allows a new updater only in a release that
   runs step 12 on it before the tag.
 
-## Inherited WebView2 settings on Windows
+## Reopening after an update on the Mac signing host
 
-A program that opens a document in tpdf passes on its environment, and WebView2 honours
-`WEBVIEW2_USER_DATA_FOLDER` over the folder Tauri names (`docs/TRAPS.md`, *A program that
-opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebView2*).
-26.12.5 closes the window when that WebView2 is ended. Left:
+From 2026-12-12 to 2026-12-14 `update_check_mac.py` ended 11 of 12 on the Mac signing host:
+the update installed and *the document is open again* failed (26.12.4, 26.12.5). The window
+checks there failed in the same days, on the tagged 26.12.3 tree too. The check now prints
+the two halves apart, *the new process holds the document* and *the new process offers
+Close tab*, so it has 13 checks; `--control no-press` still fails exactly its 8 aimed checks.
 
-- measure whether tpdf honours an inherited `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`. A
-  `--remote-debugging-port` in it would open the page, and through it the Tauri commands, to
-  any local process. This is the part with a security cost, and it is unmeasured;
-- remove both variables at startup in a normal Windows build, before the web view exists.
-  A checks build keeps them: `webview_lost_check.py` and `tabs_check.py` set them on purpose;
-- a check that starts tpdf with a foreign folder and holds three things: tpdf's own
-  `EBWebView` folder is the one in use, the foreign folder is unchanged, and a `localStorage`
-  setting survives a restart. Until then such a session reads default settings and writes
-  them into the other program's folder, where a second Tauri app shares the
-  `tauri.localhost` origin;
-- a folder set by Windows policy is left alone. That is the administrator's decision.
+Measured on 2026-12-16 on that host, over ssh, with the same release images:
 
-## Window checks on a Windows machine somebody is using
+- 26.12.2 to 26.12.5 passed 13 of 13, the first launch offered the update. 26.12.2 to
+  26.12.3 cannot be run any more: the script and the old copy both read the newest
+  `latest.json`, so the old copy is always offered the latest release;
+- 26.12.4 to 26.12.5, the pair that failed on 2026-12-14, passed 13 of 13;
+- so the same binaries that failed now pass: the code is cleared, the machine was the cause.
 
-The mark check stops with *The mark check's web view does not have focus* when tpdf's window
-is not in the foreground (`docs/TRAPS.md`, *A window check that copies to the clipboard fails
-when the window loses focus, and passes run alone*). 26.12.5's 16 of 19 was put down to a
-person at the keyboard. On 2026-12-16 the same 16 of 19 came with nobody at TEENYWEENY: the
-foreground was the desktop, and Windows' foreground lock kept tpdf's window from taking it.
-`mark_check.py` now raises the window itself before the check, and the three phases passed.
-A person working at the machine can still take the focus during a phase, and
-`run_on_windows.py` sees the session as `Active` either way and goes on. Left:
+What changed on the host. macOS 27.3 was installed on 2026-12-14 with a restart at 21:40,
+after the failing runs; the session that failed had been logged in since 2026-11-15. The
+26.12.3 check passed 12 of 12 on 2026-12-11 around 19:00, after that day's Homebrew upgrade
+(14:20, Python 3.15.2 to 3.15.3 among others) and a reinstall of the remote-desktop agent
+(14:25), so neither alone explains it. Between that pass and the first failing run on
+2026-12-12 around 19:40, the power log shows Chrome capturing the screen twice (21:35,
+21:55), a Universal Control connection (22:30), a remote-desktop session (2026-12-12
+15:13 to 15:15) and a LaunchAgent written at 15:07. The display never slept, the screen saver
+is off (`idleTime 0`) and the session is unlocked. What occluded the page is not known: no
+window list from the failing days survives. On 2026-12-16 the window checks passed 19 of 19
+there as well, so the cause is recorded as state of the long-running login session that the
+restart cleared. `update_check_mac.py` now hides every visible app for the run, as
+`run_on_mac.py` does, and shows each again afterwards; the 26.12.4 to 26.12.5 run with it
+passed 13 of 13 and left the same six apps visible. Left:
 
-- read the session's last input time inside the session, and wait or refuse before the
-  focus-sensitive phases when it is recent;
-- a focus refusal is its own outcome: an exit code and a `[BLOCKED]` line from
-  `mark_check.py`, counted apart from failures in `window_checks.py`'s total.
-
-## Reopening after an update on the Mac mini
-
-Since 2026-12-11 `update_check_mac.py` ends 11 of 12 on the Mac mini: the update installs and
-*the document is open again* fails (26.12.4, 26.12.5). It passed 12/12 over ssh for every
-earlier release, the last one on 2026-12-11. The Mac mini's window checks began failing then
-too, and the tagged 26.12.3 tree fails them the same way, so the machine changed. Left:
-
-- re-run the 26.12.2 to 26.12.3 update there; a failure clears the code;
-- `document_open()` reports its two halves apart: whether the process holds the file, and
-  whether *Close tab* is enabled;
-- find what changed on the Mac mini on 2026-12-11, together with the `viewer` phase's wait
-  for WebKit's first frame.
+- when a reopen or a window check fails there again, list every on-screen window with its
+  owner and bounds (`CGWindowListCopyWindowInfo`, which includes agents that are not
+  visible apps) before anything else is restarted.
 
 ## Mutation rows for the WebView2 crash handler
 
-26.12.5 added `src-tauri/src/webview_lost.rs`, and no row in `scripts/mutation_rows/rust/`
-aims at it: `mutate_rust.py --since v26.12.4` lists it under *no mutation aims at*. The
-module is `#[cfg(windows)]`, so a Mac run cannot reach it even with rows. Left:
+`scripts/mutation_rows/rust/r15_webview.py` has ten rows for `webview_lost.rs` and
+`webview_env.rs`, all Windows-only; on 2026-12-16 the Windows test machine killed all ten
+with the test named for each. Left:
 
-- rows for `page_lost`, which decides which `ProcessFailed` kinds close the window, and for
-  `EXIT_CODE`, which harnesses read to tell this end from a crash;
-- run them with `mutate_rust.py` on TEENYWEENY, and record the result with the next
-  release's mutations.
+- record the result with the next release's mutations.
 
 ## Review recommendations, 2026-12-12
 

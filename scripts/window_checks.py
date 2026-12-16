@@ -19,6 +19,13 @@ skip, because a run that skipped everything would read as a run that passed.
 `--only` keeps the checks whose name contains the text, for the loop while one
 of them is being worked on. A value that matches nothing is refused.
 
+A CHECK THAT WAS BLOCKED is counted apart. `mark_check.py` exits 3
+(`desktop_quiet.BLOCKED`) with a `[BLOCKED]` line when its window could not keep
+the focus, which on a machine somebody is using is that person and not tpdf.
+Such a check neither passed nor failed, so the total names it on a line of its
+own and the run exits 3 when nothing failed and something was blocked. A
+failure still decides the exit: 1.
+
 NOT A GATE. It needs an unlocked, unoccluded screen and several minutes, and
 it takes the keyboard focus while it runs. `BUILD.md`, *Cutting a release*,
 says when it is run. The binary is a checks build (`BUILD.md`, top).
@@ -32,6 +39,7 @@ import sys
 import time
 from pathlib import Path
 
+from desktop_quiet import BLOCKED
 from live_output import stream_results
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -135,6 +143,50 @@ SEPARATE = {
 }
 
 
+#: What one check came to: passed, failed, or blocked by a desktop in use.
+PASSED, FAILED, REFUSED = "passed", "failed", "blocked"
+
+
+def outcome(code: int) -> str:
+    """The outcome of a check that exited with this code."""
+    return PASSED if code == 0 else REFUSED if code == BLOCKED else FAILED
+
+
+def summary(results: list[tuple[str, str, str]], left_out: int) -> tuple[list[str], int]:
+    """The summary's lines and the run's exit code, from (name, outcome, detail).
+
+    A blocked check is neither of the other two: it is listed apart and counted
+    apart, so `16 of 19 passed` with three blocked does not read as three failures,
+    and a run with one failure and one blocked check still says it failed.
+    """
+    mark = {PASSED: "[OK]     ", FAILED: "[FAIL]   ", REFUSED: "[BLOCKED]"}
+    lines = ["=== summary"]
+    lines += [f"{mark[kind]} {name:<16} {detail}" for name, kind, detail in results]
+    if left_out:
+        lines.append(
+            f"[NOTE] {left_out} check(s) left out by --only; this is not the release's run"
+        )
+    lines.append("")
+    failed = [name for name, kind, _ in results if kind == FAILED]
+    blocked = [name for name, kind, _ in results if kind == REFUSED]
+    passed = len(results) - len(failed) - len(blocked)
+    if blocked:
+        lines.append(
+            f"[BLOCKED] {len(blocked)} of {len(results)} window checks were blocked by a "
+            f"desktop in use, and neither passed nor failed: {', '.join(blocked)}"
+        )
+    if failed:
+        lines.append(
+            f"[FAIL] {len(failed)} of {len(results)} window checks failed: {', '.join(failed)}"
+        )
+        return lines, 1
+    if blocked:
+        lines.append(f"[NOTE] {passed} of {len(results)} passed; run the blocked ones again")
+        return lines, BLOCKED
+    lines.append(f"[OK] {len(results)}/{len(results)} window checks passed")
+    return lines, 0
+
+
 def fixtures_of(fixture: str, extra: list[str]) -> list[str]:
     """Every file under `testdata/` one check reads."""
     return [fixture, *[arg for arg in extra if arg.startswith("testdata/")]]
@@ -187,14 +239,14 @@ def main() -> int:
     # BUILD.md shows, is not found by CreateProcess (Python 3.15, 2026-10-18):
     # viewer, marks and session failed in a second while the rest passed.
     binary = str(Path(args.binary).resolve())
-    results: list[tuple[str, bool, str]] = []
+    results: list[tuple[str, str, str]] = []
     for name, script, fixture, extra in chosen:
         print(f"=== {name}: {script} {fixture} {' '.join(extra)}".rstrip())
         missing = [path for path in fixtures_of(fixture, extra) if not (ROOT / path).is_file()]
         if missing:
             why = f"no {', '.join(missing)}"
             print(f"[FAIL] {name}: {why}")
-            results.append((name, False, why))
+            results.append((name, FAILED, why))
             continue
         started = time.monotonic()
         try:
@@ -205,25 +257,16 @@ def main() -> int:
             ).returncode
         except OSError as e:
             print(f"[FAIL] {name}: did not start: {e}")
-            results.append((name, False, "did not start"))
+            results.append((name, FAILED, "did not start"))
             continue
         took = f"{time.monotonic() - started:.0f}s"
-        results.append((name, code == 0, took if code == 0 else f"exit {code} after {took}"))
+        results.append((name, outcome(code), took if code == 0 else f"exit {code} after {took}"))
 
     print()
-    print("=== summary")
-    for name, ok, detail in results:
-        print(f"{'[OK]  ' if ok else '[FAIL]'} {name:<16} {detail}")
-    failed = [name for name, ok, _ in results if not ok]
-    left_out = len(CHECKS) - len(chosen)
-    if left_out:
-        print(f"[NOTE] {left_out} check(s) left out by --only; this is not the release's run")
-    print()
-    if failed:
-        print(f"[FAIL] {len(failed)} of {len(results)} window checks failed: {', '.join(failed)}")
-        return 1
-    print(f"[OK] {len(results)}/{len(results)} window checks passed")
-    return 0
+    lines, exit_code = summary(results, len(CHECKS) - len(chosen))
+    for line in lines:
+        print(line)
+    return exit_code
 
 
 if __name__ == "__main__":

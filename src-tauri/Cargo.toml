@@ -31,6 +31,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [workspace]
 members = ["shellext"]
 
+[features]
+# Set by `tauri.checks.conf.json`, so every checks build has it. A checks build
+# keeps the inherited `WEBVIEW2_*` variables a normal Windows build removes at
+# startup (`webview_env.rs`), because two window checks set them on purpose.
+checks = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

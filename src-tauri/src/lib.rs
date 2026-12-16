@@ -174,6 +174,9 @@ pub mod textcache;
 /// The invisible text written over a scanned page.
 pub mod textlayer;
 pub mod trust;
+/// The WebView2 settings tpdf does not take from the program that started it.
+#[cfg(windows)]
+pub mod webview_env;
 /// Ends tpdf with a message when WebView2 loses the page; see the module note.
 #[cfg(windows)]
 mod webview_lost;
@@ -1029,6 +1032,8 @@ pub fn run() {
             // first of them exits before there is an event loop to lose a
             // message in.
             diag::start(log_file(app.handle()));
+            #[cfg(windows)]
+            webview_env::note_removed();
             let dir = pdfium_library_dir(app.handle());
             let service = RenderService::start(dir);
             service.follow_text_edits(&app.state::<edits::Edits>());

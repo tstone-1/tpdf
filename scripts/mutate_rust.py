@@ -286,6 +286,11 @@ FILTERS = [
     "pkcs11::",
     "ocr_tesseract::",
     "print_linux::",
+    # Added 2026-12-16 with the WebView2 rows, in the same edit as them. Both
+    # modules are Windows-only, so on a Mac these match nothing and the rows
+    # naming their tests are skipped as `only_on="windows"`.
+    "webview_lost::",
+    "webview_env::",
 ]
 
 
