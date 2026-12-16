@@ -36,6 +36,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any
 
 import harness_launch
 from harness_launch import outcome_of, run_app
@@ -59,6 +60,43 @@ PRECONDITION = "a document is open to put a mark on"
 KEYSTONE = "and it is recorded on the page it was pressed on"
 
 
+def raise_window(user: Any, pid: int) -> None:
+    """Brings this test's tpdf window to the foreground, past Windows' foreground lock.
+
+    A window opened by a process that a scheduled task started, with no recent input
+    on the desktop, is not allowed the foreground: on TEENYWEENY (2026-12-16, nobody
+    at the machine) it stayed behind the desktop itself through all three mark checks.
+    The lock lifts for the process that sent the last input, so one synthetic F24 press
+    (a key nothing binds) is sent first, then `SetForegroundWindow`. Waits up to two
+    seconds for it to take; the focus check below reports what holds it if it did not.
+    """
+    if sys.platform != "win32":  # `ctypes.WINFUNCTYPE` exists on Windows only
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    found: list[int] = []
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def visit(hwnd: int, _: int) -> bool:
+        owner = wintypes.DWORD()
+        user.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user.IsWindowVisible(hwnd) and not user.GetWindow(hwnd, 4):
+            found.append(hwnd)  # GW_OWNER 4: a top-level window owned by nothing
+            return False
+        return True
+
+    user.EnumWindows(proc(visit), 0)
+    if not found:
+        return
+    user.keybd_event(0x87, 0, 0, 0)
+    user.keybd_event(0x87, 0, 2, 0)  # KEYEVENTF_KEYUP
+    user.SetForegroundWindow(found[0])
+    deadline = time.monotonic() + 2
+    while user.GetForegroundWindow() != found[0] and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+
 def activate_copy(pid: int) -> None:
     """Send an unused F24 press to the focused WebView2 child of this test only."""
     if sys.platform != "win32":
@@ -78,6 +116,7 @@ def activate_copy(pid: int) -> None:
         ]
 
     user = ctypes.WinDLL("user32", use_last_error=True)
+    raise_window(user, pid)
     info = GuiThreadInfo()
     info.size = ctypes.sizeof(info)
     if not user.GetGUIThreadInfo(0, ctypes.byref(info)):
@@ -87,7 +126,26 @@ def activate_copy(pid: int) -> None:
     target = wintypes.HWND(info.focus)
     user.GetWindowThreadProcessId(window, ctypes.byref(owner))
     if owner.value != pid or not info.focus or not user.IsChild(window, target):
-        raise RuntimeError("The mark check's web view does not have focus")
+        # Name what holds the foreground. On TEENYWEENY with nobody at the keyboard
+        # (2026-12-16) all three mark checks failed here, and the bare message could
+        # not tell a foreign window from tpdf's own window without a focused child.
+        title = ctypes.create_unicode_buffer(256)
+        user.GetWindowTextW(window, title, len(title))
+        image = "?"
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        handle = kernel.OpenProcess(0x1000, False, owner.value)  # QUERY_LIMITED_INFORMATION
+        if handle:
+            path = ctypes.create_unicode_buffer(1024)
+            size = wintypes.DWORD(len(path))
+            if kernel.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
+                image = Path(path.value).name
+            kernel.CloseHandle(handle)
+        raise RuntimeError(
+            "The mark check's web view does not have focus: foreground window "
+            f"{info.active or 0:#x} {title.value!r} of pid {owner.value} ({image}), "
+            f"tpdf is pid {pid}; focus {info.focus or 0:#x}, "
+            f"inside it: {bool(info.focus) and bool(user.IsChild(window, target))}"
+        )
     for message, flags in ((0x100, 1), (0x101, 0xC0000001)):  # WM_KEYDOWN, WM_KEYUP
         if not user.PostMessageW(target, message, 0x87, flags):
             raise ctypes.WinError(ctypes.get_last_error())

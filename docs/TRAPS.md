@@ -27297,6 +27297,17 @@ passed 3 of 3 and NVDA heard 11 of 11. Read that message, and an NVDA walk that 
 nothing, as "the desktop is in use" before suspecting the change; the runner cannot tell a
 person's session from an idle one, because both read as *Active*.
 
+That reading was wrong at least once. 2026-12-16, TEENYWEENY, nobody at the machine: the three
+phases went 0 of 3 on `main`. The message, extended to name the foreground window, showed first
+a Windows Terminal window titled `powershell.exe` (the in-session task's own window, which
+`-WindowStyle Hidden` does not hide when Windows Terminal hosts the console), and with the task
+under `conhost.exe --headless` the desktop itself (`Program Manager`). tpdf's window never got
+the foreground: Windows refuses it to a window from a process that a scheduled task started
+when there has been no recent input, so whether the phases pass depended on what had happened
+on the desktop before the run. `mark_check.py` now sends one F24 press and calls
+`SetForegroundWindow` on tpdf's window before it checks, and the same three phases passed
+3 of 3. If the message comes back, read the window it names before reading it as a person.
+
 ### WebView2 can refuse a synthetic region copy even in the foreground
 
 On Windows, run `scripts/mark_check.py` with a checks build and `testdata/links.pdf`.

@@ -486,11 +486,14 @@ if ($LASTEXITCODE) { Get-Content "$run\\build.txt" -Tail 12; Stop-Run "the check
 
 # Runs a script in the desktop session and waits for its marker file. The
 # marker is removed first: one left by an earlier run ends the wait at once
-# and reads as this run's.
+# and reads as this run's. `conhost.exe --headless` hosts PowerShell with no
+# window: where Windows Terminal is the default console, `-WindowStyle Hidden`
+# leaves its window up, and on TEENYWEENY (2026-12-16) that window held the
+# foreground through all three mark checks, with nobody at the machine.
 function Invoke-InSession($name, $script, $done, $limit) {{
   Remove-Item $done -ErrorAction SilentlyContinue
   $name = "$name-{RUN_ID}"
-  schtasks /Create /TN $name /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $script" /SC ONCE /ST 23:59 /IT /F 2>&1 | Out-Null
+  schtasks /Create /TN $name /TR "conhost.exe --headless powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File $script" /SC ONCE /ST 23:59 /IT /F 2>&1 | Out-Null
   if ($LASTEXITCODE) {{ return $false }}
   schtasks /Run /TN $name 2>&1 | Out-Null
   $waited = 0

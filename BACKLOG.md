@@ -36,11 +36,14 @@ opens a document in tpdf can hand it a WebView2 folder, and then end tpdf's WebV
 
 ## Window checks on a Windows machine somebody is using
 
-On TEENYWEENY a person at the keyboard takes focus from the mark check, which then stops
-with *The mark check's web view does not have focus* (`docs/TRAPS.md`, *A window check that
-copies to the clipboard fails when the window loses focus, and passes run alone*). 26.12.5's
-first run read 16 of 19 for that reason alone. `run_on_windows.py` sees the session as
-`Active` either way and goes on. Left:
+The mark check stops with *The mark check's web view does not have focus* when tpdf's window
+is not in the foreground (`docs/TRAPS.md`, *A window check that copies to the clipboard fails
+when the window loses focus, and passes run alone*). 26.12.5's 16 of 19 was put down to a
+person at the keyboard. On 2026-12-16 the same 16 of 19 came with nobody at TEENYWEENY: the
+foreground was the desktop, and Windows' foreground lock kept tpdf's window from taking it.
+`mark_check.py` now raises the window itself before the check, and the three phases passed.
+A person working at the machine can still take the focus during a phase, and
+`run_on_windows.py` sees the session as `Active` either way and goes on. Left:
 
 - read the session's last input time inside the session, and wait or refuse before the
   focus-sensitive phases when it is recent;
