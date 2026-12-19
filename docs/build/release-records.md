@@ -2,6 +2,13 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.6 (unreleased) - Windows mutations, 2026-12-16.** On Windows, the test named
+for each mutation caught all ten rows added in `89b28460` to
+`scripts/mutation_rows/rust/r15_webview.py`. Five cover which WebView2 failures close
+the window and the exit code (`webview_lost.rs`). Five cover which inherited environment
+variables tpdf removes (`webview_env.rs`). This was a separate run before release
+verification. The Rust harness skips these rows on other platforms.
+
 **26.12.5 verification and publication, 2026-12-14.** The stable tag points to
 `bf4b8892`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/49328593432)
 and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/49328593479)
