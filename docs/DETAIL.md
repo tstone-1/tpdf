@@ -655,8 +655,12 @@ languages scanned normally, Rust included. After that scan, `gh api
 repos/tstone-1/tpdf/code-scanning/default-setup` reported `languages:
 actions,c-cpp,javascript,javascript-typescript,python,rust,typescript` (updated 2026-12-20,
 09:46 UTC), with no `swift`; before it the list was empty. So GitHub stored the languages that
-analysed successfully, and the next scan should not run Swift. That is not yet observed: read the
-next scan's jobs before calling the status page clean. Do not set a language list by hand: the
+analysed successfully, and the next scan should not run Swift. Observed on the next scan
+(run 50610222844, `f2de9a6f`, 2026-12-20): its jobs were actions, c-cpp, javascript-typescript,
+python and rust, with no Swift job. The status page still reported a configuration error after
+it, and the only analysis with an error on record was that first scan's Swift one, which the
+analysis list marks `deletable` (`gh api repos/tstone-1/tpdf/code-scanning/analyses`). Do not
+set a language list by hand: the
 default-setup API rejects `rust` in an explicit list (HTTP 422), so a list that drops Swift also
 drops Rust.
 

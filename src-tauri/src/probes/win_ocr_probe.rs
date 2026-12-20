@@ -441,6 +441,16 @@ fn draw(text: &str, px: i32) -> Result<Vec<u8>, String> {
                 }
             };
 
+        // A section handle with no bits behind it is documented never to
+        // happen, but `write_bytes` below would then write through null, so
+        // it is refused like any other failure of the call.
+        if bits.is_null() {
+            let _ = DeleteObject(bitmap.into());
+            let _ = DeleteDC(dc);
+            ReleaseDC(None, screen);
+            return Err("CreateDIBSection returned no bits".into());
+        }
+
         let old_bitmap: HGDIOBJ = SelectObject(dc, bitmap.into());
 
         let len = (PROBE_W * PROBE_H * 4) as usize;
