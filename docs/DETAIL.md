@@ -647,14 +647,18 @@ It runs on `pull_request` rather than `pull_request_target`, asks for `contents:
 **references no secret** — see the fork threat model under Repository facts, and the header
 comment in the file, which is the copy that has to stay right.
 
-**CodeQL runs as GitHub's default setup with automatic language detection, and its Swift job
-fails on every scan, as expected** (measured 2026-12-20). Detection finds the `.swift` probe
-scripts under `scripts/` and `testdata/`, and autobuild stops with `[no-project-found]`, because
-they are loose files run with `swift <file>`, with no Xcode project and no `Package.swift`. None
-of them ships. The other languages scan normally, Rust included. Do not "fix" it with an explicit
-language list: the default-setup API rejects `rust` there (HTTP 422), so a list that drops Swift
-also drops Rust. A clean status page needs an advanced-setup `codeql.yml`, which was judged not
-worth a second workflow to maintain.
+**CodeQL runs as GitHub's default setup with automatic language detection.** The first scan,
+on 2026-12-20, ran a Swift job that failed with `[no-project-found]`: detection found the
+`.swift` probe scripts under `scripts/` and `testdata/`, and they are loose files run with
+`swift <file>`, with no Xcode project and no `Package.swift`. None of them ships. The other
+languages scanned normally, Rust included. After that scan, `gh api
+repos/tstone-1/tpdf/code-scanning/default-setup` reported `languages:
+actions,c-cpp,javascript,javascript-typescript,python,rust,typescript` (updated 2026-12-20,
+09:46 UTC), with no `swift`; before it the list was empty. So GitHub stored the languages that
+analysed successfully, and the next scan should not run Swift. That is not yet observed: read the
+next scan's jobs before calling the status page clean. Do not set a language list by hand: the
+default-setup API rejects `rust` in an explicit list (HTTP 422), so a list that drops Swift also
+drops Rust.
 
 ## Quality gates: release workflow and Windows measurements
 

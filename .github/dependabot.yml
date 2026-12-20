@@ -1,0 +1,76 @@
+version: 2
+
+# Every action in `.github/workflows/` is pinned to a full commit SHA, with the
+# tag that SHA belongs to in the comment beside it (`release.yml`, the ACTION
+# SUPPLY CHAIN header, has why). A pin cannot move under us, which is the
+# point, and it also cannot move by itself: a security fix upstream reaches no
+# workflow here until somebody rewrites the SHA. This file turns each new tag
+# into a pull request that rewrites the SHA and its `# vX.Y.Z` comment
+# together.
+#
+# Dependabot only sees a SHA that a TAG names. A SHA that is a branch head, or
+# a commit between two tags, matches no release, so it stays frozen while its
+# comment goes stale. `Swatinem/rust-cache` was pinned that way until
+# 2026-12-20, one CHANGELOG-only commit past v2.9.1; it now pins the v2.9.1
+# commit itself. Keep the comment to the one tag, `# vX.Y.Z`: that is the form
+# Dependabot rewrites.
+#
+# `scripts/check_workflow_parity.py` (the `workflows` gate) compares each
+# `uses:` SHA in the `gates` jobs of `ci.yml` and `release.yml`. Dependabot
+# updates every occurrence of an action in one pull request, so a bump keeps
+# the two equal; a bump edited down to one file reddens that gate.
+#
+# Actions only. npm, cargo and pip updates are applied by hand during release
+# preparation, where a held-back major is a decision rather than a pull request
+# to merge.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      # Setup, checkout and artifact actions, in one pull request. Several of
+      # them do run in jobs that hold credentials: the `release` job of
+      # `release.yml` has a `contents: write` token and the `signing`
+      # environment, and the `publish` job of `pypi.yml` has `id-token: write`.
+      # None of them is handed a repository secret (those go to `run:` steps
+      # and to tauri-action), but `checkout`, `setup-node`, `setup-python` and
+      # `setup-uv` take the job's token through an input default, so in those
+      # jobs they hold that job's write token. A bad bump of one of them usually
+      # breaks a build or a gate, where it shows. The SHA pin and the review of
+      # this pull request are what stands between them and those jobs, so read
+      # the diff rather than merging on a green check.
+      actions:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - "tauri-apps/tauri-action"
+          - "pypa/gh-action-pypi-publish"
+          - "actions/deploy-pages"
+      # The three actions below each publish something with a credential they
+      # are handed, so each gets a pull request of its own. Grouped with the
+      # routine bumps, a breaking change to one of them is the shape that gets
+      # merged on a glance; alone, it cannot ride along with anything, and a
+      # major can be decided on its own.
+      #
+      # tauri-action builds and uploads the release. In the `release` job it
+      # receives the updater's minisign private key and password, the Certum
+      # login on the Windows leg, and GITHUB_TOKEN with `contents: write`. Its
+      # breakage can be silent: a wrong `latest.json` publishes green and
+      # updates nobody.
+      release-critical:
+        patterns:
+          - "tauri-apps/tauri-action"
+      # pypi-publish uploads `tpdf-client` to pypi.org with the job's
+      # `id-token: write` token (trusted publishing, environment `pypi`). A
+      # package on PyPI cannot be replaced under the same version.
+      pypi-publish:
+        patterns:
+          - "pypa/gh-action-pypi-publish"
+      # deploy-pages publishes the landing page with `pages: write` and
+      # `id-token: write` in the `github-pages` environment.
+      deploy-pages:
+        patterns:
+          - "actions/deploy-pages"

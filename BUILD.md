@@ -631,7 +631,9 @@ Two of them are worth understanding rather than just running:
   checked harder than the thing that actually ships. They had drifted exactly that way —
   see step 10 of the release checklist for what it cost. The gate compares every `uses:` with
   its pinned SHA and every `run:` body, in order; step *names* are not compared, since two
-  identical commands under different labels are still the same job. It deliberately says
+  identical commands under different labels are still the same job. `.github/dependabot.yml`
+  keeps those SHA pins current with a monthly pull request that moves every copy of a pin at
+  once, so a bump leaves the two jobs equal. It deliberately says
   nothing about the `release` job, the triggers or the permissions: those differ on purpose,
   and that difference is the fork threat model rather than drift.
 

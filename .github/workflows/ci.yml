@@ -31,7 +31,9 @@ name: CI
 # repoint at any commit, so `@v5` is not a version, it is a promise from a
 # third party to keep being trustworthy. The comment is for humans and the SHA
 # is the pin; when bumping one, resolve the tag again
-# (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`) and update both. This
+# (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`) and update both.
+# `.github/dependabot.yml` does that monthly as a pull request, and it can only
+# do it for a SHA that a tag names, with `# vX.Y.Z` as the comment. This
 # workflow holds no secrets, so the exposure here is a poisoned cache or a
 # tampered checkout rather than a stolen key -- `release.yml` is where the
 # stakes are, and both are pinned the same way so neither is the odd one out.
@@ -70,7 +72,7 @@ jobs:
         platform: [macos-latest, windows-2025, ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5 (v5.1.0)
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           # The checkout leaves the repository token in `.git/config` unless
           # this is set, so every later step -- including the third-party
@@ -78,7 +80,7 @@ jobs:
           # Nothing here does any git operation beyond the checkout itself.
           persist-credentials: false
 
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5 (v5.0.0)
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 26
           cache: npm
@@ -93,7 +95,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup show
 
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2 (v2.9.1 + a changelog commit)
+      - uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
         with:
           # Keep separate targets: mapping both workspaces to one makes
           # rust-cache clean it twice, removing fuzz-only dependencies.
@@ -153,7 +155,7 @@ jobs:
       # platform-shaped failure this repository keeps writing traps about. It is
       # placed here rather than at the top so that every step above it keeps
       # using the interpreter it has been using.
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7 (v7.0.0)
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
 
