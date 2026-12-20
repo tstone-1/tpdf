@@ -1339,7 +1339,7 @@ jobs:
             signs-windows: true
           # The deb and the AppImage, attached to the release and left out of
           # `latest.json` (decided 2026-10-14): no updater overlay, so no
-          # update signature, and `includeUpdaterJson` off for this leg. An
+          # update signature, and `uploadUpdaterJson` off for this leg. An
           # installed Linux copy does not check (`update.ts`, `inApp`).
           - platform: ubuntu-24.04
             label: Linux (x64)
@@ -1638,7 +1638,7 @@ jobs:
           Add-Content -Path $env:GITHUB_PATH -Value $bin
 
       - name: Build and publish release
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0.6.2
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The x86-64 AppImage gets its own feed on the Ubuntu 22.04 builder.
@@ -1723,10 +1723,26 @@ jobs:
           # leg extends the first's manifest rather than replacing it. Checked in
           # the action's source, and visible in `26.8.2`, whose single 4,172-byte
           # manifest names both platforms. It only holds while both legs upload to
-          # ONE release, which is what the `draft` job now guarantees.
+          # ONE release, which is what the `draft` job now guarantees. Still so in
+          # v1.0.1 (`src/upload-version-json.ts`), which also retries the upload
+          # when the two legs race for the file.
+          #
+          # Since v1.0 each payload's `url` in that file is the asset's API
+          # address, `api.github.com/repos/tstone-1/tpdf/releases/assets/<id>`,
+          # not a `releases/download/` one. The id does not change when the draft
+          # is published, and the updater asks it with `Accept:
+          # application/octet-stream` (tauri-plugin-updater 2.7.1 and later; the
+          # first tpdf with an updater shipped 2.10.1), which GitHub answers with
+          # the file, signed-out included. `scripts/publish_release.py` holds each
+          # `url` to the id of the asset it verified.
+          #
+          # This input was `includeUpdaterJson` before v1.0. A step given an input
+          # its action does not declare only gets a warning annotation and runs on
+          # the default, `true`, so the old name would have left this switch to
+          # the default on every leg with the job still green.
           #
           # Off on the Linux leg, which has no update payload to list.
-          includeUpdaterJson: ${{ runner.os != 'Linux' }}
+          uploadUpdaterJson: ${{ runner.os != 'Linux' }}
           # `releaseName`, `releaseBody`, `releaseDraft` and `prerelease` used to
           # live here and are gone rather than merely inert. The action ignores
           # them once `releaseId` is set, so keeping them would leave the release

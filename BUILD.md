@@ -2556,7 +2556,8 @@ starts at 0 and increments within the month.
     a failed draft that way.
 
     **Check the draft assets before publishing.** The publication helper checks their exact names and count on the selected stable draft. It compares the SHA-256 digests of all seven distributed packages and both zsync files with the package-test reports from the selected release run. It reads the draft updater manifest and verifies the macOS and Windows packages with `minisign` on PATH, the public key at the tagged commit and the version in each signed comment. For a manual check, use GraphQL. A complete release
-    has **13** files. macOS contributes the `.dmg`, `tpdf_aarch64.app.tar.gz` and its `.sig`.
+    has **13** files. macOS contributes the `.dmg`, `tpdf_YY.M.MICRO_aarch64.app.tar.gz` and its `.sig` (before
+    `tauri-action` v1.0 it was `tpdf_aarch64.app.tar.gz`).
     Windows contributes the `-setup.exe`, its `.sig` and the `_store-x64-setup.exe`. Linux contributes a `.deb`, an
     AppImage and its matching `.AppImage.zsync` for each architecture. The remaining file is
     `latest.json`. A missing asset is an incomplete

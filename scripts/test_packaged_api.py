@@ -284,6 +284,7 @@ class PackageGateTests(unittest.TestCase):
             "half-manifest",
             "wrong-version",
             "wrong-url",
+            "other-asset",
             "wrong-sidecar",
             "invalid-signature",
             "wrong-signed-version",
@@ -293,6 +294,12 @@ class PackageGateTests(unittest.TestCase):
 
     def check_publish_mode(self, mode):
         tag = "v26.9.22-rc1" if mode.startswith("rc-") else "v26.9.22"
+        # One id per asset name, the same in the REST listing and in latest.json.
+        ids = {}
+
+        def asset_id(name):
+            return ids.setdefault(name, 1000 + len(ids))
+
         packages = [
             "tpdf.app.tar.gz",
             "tpdf_26.9.22_aarch64.dmg",
@@ -369,8 +376,8 @@ class PackageGateTests(unittest.TestCase):
                 page_size = re.search(r"releaseAssets\(first: (\d+)\)", args[-1])
                 assets = [
                     "latest.json",
-                    "tpdf_aarch64.app.tar.gz",
-                    "tpdf_aarch64.app.tar.gz.sig",
+                    "tpdf_26.9.22_aarch64.app.tar.gz",
+                    "tpdf_26.9.22_aarch64.app.tar.gz.sig",
                     "tpdf_26.9.22_aarch64.dmg",
                     "tpdf_26.9.22_amd64.deb",
                     "tpdf_26.9.22_amd64.AppImage",
@@ -414,8 +421,8 @@ class PackageGateTests(unittest.TestCase):
                 names = [
                     *packages[1:],
                     *controls,
-                    "tpdf_aarch64.app.tar.gz",
-                    "tpdf_aarch64.app.tar.gz.sig",
+                    "tpdf_26.9.22_aarch64.app.tar.gz",
+                    "tpdf_26.9.22_aarch64.app.tar.gz.sig",
                     "tpdf_26.9.22_x64-setup.exe.sig",
                     "latest.json",
                 ]
@@ -428,12 +435,15 @@ class PackageGateTests(unittest.TestCase):
                 remote_digests.update(dict.fromkeys(controls, "c" * 64))
                 if stale:
                     remote_digests[stale] = "b" * 64
-                return [{"name": p, "digest": "sha256:" + h} for p, h in remote_digests.items()]
+                return [
+                    {"name": p, "digest": "sha256:" + h, "id": asset_id(p)}
+                    for p, h in remote_digests.items()
+                ]
             if args[:3] == ("api", "--method", "PATCH"):
                 return {"draft": False}
             raise AssertionError(args)
 
-        installer, updater = packages[2], "tpdf_aarch64.app.tar.gz"
+        installer, updater = packages[2], "tpdf_26.9.22_aarch64.app.tar.gz"
 
         def encoded(name):
             return base64.b64encode(("signature of " + name).encode()).decode()
@@ -451,13 +461,16 @@ class PackageGateTests(unittest.TestCase):
                     ("windows-x86_64-nsis", installer),
                 ]:
                     platforms[platform] = {
-                        "url": f"https://github.com/tstone-1/tpdf/releases/latest/download/{package}",
+                        "url": f"https://api.github.com/repos/tstone-1/tpdf/releases/assets/{asset_id(package)}",
                         "signature": encoded(package),
                     }
                 if mode == "half-manifest":
                     del platforms["windows-x86_64"]
                 if mode == "wrong-url":
                     platforms["windows-x86_64"]["url"] += ".old"
+                if mode == "other-asset":
+                    # A well-formed address of this release, but of the installer.
+                    platforms["darwin-aarch64"]["url"] = platforms["windows-x86_64"]["url"]
                 payload = json.dumps(
                     {
                         "platforms": platforms,
@@ -514,6 +527,9 @@ class PackageGateTests(unittest.TestCase):
                 self.assertEqual(calls, [])
             elif mode == "empty-manifest":
                 with self.assertRaisesRegex(RuntimeError, "latest.json is unreadable"):
+                    publish_release.main()
+            elif mode == "other-asset":
+                with self.assertRaisesRegex(RuntimeError, "darwin-aarch64: updater URL"):
                     publish_release.main()
             elif mode in [
                 "failed",

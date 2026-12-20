@@ -148,7 +148,7 @@ def download_asset(asset, destination):
             raise RuntimeError(f"{destination.name} differs from its listed digest")
 
 
-def check_updater(folder, version, platforms, public_key):
+def check_updater(folder, version, platforms, public_key, ids):
     try:
         manifest = json.loads((folder / "latest.json").read_bytes())
     except ValueError as error:
@@ -164,7 +164,10 @@ def check_updater(folder, version, platforms, public_key):
     keyfile.write_bytes(base64.b64decode(public_key, validate=True))
     for name in sorted(set(platforms.values())):
         signature = (folder / (name + ".sig")).read_text(encoding="ascii").strip()
-        url = f"https://github.com/{REPO}/releases/latest/download/{name}"
+        # tauri-action names each payload by its asset's API address, which
+        # keeps its id when the draft is published; the updater fetches it with
+        # Accept: application/octet-stream.
+        url = f"https://api.github.com/repos/{REPO}/releases/assets/{ids[name]}"
         for platform, package in platforms.items():
             if package != name:
                 continue
@@ -209,7 +212,7 @@ def check_updater(folder, version, platforms, public_key):
 
 def require_assets(draft, version, packages, sha):
     installer = f"tpdf_{version}_x64-setup.exe"
-    updater = "tpdf_aarch64.app.tar.gz"
+    updater = f"tpdf_{version}_aarch64.app.tar.gz"
     expected = {
         "latest.json",
         installer,
@@ -226,7 +229,8 @@ def require_assets(draft, version, packages, sha):
         f"tpdf_{version}_aarch64.AppImage.zsync",
     }
     # The macOS bundler calls its updater tpdf.app.tar.gz locally. The release
-    # action adds the architecture to that name when it uploads the same bytes.
+    # action adds the version and the architecture to that name when it uploads
+    # the same bytes (since tauri-action v1.0; before, only the architecture).
     digests = {}
     for package in packages:
         name = package["package"]
@@ -279,7 +283,8 @@ def require_assets(draft, version, packages, sha):
             name = asset["name"]
             if name in (updater, installer, "latest.json") or name.endswith(".sig"):
                 download_asset(asset, folder / name)
-        check_updater(folder, version, platforms, config["plugins"]["updater"]["pubkey"])
+        ids = {asset["name"]: asset["id"] for asset in stored}
+        check_updater(folder, version, platforms, config["plugins"]["updater"]["pubkey"], ids)
 
 
 def main():

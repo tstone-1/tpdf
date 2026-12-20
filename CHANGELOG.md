@@ -28,6 +28,13 @@ have the binary.)
   settings in that program's folder, where they were lost on the next start. Settings an
   administrator makes by Windows policy still apply.
 
+### Changed
+
+- The macOS update archive on the release page now carries the version in its name,
+  `tpdf_26.12.6_aarch64.app.tar.gz` instead of `tpdf_aarch64.app.tar.gz`, and an installed
+  tpdf downloads updates through GitHub's API address for the file. Both come from the newer
+  release tooling; the update itself and its signature check are unchanged.
+
 ## [26.12.5] - 2026-12-14
 
 ### Fixed
