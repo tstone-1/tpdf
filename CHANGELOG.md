@@ -34,6 +34,10 @@ have the binary.)
   `tpdf_26.12.6_aarch64.app.tar.gz` instead of `tpdf_aarch64.app.tar.gz`, and an installed
   tpdf downloads updates through GitHub's API address for the file. Both come from the newer
   release tooling; the update itself and its signature check are unchanged.
+- The report after a redaction that is not verified is readable. An object under several
+  marks is reported once instead of once per mark, objects left for the same reason share one
+  sentence, and the reasons run across the window on a plain background, with the buttons
+  below them. Before, they stood in a narrow red column that could cover the page.
 
 ## [26.12.5] - 2026-12-14
 

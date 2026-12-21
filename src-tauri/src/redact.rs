@@ -5264,7 +5264,11 @@ pub fn aggregate(
                 .map(|(at, ordinal)| (*at, *ordinal, plan.area)),
         );
         for object in &plan.unhandled {
-            concerns.push(object.sentence());
+            let concern = object.sentence();
+            // One drawing across four regions is one thing to say.
+            if !concerns.contains(&concern) {
+                concerns.push(concern);
+            }
         }
         for object in &plan.shared {
             let note = object.taken_here();
@@ -5870,6 +5874,31 @@ mod tests {
         let second = one.output_messages(&[neighbour, original]).0;
         assert!(second[0].starts_with("page 2: "));
         assert!(one.output_messages(&[neighbour]).0.is_empty());
+    }
+
+    /// One object left under two regions is reported once.
+    ///
+    /// Until 26.12.6 it was said once per region, so three drawings behind
+    /// four marks filled the window with twelve sentences. The second object
+    /// is the control: a different one is still said.
+    #[test]
+    fn an_object_left_under_two_regions_is_said_once() {
+        let left = |at| super::Unhandled {
+            at,
+            kind: "path".to_string(),
+            drawn: None,
+        };
+        let mut first = plan_of(&[1], "alpha");
+        first.unhandled = vec![left(3)];
+        let mut second = plan_of(&[2], "beta");
+        second.unhandled = vec![left(3), left(4)];
+        let one = super::aggregate(0, vec![[0.0; 4]; 2], vec![first, second], None);
+        let original = view(0, crate::docmodel::PageSource::Baseline(0));
+        let said = one.output_messages(&[original]).0;
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert!(said[0].starts_with("page 1: object 3 "));
+        assert!(said[1].starts_with("page 1: object 4 "));
+        assert_eq!(one.summary().left.len(), 2);
     }
 
     /// A page whose text could not be read is not a refusal.

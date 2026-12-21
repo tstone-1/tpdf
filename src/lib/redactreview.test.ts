@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { messageLines } from "./messagelines";
 import { afterRasterRedaction, afterRedaction, afterRedactionCopy } from "./recovery";
-import { reviewGroups, reviewLines } from "./redactreview";
+import { reviewGroups, reviewLines, saidReasons } from "./redactreview";
 
 const why = [
   "page 1: object 7 is an image",
@@ -73,6 +73,43 @@ describe("reviewLines", () => {
   it("speaks formally in the formal locale", () => {
     const [line] = reviewLines([{ kind: "found", reasons: ["x"] }], "de-DE-formal");
     expect(line).toContain("markieren Sie");
+  });
+});
+
+describe("saidReasons", () => {
+  const left = (page: number, object: number) =>
+    `page ${page}: object ${object} is a drawing that also clips what is drawn after it, so it was left`;
+  const same = (reason: string) => reason;
+
+  it("says reasons that differ only in the object once, and names the others", () => {
+    expect(saidReasons([left(1, 88), left(1, 89), left(1, 90)], same, "en-US")).toEqual([
+      `${left(1, 88)} (likewise objects 89, 90)`,
+    ]);
+    expect(saidReasons([left(1, 88), left(1, 89)], same, "de-DE")).toEqual([
+      `${left(1, 88)} (ebenso Objekt 89)`,
+    ]);
+  });
+
+  it("keeps reasons apart that differ in the page or in what they say", () => {
+    const apart = [left(1, 88), left(2, 88), "object 4 is an image", "the file is encrypted"];
+    expect(saidReasons(apart, same, "en-US")).toEqual(apart);
+  });
+
+  it("names an object once, however often it arrives", () => {
+    const again = [left(1, 88), left(1, 89), left(1, 88), left(1, 89)];
+    expect(saidReasons(again, same, "en-US")).toEqual([`${left(1, 88)} (likewise object 89)`]);
+  });
+
+  it("is what both verdicts are built with", () => {
+    const applied = {
+      regions: 4,
+      shows: 16,
+      verified: false,
+      why: [left(1, 88), left(1, 89)],
+      kinds: ["pictures", "pictures"],
+    };
+    for (const said of [afterRedaction(applied), afterRasterRedaction(applied, "o.pdf").message])
+      expect(messageLines(said)[1]!.detail).toBe(`${left(1, 88)} (likewise object 89)`);
   });
 });
 

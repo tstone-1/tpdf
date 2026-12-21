@@ -206,8 +206,7 @@
       redactedCopySaved: (name: string) =>
         `Saved ${name}. You are still viewing the original with its pending redaction marks.`,
       openSavedCopy: "Open saved copy",
-      rasterOffer:
-        "Redaction not verified. Create an image-only copy to remove everything inside the marked regions.",
+      rasterOffer: "An image-only copy removes everything inside the marked regions.",
       technicalDetails: "Technical details",
       offerSaveCopy: "Save a copy…",
       offerReload: "Reload from disk",
@@ -423,8 +422,7 @@
       redactedCopySaved: (name: string) =>
         `${name} gespeichert. Du siehst weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
       openSavedCopy: "Gespeicherte Kopie öffnen",
-      rasterOffer:
-        "Schwärzung nicht bestätigt. Erstelle eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
+      rasterOffer: "Eine Kopie nur aus Bildern entfernt alles in den markierten Bereichen.",
       technicalDetails: "Technische Details",
       offerSaveCopy: "Kopie speichern…",
       offerReload: "Neu laden",
@@ -478,8 +476,6 @@
         "Warten Sie, bis das andere Dokument fertig ist, und klicken Sie dann erneut auf das Feld",
       redactedCopySaved: (name: string) =>
         `${name} gespeichert. Sie sehen weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
-      rasterOffer:
-        "Schwärzung nicht bestätigt. Erstellen Sie eine Kopie nur aus Bildern, um alles in den markierten Bereichen zu entfernen.",
       syncScrollOn:
         "Die beiden Seiten scrollen gemeinsam. Halten Sie Alt gedrückt, um nur eine Seite zu scrollen.",
       invite: "Öffnen Sie ein PDF oder ziehen Sie eines hierher.",
@@ -8860,6 +8856,7 @@
       class="problem-bar"
       class:success={messageTone === "success"}
       class:attention={messageTone === "attention"}
+      class:report={redactedCopyPath !== null && errorLines.length > 1}
       data-testid="problem"
     >
       {#if redactedCopyPath}
@@ -8907,7 +8904,7 @@
         </p>
       {/if}
       {#if offers.includes("rasterCopy")}
-        <p class="error">{TEXT().rasterOffer}</p>
+        <p class="error raster-offer">{TEXT().rasterOffer}</p>
         <details>
           <summary>{TEXT().technicalDetails}</summary>
           <p class="error">{error}</p>
@@ -9901,6 +9898,38 @@
   .problem-bar.attention {
     border-left-color: #c98a00;
     background: color-mix(in srgb, #e0a100 18%, Canvas);
+  }
+  /* A redaction's report, which is read rather than glanced at: the saved copy
+     and the close button on the first row, the verdict and its reasons across
+     the bar, then what can be done about it. Only the edge is red, because a
+     page of text on red is hard to read, and it scrolls before it covers the
+     document. Until 26.12.6 all of it stood side by side, with the reasons in
+     what width was left over. */
+  .problem-bar.report {
+    background: Canvas;
+    padding: 0.6rem 0.9rem;
+    gap: 0.5rem 0.7rem;
+    max-height: 45vh;
+    overflow-y: auto;
+  }
+  .problem-bar.report > .message-lines {
+    flex: 1 1 100%;
+    order: 1;
+    row-gap: 0.4rem;
+  }
+  .problem-bar.report .message-line:first-child {
+    font-weight: 600;
+  }
+  .problem-bar.report .message-line,
+  .problem-bar.report .message-value {
+    max-width: 110ch;
+  }
+  .problem-bar.report > .offers,
+  .problem-bar.report > .raster-offer {
+    order: 2;
+  }
+  .problem-bar.report > details {
+    order: 3;
   }
   .problem-bar p {
     margin: 0;

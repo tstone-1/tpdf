@@ -32,7 +32,7 @@
 import { basename } from "./paths";
 import { catalog } from "./i18n";
 import { spoken, spokenError } from "./said";
-import { reviewGroups, reviewLines } from "./redactreview";
+import { reviewGroups, reviewLines, saidReasons } from "./redactreview";
 
 const TEXT = catalog({
   "en-US": {
@@ -433,7 +433,9 @@ export function afterRedaction(applied: {
       (applied.changed ? TEXT().redactionAlsoChanged : "");
     return [
       head,
-      ...reviewLines(groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) }))),
+      ...reviewLines(
+        groups.map((g) => ({ ...g, reasons: saidReasons(g.reasons, (w) => spoken(w)) })),
+      ),
     ].join("\n");
   }
   const verdict = applied.verified
@@ -511,7 +513,7 @@ export function afterRasterRedaction(
   const groups = applied.verified ? null : reviewGroups(applied.why, applied.kinds);
   if (groups !== null) {
     const lines = reviewLines(
-      groups.map((g) => ({ ...g, reasons: g.reasons.map((w) => spoken(w)) })),
+      groups.map((g) => ({ ...g, reasons: saidReasons(g.reasons, (w) => spoken(w)) })),
     );
     return { message: [saved + TEXT().rasterNotVerifiedHead, ...lines].join("\n"), success: false };
   }

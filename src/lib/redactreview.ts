@@ -54,8 +54,9 @@ const TEXT = catalog({
     foundAdvice:
       "check the details below; if you can locate the content on a page, mark it for redaction",
     picturesLabel: "Pictures and drawings to review",
-    picturesAdvice:
-      "check these pictures yourself; an image-only copy removes everything inside the marked regions",
+    picturesAdvice: "look at these yourself",
+    likewise: (objects: string[]) =>
+      ` (likewise ${objects.length === 1 ? "object" : "objects"} ${objects.join(", ")})`,
     uncheckedLabel: "Could not be checked",
     uncheckedAdvice:
       "the marked regions were removed, but the check cannot read this part of the file",
@@ -65,8 +66,9 @@ const TEXT = catalog({
     foundAdvice:
       "prüfe die Angaben unten; wenn du den Inhalt auf einer Seite findest, markiere ihn zum Schwärzen",
     picturesLabel: "Zu prüfende Bilder und Zeichnungen",
-    picturesAdvice:
-      "prüfe diese Bilder selbst; eine Kopie nur aus Bildern entfernt alles in den markierten Bereichen",
+    picturesAdvice: "sieh sie dir selbst an",
+    likewise: (objects: string[]) =>
+      ` (ebenso ${objects.length === 1 ? "Objekt" : "Objekte"} ${objects.join(", ")})`,
     uncheckedLabel: "Nicht prüfbar",
     uncheckedAdvice:
       "die markierten Bereiche wurden entfernt, aber diesen Teil der Datei kann die Prüfung nicht lesen",
@@ -74,8 +76,7 @@ const TEXT = catalog({
   "de-DE-formal": {
     foundAdvice:
       "prüfen Sie die Angaben unten; wenn Sie den Inhalt auf einer Seite finden, markieren Sie ihn zum Schwärzen",
-    picturesAdvice:
-      "prüfen Sie diese Bilder selbst; eine Kopie nur aus Bildern entfernt alles in den markierten Bereichen",
+    picturesAdvice: "sehen Sie sie sich selbst an",
   },
 });
 
@@ -96,6 +97,38 @@ export function reviewGroups(
     kind,
     reasons: why.filter((_, at) => kinds[at] === kind),
   })).filter((group) => group.reasons.length > 0);
+}
+
+/** A reason about one numbered object, as Rust writes it: the page, the number, the rest. */
+const ABOUT_OBJECT = /^(page \d+: )?object (\d+) (.+)$/s;
+
+/**
+ * `reasons` as sentences for the reader, with those that differ only in the
+ * object's number said once: the first in full, the other numbers after it.
+ *
+ * A chart behind a mark is dozens of drawings, each left for the same reason,
+ * and until 26.12.6 each had the whole sentence to itself. The reasons are
+ * compared as Rust wrote them and `say` puts the first one into the window's
+ * language, so a translation cannot part two that belong together.
+ */
+export function saidReasons(
+  reasons: readonly string[],
+  say: (reason: string) => string,
+  locale?: UiLocale,
+): string[] {
+  const alike = new Map<string, { first: string; others: string[] }>();
+  for (const reason of reasons) {
+    const [, page = "", object, rest] = ABOUT_OBJECT.exec(reason) ?? [];
+    // A reason about no object is its own key, and so is said as it is.
+    const key = object === undefined ? reason : `${page}object # ${rest}`;
+    const seen = alike.get(key);
+    if (seen === undefined) alike.set(key, { first: reason, others: [] });
+    else if (object !== undefined && reason !== seen.first && !seen.others.includes(object))
+      seen.others.push(object);
+  }
+  return [...alike.values()].map(
+    ({ first, others }) => say(first) + (others.length > 0 ? TEXT(locale).likewise(others) : ""),
+  );
 }
 
 /** One message-bar line per group: `Label: advice — reason; reason`. */
