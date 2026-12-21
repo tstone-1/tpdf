@@ -148,11 +148,11 @@ more: `ssign` cannot sign one. The public policy is in `README.md`.
 ## Stack
 
 TypeScript 7 is installed as `@typescript/native` (an npm alias); it supplies `tsc`.
-`typescript` aliases `@typescript/typescript6` because `svelte-check` 4.7.6 still
-requires the TypeScript 5/6 compiler API. `npm run check` runs both the native
-compiler and Svelte diagnostics. Remove the compatibility alias only when the
-Svelte checker supports the new compiler API; a plain TypeScript 7 replacement
-cannot supply the API that checker imports. See Microsoft's
+`typescript` aliases `@typescript/typescript6` because typescript-eslint 8.76 still
+requires the TypeScript 5/6 compiler API; svelte-check 4.8 accepts 7.1. `npm run check` runs both the native
+compiler and Svelte diagnostics. Remove the compatibility alias only when
+typescript-eslint accepts TypeScript 7, which lacks the
+API it imports. See Microsoft's
 [side-by-side migration guidance](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/).
 
 **Existing-text editing is specified in [`docs/TEXTEDIT.md`](docs/TEXTEDIT.md)**; read it before

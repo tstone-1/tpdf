@@ -522,7 +522,7 @@ describe("accelerator", () => {
     // type of an entry with no `accel` has no such property at all, so reading
     // it off the indexed access is a type error rather than a false.
     const withAccel = ids.filter((id) => (BINDINGS[id] as Binding).accel === true);
-    const refused = withAccel.filter((id) => accelerator(BINDINGS[id] as Binding) === null);
+    const refused = withAccel.filter((id) => accelerator(BINDINGS[id]) === null);
     expect(withAccel.length).toBeGreaterThan(20);
     // Exactly the punctuation chords, named rather than counted: this is the
     // list a reader has to check against the menu when a shortcut is missing

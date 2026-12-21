@@ -595,8 +595,7 @@ describe("AccessibleText names a page by the number printed on it", () => {
       const layer = new AccessibleText(dom.root as never, 3, (slot) =>
         slot === 2 ? null : undefined,
       );
-      const status = () =>
-        all(dom.root as never).find((node) => node.getAttribute("role") === "status");
+      const status = () => all(dom.root).find((node) => node.getAttribute("role") === "status");
       layer.announce(2);
       expect(status()?.textContent).toBe("Page 3 of 3");
       layer.announce(0);
