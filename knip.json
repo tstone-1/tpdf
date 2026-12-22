@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["scripts/text_edit_fonts.js"],
-  "ignore": ["site/download.d.ts"]
+  "ignore": ["scripts/svelte_check_verdict.d.ts", "site/download.d.ts"]
 }

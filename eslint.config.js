@@ -122,9 +122,10 @@ export default tseslint.config(
   },
   {
     // Plain JS outside the tsconfig (the site's download script, a spike
-    // page's probe, the Svelte config), and the declaration file that types
-    // the site script for its test: lint without type information.
-    files: ["**/*.{js,mjs,cjs}", "site/*.d.ts"],
+    // page's probe, the svelte-check wrapper, the Svelte config), and the
+    // declaration files that type two of them for their tests: lint without
+    // type information.
+    files: ["**/*.{js,mjs,cjs}", "site/*.d.ts", "scripts/*.d.ts"],
     ...tseslint.configs.disableTypeChecked,
   },
 );

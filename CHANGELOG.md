@@ -31,6 +31,8 @@ have the binary.)
 ### Changed
 
 - Type checking runs on TypeScript 7.1.
+- The type check of the interface fails when `svelte-check` stops without saying that it
+  finished. Its exit code alone could report such a run as passed.
 - The macOS update archive on the release page now carries the version in its name,
   `tpdf_26.12.6_aarch64.app.tar.gz` instead of `tpdf_aarch64.app.tar.gz`, and an installed
   tpdf downloads updates through GitHub's API address for the file. Both come from the newer

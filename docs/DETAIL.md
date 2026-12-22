@@ -568,12 +568,17 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
   for `tomllib`. The version Pyright is given is not a full check of a floor: set to 3.9 it
   reported `hashlib.file_digest` and a `X | Y` evaluated at run time, and it passed
   `import tomllib` and `zip(strict=True)` (3.10), measured with a file holding only those.
+- `check` — `tsc`, then svelte-check through `scripts/svelte_check.js`, which also requires the
+  `COMPLETED` line with 0 errors. Measured on 2026-12-22 with svelte-check 4.8.1: a throw during
+  the check exits 1, but a check whose promise never settles exits 0 and prints nothing, and the
+  gate runner reads only the exit code, so `.svelte` files would pass unchecked.
 - `deadcode` — knip (`knip.json`): no file nothing imports, no export nobody else uses, no
   dependency nothing needs. What it cannot see is declared, and `knip.json` takes no comments,
   so the reasons are here. `scripts/text_edit_fonts.js` is an `entry`: `scripts/text_edit_fonts.py`
   reads it as text into a generated page, so nothing imports it. `site/download.d.ts` is in
   `ignore`: it types `site/download.js` for `src/lib/sitedownload.test.ts`, and knip resolves that
-  import to the `.js`. knip does not follow `import * as signing` in `App.svelte`, so the exports
+  import to the `.js`; `scripts/svelte_check_verdict.d.ts` is there for the same reason, with
+  `src/lib/sveltecheck.test.ts`. knip does not follow `import * as signing` in `App.svelte`, so the exports
   read that way are tagged `@public` in `src/lib/signing.ts`; a new namespace import from a
   `.svelte` file needs the same tag, or knip reports its exports as unused. An export used only
   in its own file loses the `export` keyword.
