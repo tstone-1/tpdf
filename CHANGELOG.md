@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.6] - Unreleased
+## [26.12.6] - 2026-12-23
 
 ### Security
 
@@ -31,6 +31,7 @@ have the binary.)
 ### Changed
 
 - Type checking runs on TypeScript 7.1.
+- Routine dependency updates, Tauri 2.13.1 and rustls 0.23.49 among them.
 - The type check of the interface fails when `svelte-check` stops without saying that it
   finished. Its exit code alone could report such a run as passed.
 - The macOS update archive on the release page now carries the version in its name,

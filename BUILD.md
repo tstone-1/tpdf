@@ -1139,6 +1139,13 @@ starts at 0 and increments within the month.
      what that means for `read_appendix`), writes from a copy of the trailer and leaves
      `max_id` alone (#633), and bounds decompression at 256 MiB by default (#656), which
      tpdf's own `MAX_DECODE` already does at every non-test load.
+   - **`zune-jpeg` is pinned at 0.5.15** (2026-12-23, 26.12.6). 0.5.17 is more lenient by
+     default: with it, `textedit_jpeg_refuses_bad_envelopes_and_incomplete_streams_atomically`
+     failed, because a JPEG with its Huffman tables removed was accepted. `compress.rs`,
+     `imagepages.rs`, `signature_import.rs` and `textedit/images/jpeg.rs` all decode with it.
+     Take a newer one when each of the four either sets `DecoderOptions::set_strict_mode(true)`,
+     tried on real photographs, or is shown to want the recovery. An advisory against 0.5.15
+     ends the hold at once.
    - `toml`, `toml_datetime`, `toml_edit`, `brotli-decompressor` and `generic-array` are not
      named in `Cargo.toml`; what names them pins them.
    - **`windows` and `windows-sys` 0.101, `parking_lot` 0.13 and `moxcms` 0.9 were taken on

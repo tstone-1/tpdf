@@ -1,6 +1,6 @@
 [package]
 name = "tpdf"
-version = "26.12.5"
+version = "26.12.6"
 description = "Fast, lightweight PDF viewer and editor"
 authors = ["tstone-1"]
 edition = "2021"
@@ -62,7 +62,9 @@ zune-core = "0.5"
 # The JPEG encoder a smaller copy stores photographs with. Already in the tree
 # with this feature through pdfium-render, so it adds no package.
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
-zune-jpeg = "0.5"
+# Pinned: 0.5.17 recovers damaged entropy data that 0.5.15 refuses, and decoded a
+# JPEG with no Huffman tables. Why, and when to lift it: BUILD.md, release step 1.
+zune-jpeg = "=0.5.15"
 # Bounded CCITT Group 4 decoding for preserved stencil masks (scanned pages).
 # From the pdf-rs project; no required dependencies. MIT.
 fax = "0.3"

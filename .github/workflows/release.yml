@@ -586,6 +586,13 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.6.** On Windows, tpdf ignores WebView2 settings
+          inherited from the program that started it. They could open its
+          window to other programs on the computer through a debugging port;
+          settings made by Windows policy still apply. The report after a
+          redaction that is not verified names each object once, groups the
+          reasons and no longer covers the page.
+
           **New in 26.12.5.** Several comment notes can be open at once, each
           with a line to the text it belongs to, and a note can be dragged
           aside by its header. A note no longer opens on top of a highlight
