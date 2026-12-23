@@ -2,6 +2,46 @@
 
 What was run for each release, what passed, and what was not run. The record of a new release goes at the top. Moved here verbatim from `BUILD.md` on 2026-10-23, which indexes this file.
 
+**26.12.6 verification and publication, 2026-12-23.** The stable tag points to
+`57783381`. All four [CI jobs](https://github.com/tstone-1/tpdf/actions/runs/51300699272)
+and the [dependency and PDFium audit](https://github.com/tstone-1/tpdf/actions/runs/51300699317)
+passed on that commit. The release removes inherited WebView2 settings on Windows and
+rewords the report after a redaction that is not verified. The threat model already
+described the WebView2 change and matches the code.
+
+The first run of the 48 local gates passed 47. `test` failed on
+`textedit_jpeg_refuses_bad_envelopes_and_incomplete_streams_atomically`: `zune-jpeg` 0.5.17
+accepts a JPEG without Huffman tables. It is pinned to 0.5.15, the version 26.12.5 shipped
+(`BUILD.md` step 1); after the pin, the 16 gates run again all passed, `test` included.
+`check_linux.py` passed. Mutations before the tag: frontend 19 of 19 and Rust 13 of 13
+(`--near v26.12.5`), Python 70 of 70. After the release, `--since v26.12.5`: frontend
+112 of 112, Rust 235 of 235. `mutate_viewer.py` was not run.
+
+`concurrent_saves_publish_complete_records` failed once on Windows, in a mutation control run
+on a busy machine, and passed in the gate run and 40 of 40 times alone. `session.rs` had not
+changed since 26.12.5; the cause and the fix are in `BACKLOG.md`.
+
+**The NVDA check did not pass.** On TEENYWEENY the window checks passed 19 of 19 and
+`--webview-env` passed, both before the `zune-jpeg` pin. NVDA did not announce *Page 1 of 8,
+printed as i* within 45 s in three runs, and the 26.12.5 tag failed the same way in a control
+run. All four printed *session 1 is in use*, as the failing runs for 26.12.5 did. It was not
+repeated with the desktop free. Not run: the Mac window checks, VoiceOver,
+`redact-reach-probe`, `print-probe` and a smoke test of a local bundle.
+
+The [release run](https://github.com/tstone-1/tpdf/actions/runs/51325512413) skipped its
+gates because CI had passed the commit, and built all four legs. The installed check passed
+26 of 26 on TEENYWEENY with the signed installer from the draft, and the draft's `.dmg` read
+as Notarized Developer ID on the Mac mini. `publish_release.py` passed the four packaged API
+checks and published 13 assets. The `-setup.exe` answers HTTP 200, and `latest.json` offers
+26.12.6. Updating from 26.12.5 passed 18 of 18 on TEENYWEENY and 13 of 13 on the Mac mini,
+both with `first launch: available 26.12.6`.
+
+The Store installer mirror answers HTTP 200 with the release digest, and Store submission
+1152921505702811915 is in review. The cask (`99d8e181`) is at 26.12.6. The snap workflow
+([run 51337898028](https://github.com/tstone-1/tpdf/actions/runs/51337898028)) published
+26.12.6 to `latest/stable` on both architectures, and winget update
+[#515295](https://github.com/microsoft/winget-pkgs/pull/515295) is open.
+
 **26.12.6 (unreleased) - Windows mutations, 2026-12-16.** On Windows, the test named
 for each mutation caught all ten rows added in `89b28460` to
 `scripts/mutation_rows/rust/r15_webview.py`. Five cover which WebView2 failures close
