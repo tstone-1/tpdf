@@ -9,7 +9,7 @@ passed on that commit. The release removes inherited WebView2 settings on Window
 rewords the report after a redaction that is not verified. The threat model already
 described the WebView2 change and matches the code.
 
-The first run of the 48 local gates passed 47. `test` failed on
+The first run of the 47 local gates passed 46. `test` failed on
 `textedit_jpeg_refuses_bad_envelopes_and_incomplete_streams_atomically`: `zune-jpeg` 0.5.17
 accepts a JPEG without Huffman tables. It is pinned to 0.5.15, the version 26.12.5 shipped
 (`BUILD.md` step 1); after the pin, the 16 gates run again all passed, `test` included.
@@ -19,7 +19,7 @@ accepts a JPEG without Huffman tables. It is pinned to 0.5.15, the version 26.12
 
 `concurrent_saves_publish_complete_records` failed once on Windows, in a mutation control run
 on a busy machine, and passed in the gate run and 40 of 40 times alone. `session.rs` had not
-changed since 26.12.5; the cause and the fix are in `BACKLOG.md`.
+changed since 26.12.5. The fix came after the release and is in `CHANGELOG.md` under 26.12.7.
 
 **The NVDA check did not pass.** On TEENYWEENY the window checks passed 19 of 19 and
 `--webview-env` passed, both before the `zune-jpeg` pin. NVDA did not announce *Page 1 of 8,

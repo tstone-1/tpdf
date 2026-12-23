@@ -287,23 +287,39 @@ impl Session {
     /// only question the caller has.
     #[must_use]
     pub fn load(path: &Path) -> Self {
-        Self::read_for_update(path).unwrap_or_default()
+        retrying(in_use, || fs::read(path))
+            .and_then(|raw| Self::parse(&raw))
+            .unwrap_or_default()
     }
 
     /// Start a new session only if the file is absent. Mutations must preserve
     /// an existing record when its contents could not be read.
+    ///
+    /// On Windows a file being replaced can look absent to a reader for a
+    /// moment (48 ms measured, more on a loaded machine), and an empty session
+    /// saved then would erase the record. The lock in `commands/session.rs`
+    /// keeps tpdf's own writers apart from this; against any other, absence
+    /// counts only once it has lasted. That wait falls on the first save there
+    /// ever is. [`Session::load`] runs at launch, writes nothing, and does not
+    /// wait for a file that is absent.
     pub(crate) fn read_for_update(path: &Path) -> io::Result<Self> {
-        let raw = match fs::read(path) {
-            Ok(raw) => raw,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
-            Err(error) => return Err(error),
+        let passing = |error: &io::Error| {
+            in_use(error) || (cfg!(windows) && error.kind() == io::ErrorKind::NotFound)
         };
-        let session: Self = match serde_json::from_slice(&raw) {
+        match retrying(passing, || fs::read(path)) {
+            Ok(raw) => Self::parse(&raw),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn parse(raw: &[u8]) -> io::Result<Self> {
+        let session: Self = match serde_json::from_slice(raw) {
             Ok(session) => session,
             Err(original) => {
                 // Older or hand-edited disk records can exceed the IPC integer types.
                 // Strip only out-of-range numbers so serde supplies the field's default.
-                let mut record: serde_json::Value = serde_json::from_slice(&raw)?;
+                let mut record: serde_json::Value = serde_json::from_slice(raw)?;
                 let mut repaired = false;
                 for group in ["places", "favourites"] {
                     for entry in record
@@ -506,27 +522,38 @@ impl Session {
         fs::create_dir_all(dir)?;
         let mut temp = tempfile::NamedTempFile::new_in(dir)?;
         io::Write::write_all(temp.as_file_mut(), &serde_json::to_vec_pretty(self)?)?;
-        // Close the writer before publishing its name. On Windows an open
-        // destination can still make MoveFileExW return access denied (5) or
-        // a sharing violation (32) while a concurrent reader finishes.
-        let pending = temp.into_temp_path();
-        #[cfg(windows)]
-        let pending = {
-            let mut pending = pending;
-            for delay_ms in [2, 4, 8, 16, 32, 64] {
-                match pending.persist(path) {
-                    Ok(()) => return Ok(()),
-                    Err(error) if matches!(error.error.raw_os_error(), Some(5 | 32)) => {
-                        pending = error.path;
-                        std::thread::sleep(std::time::Duration::from_millis(delay_ms));
-                    }
-                    Err(error) => return Err(error.error),
-                }
-            }
-            pending
-        };
-        pending.persist(path).map_err(|error| error.error)
+        // Closes the writer, and takes the name out of tempfile's care: its
+        // `persist` is refused on Windows for as long as anyone reads the
+        // destination (232 ms measured), where `fs::rename` replaces a file
+        // that is open for sharing. A reader that shares nothing, such as a
+        // virus scanner, can still refuse it, hence the retry.
+        let pending = temp.into_temp_path().keep().map_err(|error| error.error)?;
+        retrying(in_use, || fs::rename(&pending, path)).inspect_err(|_| {
+            let _ = fs::remove_file(&pending);
+        })
     }
+}
+
+/// Windows' answers for a file someone else holds: access denied, and a sharing
+/// violation. Both pass when the other side lets go.
+fn in_use(error: &io::Error) -> bool {
+    cfg!(windows) && matches!(error.raw_os_error(), Some(5 | 32))
+}
+
+/// Runs `step` again while `again` accepts its error, for about 126 ms in all.
+fn retrying<T>(
+    again: impl Fn(&io::Error) -> bool,
+    mut step: impl FnMut() -> io::Result<T>,
+) -> io::Result<T> {
+    for delay_ms in [2, 4, 8, 16, 32, 64] {
+        match step() {
+            Err(error) if again(&error) => {
+                std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+            }
+            done => return done,
+        }
+    }
+    step()
 }
 
 /// What the window is handed at launch: the session, and where home is.
@@ -1273,6 +1300,119 @@ mod tests {
                     }
                 });
             }
+        });
+    }
+
+    /// A reader that never lets go for longer than the retry lasts. `persist`
+    /// is refused by it every time, so this fails where the loop above only
+    /// sometimes does.
+    #[test]
+    fn a_save_replaces_a_file_that_is_being_read() {
+        let dir = TempDir::new("read-while-saving");
+        let mut session = Session::default();
+        session.remember(place("first.pdf"));
+        session.save(&dir.file()).expect("save");
+
+        let reader = std::fs::File::open(dir.file()).expect("open");
+        session.remember(place("second.pdf"));
+        session.save(&dir.file()).expect("save under a reader");
+        drop(reader);
+
+        assert_eq!(Session::load(&dir.file()).places.len(), 2);
+        assert_eq!(dir.names(), vec!["session.json".to_string()]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_save_waits_for_a_reader_that_shares_nothing() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = TempDir::new("exclusive-reader");
+        let session = Session::default();
+        session.save(&dir.file()).expect("save");
+        let exclusive = || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(dir.file())
+                .expect("open")
+        };
+
+        let reader = exclusive();
+        std::thread::scope(|scope| {
+            scope.spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                drop(reader);
+            });
+            session.save(&dir.file()).expect("the reader let go");
+        });
+
+        let reader = exclusive();
+        session.save(&dir.file()).expect_err("it never let go");
+        drop(reader);
+        assert_eq!(dir.names(), vec!["session.json".to_string()]);
+    }
+
+    /// Both reads wait for a reader that shares nothing, and the update does not
+    /// take a file it cannot read for a session that is not there.
+    #[cfg(windows)]
+    #[test]
+    fn reading_waits_for_a_file_someone_holds() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let dir = TempDir::new("held");
+        let mut session = Session::default();
+        session.remember(place("kept.pdf"));
+        session.save(&dir.file()).expect("save");
+        let hold = || {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(dir.file())
+                .expect("open")
+        };
+        let read_while_held = |read: &dyn Fn() -> usize| {
+            let held = hold();
+            std::thread::scope(|scope| {
+                scope.spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                    drop(held);
+                });
+                read()
+            })
+        };
+
+        assert_eq!(
+            read_while_held(&|| Session::load(&dir.file()).places.len()),
+            1
+        );
+        assert_eq!(
+            read_while_held(&|| {
+                let seen = Session::read_for_update(&dir.file()).expect("let go");
+                seen.places.len()
+            }),
+            1
+        );
+        let _held = hold();
+        Session::read_for_update(&dir.file()).expect_err("it never let go");
+    }
+
+    /// The file comes back while the update is waiting.
+    #[cfg(windows)]
+    #[test]
+    fn a_session_missing_for_a_moment_is_not_a_new_one() {
+        let dir = TempDir::new("missing-for-a-moment");
+        let mut session = Session::default();
+        session.remember(place("kept.pdf"));
+        session.save(&dir.file()).expect("save");
+        let aside = dir.file().with_extension("aside");
+        std::fs::rename(dir.file(), &aside).expect("aside");
+
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                std::fs::rename(&aside, dir.file()).expect("back");
+            });
+            let seen = Session::read_for_update(&dir.file()).expect("read");
+            assert_eq!(seen.places.len(), 1);
         });
     }
 

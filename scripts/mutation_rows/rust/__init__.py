@@ -23,6 +23,7 @@ from . import (
     r13_compress_geometry,
     r14_cli_boundary,
     r15_webview,
+    r16_session_file,
 )
 
 #: Every part, in the order its rows run.
@@ -42,6 +43,7 @@ PARTS = (
     r13_compress_geometry,
     r14_cli_boundary,
     r15_webview,
+    r16_session_file,
 )
 
 ROWS = [row for part in PARTS for row in part.ROWS]

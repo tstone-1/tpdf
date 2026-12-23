@@ -17,6 +17,16 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.7] - Unreleased
+
+### Fixed
+
+- Windows: the reading position, the open tabs and the settings kept with them are saved
+  even while the session file is being read. tpdf gave up after about an eighth of a
+  second, and that save was lost. A program that locks the file, as some virus scanners
+  do, can still hold a save up. A session file that is missing for only a moment is no
+  longer taken for an empty one when the next change is saved.
+
 ## [26.12.6] - 2026-12-23
 
 ### Security

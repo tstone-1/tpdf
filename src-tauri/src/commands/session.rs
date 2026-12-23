@@ -39,8 +39,15 @@ pub(crate) fn session_file(app: &tauri::AppHandle) -> PathBuf {
 /// it reads an environment variable and touches no disk.
 #[tauri::command]
 pub fn session_load(app: tauri::AppHandle) -> session::Loaded {
+    let path = session_file(&app);
+    // Under the writers' lock: on Windows a file being replaced can read as
+    // absent for a moment, and the window would start with nothing in it.
+    let session = {
+        let _guard = SESSION_WRITE.lock();
+        session::Session::load(&path)
+    };
     session::Loaded {
-        session: session::Session::load(&session_file(&app)).restorable(),
+        session: session.restorable(),
         home: app
             .path()
             .home_dir()
