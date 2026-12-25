@@ -61,6 +61,13 @@ const TEXT = catalog({
     cancel: "Abbrechen",
     open: "Öffnen",
   },
+  "tr-TR": {
+    couldNotOpen: "bu bağlantı açılamadı",
+    openThisLink: "Bu bağlantı açılsın mı?",
+    note: "Bu adres belgede yazılı. Tarayıcınızda açılır.",
+    cancel: "Vazgeç",
+    open: "Aç",
+  },
   "de-DE-formal": {
     note: "Diese Adresse steht im Dokument und öffnet sich in Ihrem Browser.",
   },

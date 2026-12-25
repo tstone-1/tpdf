@@ -76,6 +76,34 @@ const TEXT = catalog({
       `${name} gespeichert: etwa ${after} statt ${before}.`,
     saved: (name: string) => `${name} gespeichert.`,
   },
+  "tr-TR": {
+    keepTitle: "Tüm resimler olduğu gibi kalsın",
+    keepNote: "Görünen hiçbir şey değişmez. Dosya verimsiz kaydedilmemişse kazanç azdır.",
+    printTitle: "Baskı için",
+    balancedTitle: "Ekran ve ofis baskısı için",
+    screenTitle: "En küçük, ekranda okumak için",
+    targetDpi: (dpi) => `Hedef resim çözünürlüğü: inç başına ${dpi} piksel.`,
+    soft: "Yakınlaştırınca bulanık.",
+    resolutionRange: (min, max) => `Çözünürlük ${min} ile ${max} arasında bir tam sayıdır.`,
+    qualityRange: "JPEG kalitesi 1 ile 100 arasında bir tam sayıdır.",
+    unknown: "bilinmiyor",
+    bytes: (bytes) => `${bytes} bayt`,
+    decimal: (value) => value.toFixed(1).replace(".", ","),
+    notSmaller: "Küçülmüyor",
+    outcome: (size, percent) => `${size}, %${percent} daha küçük`,
+    wouldNotShrink: (now) => `Belgenin boyutu ${now}; bu yolla yapılan kopya daha küçük olmaz.`,
+    noPictureChanges: "Hiçbir resim değişmiyor.",
+    picturesSmaller: (changed, of) => `${of} resimden ${changed} tanesi daha küçük saklanıyor.`,
+    fromTo: (now, after) => `Boyut: ${now} → yaklaşık ${after}.`,
+    sampleWhere: (page, zoom) =>
+      `${page}. sayfadan bir bölüm, %${zoom}: solda şimdiki hali, sağda kopya.`,
+    sampleDpi: (before, after) =>
+      `Bu sayfada bir görüntü ya da opaklık maskesinin çözünürlüğü inç başına ${before} pikselden ${after} piksele iniyor.`,
+    smallerName: (stem) => `${stem} küçültülmüş.pdf`,
+    savedSmaller: (name, after, before) =>
+      `Kaydedildi: ${name}. Yaklaşık ${after} (belge: ${before}).`,
+    saved: (name) => `Kaydedildi: ${name}.`,
+  },
 });
 
 /** How pictures are shrunk. `Pictures` in `compress.rs`. */

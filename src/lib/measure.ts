@@ -29,6 +29,9 @@ const TEXT = catalog({
   "de-DE": {
     scaleMark: (length: string) => `${length} (Maßstab)`,
   },
+  "tr-TR": {
+    scaleMark: (length) => `${length} (ölçek)`,
+  },
 });
 
 /** A point on a page, in points. */

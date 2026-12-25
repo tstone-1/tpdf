@@ -172,7 +172,7 @@ describe("toolbar command surface", () => {
     expect(foreign).toEqual([]);
   });
 
-  it.each(["de-DE", "en-GB"] as const)(
+  it.each(["de-DE", "en-GB", "tr-TR"] as const)(
     "words a label with the words of the command's title in %s",
     (locale) => {
       // The same rule in the other languages, against titles of the same
@@ -182,7 +182,7 @@ describe("toolbar command surface", () => {
       const { registry } = harness(locale);
       const words = (text: string) =>
         text
-          .toLowerCase()
+          .toLocaleLowerCase(locale)
           .split(/[^\p{L}]+/u)
           .filter(Boolean);
       const groups = toolGroups(locale).filter((group) => group.id !== "width");
@@ -212,6 +212,7 @@ describe("toolbar command surface", () => {
       ...windowMenu(locale).flatMap((section) => section.items),
     ];
     expect(ids("de-DE")).toEqual(ids("en-US"));
+    expect(ids("tr-TR")).toEqual(ids("en-US"));
     expect(ids("en-GB")).toEqual(ids("en-US"));
     expect(windowMenu("de-DE").map((section) => section.label)).not.toEqual(
       windowMenu("en-US").map((section) => section.label),

@@ -188,6 +188,11 @@ enum Operation {
         replacement: String,
         #[serde(default)]
         font: Option<crate::textedit::EditFont>,
+        /// Whether automatic mode may use this computer's own copy of the
+        /// document's font, as the window does. Off, a plan gives the same
+        /// output on every computer.
+        #[serde(default)]
+        installed: bool,
     },
     RewriteComment {
         page: u32,
@@ -512,7 +517,11 @@ fn apply(
                     original,
                     replacement,
                     font,
+                    installed,
                 } => {
+                    if *installed && *font != Some(crate::textedit::EditFont::Auto) {
+                        return Err(r#""installed" needs "font":"auto""#.into());
+                    }
                     let id = page(&state, *n)?;
                     let PageSource::Baseline(baseline_page) = state.pages[(*n - 1) as usize].source
                     else {
@@ -545,7 +554,7 @@ fn apply(
                             Some(crate::textedit::Layout::opened(run, *font))
                         }
                     };
-                    let change = crate::textedit::Change {
+                    let mut change = crate::textedit::Change {
                         page: baseline_page,
                         operator: *operator,
                         revision: revision.clone(),
@@ -562,23 +571,43 @@ fn apply(
                     // The worker validates the original revision, the text, glyph
                     // coverage and available space; unchanged replacements are refused.
                     pending.push(change.clone());
-                    let reply = ask(Request::TextRuns {
-                        page: baseline_page,
-                        changes: pending,
-                    })
-                    .map_err(|declined| match declined {
-                        crate::save_outside::Declined::Refused(message)
-                            if font.is_none() && crate::textedit::wants_fallback(&message) =>
-                        {
-                            crate::save_outside::Declined::Refused(format!("{message}{FONT_HINT}"))
+                    let mut validate = |changes: Vec<crate::textedit::Change>| {
+                        let reply = ask(Request::TextRuns {
+                            page: baseline_page,
+                            changes,
+                        })
+                        .map_err(|declined| match declined {
+                            crate::save_outside::Declined::Refused(message)
+                                if font.is_none() && crate::textedit::wants_fallback(&message) =>
+                            {
+                                crate::save_outside::Declined::Refused(format!(
+                                    "{message}{FONT_HINT}"
+                                ))
+                            }
+                            other => other,
+                        })?;
+                        match reply {
+                            Reply::TextRuns(validated) => Ok::<_, OperationError>(validated),
+                            _ => Err(OperationError::failed(
+                                "worker did not validate the text change",
+                            )),
                         }
-                        other => other,
-                    })?;
-                    let Reply::TextRuns(validated) = reply else {
-                        return Err(OperationError::failed(
-                            "worker did not validate the text change",
-                        ));
                     };
+                    let mut validated = validate(pending.clone())?;
+                    if *installed {
+                        let draft = pending.last_mut().ok_or("text run no longer exists")?;
+                        if crate::sysfont::supply(draft, &validated, crate::sysfont::find) {
+                            validated = validate(pending)?;
+                        }
+                        // The plan keeps the subset the worker built, not the file.
+                        if let Some(layout) = change.layout.as_mut() {
+                            layout.installed =
+                                validated.preview.as_mut().and_then(|p| p.installed.take());
+                        }
+                    }
+                    if let Some(retry) = validated.font_retry {
+                        return Err(crate::save_outside::Declined::Refused(retry.refusal).into());
+                    }
                     // A change with a box is the one the worker lays out for
                     // its reply, and the layout names the font it came to.
                     if font.is_some() {
@@ -985,16 +1014,18 @@ mod tests {
             runs: vec![run.clone()],
             ..PageRuns::default()
         };
-        let plan = |font: &str, operator: u32| {
-            let font = if font.is_empty() {
-                String::new()
-            } else {
-                format!(r#","font":"{font}""#)
-            };
+        let written = |extra: &str, operator: u32| {
             decode(&format!(
-                r#"{{"schema":1,"operations":[{{"op":"replace_text","page":1,"operator":{operator},"revision":{:?},"original":"Original","replacement":"New"{font}}}]}}"#,
+                r#"{{"schema":1,"operations":[{{"op":"replace_text","page":1,"operator":{operator},"revision":{:?},"original":"Original","replacement":"New"{extra}}}]}}"#,
                 vec![0; 32]
             ))
+        };
+        let plan = |font: &str, operator: u32| {
+            if font.is_empty() {
+                written("", operator)
+            } else {
+                written(&format!(r#","font":"{font}""#), operator)
+            }
         };
         // No font: one question, and the run keeps its own place and font.
         let mut asked = Vec::new();
@@ -1079,6 +1110,56 @@ mod tests {
         assert!(first.is_empty());
         assert_eq!(second[0].layout.as_ref(), Some(&expected));
         assert_eq!(made.text_edits[0].change.layout.as_ref(), Some(&expected));
+
+        // `installed` belongs to automatic mode, and where the worker asks for
+        // a font this computer does not have the replacement is its answer.
+        for font in ["", r#","font":"noto_sans""#] {
+            let request = written(&format!(r#"{font},"installed":true"#), 3).unwrap();
+            let failure = apply(&request, &baseline, &[1.0], 0, |_| {
+                panic!("refused before the worker is asked")
+            })
+            .unwrap_err();
+            assert_eq!(
+                (failure.exit, failure.message.as_str()),
+                (
+                    Exit::Refused,
+                    r#"operation 1: "installed" needs "font":"auto""#
+                )
+            );
+        }
+        let wanting = |request: &Request| {
+            let mut reply = laid_out(request, "Noto Sans");
+            if let Some(preview) = &mut reply.preview {
+                preview.wants = Some("TPDF-NoSuchFont".into());
+            }
+            reply
+        };
+        let request = written(r#","font":"auto","installed":true"#, 3).unwrap();
+        let mut asked = 0;
+        let (made, fonts) = apply(&request, &baseline, &[1.0], 0, |request| {
+            asked += 1;
+            Ok(Reply::TextRuns(wanting(&request)))
+        })
+        .unwrap();
+        assert_eq!((asked, fonts[0].font.as_str()), (2, "Noto Sans"));
+        let layout = made.text_edits[0].change.layout.as_ref().unwrap();
+        assert_eq!(layout.installed, None);
+        // Where no bundled font would do either, the refusal is the worker's.
+        let failure = apply(&request, &baseline, &[1.0], 0, |request| {
+            let mut reply = wanting(&request);
+            if reply.preview.take().is_some() {
+                reply.font_retry = Some(crate::textedit::FontRetry {
+                    name: "TPDF-NoSuchFont".into(),
+                    refusal: "stated by the worker".into(),
+                });
+            }
+            Ok(Reply::TextRuns(reply))
+        })
+        .unwrap_err();
+        assert_eq!(
+            (failure.exit, failure.message.as_str()),
+            (Exit::Refused, "operation 1: stated by the worker")
+        );
 
         // A run of ordinary depth gets 1.25 em, rounded up to a thousandth.
         let plain = Run {

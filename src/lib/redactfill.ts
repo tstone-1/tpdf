@@ -37,6 +37,15 @@ const TEXT = catalog({
     groupLabel: "Farbe der Kästen über dem Entfernten",
     caption: "Kastenfarbe",
   },
+  "tr-TR": {
+    black: "Siyah",
+    white: "Beyaz",
+    red: "Kırmızı",
+    whiteNote:
+      "Beyaz kâğıtta beyaz kutular görünmez: kopyayı okuyan kişi bir şeyin silindiğini göremez.",
+    groupLabel: "Silinenlerin üzerine çizilen kutuların rengi",
+    caption: "Kutu rengi",
+  },
 });
 
 /** The three colours, by the names `redaction_fill::Fill` takes. */

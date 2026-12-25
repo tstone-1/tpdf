@@ -47,6 +47,7 @@ enum Language {
     English,
     German,
     FormalGerman,
+    Turkish,
 }
 
 static LANGUAGE: std::sync::RwLock<Language> = std::sync::RwLock::new(Language::English);
@@ -56,6 +57,7 @@ impl Language {
         match locale {
             "de-DE" => Self::German,
             "de-DE-formal" => Self::FormalGerman,
+            "tr-TR" => Self::Turkish,
             _ => Self::English,
         }
     }
@@ -63,6 +65,19 @@ impl Language {
     fn dialog_words(self, asked: Asked<'_>) -> (&'static str, String, &'static str, &'static str) {
         if self == Self::English {
             return (names(asked).0, question(asked), "Cancel", "Sign");
+        }
+        if self == Self::Turkish {
+            let (title, question) = match asked {
+                Asked::Pin(token) => (
+                    "Akıllı kartla imzala",
+                    format!("İmzalamak için akıllı kartın ya da USB imza aygıtının PIN kodunu girin: “{token}”"),
+                ),
+                Asked::Password(file) => (
+                    "Sertifika dosyası",
+                    format!("Sertifika dosyasının parolasını girin: “{file}”"),
+                ),
+            };
+            return (title, question, "Vazgeç", "İmzala");
         }
         let (title, question) = match asked {
             Asked::Pin(token) => {
@@ -347,6 +362,10 @@ mod language_tests {
                 assert!(question.starts_with(start) && question.contains("„Demo“"));
                 assert_eq!((cancel, sign), ("Abbrechen", "Signieren"));
             }
+            let (title, turkish, cancel, sign) = Language::from_locale("tr-TR").dialog_words(asked);
+            assert_ne!(title, names(asked).0);
+            assert!(turkish.ends_with("“Demo”"));
+            assert_eq!((cancel, sign), ("Vazgeç", "İmzala"));
             assert_eq!(
                 Language::from_locale("en-GB").dialog_words(asked).1,
                 question(asked)

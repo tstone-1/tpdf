@@ -37,6 +37,21 @@ const TEXT = catalog({
     preview: (font: string, lines: number) =>
       `Vorschau: ${font}, ${lines} ${lines === 1 ? "Zeile" : "Zeilen"}.`,
   },
+  "tr-TR": {
+    tooLong:
+      "Denetim karakteri olmadan en çok 4096 karakter kullanın. Satır sonları için satır kaydırmayı açın.",
+    replaceExisting: "Mevcut metni değiştir",
+    replacementText: "Yeni metin",
+    help: "Daha uzun metin satırdan sonraki boşluğa kendiliğinden uzar; kutunun boyutunu kendiniz belirlemek için bir genişlik girin. “Uygula” sayfayı günceller; “Kaydet” PDF’yi yazar. Satır kaydırma açıkken Ctrl+Enter uygular.",
+    apply: "Uygula",
+    previewAlt: "Yeni metnin PDF önizlemesi",
+    cancel: "Vazgeç",
+    editRun: (text) => `Düzenle: ${text}`,
+    emptyText: "boş metin",
+    applied: "Uygulandı. PDF’ye yazmak için kaydedin.",
+    preparing: "Önizleme hazırlanıyor...",
+    preview: (font, lines) => `Önizleme: ${font}, ${lines} satır.`,
+  },
   "de-DE-formal": {
     tooLong:
       "Verwenden Sie höchstens 4096 Zeichen ohne Steuerzeichen. Für Zeilenumbrüche aktivieren Sie den Umbruch.",

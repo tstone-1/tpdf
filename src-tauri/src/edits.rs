@@ -2031,12 +2031,12 @@ impl Edits {
     /// what crosses this boundary is the text, and the [`Command`] is built on
     /// the far side of the lock.
     ///
-    /// **A text box refuses text Helvetica cannot write**, which no other kind
-    /// does, because for every other kind the note is metadata: an unwritable
+    /// **A text box refuses text none of its fonts can write**, which no other
+    /// kind does, because for every other kind the note is metadata: an unwritable
     /// character in a highlight's note goes into `/Contents` as UTF-16 and is
-    /// read back perfectly. A text box's note is drawn on the page in a
-    /// `/WinAnsiEncoding` font, and what a font cannot encode it draws as
-    /// something else.
+    /// read back perfectly. A text box's note is drawn on the page, in Helvetica
+    /// or in the bundled fonts (`textbox::check_body`), and what a font has no
+    /// glyph for it draws as something else.
     ///
     /// Refusing is the unfriendly answer and the honest one. The alternative is
     /// to write what can be encoded and substitute the rest, which looks correct
@@ -2050,7 +2050,7 @@ impl Edits {
     /// The handle names no open document; the id names no mark, or one that has
     /// already been removed; the note is longer than
     /// [`crate::textbox::MAX_NOTE_CHARS`]; the mark is a text box and the note
-    /// holds a character `/WinAnsiEncoding` has no byte for.
+    /// holds a character neither Helvetica nor the bundled fonts can set.
     pub fn renote(
         &self,
         doc: u32,
@@ -3986,7 +3986,7 @@ fn too_long(note: &str) -> Result<(), String> {
 ///
 /// `left` and `right` are the mark's own edges as the last state carried them.
 ///
-/// **Not refused for what Helvetica cannot write**, unlike `renote`: a reader
+/// **Not refused for what no font here can write**, unlike `renote`: a reader
 /// who types a character the file cannot hold is told when the box closes, and
 /// until then the page shows what they typed.
 ///
@@ -8476,10 +8476,10 @@ mod tests {
         let bound = crate::textbox::MAX_NOTE_CHARS;
         assert!(draft_lines(&"a".repeat(bound + 1), 0.0, 200.0).is_err());
         assert!(draft_lines(&"a".repeat(bound), 0.0, 200.0).is_ok());
-        // What Helvetica cannot write is still laid out: see `draft_lines`.
+        // What no font here can write is still laid out: see `draft_lines`.
         assert_eq!(
-            draft_lines("Ελληνικά", 0.0, 200.0).expect("a draft"),
-            vec!["Ελληνικά".to_string()]
+            draft_lines("سلام", 0.0, 200.0).expect("a draft"),
+            vec!["سلام".to_string()]
         );
     }
 

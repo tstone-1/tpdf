@@ -470,6 +470,156 @@ const TEXT = catalog({
     revocationDropped: (count: number): string =>
       count === 1 ? "1 Eintrag wurde nicht gelesen" : `${count} Einträge wurden nicht gelesen`,
   },
+  "tr-TR": {
+    notChecked:
+      "tpdf, imzanın kapsadığı baytların değişmediğini, imzanın sertifikasındaki anahtarla uyuştuğunu ve sertifikanın bu bilgisayarın " +
+      "güven deposunda güvenilen bir köke bağlanıp bağlanmadığını denetler; bu depo, imzalı PDF’lerin çoğunun dayandığı Adobe listesi " +
+      "değildir. İmza denetlemek için hiçbir şey indirmez: iptal durumu yalnız belgenin kendi taşıdığı veriye göre değerlendirilir, " +
+      "veri taşımayan belge bu açıdan denetlenmez ve eksik sertifika indirilmez; yalnız Windows’ta görünen, Windows’tan kök isteyen " +
+      "düğmeye basmanız bunun dışındadır. Sertifikanın anahtarının ne için olduğunu belirtmesi veren kuruluşun kendi beyanıdır. " +
+      "Zaman damgasının kendi imzası ve bu imzayı kapsayıp kapsamadığı denetlenir, sunucusu da imzalayan gibi sorgulanır; " +
+      "imzalayanın sertifikası yalnız zaman damgası sağlam ve sunucusu güvenilirse şimdiye göre değil, onun kanıtladığı zamana göre " +
+      "değerlendirilir. Buradaki hiçbir şey imzanın geçerli olduğu anlamına gelmez.",
+    certification: (level) =>
+      level === 1
+        ? "onaylanmış, değişikliğe izin yok"
+        : level === 2
+          ? "onaylanmış, form doldurmaya izin var"
+          : level === 3
+            ? "onaylanmış, form doldurmaya ve yoruma izin var"
+            : "",
+    lock: (level) =>
+      level === 1
+        ? "bu imzayla kilitli, değişikliğe izin yok"
+        : level === 2
+          ? "bu imzayla kilitli, form doldurmaya ve imzalamaya izin var"
+          : level === 3
+            ? "bu imzayla kilitli, form doldurmaya, imzalamaya ve yoruma izin var"
+            : "",
+    covers: "Kapsam",
+    invalidRange: "belirtilen bayt aralığı doğrulanamadı",
+    noRange: "bayt aralığı belirtilmemiş, bu yüzden hiçbir şey denetlenemedi",
+    wholeFile: "kapsayamayacağı imza alanı dışında dosyanın tümü",
+    upToSignature: (appended) => `imzaya kadar olan her şey; sonradan eklenen: ${appended}`,
+    notWholeAppended: (appended) =>
+      `dosyanın tümü değil: imzalanan aralık ilk bayttan başlamıyor; sonradan eklenen: ${appended}`,
+    notWholeShort: (outside) =>
+      `dosyanın tümü değil — imzalanan aralığın dışında kalan: ${outside}`,
+    statesConformance: "Beyan edilen uygunluk",
+    conformance: (claims) => `${claims} — belgenin kendi beyanı; tpdf denetlemez`,
+    metadata: "Üst veri",
+    metadataUnread:
+      "belgede okunamayan bir XMP paketi var, bu yüzden kendisi hakkında ne bildirdiği bilinmiyor",
+    certificateNames: "Sertifikadaki ad",
+    noName: "içinde ad olmayan bir sertifika",
+    issuedBy: "Veren",
+    selfIssued: "kendisi — kendi kendine verilmiş, yani bu ada başka kimse kefil olmamış",
+    certificateRuns: "Sertifika süresi",
+    runs: (from, until) => `${from} - ${until}`,
+    serial: "Seri numarası",
+    keyIsFor: "Anahtar kullanımı",
+    keyUnknown: "bir sertifika uzantısı okunamadığı için anahtar kullanımı belirlenemedi",
+    keyNotStated: "belirtilmemiş — sertifika anahtarın kullanımına sınır koymuyor",
+    keyNothing: "hiçbiri — sertifika kendi anahtarı için bir kullanım belirtmiyor",
+    issuedFor: "Veriliş amacı",
+    purposeNothing: "hiçbiri — sertifika bir amaç belirtmiyor",
+    alsoAuthority: "Aynı zamanda kuruluş",
+    mayIssue: "bu sertifika başka sertifikalar verebileceğini belirtiyor",
+    extensions: "Uzantılar",
+    extensionsUnread: (count) => `${count} tanesi okunamadı, bu yüzden ne bildirdikleri bilinmiyor`,
+    certificatesPresent: "Bulunan sertifikalar",
+    present: (count, authority) =>
+      `${count}; bu ${authority ? "sunucunun" : "imzalayanın"} sertifikası`,
+    presentUnmatched:
+      "bir tane; imza onu göstermiyor — başka bir şey olamayacağı için gösteriliyor",
+    namesDisagree: "Adlar uyuşmuyor",
+    disagree: (inCertificate, typed) =>
+      `sertifikadaki ad: ${inCertificate}; belgedeki ad: ${typed}`,
+    appended: "Sonradan eklenen",
+    appendedUnread: "bir şeyler var, ancak içeriği okunamadı",
+    appendix: (what, pages) => `${what} ve ${pages}`,
+    removedOnly: (removed, pages) => `${removed} nesne silinmiş ve ${pages}`,
+    withRemoved: (what, removed, pages) => `${what}, ayrıca ${removed} nesne silinmiş ve ${pages}`,
+    noPageRewritten: "hiçbir sayfa yeniden yazılmamış",
+    pagesRewritten: (count) => `${count} sayfa yeniden yazılmış`,
+    fieldOnPage: (kind, page) =>
+      `${page}. sayfanın açıklamalarına bir ${trField(kind)} eklenmiş (sayfa içeriği değişmemiş)`,
+    fieldOnPages: (kind, pages) =>
+      `şu sayfaların açıklamalarına bir ${trField(kind)} eklenmiş: ${listed(pages.map(String), "ve")} (içerikleri değişmemiş)`,
+    validationData:
+      "bir imzanın sonradan denetlenebilmesi için gereken sertifikalar ve iptal kayıtları",
+    anotherSignature: "başka bir imza",
+    objects: (count) => `${count} nesne`,
+    status: "Durum",
+    unsignedField: "henüz imzalanmamış bir imza alanı",
+    signerTyped: "Yazılan imzalayan adı",
+    reasonGiven: "Belirtilen neden",
+    locationGiven: "Belirtilen yer",
+    dateGiven: "Belirtilen tarih",
+    certificationName: "Onaylama",
+    lockName: "Kilit",
+    format: "Biçim",
+    counted: (signed, stamps, empty) =>
+      listed(
+        [
+          signed > 0 ? `${signed} imza` : "",
+          stamps > 0 ? `${stamps} belge zaman damgası` : "",
+          empty > 0 ? `${empty} boş imza alanı` : "",
+        ].filter(Boolean),
+        "ve",
+      ),
+    notYetSigned: "henüz imzalanmadı",
+    locked: "Kilitli",
+    contents: "İçerik",
+    encryptedNoPassword: "şifreli ve parola verilmedi",
+    lockedNote:
+      "Aşağıdakilerin tümü, parolasız okunabilen dosya yapısından geliyor. Belgenin içindeki hiçbir şey okunamadı; " +
+      "yani özellikleri, imzaları ve yapısı eksik değil — hiç görülmedi.",
+    documentTimestamp: "Belge zaman damgası",
+    signature: "İmza",
+    describedAs: "Açıklaması",
+    method: "Yöntem",
+    methodValue: (method, revision) => `${method}, sürüm ${revision}`,
+    allowed: "izin var",
+    notAllowed: "izin yok",
+    security: "Güvenlik",
+    securityNote:
+      "Bunlar belgenin bildirdiği kısıtlamalardır. Herhangi bir uygulama bunları yok sayabilir — birer ricadır, zorlama değil.",
+    pages: "Sayfa sayısı",
+    pageCount: (count) => count.toLocaleString("tr-TR"),
+    size: "Boyut",
+    pdfVersion: "PDF sürümü",
+    notStated: "belirtilmemiş",
+    revisions: "Revizyonlar",
+    language: "Dil",
+    tagged: "Etiketli",
+    taggedYes: "evet — belge kendi okuma sırasını bildiriyor",
+    taggedNo: "hayır — okuma sırası sayfa düzeninden çıkarılıyor",
+    attachments: "Ek dosyalar",
+    partialAttachments: (count) => `Eksik liste (${count} gösteriliyor)`,
+    attachmentCount: (count) => `${count} gömülü dosya; “Ek dosyayı kaydet” bir tanesini kaydeder`,
+    file: "Dosya",
+    notFullyRead: "Tamamı okunamadı",
+    notFullyReadNote:
+      "Yukarıda gösterilenler doğrudur. Tam değildir; dökümün eksiksiz görünmemesi için hangi bölümün eksik olduğu burada yazılır.",
+    infoLabel: (key) =>
+      key === "CreationDate" ? "Oluşturulma" : key === "ModDate" ? "Değiştirilme" : key,
+    propertiesName: "Özellikler",
+    propertiesDropped: (count) => `${count} tanesi okunmadı`,
+    valuesName: "Değerler",
+    valuesClipped: (count) => `${count} tanesi kısaltıldı`,
+    fieldsName: "İmza alanları",
+    fieldsDropped: (count) => `${count} tanesi okunmadı`,
+    entriesName: "Girdiler",
+    entriesUnreadable: (count) => `${count} tanesi hiç okunamadı`,
+    certificatesName: "Sertifikalar",
+    certificatesUnread: (count) => `${count} tanesi vardı ama okunamadı`,
+    timestampsName: "Zaman damgaları",
+    timestampsUnread: (count) => `${count} tanesi vardı ama okunamadı`,
+    revocationName: "İptal verisi",
+    revocationUnread: (count) => `${count} kayıt vardı ama okunamadı`,
+    revocationDropped: (count) => `${count} kayıt okunmadı`,
+  },
 });
 
 function enField(kind: FieldKind): string {
@@ -486,6 +636,14 @@ function deField(kind: FieldKind): string {
     : kind === "either"
       ? "Signatur- oder Zeitstempelfeld"
       : "Signaturfeld";
+}
+
+function trField(kind: FieldKind): string {
+  return kind === "timestamp"
+    ? "zaman damgası alanı"
+    : kind === "either"
+      ? "imza ya da zaman damgası alanı"
+      : "imza alanı";
 }
 
 /** One `/Info` entry, as `docinfo.rs` reports it. */

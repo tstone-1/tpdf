@@ -780,9 +780,9 @@ pub enum MarkKind {
     ///   glyph. `textbox.rs` is that, and it is the only place in this
     ///   repository that measures text.
     /// - **What a reader types can be unwritable.** Helvetica with
-    ///   `/WinAnsiEncoding` uses our supported Latin-1 subset, so a pasted line of
-    ///   Greek is refused rather than written as substituted glyphs --- see
-    ///   `textbox::encodable`.
+    ///   `/WinAnsiEncoding` reaches our supported Latin-1 subset and the bundled
+    ///   fonts reach further, so a pasted line of Arabic is refused rather than
+    ///   written as substituted glyphs --- see `textbox::check_body`.
     ///
     /// It is placed by a drag, exactly as [`MarkKind::Square`] and
     /// [`MarkKind::Ellipse`] are, and carries no `/QuadPoints` for their reason:
@@ -1032,9 +1032,8 @@ impl StampName {
     /// The word to draw, which is upper case because a stamp is.
     ///
     /// Latin-1 throughout, which is not a coincidence to rely on quietly:
-    /// `textbox.rs` writes Helvetica with `/WinAnsiEncoding` and refuses
-    /// anything outside it, so a name added here in another script would be
-    /// refused by the writer rather than drawn wrong.
+    /// a stamp is always written in Helvetica with `/WinAnsiEncoding`, so a name
+    /// added here in another script would be drawn wrong.
     #[must_use]
     pub fn word(self) -> &'static str {
         match self {

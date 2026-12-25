@@ -62,6 +62,13 @@ const TEXT = catalog({
     none: "Dieses Dokument hat keine Kommentare.",
     hidden: "ausgeblendet",
   },
+  "tr-TR": {
+    comments: "Yorumlar",
+    reading: "Yorumlar okunuyor…",
+    unreadable: "Yorumlar okunamadı.",
+    none: "Bu belgede yorum yok.",
+    hidden: "gizli",
+  },
 });
 
 /** Indent of a reply, in CSS pixels. */

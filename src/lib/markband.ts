@@ -516,6 +516,12 @@ const TEXT = catalog({
     idle: "Radieren: Ziehe über eine Markierung",
     erasing: (parts: string) => `Radieren: ${parts}`,
   },
+  "tr-TR": {
+    strokes: (count) => `${count} çizgi`,
+    marks: (count) => `${count} işaret`,
+    idle: "Silme — bir işaretin üzerinde sürükleyin",
+    erasing: (parts) => `Siliniyor: ${parts}`,
+  },
   "de-DE-formal": {
     idle: "Radieren: Ziehen Sie über eine Markierung",
   },

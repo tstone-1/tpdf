@@ -37,6 +37,15 @@ const TEXT = catalog({
     embedded: "öffnet eine eingebettete Datei (wird nicht geöffnet)",
     unsupported: "löst eine nicht unterstützte Aktion aus (wird nicht ausgeführt)",
   },
+  "tr-TR": {
+    broken: "bu belgede olmayan bir sayfayı gösteriyor",
+    none: "bir hedefe gitmiyor",
+    launch: "program açıyor — izlenmiyor",
+    uri: "web bağlantısı açıyor — izlenmiyor",
+    remote: "başka bir belge açıyor — izlenmiyor",
+    embedded: "gömülü bir dosya açıyor — izlenmiyor",
+    unsupported: "desteklenmeyen bir işlem yapıyor — izlenmiyor",
+  },
 });
 
 /** File-display edges beyond the top: left, right and bottom, where known. */

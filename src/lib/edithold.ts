@@ -33,6 +33,12 @@ const TEXT = catalog({
     notCleared:
       "Nicht entfernt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft. Entferne es noch einmal, wenn die Aufgabe beendet ist.",
   },
+  "tr-TR": {
+    notAdded: (words) =>
+      `Eklenmedi, çünkü bir işlem sürerken belge değiştirilemez: “${words}”. İşlem bitince yeniden yazın.`,
+    notCleared:
+      "Silinmedi, çünkü bir işlem sürerken belge değiştirilemez. İşlem bitince yeniden silin.",
+  },
   "de-DE-formal": {
     notAdded: (words: string) =>
       `Nicht hinzugefügt, weil das Dokument nicht geändert werden kann, solange eine Aufgabe läuft: „${words}“. Geben Sie es noch einmal ein, wenn die Aufgabe beendet ist.`,

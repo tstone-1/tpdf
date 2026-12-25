@@ -494,6 +494,19 @@ const TEXT = catalog({
     broken: "Dieser Link verweist auf eine Seite, die das Dokument nicht hat",
     refused: (action: string) => `tpdf folgt diesem Link nicht: ${action}`,
   },
+  "tr-TR": {
+    thisLink: (reason) => `Bu bağlantı ${reason}.`,
+    overBudget: "tümünü listelemek için fazla bağlantı var",
+    crowded: (count) => `${count} sayfada tpdf’nin listelediğinden fazla bağlantı vardı`,
+    unreadable: (count) => `${count} açıklama okunamadı`,
+    unresolved: (count) => `${count} adlandırılmış hedef çözülemedi`,
+    pagesMissed: (count) => `${count} sayfa hiç okunamadı`,
+    missing: (parts) => `Bazı bağlantılar eksik: ${parts}.`,
+    goToPage: (page) => `Sayfaya git: ${page}`,
+    open: (address) => `Aç: ${address}`,
+    broken: "Bu bağlantı, belgede olmayan bir sayfaya gidiyor",
+    refused: (action) => `tpdf bu bağlantıyı izlemiyor: ${action}`,
+  },
 });
 
 /**

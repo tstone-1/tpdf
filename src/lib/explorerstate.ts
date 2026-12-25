@@ -35,6 +35,15 @@ const TEXT = catalog({
     restore:
       "Wenn du die Funktion später ausschaltest, stellt tpdf die bisherige Zuordnung wieder her.",
   },
+  "tr-TR": {
+    thumbnails: (name) =>
+      `Gezgin’de PDF küçük resimlerini şu uygulama sağlıyor: ${name}. tpdf ile değiştirilsin mi?`,
+    preview: (name) =>
+      `Gezgin’de önizleme bölmesini şu uygulama sağlıyor: ${name}. tpdf ile değiştirilsin mi?`,
+    both: (thumb, pane) =>
+      `Gezgin’de PDF küçük resimlerini ${thumb}, önizleme bölmesini ${pane} sağlıyor. İkisi de tpdf ile değiştirilsin mi?`,
+    restore: "tpdf’ninki sonradan kapatılırsa önceki geri gelir.",
+  },
   "de-DE-formal": {
     restore:
       "Wenn Sie die Funktion später ausschalten, stellt tpdf die bisherige Zuordnung wieder her.",

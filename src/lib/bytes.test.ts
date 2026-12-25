@@ -8,6 +8,12 @@ describe("a byte count as the window prints it", () => {
     expect(formatBytes(-1)).toBe("unknown");
   });
 
+  it("prints Turkish with a decimal comma and a thousands point", () => {
+    expect(formatBytes(9_123_456, "tr-TR")).toBe("8,7 MB (9.123.456 bayt)");
+    expect(formatBytes(1, "tr-TR")).toBe("1 bayt");
+    expect(formatBytes(Number.NaN, "tr-TR")).toBe("bilinmiyor");
+  });
+
   it("prints German with a decimal comma and a thousands point", () => {
     expect(formatBytes(512, "de-DE")).toBe("512 Bytes");
     expect(formatBytes(9_123_456, "de-DE")).toBe("8,7 MB (9.123.456 Bytes)");

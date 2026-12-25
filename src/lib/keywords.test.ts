@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { registerAppCommands, type AppActions } from "./appcommands";
 import { CommandRegistry, rank, type Command } from "./commands";
 import type { UiLocale } from "./i18n";
-import { GERMAN_KEYWORDS, KEYWORDS, respelled } from "./keywords";
+import { GERMAN_KEYWORDS, KEYWORDS, respelled, TURKISH_KEYWORDS } from "./keywords";
 
 /** Every application command, each one offered. */
 function everyCommand(locale?: UiLocale): Command[] {
@@ -269,8 +269,10 @@ describe("the keyword table", () => {
     // "Texterkennung: Sprache..." is a setting of the command a reader means.
     ["file.recogniseText: texterkennung", "the language setting is not what is meant"],
     ["file.recognisePage: texterkennung", "the language setting is not what is meant"],
+    // "Form alanı ekle..." begins the field commands; "form" is Fill form, as in English.
+    ["edit.fillForm: form", "the command English gives the same word"],
   ]);
-  for (const locale of ["en-US", "de-DE"] as const) {
+  for (const locale of ["en-US", "de-DE", "tr-TR"] as const) {
     it(`hides no command behind another's keyword typed in full (${locale})`, () => {
       const all = everyCommand(locale);
       const words = (title: string) =>
@@ -428,6 +430,91 @@ describe("a reader of the German window", () => {
       american.find((command) => command.id === "file.mergeDocuments")?.keywords ?? [];
     expect(carried).not.toContain("kombinieren");
     expect(carried).toContain("combine");
+  });
+});
+
+describe("a reader of the Turkish window", () => {
+  const turkish = everyCommand("tr-TR");
+  const american = everyCommand("en-US");
+  const found = (word: string, id: string) =>
+    rank(word, turkish, [], "tr-TR")
+      .slice(0, 3)
+      .some((row) => row.command.id === id);
+
+  /** A Turkish word, and the command it must find. */
+  const WORDS: [string, string][] = [
+    ["birleştir", "file.mergeDocuments"],
+    ["böl", "file.splitDocument"],
+    ["ayıkla", "file.extractPages"],
+    ["sıkıştır", "file.compress"],
+    ["metni tanı", "file.recogniseText"],
+    ["şifrele", "file.protect"],
+    ["kilidini aç", "file.unprotect"],
+    ["karart", "edit.redactRegion"],
+    ["imzala", "file.signDocument"],
+    ["doldur", "edit.fillForm"],
+    ["onay kutusu", "edit.addCheckbox"],
+    ["yorum ekle", "edit.addComment"],
+    ["vurgula", "edit.highlightSelection"],
+    ["silgi", "edit.erase"],
+    ["sayfayı sil", "edit.deletePage"],
+    ["içindekiler", "view.showOutline"],
+    ["küçük resimler", "view.showThumbnails"],
+    ["genişliğe sığdır", "view.fitWidth"],
+    ["yazdır", "file.print"],
+    ["kaydet", "file.save"],
+    ["geri al", "edit.undo"],
+    ["karşılaştır", "file.compareWith"],
+    ["özellikler", "file.properties"],
+  ];
+
+  it("finds a command by the Turkish word in the first three rows", () => {
+    expect(WORDS.filter(([word, id]) => !found(word, id))).toEqual([]);
+  });
+
+  it("finds it without the accents and in capitals too", () => {
+    const plain = (word: string) => word.replace(/ı/g, "i").normalize("NFD").replace(/\p{M}/gu, "");
+    const lost = WORDS.flatMap(([word, id]) =>
+      [plain(word), word.toLocaleUpperCase("tr-TR"), plain(word).toUpperCase()]
+        .filter((typed) => !found(typed, id))
+        .map((typed) => `${typed} -> ${id}`),
+    );
+    expect(lost).toEqual([]);
+  });
+
+  it("finds every command by its whole American title, in the first three rows", () => {
+    const lost = american
+      .filter((command) => !found(command.title, command.id))
+      .map((command) => `${command.title} -> ${command.id}`);
+    expect(lost).toEqual([]);
+  });
+
+  it("is given Turkish keywords that are lower case, attached, and not already in the title", () => {
+    const known = new Set(turkish.map((command) => command.id));
+    expect(Object.keys(TURKISH_KEYWORDS).filter((id) => !known.has(id))).toEqual([]);
+    const words = Object.values(TURKISH_KEYWORDS).flat();
+    expect(words.length).toBeGreaterThan(100);
+    expect(words.filter((word) => word !== word.toLocaleLowerCase("tr-TR"))).toEqual([]);
+    // Three earn it, as German's verbs do: a Turkish title puts the verb last,
+    // and these words stand in several titles.
+    const earned = new Set([
+      "file.splitDocument: böl",
+      "edit.redactRegion: karart",
+      "view.showOutline: içindekiler",
+    ]);
+    const repeats = turkish.flatMap((command) =>
+      (TURKISH_KEYWORDS[command.id] ?? [])
+        .filter((word) =>
+          command.title
+            .toLocaleLowerCase("tr-TR")
+            .split(/[^\p{L}\p{N}]+/u)
+            .includes(word),
+        )
+        .filter((word) => !earned.has(`${command.id}: ${word}`))
+        .map((word) => `${command.id}: ${word}`),
+    );
+    expect(repeats).toEqual([]);
+    expect(american.flatMap((command) => command.keywords ?? [])).not.toContain("ekleştir");
   });
 });
 

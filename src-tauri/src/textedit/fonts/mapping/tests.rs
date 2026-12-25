@@ -242,6 +242,51 @@ fn unicode_cid_preserves_scalars_and_refuses_ambiguous_or_overflowing_maps() {
     }
 }
 
+// A range may list a target for each of its codes instead of counting up from
+// one (ISO 32000-1, 9.10.3). Word writes one for two neighbouring glyphs.
+#[test]
+fn unicode_ranges_may_list_their_targets() {
+    let wide = |body: &str| {
+        unicode_cid(&stream(&wide_map().replace(
+            "2 beginbfchar\n<0101> <0041>\n<0102> <0042>\nendbfchar",
+            body,
+        )))
+    };
+    let map = wide("2 beginbfrange <0101> <0102> [<011F> <0130>] <0110> <0111> <015E> endbfrange")
+        .unwrap();
+    let texts: Vec<(u16, &str)> = map.iter().map(|(code, text)| (*code, &**text)).collect();
+    assert_eq!(
+        texts,
+        [(0x101, "ğ"), (0x102, "İ"), (0x110, "Ş"), (0x111, "ş")]
+    );
+    // One glyph for two letters may be listed too.
+    let map = wide("1 beginbfrange <0101> <0102> [<00660069> <0041>] endbfrange").unwrap();
+    assert_eq!((map[&0x101].as_str(), map[&0x102].as_str()), ("fi", "A"));
+    for invalid in [
+        "1 beginbfrange <0101> <0102> [<011F>] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> <0130> <0131>] endbfrange",
+        "1 beginbfrange <0101> <0102> [] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> 304] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> [<0130>]] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> <>] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> <013001>] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> <d840>] endbfrange",
+        "1 beginbfrange <0101> <0102> [<011F> <0041004200430044>] endbfrange",
+        "1 beginbfrange <0102> <0101> [<011F> <0130>] endbfrange",
+        "1 beginbfchar <0101> [<011F>] endbfchar",
+    ] {
+        assert!(wide(invalid).is_err(), "{invalid}");
+    }
+    let narrow = |body: &str| {
+        let whole = "2 beginbfchar\n<01> <0041>\n<02> <0042>\nendbfchar";
+        assert!(MAP.contains(whole));
+        unicode_single(&stream(&MAP.replace(whole, body)))
+    };
+    let map = narrow("1 beginbfrange <01> <02> [<0041> <0131>] endbfrange").unwrap();
+    assert_eq!((map[&1].as_str(), map[&2].as_str()), ("A", "ı"));
+    assert!(narrow("1 beginbfrange <01> <02> [<0041> <009f>] endbfrange").is_err());
+}
+
 // The control-character target is a composite font's only: a simple font's
 // map still refuses one, as it refuses a missing entry.
 #[test]
@@ -699,10 +744,10 @@ fn unicode_cid_labels_are_a_closed_grammar() {
 // kept, never offered; the strict `parse` above still refuses the same map.
 #[test]
 fn textedit_mapping_keeps_a_character_outside_the_repertoire() {
-    let marked = |kept: &[bool; 256]| {
+    let marked = |kept: &[Option<char>; 256]| {
         kept.iter()
             .enumerate()
-            .filter(|(_, kept)| **kept)
+            .filter(|(_, kept)| kept.is_some())
             .map(|(code, _)| code)
             .collect::<Vec<_>>()
     };
@@ -713,6 +758,8 @@ fn textedit_mapping_keeps_a_character_outside_the_repertoire() {
         assert_eq!(codes[1], Some(b'A'), "{target}");
         assert_eq!(codes[2], None, "{target}");
         assert_eq!(marked(&kept), [2], "{target}");
+        let named = u32::from_str_radix(target, 16).unwrap();
+        assert_eq!(kept[2].map(u32::from), Some(named), "{target}");
     }
     // Nothing is kept of a map that stays inside the repertoire.
     let (codes, kept) = parse_keeping(&stream(MAP)).unwrap();

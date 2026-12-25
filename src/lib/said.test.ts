@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parse, recognise, spoken } from "./said";
+import { parse, recognise, spoken, TURKISH, TURKISH_AREAS } from "./said";
 import { AREAS, GERMAN, SIE } from "./said/de";
 
 const sources = import.meta.glob<string>("../../src-tauri/src/**/*.rs", {
@@ -131,6 +131,52 @@ describe("said!: Rust's sentences in German", () => {
     expect(twice).toEqual([]);
   });
 
+  it("every template has Turkish, and every Turkish entry a template", () => {
+    const keys = new Set(Object.keys(TURKISH));
+    expect([...templates].filter((t) => !keys.has(t)).sort()).toEqual([]);
+    expect([...keys].filter((k) => !templates.has(k)).sort()).toEqual([]);
+  });
+
+  it("no template has Turkish in two files", () => {
+    const seen = new Map<string, string>();
+    const twice: string[] = [];
+    for (const [file, entries] of Object.entries(TURKISH_AREAS)) {
+      for (const key of Object.keys(entries)) {
+        if (seen.has(key)) twice.push(`${key}: ${seen.get(key)} and ${file}`);
+        seen.set(key, file);
+      }
+    }
+    expect(twice).toEqual([]);
+  });
+
+  it("a Turkish wording uses the template's placeholders, all of them, and no prose dash", () => {
+    const wrong: string[] = [];
+    for (const [key, wording] of Object.entries(TURKISH)) {
+      const names = parse(key).names;
+      const args = Object.fromEntries(names.map((n, i) => [n, `⟨${i + 2}⟩`]));
+      const out =
+        typeof wording === "function"
+          ? wording(args)
+          : wording.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (all, n: string) => args[n] ?? all);
+      if (out.length === 0 || out.includes("---")) wrong.push(key);
+      if (typeof wording === "string") {
+        const used = [...wording.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map((m) => m[1]!);
+        if ([...new Set(used)].sort().join() !== [...new Set(names)].sort().join()) wrong.push(key);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("a Turkish wording glues no suffix to a value", () => {
+    // Vowel harmony cannot be known for a value, so a placeholder is never
+    // followed by a letter or an apostrophe. An "x" on its own is the sign in
+    // "{width}x{height}" and "{wanted}x", not a suffix.
+    const glued = Object.entries(TURKISH).filter(
+      ([, wording]) => typeof wording === "string" && /\}(?!x(?!\p{L}))['’\p{L}]/u.test(wording),
+    );
+    expect(glued.map(([key]) => key)).toEqual([]);
+  });
+
   it("a German wording uses the template's placeholders, all of them, with du and with Sie", () => {
     const wrong: string[] = [];
     for (const [key, wording] of [...Object.entries(GERMAN), ...Object.entries(SIE)]) {
@@ -231,6 +277,12 @@ describe("spoken", () => {
     expect(spoken("This file could not be read from disk.", "de-DE-formal")).toBe(
       "Diese Datei konnte nicht vom Datenträger gelesen werden.",
     );
+  });
+
+  it("renders a sentence from Rust in Turkish", () => {
+    const sentence = "This file could not be read from disk.";
+    expect(spoken(sentence, "tr-TR")).not.toBe(sentence);
+    expect(spoken("a sentence no template has", "tr-TR")).toBe("a sentence no template has");
   });
 
   it("leaves English and unknown sentences alone", () => {

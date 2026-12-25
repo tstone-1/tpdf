@@ -24,6 +24,15 @@ const TEXT = catalog({
     damaged: "Die geschützte Unterschrift ist beschädigt.",
     invalid: "Die Pixel der Unterschrift sind ungültig.",
   },
+  "tr-TR": {
+    oldDamaged: "Eski kayıtlı imza bozuk. Silmek için “Kayıtlı imzayı unut” seçeneğini kullanın.",
+    differ:
+      "Eski ve korumalı kayıtlı imzalar farklı. Yenisini kaydetmeden önce “Kayıtlı imzayı unut” seçeneğini kullanın.",
+    unverified: "Korumalı imza doğrulanamadı. Eski kopya saklandı.",
+    changed: "Eski kayıtlı imza taşıma sırasında değişti.",
+    damaged: "Korumalı imza bozuk.",
+    invalid: "Geçersiz imza pikselleri.",
+  },
   "de-DE-formal": {
     oldDamaged:
       "Die alte gespeicherte Unterschrift ist beschädigt. Entfernen Sie sie mit „Gespeicherte Unterschrift entfernen“.",

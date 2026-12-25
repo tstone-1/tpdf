@@ -12,6 +12,11 @@ const TEXT = catalog({
     bytes: (count: string, one: boolean) => `${count} ${one ? "Byte" : "Bytes"}`,
     number: "de-DE",
   },
+  "tr-TR": {
+    unknown: "bilinmiyor",
+    bytes: (count, _one) => `${count} bayt`,
+    number: "tr-TR",
+  },
 });
 
 /** A byte count, with a rounded size beside it once it is worth having. */
@@ -36,7 +41,7 @@ export function formatBytes(bytes: number, locale: UiLocale = UI_LOCALE): string
   // decimal is 10.0, which is not below ten.
   const tenths = value.toFixed(1);
   const rounded = Number(tenths) < 10 ? tenths : Math.round(value).toString();
-  // German writes the decimal with a comma: 8,7 MB.
-  const shown = text.number === "de-DE" ? rounded.replace(".", ",") : rounded;
+  // German and Turkish write the decimal with a comma: 8,7 MB.
+  const shown = text.number === "en-US" ? rounded : rounded.replace(".", ",");
   return `${shown} ${units[unit]} (${exact})`;
 }

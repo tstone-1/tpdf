@@ -6,7 +6,7 @@
 //! glyph in the font it will be drawn in. Nothing else in this repository
 //! measures text, because nothing else had to.
 //!
-//! ## The font is Helvetica, and that decides most of what follows
+//! ## The font is Helvetica where it can be, and that decides most of what follows
 //!
 //! One of the fourteen standard fonts, so **no font file is embedded and none
 //! has to be subsetted**. That side-steps the two traps this repository already
@@ -14,11 +14,12 @@
 //! `.notdef`, and an embedded font must be extended to add one — because a
 //! standard font has no subset: every reader is required to have all of it.
 //!
-//! This writer supports the ASCII and Latin-1 subset of `/WinAnsiEncoding`.
-//! Cyrillic, Greek, CJK and characters above U+00FF are refused here; WinAnsi
-//! itself also defines some punctuation outside Latin-1. [`encodable`]
-//! answers whether a string can be written, and the command refuses one that
-//! cannot rather than drawing a box of `.notdef` boxes.
+//! That reaches the ASCII and Latin-1 subset of `/WinAnsiEncoding`, which
+//! [`encodable`] answers for, and stops short of Turkish. A box holding any
+//! character beyond it is set whole in the bundled Noto fonts instead, as page
+//! numbers and watermarks are (`textedit::AddedFont`): a subset of exactly its
+//! own characters, embedded with the box. [`check_body`] refuses what neither
+//! has a glyph for, rather than drawing a box of `.notdef` boxes.
 //!
 //! ## The widths, and how they were checked
 //!
@@ -34,6 +35,8 @@
 //! but accented lowercase i advances 278 rather than 222, and sharp s advances
 //! 611 rather than s's 500. A short rendered sentence did not detect those
 //! errors; the independent metrics check now enumerates the entire supported set.
+
+use crate::textedit::{AddedFont, Ruler};
 
 /// The size a text box's words are set at, in points.
 ///
@@ -118,14 +121,8 @@ pub fn advance(text: &str, size: f64) -> f64 {
 /// every mark's note to the frontend on every edit.
 pub const MAX_NOTE_CHARS: usize = 64 * 1024;
 
-/// Whether every character can be written in `/WinAnsiEncoding`.
-///
-/// **The refusal this makes possible is the point.** Without it a reader pastes
-/// a line of Greek into a text box, the writer encodes what it can, and the file
-/// contains a row of substituted glyphs that looked fine on screen — the overlay
-/// draws with a system font that has them. Saying no is worse for that reader
-/// and honest; drawing the wrong glyphs is worse for every reader who opens the
-/// file afterwards.
+/// Whether every character can be written in `/WinAnsiEncoding`, and the text
+/// therefore set in Helvetica.
 #[must_use]
 pub fn encodable(text: &str) -> bool {
     text.chars().all(|ch| {
@@ -136,6 +133,13 @@ pub fn encodable(text: &str) -> bool {
 }
 
 /// Validate the body before creating or rewriting a FreeText appearance.
+///
+/// **The refusal is the point.** Without it a reader pastes a line of Arabic into
+/// a text box, the writer encodes what it can, and the file contains a row of
+/// substituted glyphs that looked fine on screen — the overlay draws with a
+/// system font that has them. Saying no is worse for that reader and honest;
+/// drawing the wrong glyphs is worse for every reader who opens the file
+/// afterwards.
 pub(crate) fn check_body(text: &str) -> Result<(), String> {
     if text.contains('\u{ad}') {
         return Err(said!(
@@ -143,11 +147,22 @@ pub(crate) fn check_body(text: &str) -> Result<(), String> {
         ));
     }
     if !encodable(text) {
-        return Err(said!(
-            "a text box is written in Helvetica, which cannot draw every character in that text"
-        ));
+        let characters: std::collections::BTreeSet<char> =
+            text.chars().filter(|ch| *ch != '\n').collect();
+        // One at a time, so that the refusal quotes the character and not the note.
+        for ch in characters {
+            AddedFont::check_writable(ch.encode_utf8(&mut [0; 4]))?;
+        }
+        // And all together, which is what the writer will do: a box with more
+        // characters than one subset holds is refused here, not at the save.
+        bundled(text)?;
     }
     Ok(())
+}
+
+/// The bundled fonts' subset for a body Helvetica cannot set.
+pub(crate) fn bundled(text: &str) -> Result<AddedFont, String> {
+    AddedFont::for_texts(&text.split('\n').collect::<Vec<_>>())
 }
 
 /// Breaks `text` into lines that each fit within `width` points.
@@ -169,6 +184,28 @@ pub(crate) fn check_body(text: &str) -> Result<(), String> {
 /// the width, so there is no threshold to pick.
 #[must_use]
 pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
+    wrap_by(text, size, width, |ch| f64::from(advance_of(ch)))
+}
+
+/// [`wrap`] for a text box's words, measured in the font they will be set in:
+/// Helvetica, or the bundled fonts where it has not every character.
+///
+/// A character no font has is given `n`'s width, as Helvetica's table does. It
+/// is only ever a draft on the page: [`check_body`] refuses it.
+#[must_use]
+pub(crate) fn body_lines(text: &str, size: f64, width: f64) -> Vec<String> {
+    if encodable(text) {
+        return wrap(text, size, width);
+    }
+    match Ruler::new() {
+        Ok(ruler) => wrap_by(text, size, width, |ch| ruler.advance(ch).unwrap_or(556.0)),
+        Err(_) => wrap(text, size, width),
+    }
+}
+
+/// `advance` answers in units of 1/1000 em.
+fn wrap_by(text: &str, size: f64, width: f64, advance: impl Fn(char) -> f64) -> Vec<String> {
+    let glyph_width = |ch: char| advance(ch) * size / 1000.0;
     let mut lines = Vec::new();
     for paragraph in text.split('\n') {
         let mut line = String::new();
@@ -187,8 +224,8 @@ pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
                 // same way as measuring the complete string.
                 let joined = word
                     .chars()
-                    .fold(line_width + advance(" ", size), |used, ch| {
-                        used + f64::from(advance_of(ch)) * size / 1000.0
+                    .fold(line_width + glyph_width(' '), |used, ch| {
+                        used + glyph_width(ch)
                     });
                 if joined <= width {
                     line.push(' ');
@@ -198,7 +235,7 @@ pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
                 }
                 lines.push(std::mem::take(&mut line));
             }
-            let word_width = advance(word, size);
+            let word_width = word.chars().map(glyph_width).sum::<f64>();
             if word_width <= width {
                 line.push_str(word);
                 line_width = word_width;
@@ -206,7 +243,7 @@ pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
             }
             line_width = 0.0;
             for ch in word.chars() {
-                let glyph = f64::from(advance_of(ch)) * size / 1000.0;
+                let glyph = glyph_width(ch);
                 if !line.is_empty() && line_width + glyph > width {
                     lines.push(std::mem::take(&mut line));
                     line_width = 0.0;
@@ -258,7 +295,7 @@ pub fn wrap(text: &str, size: f64, width: f64) -> Vec<String> {
 #[must_use]
 pub fn box_lines(text: &str, left: f32, right: f32) -> Vec<String> {
     let width = f64::from(right - left) - INSET * 2.0;
-    wrap(text, SIZE, width.max(1.0))
+    body_lines(text, SIZE, width.max(1.0))
 }
 
 #[cfg(test)]
@@ -287,6 +324,49 @@ mod tests {
         assert_eq!(
             wrap("first\n  indented\n  \nlast", SIZE_PT, 200.0),
             ["first", "  indented", "  ", "last"]
+        );
+    }
+
+    #[test]
+    fn a_box_takes_what_helvetica_or_a_bundled_font_can_set_and_nothing_else() {
+        for text in [
+            "Grüße",
+            "Şifre değişti: ığüşöç İĞÜŞÖÇ\nikinci satır",
+            "Ελληνικά",
+            "日本",
+        ] {
+            assert_eq!(check_body(text), Ok(()), "{text}");
+        }
+        // Joined letters cannot be set one glyph per character.
+        let refusal = check_body("Ş سلام").expect_err("no font here sets it");
+        assert!(refusal.contains('ا'), "names the character: {refusal}");
+        assert!(check_body("a\tb ş").is_err());
+    }
+
+    #[test]
+    fn a_box_helvetica_cannot_set_breaks_where_the_bundled_font_does() {
+        let text = "Değişiklikler bir sonraki açılışta görünür, şimdilik değil";
+        let font = bundled(text).expect("Turkish is in the bundled font");
+        let wide = |line: &str| -> f64 {
+            let glyphs = font.glyph_metrics(line).expect("the same characters");
+            glyphs.iter().map(|glyph| glyph.0 * SIZE_PT).sum()
+        };
+        for width in [40.0, 90.0, 150.0] {
+            let lines = body_lines(text, SIZE_PT, width);
+            assert_eq!(lines.join(" ").replace(' ', ""), text.replace(' ', ""));
+            for (at, line) in lines.iter().enumerate() {
+                assert!(wide(line) <= width + 0.01, "{line:?} is over {width}");
+                // And no earlier than it has to: the next word would not fit.
+                if let Some(next) = lines.get(at + 1) {
+                    let word = next.split(' ').next().unwrap_or_default();
+                    assert!(wide(&format!("{line} {word}")) > width, "{line:?} {word:?}");
+                }
+            }
+        }
+        // Text Helvetica has is measured as it always was.
+        assert_eq!(
+            body_lines("the quick brown fox", SIZE_PT, 60.0),
+            wrap("the quick brown fox", SIZE_PT, 60.0)
         );
     }
 

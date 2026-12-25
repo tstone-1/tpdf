@@ -58,7 +58,7 @@ import type { QueuedOpening } from "./launchplace";
 import type { Forward } from "./forward";
 import type { Links } from "./links";
 import type { MarkColor } from "./markcolors";
-import type { SectionSpec } from "./menubar";
+import type { PlatformWords, SectionSpec } from "./menubar";
 import type { Outline } from "./outline";
 import type { WebLinkSource } from "./weblinkdialog";
 import type { FilePage, MarkKind, PlacedField, PageId, RegionPlan, StampName } from "./pages";
@@ -626,7 +626,10 @@ export interface Commands {
   /** AppKit's `paste:` sent to the web view; false where the platform has none. */
   paste: { args: NoArgs; reply: boolean };
   /** The reply is the event name the menu emits on, or null when none was built. */
-  set_menu: { args: { sections: SectionSpec[] }; reply: string | null };
+  set_menu: {
+    args: { sections: SectionSpec[]; platform?: PlatformWords };
+    reply: string | null;
+  };
   set_menu_enabled: {
     args: { state: Record<string, boolean> };
     reply: void;

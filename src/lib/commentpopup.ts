@@ -88,6 +88,16 @@ const TEXT = catalog({
     closeComment: "Kommentar schließen",
     unknown: "Unbekannt",
   },
+  "tr-TR": {
+    comment: "Yorum",
+    commentText: "Yorum metni",
+    yourReply: "Yanıtınız",
+    previewOnly: "Bu yorumun yalnız önizlemesi var.",
+    edit: "Düzenle",
+    reply: "Yanıtla",
+    closeComment: "Yorumu kapat",
+    unknown: "Bilinmiyor",
+  },
   "de-DE-formal": {
     yourReply: "Ihre Antwort",
   },

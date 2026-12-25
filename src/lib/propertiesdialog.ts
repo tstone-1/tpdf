@@ -57,6 +57,15 @@ const TEXT = catalog({
     rootsMissing: (count: number) =>
       `Zertifikatsketten, denen noch ein vertrauenswürdiges Stammzertifikat fehlt: ${count}.`,
   },
+  "tr-TR": {
+    title: "Belge özellikleri",
+    reading: "Belge okunuyor...",
+    askRoot: "Windows’tan kök sertifikayı iste",
+    askingRoot: "Windows’a soruluyor...",
+    askRootHelp:
+      "Windows onu Microsoft’tan ister. Belgeden hiçbir şey gönderilmez; birinin kendine verdiği sertifika güvenilmez kalır.",
+    rootsMissing: (count) => `Güvenilen kökü hâlâ eksik olan sertifika zinciri: ${count}.`,
+  },
 });
 
 /** Class on the backdrop, so the check harness can find it. */

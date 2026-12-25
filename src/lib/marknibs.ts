@@ -44,6 +44,7 @@ import { INK_WIDTH } from "./markband";
 export const nibNames = catalog({
   "en-US": { fine: "fine", medium: "medium", broad: "broad", marker: "marker" },
   "de-DE": { fine: "fein", medium: "mittel", broad: "breit", marker: "Marker" },
+  "tr-TR": { fine: "ince", medium: "orta", broad: "kalın", marker: "keçeli" },
 });
 
 /** One entry in the nib list. */

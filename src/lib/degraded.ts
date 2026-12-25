@@ -45,6 +45,12 @@ const TEXT = catalog({
     sharp: "Darstellung wird geschärft",
     ahead: "Weitere Seiten werden geladen",
   },
+  "tr-TR": {
+    failed: "bazı sayfalar çizilemedi",
+    preparing: "sayfa hazırlanıyor",
+    sharp: "netleştiriliyor",
+    ahead: "ileriye yükleniyor",
+  },
 });
 
 /**

@@ -13,6 +13,12 @@ const TEXT = catalog({
     disagree:
       "Die Abmessungen des dekodierten Bildes widersprechen den Angaben in seinem Dateikopf.",
   },
+  "tr-TR": {
+    invalid:
+      "10 MB’tan ve 8 megapikselden küçük, geçerli, hareketsiz bir PNG ya da JPEG görüntüsü seçin.",
+    tooLarge: "10 MB’tan küçük bir görüntü seçin.",
+    disagree: "Çözülen görüntü boyutları başlığıyla uyuşmuyor.",
+  },
   "de-DE-formal": {
     invalid:
       "Wählen Sie ein gültiges, unbewegtes PNG- oder JPEG-Bild unter 10 MB und 8 Megapixeln.",

@@ -73,6 +73,13 @@ const TEXT = catalog({
     nearest: (asked: number, found: number) =>
       `Zeile ${asked} erzeugt nichts auf der Seite; angezeigt wird Zeile ${found}, die nächste, die etwas erzeugt.`,
   },
+  "tr-TR": {
+    notFileAndLine: (typed) =>
+      `tpdf için --forward-search "${typed}" istendi; bu bir dosya ve satır değil: file.tex:LINE biçiminde verin`,
+    fromOne: (typed) => `tpdf için --forward-search "${typed}" istendi; satırlar 1’den başlar`,
+    nearest: (asked, found) =>
+      `${asked}. satır sayfada bir şey üretmemiş; en yakın üreten ${found}. satır gösteriliyor.`,
+  },
   "de-DE-formal": {
     notFileAndLine: (typed: string) =>
       `tpdf sollte --forward-search „${typed}“ ausführen, das ist aber keine Datei mit Zeile: Geben Sie es als datei.tex:ZEILE an`,

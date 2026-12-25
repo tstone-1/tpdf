@@ -10,7 +10,7 @@
  */
 
 import { formatBytes } from "./bytes";
-import { catalog } from "./i18n";
+import { catalog, foldForSearch } from "./i18n";
 
 const TEXT = catalog({
   "en-US": {
@@ -81,6 +81,39 @@ const TEXT = catalog({
     saved: (name: string, where: string, size: string) =>
       `${name} in ${where} gespeichert, ${size}.`,
     row: (number: number) => `Anhang ${number}`,
+  },
+  "tr-TR": {
+    pdf: "PDF belgesi",
+    word: "Word belgesi",
+    excel: "Excel çalışma kitabı",
+    powerPoint: "PowerPoint sunusu",
+    openText: "OpenDocument metin belgesi",
+    openSpreadsheet: "OpenDocument hesap tablosu",
+    openPresentation: "OpenDocument sunusu",
+    csv: "virgülle ayrılmış değerler tablosu",
+    text: "metin dosyası",
+    xml: "XML dosyası",
+    json: "JSON dosyası",
+    webPage: "web sayfası",
+    picture: "resim",
+    archive: "arşiv",
+    email: "e-posta",
+    noEnding: "uzantısı olmadığı için türü bilinmeyen dosya",
+    program: "program ya da betik",
+    otherEnding: (end) => `.${end} dosyası`,
+    which: (count) => `Hangi ek dosya: 1 - ${count} ya da adının bir bölümü`,
+    noNumber: (number, count) =>
+      `Listedeki ek dosyalardan birini seçin (1 - ${count}). ${number} bu listenin dışında.`,
+    noName: (typed) => `Listede adında “${typed}” geçen ek dosya yok`,
+    severalNames: (count, typed) =>
+      `Adında “${typed}” geçen ${count} ek dosya var; bir numara yazın`,
+    saves: (described) => `Kaydedilecek: ${described}`,
+    programWarning:
+      " Adına göre bir program ya da betik: yalnız geldiği belgeye güveniyorsanız açın.",
+    macroWarning:
+      " Adına göre kod çalıştıran makro içerebilen bir Office dosyası: makrolara yalnız geldiği belgeye güveniyorsanız izin verin.",
+    saved: (name, where, size) => `Kaydedildi: ${name} (${size}). Klasör: ${where}.`,
+    row: (number) => `Ek dosya ${number}`,
   },
   "de-DE-formal": {
     severalNames: (count: number, typed: string) =>
@@ -274,9 +307,9 @@ export function pick(
       ? { index: number - 1 }
       : { problem: TEXT().noNumber(number, files.length) };
   }
-  const wanted = typed.toLowerCase();
+  const wanted = foldForSearch(typed);
   const matching = files.flatMap((file, index) =>
-    file.name.toLowerCase().includes(wanted) ? [index] : [],
+    foldForSearch(file.name).includes(wanted) ? [index] : [],
   );
   if (matching.length === 1) return { index: matching[0]! };
   return matching.length === 0

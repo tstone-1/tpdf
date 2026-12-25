@@ -60,7 +60,7 @@ import { accelerator, BINDINGS, type BoundCommand } from "./keys";
 import { PALETTE } from "./markcolors";
 import { NIBS } from "./marknibs";
 import { PAGE_SIZE_NAMES } from "./pagesizes";
-import { catalog } from "./i18n";
+import { catalog, UI_LOCALE, type UiLocale } from "./i18n";
 
 /** What each menu in the bar is called. The application menu takes the platform's name. */
 const TEXT = catalog({
@@ -88,7 +88,52 @@ const TEXT = catalog({
     go: "Gehe zu",
     find: "Suchen",
   },
+  "tr-TR": {
+    file: "Dosya",
+    otherSide: "Sekmeyi öbür tarafa taşı",
+    toggleScroll: "Eşzamanlı kaydırmayı aç/kapat",
+    edit: "Düzen",
+    arrange: "Yerleşim",
+    form: "Form",
+    page: "Sayfa",
+    view: "Görüntü",
+    go: "Git",
+    find: "Bul",
+  },
 });
+
+/**
+ * The words for the items macOS supplies itself and for the Window menu, which
+ * `menu.rs` builds. The platform's items are worded in English unless given
+ * words, and only the Turkish window gives them.
+ */
+export interface PlatformWords {
+  window: string;
+  services: string;
+  hide: string;
+  hideOthers: string;
+  showAll: string;
+  quit: string;
+  minimize: string;
+  maximize: string;
+  fullscreen: string;
+}
+
+/** {@link PlatformWords} for `locale`, or `null` where Rust's own words stand. */
+export function platformWords(locale: UiLocale = UI_LOCALE): PlatformWords | null {
+  if (locale !== "tr-TR") return null;
+  return {
+    window: "Pencere",
+    services: "Servisler",
+    hide: "tpdf uygulamasını gizle",
+    hideOthers: "Diğerlerini gizle",
+    showAll: "Tümünü göster",
+    quit: "tpdf uygulamasından çık",
+    minimize: "Küçült",
+    maximize: "Büyüt",
+    fullscreen: "Tam ekrana geç",
+  };
+}
 
 /** A gap between groups of items. */
 export const SEPARATOR = "---";
@@ -177,6 +222,7 @@ export const MENU_LAYOUT: LayoutSection[] = [
       "app.language.en-GB",
       "app.language.de-DE",
       "app.language.de-DE-formal",
+      "app.language.tr-TR",
       "file.clearRecents",
       SEPARATOR,
       "file.save",

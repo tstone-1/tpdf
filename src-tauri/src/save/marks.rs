@@ -383,7 +383,7 @@ pub(super) fn write_marks(
                 rect,
                 shown.turns,
                 unit,
-            ))
+            )?)
         };
         let mut dictionary = mark_dictionary(mark, page, &quads, &strokes, rect, appearance);
         if mark.kind == MarkKind::Link {
@@ -1366,12 +1366,19 @@ pub(super) fn discard_notes(
     Ok(taken)
 }
 
+/// A text box's new appearance, and the font to put in its resources where the
+/// one they name does not have the new words.
+struct EditedBox {
+    stream: lopdf::Stream,
+    font: Option<BoxFont>,
+}
+
 /// Ordinary note icons do not depict the body. A FreeText AP does, so prepare
 /// its replacement against the original graph on both save paths.
 fn edited_text_box(
     doc: &Document,
     note: &crate::edits::PlannedNoteEdit,
-) -> Result<Option<lopdf::Stream>, Refusal> {
+) -> Result<Option<EditedBox>, Refusal> {
     let Ok(annot) = doc.get_dictionary(note.object) else {
         return Ok(None);
     };
@@ -1393,7 +1400,7 @@ fn edited_text_box(
 /// Recognize the actual layout this writer has emitted since before it could
 /// revise FreeText. Comparing its old drawing also protects foreign callouts,
 /// borders and styled text from silently becoming plain text boxes.
-fn replace_box_text(doc: &Document, annot: &Dictionary, body: &str) -> Option<lopdf::Stream> {
+fn replace_box_text(doc: &Document, annot: &Dictionary, body: &str) -> Option<EditedBox> {
     if [
         b"RC".as_slice(),
         b"DS",
@@ -1419,23 +1426,7 @@ fn replace_box_text(doc: &Document, annot: &Dictionary, body: &str) -> Option<lo
         .ok()?
         .as_dict()
         .ok()?;
-    let font = resources
-        .get_deref(b"Font", doc)
-        .ok()?
-        .as_dict()
-        .ok()?
-        .get_deref(TEXT_FONT.as_bytes(), doc)
-        .ok()?
-        .as_dict()
-        .ok()?;
-    if font.len() != 4
-        || font.get(b"Type").and_then(Object::as_name).ok() != Some(b"Font")
-        || font.get(b"Subtype").and_then(Object::as_name).ok() != Some(b"Type1")
-        || font.get(b"BaseFont").and_then(Object::as_name).ok() != Some(b"Helvetica")
-        || font.get(b"Encoding").and_then(Object::as_name).ok() != Some(b"WinAnsiEncoding")
-    {
-        return None;
-    }
+    let fonts = resources.get_deref(b"Font", doc).ok()?.as_dict().ok()?;
     let da = std::str::from_utf8(annot.get_deref(b"DA", doc).ok()?.as_str().ok()?).ok()?;
     if da.len() > 256 {
         return None;
@@ -1475,6 +1466,10 @@ fn replace_box_text(doc: &Document, annot: &Dictionary, body: &str) -> Option<lo
         return None;
     }
     let old = crate::annots::decode_text_string(old);
+    let written = BoxFont::of(&old).ok()?;
+    if !written.wrote(doc, fonts) {
+        return None;
+    }
     // Try the page's current turn first for an empty box. A populated box
     // carries its orientation in its text matrices, even after a page turn.
     let page = annot.get(b"P").ok()?.as_reference().ok()?;
@@ -1482,13 +1477,21 @@ fn replace_box_text(doc: &Document, annot: &Dictionary, body: &str) -> Option<lo
     for offset in 0..4 {
         let turns = (current + offset) % 4;
         let mut expected = String::new();
-        draw_text(&mut expected, &[rect], &old, size, turns);
+        draw_text(&mut expected, &[rect], (&old, &written), size, turns).ok()?;
         if same_box_layout(drawing, &expected, rect) {
             let mut content = prefix;
-            draw_text(&mut content, &[rect], body, size, turns);
+            let font = BoxFont::of(body).ok()?;
+            draw_text(&mut content, &[rect], (body, &font), size, turns).ok()?;
             let mut copy = lopdf::Stream::new(stream.dict.clone(), Vec::new());
             copy.set_plain_content(content.into_bytes());
-            return Some(copy);
+            let kept = matches!((&written, &font), (BoxFont::Helvetica, BoxFont::Helvetica));
+            if !kept {
+                copy.dict.set("Resources", resources.clone());
+            }
+            return Some(EditedBox {
+                stream: copy,
+                font: (!kept).then_some(font),
+            });
         }
     }
     None
@@ -1537,10 +1540,25 @@ fn same_box_layout(drawing: &str, expected: &str, rect: [f64; 4]) -> bool {
 fn set_note(
     doc: &mut Document,
     note: &crate::edits::PlannedNoteEdit,
-    appearance: Option<lopdf::Stream>,
+    appearance: Option<EditedBox>,
 ) -> Result<(), Refusal> {
     // A fresh object keeps any other annotation sharing the old AP intact.
-    let replacement = appearance.map(|stream| doc.add_object(stream));
+    let replacement = match appearance {
+        Some(EditedBox { mut stream, font }) => {
+            if let Some(font) = font {
+                let fonts = font.install(doc)?;
+                if let Ok(resources) = stream
+                    .dict
+                    .get_mut(b"Resources")
+                    .and_then(Object::as_dict_mut)
+                {
+                    resources.set("Font", fonts);
+                }
+            }
+            Some(doc.add_object(stream))
+        }
+        None => None,
+    };
     let object = doc
         .get_object_mut((note.object.0, note.object.1))
         .map_err(|e| {
@@ -1752,8 +1770,12 @@ fn appearance_stream(
     rect: [f64; 4],
     turns: u8,
     unit: f64,
-) -> ObjectId {
+) -> Result<ObjectId, String> {
     let style = paint(mark.kind);
+    let box_font = match style {
+        Paint::Text => BoxFont::of(&mark.note)?,
+        _ => BoxFont::Helvetica,
+    };
     let mut state = Dictionary::new();
     state.set("Type", Object::Name(b"ExtGState".to_vec()));
     // Multiply for a wash so the words show through it, Normal for anything
@@ -1775,7 +1797,8 @@ fn appearance_stream(
     states.set("GS0", Object::Reference(state));
     let mut resources = Dictionary::new();
     resources.set("ExtGState", Object::Dictionary(states));
-    // The text box and stamp both set words in Helvetica. A
+    // The text box and stamp both set words in Helvetica, but for a box holding
+    // a character it has not, which brings its own subset (`BoxFont`). A
     // `/Font` entry on a highlight's resources is dead weight in every saved
     // file, and one of the standard fourteen costs nothing to name but is still
     // a dictionary and a reference per mark.
@@ -1785,15 +1808,7 @@ fn appearance_stream(
     // so there is no file to embed and nothing to subset -- which is what keeps
     // this clear of the two font traps this repository already records.
     if matches!(style, Paint::Text | Paint::Stamp) {
-        let font = doc.add_object(dictionary! {
-            "Type" => "Font",
-            "Subtype" => "Type1",
-            "BaseFont" => "Helvetica",
-            "Encoding" => "WinAnsiEncoding",
-        });
-        let mut fonts = Dictionary::new();
-        fonts.set(TEXT_FONT, Object::Reference(font));
-        resources.set("Font", Object::Dictionary(fonts));
+        resources.set("Font", Object::Dictionary(box_font.install(doc)?));
     }
 
     // `rg` sets the *fill* colour and `RG` the stroke's, and one operator does
@@ -1852,10 +1867,10 @@ fn appearance_stream(
         Paint::Text => draw_text(
             &mut content,
             quads,
-            &mark.note,
+            (&mark.note, &box_font),
             mark.text_size.unwrap_or(textbox::SIZE),
             turns,
-        ),
+        )?,
         Paint::Stamp => draw_stamp(&mut content, quads, mark.stamp, turns),
         Paint::Image => {
             if let Some(image) = &mark.image {
@@ -1894,7 +1909,107 @@ fn appearance_stream(
     dictionary.set("FormType", Object::Integer(1));
     dictionary.set("BBox", numbers(rect));
     dictionary.set("Resources", Object::Dictionary(resources));
-    doc.add_object(lopdf::Stream::new(dictionary, content.into_bytes()))
+    Ok(doc.add_object(lopdf::Stream::new(dictionary, content.into_bytes())))
+}
+
+/// The font a text box's words are set in: one for the whole box, so that a line
+/// does not change face at the first ğ in it.
+enum BoxFont {
+    Helvetica,
+    /// Subsets of the bundled fonts holding this box's characters and no
+    /// others. Their codes follow from the text alone, which is what lets
+    /// [`replace_box_text`] recognise a box written with them.
+    Bundled(Box<crate::textedit::AddedFont>),
+}
+
+/// The names the resources give [`BoxFont::Bundled`]'s fonts, by piece.
+const BUNDLED_FONTS: [&str; 2] = ["Noto", "NotoCJK"];
+
+impl BoxFont {
+    fn of(body: &str) -> Result<Self, String> {
+        if textbox::encodable(body) {
+            Ok(Self::Helvetica)
+        } else {
+            textbox::bundled(body).map(|font| Self::Bundled(Box::new(font)))
+        }
+    }
+
+    /// Adds the font to `doc` and answers the `/Font` resources naming it.
+    fn install(&self, doc: &mut Document) -> Result<Dictionary, String> {
+        let mut fonts = Dictionary::new();
+        match self {
+            Self::Helvetica => {
+                let font = doc.add_object(dictionary! {
+                    "Type" => "Font",
+                    "Subtype" => "Type1",
+                    "BaseFont" => "Helvetica",
+                    "Encoding" => "WinAnsiEncoding",
+                });
+                fonts.set(TEXT_FONT, Object::Reference(font));
+            }
+            Self::Bundled(font) => {
+                for (name, id) in BUNDLED_FONTS.iter().zip(font.install(doc)?) {
+                    if let Some(id) = id {
+                        fonts.set(*name, Object::Reference(id));
+                    }
+                }
+            }
+        }
+        Ok(fonts)
+    }
+
+    /// Whether `fonts` are the ones [`BoxFont::install`] names.
+    fn wrote(&self, doc: &Document, fonts: &Dictionary) -> bool {
+        let is = |font: &Dictionary, key: &[u8], name: &[u8]| {
+            font.get(key).and_then(Object::as_name).ok() == Some(name)
+        };
+        match self {
+            Self::Helvetica => fonts
+                .get_deref(TEXT_FONT.as_bytes(), doc)
+                .and_then(Object::as_dict)
+                .is_ok_and(|font| {
+                    font.len() == 4
+                        && is(font, b"Type", b"Font")
+                        && is(font, b"Subtype", b"Type1")
+                        && is(font, b"BaseFont", b"Helvetica")
+                        && is(font, b"Encoding", b"WinAnsiEncoding")
+                }),
+            Self::Bundled(_) => {
+                !fonts.is_empty()
+                    && fonts.iter().all(|(key, value)| {
+                        BUNDLED_FONTS.iter().any(|name| name.as_bytes() == key)
+                            && doc
+                                .dereference(value)
+                                .and_then(|(_, font)| font.as_dict())
+                                .is_ok_and(|font| {
+                                    is(font, b"Subtype", b"Type0")
+                                        && is(font, b"Encoding", b"Identity-H")
+                                        && font
+                                            .get(b"BaseFont")
+                                            .and_then(Object::as_name)
+                                            .is_ok_and(|name| {
+                                                name[7.min(name.len())..].starts_with(b"NotoSans")
+                                            })
+                                })
+                    })
+            }
+        }
+    }
+
+    /// The operators that show one line, its baseline already placed.
+    fn show(&self, line: &str, size: f64) -> Result<String, String> {
+        match self {
+            Self::Helvetica => Ok(format!("<{}> Tj\n", winansi_hex(line))),
+            Self::Bundled(font) => Ok(font
+                .pieces(line)?
+                .iter()
+                .map(|piece| {
+                    let name = BUNDLED_FONTS[piece.font];
+                    format!("/{name} {size} Tf <{}> Tj\n", piece.hex)
+                })
+                .collect()),
+        }
+    }
 }
 
 /// The whole quad, filled.
@@ -1950,18 +2065,27 @@ fn draw_outline(out: &mut String, quads: &[[f64; 4]]) {
 /// stream disagree with what the overlay shows. The rule is
 /// `viewer.ts`'s exactly --- a line is drawn while its baseline is still
 /// inside the box --- so the two renderers stop at the same line.
-fn draw_text(out: &mut String, quads: &[[f64; 4]], body: &str, size: f64, turns: u8) {
+fn draw_text(
+    out: &mut String,
+    quads: &[[f64; 4]],
+    (body, font): (&str, &BoxFont),
+    size: f64,
+    turns: u8,
+) -> Result<(), String> {
     let native_per_point = size / textbox::SIZE;
     let inset = textbox::INSET * native_per_point;
     for quad in quads {
         let seen = Upright::of(turns, *quad);
         let width = seen.width - inset * 2.0;
-        let lines = textbox::wrap(body, size, width.max(native_per_point));
+        let lines = textbox::body_lines(body, size, width.max(native_per_point));
         if lines.is_empty() {
             continue;
         }
         let leading = size * textbox::LEADING;
-        out.push_str(&format!("BT /{TEXT_FONT} {size} Tf\n"));
+        match font {
+            BoxFont::Helvetica => out.push_str(&format!("BT /{TEXT_FONT} {size} Tf\n")),
+            BoxFont::Bundled(_) => out.push_str("BT\n"),
+        }
         for (index, line) in lines.iter().enumerate() {
             // The baseline sits one ascent below the top inset, not at
             // it: a line placed *at* the top edge hangs its whole body
@@ -1971,10 +2095,11 @@ fn draw_text(out: &mut String, quads: &[[f64; 4]], body: &str, size: f64, turns:
                 break;
             }
             out.push_str(&format!("{}\n", seen.text_matrix(inset, down)));
-            out.push_str(&format!("<{}> Tj\n", winansi_hex(line)));
+            out.push_str(&font.show(line, size)?);
         }
         out.push_str("ET\n");
     }
+    Ok(())
 }
 
 /// A border and one word, both in the mark's colour.

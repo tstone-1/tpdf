@@ -40,6 +40,12 @@ const TEXT = catalog({
     insertAll: (pages: number, name: string) => `Alle ${pages} Seiten von ${name} einfügen`,
     insert: (named: string, name: string) => `${named} von ${name} einfügen`,
   },
+  "tr-TR": {
+    placeholder: (name, pages) => `${name} sayfaları (1-${pages}); tümü için boş bırakın`,
+    insertOnly: (name) => `Sayfayı ekle: ${name}`,
+    insertAll: (pages, name) => `${pages} sayfanın tümünü ekle: ${name}`,
+    insert: (named, name) => `Ekle: ${named} (${name})`,
+  },
 });
 
 /**

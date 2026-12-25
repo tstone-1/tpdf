@@ -286,6 +286,20 @@ impl Metrics {
         }
     }
 
+    /// The same single-byte metrics with codes that are only measured: a run
+    /// showing one reads it as `OPAQUE` and stays read-only.
+    pub(super) fn keeping(
+        mut self,
+        kept: impl IntoIterator<Item = (u16, (f64, [f64; 2]))>,
+    ) -> Self {
+        for (code, glyph) in kept {
+            self.codes.insert(code, super::OPAQUE.to_string());
+            self.glyphs.insert(code, glyph);
+            self.opaque.insert(code);
+        }
+        self
+    }
+
     fn slots(&self, text: &str) -> Result<Vec<u16>, String> {
         if text.chars().count() > crate::textedit::MAX_TEXT || text.chars().any(char::is_control) {
             return Err(said!("invalid replacement text"));

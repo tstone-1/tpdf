@@ -92,9 +92,11 @@ bold Noto Sans CJK SC for automatic or explicit fallback. Automatic mode keeps
 the original font when it covers the replacement, then tries Noto Sans and CJK.
 CJK uses Simplified Chinese glyph forms, including its mapped traditional Han,
 kana and Hangul; it does not choose regional forms by language or synthesize
-italics. Latin font programs are shared by style within a write. CJK programs
-are subsetted by the permissively licensed `subsetter` crate and shared only
-when style and source glyph sets match. CIDToGIDMap preserves remapped indices;
+italics. Every program is subsetted by the permissively licensed `subsetter`
+crate and shared only when style and source glyph sets match. Until 2026-12-25
+only the CJK ones were, and a changed word in Noto Sans added the whole style,
+431 KB before compression; the text the edited line has is what later edits of a
+reopened file find in the subset, and anything else is set in a new one. CIDToGIDMap preserves remapped indices;
 the original OS/2 table is restored so saved subsets retain embedding rights
 and pass normal validation. Subsets retain the 1 MiB decoded-font bound.
 `scripts/build_cjk_fonts.py` reproducibly builds pinned static instances with
@@ -738,7 +740,8 @@ second batch*):
 - The Unicode ToUnicode path accepts a CMap's own name and `CIDSystemInfo`
   labels, as the Type 1 path does for pdfTeX; ConTeXt writes `/Registry (TeX)`.
 - A `TJ` whose string ends before an earlier one did, or whose trailing number
-  pulls the cursor back behind the last string, backtracks: that run is kept
+  pulls the cursor back behind the last string (by more than rounding, `SETTLED_EM`),
+  backtracks: that run is kept
   read-only instead of refusing the page (ConTeXt sets footers this way). The
   cursor may pass behind the origin within the same 1,000,000-unit bound.
 - A composite font's `CIDSystemInfo` strings may be indirect (Microsoft Print to
@@ -769,6 +772,11 @@ in the same way, reads as `fonts::OPAQUE`, and no replacement can write it. The
 text shown after it in another operator stays editable. A simple font's map and
 Type3 (`mapping::unicode_single`) still refuse a control target, and a control
 inside a sequence is refused everywhere.
+Since 2026-12-24 a `bfrange` may also list a target for each of its codes,
+`<0101> <0102> [<011F> <0130>]`, exactly as many as it has (ISO 32000-1 9.10.3);
+each is read like a `bfchar` target. Word writes one where neighbouring glyphs
+of a subset have characters that do not follow each other, and its whole font
+used to be read-only for it.
 The ToUnicode label grammar
 (`mapping::labels`) takes `CMapName`, `CMapType` 0-2, `CMapVersion`, `WMode 0`
 and `CIDSystemInfo` in any order, each once, the last also as Typst's
@@ -1236,3 +1244,30 @@ Refused: an edit with no layout, which would be written at the run's origin; a
 wrapped or multi-line replacement; a replacement with no room to stay centred.
 `End` and `Justify` still pin. `tagging/centred_tests.rs` covers the rule;
 `python3 scripts/mutate_rust.py --only 'centred:'` is its mutation set.
+
+## Letters beyond a simple font's slots
+
+Added 2026-12-24. A simple TrueType font's characters are kept in 256 metric slots numbered by
+Latin-1 and WinAnsi's punctuation, so a MacRoman font was read for its ASCII codes only and refused
+the page for any other, and a symbolic subset's ğ was a glyph to keep away from. macOS (Quartz: *Save
+as PDF*, Pages, TextEdit) writes one face as exactly those two subsets: MacRoman for what that
+encoding has, and a symbolic one with a ToUnicode map for the rest.
+
+A font that shows such a letter is now read by Unicode value (`fonts::lettered`, the metrics a Type 3
+font has), with its codes, widths and ink limits as they were. That is:
+
+- a MacRoman font with a glyph of non-zero width beyond ASCII. The code names its character by
+  `encoding::MACROMAN_HIGH`, and the glyph is the Macintosh cmap's; where the program has a Unicode
+  cmap too, that one has to agree. The sixteen codes that mean something else, or nothing, in PDF's
+  own MacRomanEncoding (Table 115, and 0xDB) are measured and stay read-only;
+- a symbolic subset whose ToUnicode map names a letter that has no slot. A bullet or an arrow there
+  stays a glyph that makes its run read-only.
+
+A font with neither is read exactly as before. A `TJ` that ends up to half a thousandth of an em
+behind its last string (`SETTLED_EM`) no longer counts as drawing back over itself: Quartz ends many
+of its arrays with 0.2. `fonts/quartz_tests.rs` builds both subsets from the bundled font.
+
+A Quartz font switch can split one word across several text shows. Reading both subsets
+does not join their runs. The Quartz test checks each piece and sums its advance in page
+units across the first line. It tests font fallback on a separate line so that the test
+does not depend on merging runs.

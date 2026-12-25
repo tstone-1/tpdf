@@ -121,8 +121,9 @@ pub async fn paste() -> Result<bool, String> {
 pub async fn set_menu(
     app: tauri::AppHandle,
     sections: Vec<menu::SectionSpec>,
+    platform: Option<menu::PlatformWords>,
 ) -> Result<Option<&'static str>, String> {
-    menu::install(&app, sections).await?;
+    menu::install(&app, sections, platform.unwrap_or_default()).await?;
     Ok(menu::INSTALLS.then_some(menu::RUN_EVENT))
 }
 

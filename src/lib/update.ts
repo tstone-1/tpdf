@@ -84,6 +84,33 @@ const TEXT = catalog({
     installFailed: (reason: string) =>
       `Das Update konnte nicht installiert werden: ${reason}. Deine Dokumente sind noch geöffnet. Um es erneut zu versuchen, wähle „Nach Updates suchen“.`,
   },
+  "tr-TR": {
+    manualUpdates:
+      "Linux’ta tpdf, https://github.com/tstone-1/tpdf/releases adresindeki yeni paket kurularak güncellenir",
+    updateTo: (version) => `Güncelle: ${version}`,
+    downloading: "Güncelleme indiriliyor",
+    downloadingPercent: (percent) => `Güncelleme indiriliyor — %${percent}`,
+    restartToFinish: "Güncellemeyi bitirmek için yeniden başlat",
+    unsavedOne: (name) => `kaydedilmemiş değişiklikler (${name})`,
+    unsavedMany: (count) => `${count} açık belgedeki kaydedilmemiş değişiklikler`,
+    restartTitle: "tpdf yeniden başlatılsın",
+    restartMessage: (what) =>
+      `Güncellemeyi bitirmek için yeniden başlatılırken şunlar silinsin mi: ${what}?`,
+    restartOk: "Sil ve yeniden başlat",
+    keepOpen: "Açık tut",
+    installTitle: "Güncellemeyi yükle",
+    installMessage: (what) => `Yükleme tpdf uygulamasını kapatır. Şunlar silinsin mi: ${what}?`,
+    installOk: "Sil ve yükle",
+    checking: (version) => `tpdf ${version} — güncellemeler denetleniyor`,
+    latest: (version) => `tpdf ${version} en yeni sürüm`,
+    available: (version, newer) => `tpdf ${version} — yeni sürüm var: ${newer}`,
+    downloadingVersion: (newer) => `Sürüm indiriliyor: ${newer}`,
+    installed: (newer) =>
+      `Sürüm ${newer} yüklendi — bitirmek için tpdf uygulamasını yeniden başlatın`,
+    failed: (version, reason) => `tpdf ${version} — güncellemeler denetlenemedi: ${reason}`,
+    installFailed: (reason) =>
+      `Güncelleme yüklenemedi: ${reason}. Belgeleriniz hâlâ açık. Yeniden denemek için “Güncellemeleri denetle” komutunu seçin.`,
+  },
   "de-DE-formal": {
     manualUpdates:
       "unter Linux wird tpdf aktualisiert, indem Sie das neue Paket von https://github.com/tstone-1/tpdf/releases installieren",

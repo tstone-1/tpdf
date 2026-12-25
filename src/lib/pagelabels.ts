@@ -32,6 +32,10 @@ const TEXT = catalog({
     typePositions: (printed: string, positions: string) =>
       `Gedruckt als ${printed}: ${positions} eingeben`,
   },
+  "tr-TR": {
+    printedAs: (printed) => `basılı numara: ${printed}`,
+    typePositions: (printed, positions) => `Basılı numara ${printed}: şunu yazın: ${positions}`,
+  },
 });
 
 /** At most this many runs are spelled out in a preview; the rest are `…`. */

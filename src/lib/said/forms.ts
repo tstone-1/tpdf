@@ -272,8 +272,6 @@ export default {
   "a redaction cannot have a corner at {bad}": "Eine Schwärzung kann keine Ecke bei {bad} haben",
   "stroke {past} of a drawing that has {held}, so this gesture was aimed at something else":
     "Strich {past} einer Zeichnung mit {held} Strichen, diese Geste galt also etwas anderem",
-  "a text box is written in Helvetica, which cannot draw every character in that text":
-    "Ein Textkasten wird in Helvetica geschrieben, und Helvetica kann nicht jedes Zeichen dieses Texts darstellen",
   "that comment has no object to write over":
     "Dieser Kommentar hat kein Objekt, das sich überschreiben ließe",
   "that comment has no object to remove":

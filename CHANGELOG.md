@@ -19,8 +19,23 @@ have the binary.)
 
 ## [26.12.7] - Unreleased
 
+The Turkish interface and font improvements below are based on contributions by
+[mrtcai](https://github.com/mrtcai/tpdf).
+
+### Added
+
+- The window, menus and command palette are available in Turkish. Choose *Language: Türkçe*
+  in the command palette or let the window follow the system language.
+- Text boxes use the bundled Noto fonts for letters Helvetica lacks, including Greek,
+  Cyrillic, Turkish, Chinese, Japanese and Korean.
+- With `"font":"auto"`, a `tpdf edit` operation of type `replace_text` can set
+  `"installed":true` to try the local copy of the document's font.
+
 ### Fixed
 
+- The text editor reads Word's lists of Unicode mappings and more of the letters in
+  macOS PDFs, including accented letters in MacRoman and letters in symbolic subsets.
+- Text edits embed only the glyphs used from each bundled Noto Sans style.
 - Windows: the reading position, the open tabs and the settings kept with them are saved
   even while the session file is being read. tpdf gave up after about an eighth of a
   second, and that save was lost. A program that locks the file, as some virus scanners

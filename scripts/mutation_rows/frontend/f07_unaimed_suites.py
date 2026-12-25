@@ -28,7 +28,7 @@ ROWS = [
         "  const rounded = tenths;",
         "prints German with a decimal comma and a thousands point"),
     Mutation("bytes: German given a decimal point", "src/lib/bytes.ts",
-        '  const shown = text.number === "de-DE" ? rounded.replace(".", ",") : rounded;',
+        '  const shown = text.number === "en-US" ? rounded : rounded.replace(".", ",");',
         "  const shown = rounded;",
         "prints German with a decimal comma and a thousands point"),
     # --- printing.ts ---------------------------------------------------------------

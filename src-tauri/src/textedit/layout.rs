@@ -2622,7 +2622,7 @@ fn validate<'a>(
             0.,
         )
     } else if let Some(style) = chosen {
-        let (font, metrics) = fonts::fallback::Font::new(style, &change.replacement)?;
+        let (font, metrics) = fonts::fallback::Font::subset(style, &change.replacement)?;
         (
             Some(font),
             metrics,

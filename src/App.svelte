@@ -13,12 +13,19 @@
 
   const LANGUAGE_TEXT = catalog({
     "en-US": {
+      shownZoom: (percent: number) => `${percent}%`,
       restart: "The new language is used the next time tpdf starts.",
       notKept: "Could not save the language. Nothing has changed.",
     },
     "de-DE": {
+      shownZoom: (percent: number) => `${percent}%`,
       restart: "Die neue Sprache gilt ab dem nächsten Start von tpdf.",
       notKept: "Die Sprache konnte nicht gespeichert werden. Es hat sich nichts geändert.",
+    },
+    "tr-TR": {
+      shownZoom: (percent) => `%${percent}`,
+      restart: "Yeni dil, tpdf bir sonraki açılışında kullanılır.",
+      notKept: "Dil kaydedilemedi. Hiçbir şey değişmedi.",
     },
   });
 
@@ -445,6 +452,200 @@
       openPdfEllipsis: "PDF öffnen…",
       recentlyOpened: "Zuletzt geöffnet",
     },
+    "tr-TR": {
+      discardChangesTo: (name) => `Kaydedilmemiş değişiklikler silinsin mi? Belge: ${name}`,
+      discardChangesIn: (count) => `${count} belgedeki kaydedilmemiş değişiklikler silinsin mi?`,
+      discardChangesOnQuit: (count) =>
+        `${count} açık belgedeki kaydedilmemiş değişiklikler silinsin mi?`,
+      closeTabs: "Sekmeleri kapat",
+      closeTab: "Sekmeyi kapat",
+      closeAllTabs: "Tüm sekmeleri kapat",
+      closeTpdf: "tpdf uygulamasını kapat",
+      discardChanges: "Değişiklikleri sil",
+      keepOpen: "Açık tut",
+      finishDrawingBeforeWrite:
+        "Bu belgeyi değiştirmeden önce çizimi Enter ile bitirin ya da Esc ile vazgeçin.",
+      lastInFolder: "Bu, klasördeki son PDF.",
+      firstInFolder: "Bu, klasördeki ilk PDF.",
+      armedCrop: "Kırpma — kalacak alanı sürükleyerek seçin",
+      armedSignature: "İmza — görüneceği alanı sürükleyin; Esc vazgeçer",
+      armedRegion: "Resim — kopyalanacak ya da kaydedilecek alanı sürükleyin; Esc vazgeçer",
+      armedMeasure:
+        "Ölçme — bir mesafe boyunca sürükleyin; düz çizgi için Shift tuşunu basılı tutun; Esc durdurur",
+      measuredNoScale: (length) =>
+        `${length}. Bu sayfada henüz ölçek yok: “Ölçeği ayarla” ile gerçek uzunluk elde edilir.`,
+      armedRedact:
+        "Karartma — işaretlemek için sözcüklerin ya da boş kâğıdın üzerinde sürükleyin; bitince Esc; henüz hiçbir şey silinmedi",
+      armedCorners: (name) =>
+        `${name} — her köşeye tıklayın; Enter ya da son köşeye tıklamak bitirir`,
+      armedEnds: (name) => `${name} — bir uçtan öbür uca sürükleyin`,
+      armedClick: (name) => `${name} — yerleştirmek için tıklayın`,
+      armedDrag: (name) => `${name} — tıklayıp sürükleyin`,
+      formEditing:
+        "Belgenin alanları sürüklenebilir, köşesinden boyutlandırılabilir, yeniden adlandırılabilir ve silinebilir. Düzen menüsünden bitirin.",
+      tabOrderOnSave: "Kaydederken form alanları, Tab tuşu için okuma sırasına dizilecek.",
+      alreadyArranged: "Zaten bu şekilde yerleştirilmiş.",
+      fieldBorderOn: "Bundan sonra eklenen metin alanları çerçeveli çizilir.",
+      fieldBorderOff: "Bundan sonra eklenen metin alanları doldurulana kadar hiçbir şey çizmez.",
+      choiceNotKept: " Seçim kaydedilemedi; tpdf kapanana kadar geçerli.",
+      markBatchFailed:
+        "Açıklama değişikliği tamamlanamadı. Kaydetmeden önce belgeyi gözden geçirin.",
+      pasteBatchFailed:
+        "Kopyalanan işaretlerin tümü yapıştırılamadı. Kaydetmeden önce belgeyi gözden geçirin.",
+      matchBatchFailed:
+        "Arama sonuçlarının tümü karartma için işaretlenemedi. Kaydetmeden önce işaretli alanları gözden geçirin.",
+      matchPagesUnread:
+        "Eşleşme bulunan sayfaların bazıları okunamadı, bu yüzden hiçbir şey işaretlenmedi. Hiçbir şey değişmedi.",
+      choosePicture: "Sayfaya eklenecek resmi seçin",
+      pictures: "Resimler",
+      pressPaste: "Panodaki resmi yapıştırmak için sayfada Ctrl+V tuşlarına basın.",
+      regionNotCopied: (why) => `Alan kopyalanamadı: ${why}`,
+      saveRegion: "Alanı resim olarak kaydet",
+      pngPicture: "PNG resmi",
+      incompleteAttachments: "Ek dosya listesinin tamamı okunamadı.",
+      noAttachments: "Bu belgede ek dosya yok.",
+      saveAttachment: "Ek dosyayı kaydet",
+      noPictureToPaste: "Panoda yapıştırılacak resim yok.",
+      nothingCopied: "Hiçbir şey kopyalanmadı",
+      marksCut: (count) => `${count} işaret kesildi`,
+      marksCopied: (count) => `${count} işaret kopyalandı`,
+      partlyCopied: (kept, count, first) => `${kept}; kopyalanmayan: ${count}. İlk neden: ${first}`,
+      chooseInsertSource: "Sayfaların alınacağı belgeyi seçin",
+      resolveBeforeCrop:
+        "İçeriğe kırpmadan önce bu sayfadaki bekleyen karartmaları uygulayın ya da kaldırın.",
+      saveBeforeCrop: "İçeriğe kırpmadan önce bu sayfadaki değişiklikleri kaydedin.",
+      blankNothingToCrop: "Boş sayfada kırpılacak içerik yok.",
+      nothingToCrop: "Bu sayfada kırpılacak içerik yok.",
+      blankCannotCrop: "Boş sayfa kırpılamaz.",
+      rectNotCrop: "Bu dikdörtgen kırpma alanına çevrilemedi.",
+      redactionsBeforeTextEdit:
+        "Metni düzenlemeden önce bekleyen karartmaları bitirin ya da kaldırın.",
+      noEditableText: "Bu sayfada düzenlenebilir, desteklenen metin yok.",
+      changedBeforeTextApplied: "Metin uygulanmadan önce belge değişti.",
+      textEditUnavailable: "Metin düzenleme şu anda kullanılamıyor.",
+      cannotEditText: (why) => `Bu metin düzenlenemiyor: ${why}`,
+      saveCopy: "Kopyasını kaydet",
+      copySuggested: (stem) => `${stem} kopya.pdf`,
+      redactSaveAs: "Karart ve farklı kaydet",
+      redactedName: (stem) => `${stem} karartılmış.pdf`,
+      rasterWarning:
+        "Yalnız görüntüden oluşan bir PDF oluşturur. Metin artık seçilemez; bağlantılar, formlar ve imzalar etkileşimli ya da geçerli kalmaz. Asıl dosya değişmez.",
+      rasterTitle: "Karart ve görüntü kopyası kaydet",
+      createRasterCopy: "Görüntü kopyası oluştur",
+      cancel: "Vazgeç",
+      rasterName: (stem) => `${stem} karartılmış görüntü.pdf`,
+      creatingRasterCopy: "Görüntü kopyası oluşturuluyor...",
+      rasterFailed: (why) =>
+        `Görüntü kopyasıyla karartma yapılamadı. Doğrulanmış bir kopya kaydedilmedi. ${why}`,
+      saveSmaller: "Küçültülmüş kopya kaydet",
+      savingSmaller: "Küçültülmüş kopya kaydediliyor...",
+      saveWithPassword: "Parolalı kopya kaydet",
+      saveWithoutPassword: "Parolasız kopya kaydet",
+      savingCopy: "Kopya kaydediliyor...",
+      saveWithNumbers: "Sayfa numaralı kopya kaydet",
+      saveWithWatermark: "Filigranlı kopya kaydet",
+      extractPages: "Sayfaları ayıkla",
+      splitDocument: "Belgeyi böl",
+      chooseCertificate: "Sertifika dosyası seçin",
+      certificateFile: "Sertifika dosyası",
+      chooseMerge: "Bu belgeyle birleştirilecek belgeleri seçin",
+      saveMerged: "Birleştirilen belgeyi kaydet",
+      mergedName: (stem) => `${stem} birleştirilmiş.pdf`,
+      choosePictures: "Her sayfa için bir resim seçin",
+      saveNewDocument: "Yeni belgeyi kaydet",
+      favouritesNotSaved: "Sık kullanılanlardaki değişiklik kaydedilemedi.",
+      destinationUnknown: "Hedef, açık belgelerle karşılaştırılamadı. Yeni bir dosya adı seçin.",
+      destinationOpen: "Üzerine kopya kaydetmeden önce açık olan hedef belgeyi kapatın.",
+      makingDocument: "Belge oluşturuluyor...",
+      saveSigned: "İmzalanan belgeyi kaydet",
+      replaceSigned: (path) => `Var olan dosya imzalı belgeyle değiştirilsin mi?\n${path}`,
+      saveWithValidation: "Belgeyi uzun süreli doğrulama verisiyle kaydet",
+      noDocumentToAsk: "Bu belge artık açık değil.",
+      showInExplorer: "PDF’leri Gezgin’de göster",
+      replace: "Değiştir",
+      keepIt: "Olduğu gibi kalsın",
+      moveToStart: "Başa taşı",
+      moveToEnd: "Sona taşı",
+      moveToSide: (side) => (side === "left" ? "Sol tarafa taşı" : "Sağ tarafa taşı"),
+      copyPath: "Dosya yolunu kopyala",
+      copyPathFailed: (why) => `Dosya yolu kopyalanamadı: ${why}`,
+      copyFileName: "Dosya adını kopyala",
+      copyNameFailed: (why) => `Dosya adı kopyalanamadı: ${why}`,
+      close: "Kapat",
+      closeOthers: "Diğer sekmeleri kapat",
+      closeLeft: "Soldaki sekmeleri kapat",
+      closeRight: "Sağdaki sekmeleri kapat",
+      diskAsk: "tpdf, diskte değişen bir dosyayı yeniden yüklemeden önce soracak.",
+      diskReload: "tpdf, kaydedilmemiş değişiklik yoksa diskte değişen dosyayı yeniden yükleyecek.",
+      diskIgnore: "tpdf, açık dosyanın diskte değişip değişmediğini denetlemeyecek.",
+      recentsCleared: "Son kullanılan belgeler temizlendi.",
+      updatesOn: "Sonraki açılışlarda güncellemeler otomatik denetlenecek.",
+      updatesOff:
+        "Otomatik güncelleme denetimi kapatıldı. “Güncellemeleri denetle” yine kullanılabilir. Başlamış bir denetim tamamlanabilir.",
+      updatesOnNotKept: "Güncelleme tercihi kaydedilemedi. Otomatik denetim kapalı kalıyor.",
+      updatesOffNotKept:
+        "Otomatik denetim bu açılış için kapatıldı, ancak tercih sonraki açılışlar için kaydedilemedi.",
+      restoreNotKept: "Bu seçim kaydedilemedi. tpdf kapanana kadar geçerli.",
+      forwardSearchFailed: (why) => `İleri arama: ${why}`,
+      waitForOther: "Öbür belgenin işinin bitmesini bekleyin, sonra alana yeniden basın",
+      inSelection: " (seçimde)",
+      searching: "aranıyor",
+      noMatches: "eşleşme yok",
+      matchOf: (index, total) => `${index} / ${total}`,
+      openPdf: "PDF aç",
+      toggleSidebar: "Kenar çubuğunu aç/kapat",
+      save: "Kaydet",
+      print: "Yazdır",
+      edited: "Düzenlendi",
+      stop: "Durdur",
+      stopHiddenText: "Metni sayfalarla karşılaştırmayı durdur",
+      stopPrinting: "Yazdırmayı durdur; yazıcıya gitmiş yapraklar yine basılır",
+      pageNavigation: "Sayfa gezinme",
+      previousPage: "Önceki sayfa",
+      goToPage: "Sayfaya git",
+      nextPage: "Sonraki sayfa",
+      findInDocument: "Belgede bul",
+      find: "Bul",
+      allCommands: (keys) => `Tüm komutlar (${keys})`,
+      commands: "Komutlar",
+      menuHint: "Belgeler, ayarlar ve tpdf",
+      menu: "Menü",
+      restartToUpdate: "Güncellemeyi tamamlamak için tpdf şimdi yeniden başlatılsın",
+      applyUpdate: "Bu güncellemeyi indir ve uygula",
+      matchCase: (keys) => `Büyük-küçük harf duyarlı (${keys})`,
+      wholeWords: (keys) => `Tam sözcük (${keys})`,
+      regex: (keys) => `Düzenli ifade (${keys})`,
+      searchSelection: (keys) => `Seçimde ara (${keys})`,
+      previousMatch: "Önceki eşleşme",
+      previous: "Önceki",
+      nextMatch: "Sonraki eşleşme",
+      next: "Sonraki",
+      redactedCopySaved: (name) =>
+        `Kaydedildi: ${name}. Hâlâ bekleyen karartma işaretleri olan asıl belgeyi görüyorsunuz.`,
+      openSavedCopy: "Kaydedilen kopyayı aç",
+      rasterOffer: "Görüntü kopyası, işaretli alanların içindeki her şeyi siler.",
+      technicalDetails: "Teknik ayrıntılar",
+      offerSaveCopy: "Kopyasını kaydet…",
+      offerReload: "Diskten yeniden yükle",
+      offerRasterCopy: "Görüntü kopyası oluştur...",
+      offerRedact: "Bu dosyayı karart",
+      dismiss: "Kapat",
+      dismissMessage: "Bu iletiyi kapat",
+      unsavedChanges: "Kaydedilmemiş değişiklikler",
+      closeNamed: (name) => `Kapat: ${name}`,
+      openInTabs: "PDF’leri yeni sekmelerde aç",
+      openDocuments: "Açık belgeler",
+      leftDocuments: "Sol taraftaki belgeler",
+      rightDocuments: "Sağ taraftaki belgeler",
+      divider: "İki taraf arasındaki ayırıcı",
+      dividerHint: "Boyutlandırmak için sürükleyin. Eşit iki yarı için çift tıklayın.",
+      syncScrollOn:
+        "İki taraf birlikte kayıyor. Tek tarafı kaydırmak için Alt tuşunu basılı tutun.",
+      syncScroll: "İki tarafı birlikte kaydır",
+      invite: "Bir PDF açın ya da buraya bırakın.",
+      openPdfEllipsis: "PDF aç…",
+      recentlyOpened: "Son açılanlar",
+    },
     "de-DE-formal": {
       finishDrawingBeforeWrite:
         "Schließen Sie die Zeichnung mit Enter ab oder verwerfen Sie sie mit Esc, bevor Sie dieses Dokument ersetzen.",
@@ -622,7 +823,7 @@
   import { fieldSize, emptySignatureFields, signTarget, type SignTarget } from "./lib/signfield";
   import { openWithPassword } from "./lib/unlock";
   import { inTextField, isLinux, isMac, label, matches, revealTitle } from "./lib/keys";
-  import { buildMenu, menuEnablement, runMenuCommand } from "./lib/menubar";
+  import { buildMenu, platformWords, menuEnablement, runMenuCommand } from "./lib/menubar";
   import { namePages } from "./lib/pageranges";
   import { Palette } from "./lib/palette";
   import { PendingImports } from "./lib/pendingimport";
@@ -5987,8 +6188,10 @@
       // The event name comes back with the answer rather than being written
       // here as well as in Rust --- see `set_menu`. A menu that is built,
       // enabled and inert is what a drifted constant would look like.
+      const platform = platformWords();
       const event = await call("set_menu", {
         sections: buildMenu(commands),
+        ...(platform ? { platform } : {}),
       });
       if (!event) return;
       menuInstalled = true;
@@ -8673,7 +8876,10 @@
       </div>
       <details class="zoom-menu" bind:this={zoomMenu}>
         <summary title={describeFit(status.fit)}>
-          {percentOf(status.zoom)}%<span class="chevron" aria-hidden="true"></span>
+          {LANGUAGE_TEXT().shownZoom(percentOf(status.zoom))}<span
+            class="chevron"
+            aria-hidden="true"
+          ></span>
         </summary>
         <div class="zoom-options">
           {#each ["view.fitWidth", "view.fitPage", "view.fitHeight", "view.fitContent", "view.actualSize", "view.zoomIn", "view.zoomOut", "view.zoomTo"] as id (id)}

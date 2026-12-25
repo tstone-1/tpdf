@@ -89,7 +89,7 @@ ROWS = [
         "refuses an accel+Alt chord when the browser says the key was AltGr"),
     # --- commands.ts: positions in a title whose lower case is longer ----------------
     Mutation("commands: positions from the lower-cased title", "src/lib/commands.ts",
-        "  const hay = foldCase(title);",
+        "  const hay = foldForSearch(title, locale);",
         "  const hay = title.toLowerCase();",
         "answers positions in the title as written, where lower case would lengthen it"),
 ]

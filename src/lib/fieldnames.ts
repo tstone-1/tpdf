@@ -45,6 +45,18 @@ const TEXT = catalog({
     nameControl: "Der Name eines Felds darf kein Steuerzeichen enthalten",
     nameTooLong: "Der Name eines Felds hat höchstens 255 Zeichen",
   },
+  "tr-TR": {
+    choicesNeeded: "Seçenekler, noktalı virgülle ayrılmış: Evet; Hayır; Belki",
+    emptyChoice: "İki noktalı virgül arasında boş bir seçenek var",
+    tooManyChoices: (most) => `Açılır liste en çok ${most} seçenek sunar`,
+    choiceTooLong: (most) => `Bir seçenek en çok ${most} karakter olabilir`,
+    choiceControl: "Seçenek denetim karakteri içeremez",
+    choiceTwice: (choice) => `“${choice}” iki kez yazılmış`,
+    groupNeeded: "Bu düğmenin ait olduğu grubun adı, örneğin Ödeme",
+    namePeriod: "Alan adında nokta olamaz",
+    nameControl: "Alan adı denetim karakteri içeremez",
+    nameTooLong: "Alan adı en çok 255 karakter olabilir",
+  },
 });
 
 /**

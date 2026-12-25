@@ -10,9 +10,9 @@ use lopdf::{
 mod tests;
 
 // Standard wrapper emitted by the measured LibreOffice and Quartz exports.
-// Only bfchar and scalar bfrange blocks vary. Other wrappers, array targets,
-// inheritance and general multi-character mappings remain unsupported. CFF and
-// Identity-H admit only the exact sequences enumerated in ligatures.rs.
+// Only bfchar and bfrange blocks vary. Other wrappers, inheritance and general
+// multi-character mappings remain unsupported. CFF and Identity-H admit only
+// the exact sequences enumerated in ligatures.rs.
 const PREFIX: &[u8] = br"/CIDInit /ProcSet findresource begin
 12 dict begin begincmap
 /CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def
@@ -72,17 +72,37 @@ fn unicode_codes(
             if last < first || result.len() + usize::from(last - first) + 1 > 4096 {
                 return Err(invalid());
             }
-            let bytes = entry[stride - 1].as_str().map_err(|_| invalid())?;
-            if bytes.is_empty() || bytes.len() % 2 != 0 || bytes.len() > 6 {
-                return Err(invalid());
-            }
-            let units = bytes
-                .chunks_exact(2)
-                .map(|p| u16::from_be_bytes([p[0], p[1]]))
-                .collect::<Vec<_>>();
+            let units = |target: &Object| -> Result<Vec<u16>, String> {
+                let bytes = target.as_str().map_err(|_| invalid())?;
+                if bytes.is_empty() || bytes.len() % 2 != 0 || bytes.len() > 6 {
+                    return Err(invalid());
+                }
+                Ok(bytes
+                    .chunks_exact(2)
+                    .map(|p| u16::from_be_bytes([p[0], p[1]]))
+                    .collect())
+            };
+            // A range either counts up from one target or lists one for each of
+            // its codes (ISO 32000-1, 9.10.3), as Word does for neighbouring
+            // glyphs whose characters are not: g with a breve, I with a dot.
+            let listed = match &entry[stride - 1] {
+                Object::Array(targets) if stride == 3 => {
+                    if targets.len() != usize::from(last - first) + 1 {
+                        return Err(invalid());
+                    }
+                    Some(targets.iter().map(units).collect::<Result<Vec<_>, _>>()?)
+                }
+                _ => None,
+            };
+            let single = match &listed {
+                Some(_) => Vec::new(),
+                None => units(&entry[stride - 1])?,
+            };
             for code in first..=last {
-                let text = if stride == 3 {
-                    let [start] = units.as_slice() else {
+                let text = if let Some(listed) = &listed {
+                    String::from_utf16(&listed[usize::from(code - first)]).map_err(|_| invalid())?
+                } else if stride == 3 {
+                    let [start] = single.as_slice() else {
                         return Err(invalid());
                     };
                     let target = u32::from(*start) + u32::from(code - first);
@@ -91,7 +111,7 @@ fn unicode_codes(
                     }
                     char::from_u32(target).ok_or_else(invalid)?.to_string()
                 } else {
-                    String::from_utf16(&units).map_err(|_| invalid())?
+                    String::from_utf16(&single).map_err(|_| invalid())?
                 };
                 // A glyph may stand for up to three letters: a ligature (ff,
                 // fi, and Calibri's ft, st, Th). The encoder matches the
@@ -264,28 +284,31 @@ fn blocks_with_header(
 /// The metric slot each single-byte code is offered under, where it is offered.
 pub(super) type Slots = Box<[Option<u8>; 256]>;
 
+/// The characters of the codes with no slot (`parse_keeping`).
+pub(super) type Kept = Box<[Option<char>; 256]>;
+
 /// The strict form of [`parse_keeping`]: a map that names nothing outside the
 /// repertoire. The tests hold the repertoire to it.
 #[cfg(test)]
 pub(super) fn parse(stream: &Stream) -> Result<Box<[Option<u8>; 256]>, String> {
     let (codes, kept) = parse_keeping(stream)?;
-    if kept.contains(&true) {
+    if kept.iter().any(Option::is_some) {
         return Err(said!("unsupported or ambiguous single-byte character map"));
     }
     Ok(codes)
 }
 
 /// A symbolic TrueType subset's own map, as LibreOffice and Word write one:
-/// each code names the character its glyph shows. The second array marks the
-/// codes whose character is outside the repertoire this path writes (ASCII and
-/// the en dash): one character, not a control. Such a code is *kept*: it is
-/// never offered and never written, and the caller measures its glyph so that
-/// a run showing it stays read-only (`fonts::embedded`). Until 2026-10-06 one
+/// each code names the character its glyph shows. The second array holds the
+/// characters outside the slots this path has (ASCII and the en dash), by their
+/// codes: one character each, not a control. Such a code is *kept*: the caller
+/// measures its glyph, and either offers it with the font's other letters or
+/// keeps a run showing it read-only (`fonts::embedded`). Until 2026-10-06 one
 /// such code refused the whole map, so a bullet in a footer made every word
 /// set in that font read-only. A sequence, a surrogate and a control character
 /// are still refused, and so is a code named twice, kept or not.
-pub(super) fn parse_keeping(stream: &Stream) -> Result<(Slots, Box<[bool; 256]>), String> {
-    let mut kept = Box::new([false; 256]);
+pub(super) fn parse_keeping(stream: &Stream) -> Result<(Slots, Kept), String> {
+    let mut kept = Box::new([None; 256]);
     let codes = parse_single(stream, false, false, false, Some(&mut kept))?;
     Ok((codes, kept))
 }
@@ -318,9 +341,9 @@ fn parse_single(
     cff: bool,
     padded: bool,
     winansi: bool,
-    // Where to mark a code whose character is outside the repertoire, when the
-    // caller keeps such codes read-only (`parse_keeping`); `None` refuses them.
-    mut kept: Option<&mut [bool; 256]>,
+    // Where to put a character outside the repertoire, when the caller keeps
+    // the codes of such characters (`parse_keeping`); `None` refuses them.
+    mut kept: Option<&mut [Option<char>; 256]>,
 ) -> Result<Box<[Option<u8>; 256]>, String> {
     let ops = blocks_with_header(stream, false, padded, false)?;
     let invalid = || said!("unsupported or ambiguous single-byte character map");
@@ -400,18 +423,19 @@ fn parse_single(
                 return Err(invalid());
             }
             for code in first..=last {
-                let ch = super::super::character_slot(
-                    char::from_u32(u32::from(target) + u32::from(code - first))
-                        .ok_or_else(invalid)?,
-                );
+                let named = char::from_u32(u32::from(target) + u32::from(code - first))
+                    .ok_or_else(invalid)?;
+                let ch = super::super::character_slot(named);
                 // A code is named once, whether it is offered or kept.
                 let twice = result[code as usize].is_some()
-                    || kept.as_ref().is_some_and(|kept| kept[code as usize]);
-                if !written(u32::from(target) + u32::from(code - first)) {
+                    || kept
+                        .as_ref()
+                        .is_some_and(|kept| kept[code as usize].is_some());
+                if !written(u32::from(named)) {
                     let Some(kept) = kept.as_mut().filter(|_| !twice) else {
                         return Err(invalid());
                     };
-                    kept[code as usize] = true;
+                    kept[code as usize] = Some(named);
                     continue;
                 }
                 let ch = ch.ok_or_else(invalid)?;

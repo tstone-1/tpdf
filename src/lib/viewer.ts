@@ -264,6 +264,26 @@ const TEXT = catalog({
     comparisonReadFailed: (page: number) =>
       `Der Text auf Seite ${page} konnte nicht gelesen werden. Der Vergleich wurde abgebrochen.`,
   },
+  "tr-TR": {
+    noLinks: "Bu belgede bağlantı yok.",
+    noFurtherLinks: "İleride başka bağlantı yok.",
+    noEarlierLinks: "Geride başka bağlantı yok.",
+    nothingMarked: "Bu belgede hiçbir şey işaretlemediniz.",
+    noFurtherMarks: "İleride başka işaret yok.",
+    noEarlierMarks: "Geride başka işaret yok.",
+    pasteTooLarge: "Bu işaretler bu sayfaya birlikte sığmıyor.",
+    nothingToRecognise: "Bu sayfada tanınacak kayıtlı içerik yok.",
+    pageChanged: "Tanıma sırasında sayfa değişti. Yeniden deneyin.",
+    noWordsRecognised: "Bu sayfada sözcük tanınamadı.",
+    searchChanged: "Arama sonuçları değişti. Hiçbir şey işaretlenmedi.",
+    notMarked: "Seçimin tamamı okunamadı. İşaret eklenmedi.",
+    notCopied: "Seçili sayfaların bazı metinleri okunamadı, bu yüzden hiçbir şey kopyalanmadı.",
+    comparisonUnknown: (page) =>
+      `${page}. sayfadaki karakter kodlaması doğrulanamadı. Karşılaştırma durdu.`,
+    comparisonGuessed: (page) =>
+      `${page}. sayfada kodlaması tahmin edilen metin var. Karşılaştırma durdu.`,
+    comparisonReadFailed: (page) => `${page}. sayfanın metni okunamadı. Karşılaştırma durdu.`,
+  },
   "de-DE-formal": {
     nothingMarked: "Sie haben in diesem Dokument nichts markiert.",
     pageChanged: "Die Seite hat sich während der Texterkennung geändert. Versuchen Sie es erneut.",

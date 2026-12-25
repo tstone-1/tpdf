@@ -71,6 +71,12 @@ const TEXT = catalog({
     remove: (label: string) => `${label} aus dieser Liste entfernen`,
     open: (label: string) => `${label} öffnen`,
   },
+  "tr-TR": {
+    unopened: "açılamadı",
+    page: (n) => `sayfa ${n}`,
+    remove: (label) => `Bu listeden kaldır: ${label}`,
+    open: (label) => `Aç: ${label}`,
+  },
 });
 
 /** What a row says once its document has refused to open. */

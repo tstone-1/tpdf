@@ -29,6 +29,7 @@ import { placeholder } from "./panelrow";
 const TEXT = catalog({
   "en-US": { changes: "Changes" },
   "de-DE": { changes: "Änderungen" },
+  "tr-TR": { changes: "Değişiklikler" },
 });
 
 /** The wash behind removed words: the left page's paint, `REMOVED_FILL` in `viewer.ts`. */

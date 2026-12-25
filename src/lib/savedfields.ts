@@ -28,6 +28,10 @@ const TEXT = catalog({
     nameTaken: (name: string) => `„${name}“: Ein anderes Feld hat diesen Namen`,
     valueTaken: (value: string) => `Die Gruppe hat schon eine Schaltfläche mit dem Wert „${value}“`,
   },
+  "tr-TR": {
+    nameTaken: (name) => `\`${name}\`: başka bir alan bu adı taşıyor`,
+    valueTaken: (value) => `Grupta zaten \`${value}\` değerli bir düğme var`,
+  },
 });
 
 /**

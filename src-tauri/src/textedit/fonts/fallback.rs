@@ -1,4 +1,4 @@
-//! Bundled OFL fonts, embedded once per style. No system-font or filesystem access.
+//! Bundled OFL fonts, embedded as subsets. No system-font or filesystem access.
 //! Sources and byte digests are recorded in vendor/fonts/manifest.json.
 //!
 //! The same writer embeds a subset of an installed copy of a document's font
@@ -15,7 +15,9 @@ pub(in crate::textedit) struct Font {
     codes: BTreeMap<u16, String>,
     widths: BTreeMap<u16, f64>,
     glyphs: Vec<u8>,
-    subset: Option<Vec<u8>>,
+    /// The program embedded: always a subset, and empty only in what `measure`
+    /// answers, which embeds nothing.
+    subset: Vec<u8>,
     /// The bare CID-keyed CFF embedded for an installed font with CFF
     /// outlines, in place of `subset`, which stays what the journal keeps.
     compact: Option<Vec<u8>>,
@@ -65,45 +67,31 @@ pub(in crate::textedit) fn automatic(style: u8, text: &str) -> Result<u8, String
 const INSTALLED: u8 = 6;
 
 impl Font {
-    pub(in crate::textedit) fn new(
-        style: u8,
-        text: &str,
-    ) -> Result<(Self, super::Metrics), String> {
-        Self::bundled(style, text, style >= 4)
-    }
-
-    /// [`Font::new`], with the program always a subset: for text written once
-    /// across a document (`added.rs`), where the whole of Noto Sans would be
-    /// 431 KB for a page number.
+    /// A subset of a bundled font holding `text` and nothing else: the whole of
+    /// Noto Sans is 431 KB a style, which one changed word would add to a file.
     pub(in crate::textedit) fn subset(
         style: u8,
         text: &str,
     ) -> Result<(Self, super::Metrics), String> {
-        Self::bundled(style, text, true)
-    }
-
-    fn bundled(style: u8, text: &str, subset: bool) -> Result<(Self, super::Metrics), String> {
         let face = super::face(data(style), false).map_err(|e| said!("Bundled font: {e}"))?;
         let (mut font, metrics) = Self::measure(&face, style, text, false)?;
-        if subset {
-            font.program_key = font.glyphs.clone();
-            let (program, glyphs) = super::fallback_subset::build(data(style), &font.glyphs)
-                .map_err(|e| said!("Bundled font subset: {e}"))?;
-            // Revalidate the remapped outlines and advances, not just the text map.
-            let face = super::face(&program, false)?;
-            let (remapped, _) = super::unicode::Metrics::with_glyphs(
-                &face,
-                font.codes.clone(),
-                1000.,
-                &font.widths,
-                Some(&glyphs),
-            )?;
-            for line in text.split('\n') {
-                remapped.replacement(line, 12., 0., 0.)?;
-            }
-            font.subset = Some(program);
-            font.glyphs = glyphs;
+        font.program_key = font.glyphs.clone();
+        let (program, glyphs) = super::fallback_subset::build(data(style), &font.glyphs)
+            .map_err(|e| said!("Bundled font subset: {e}"))?;
+        // Revalidate the remapped outlines and advances, not just the text map.
+        let face = super::face(&program, false)?;
+        let (remapped, _) = super::unicode::Metrics::with_glyphs(
+            &face,
+            font.codes.clone(),
+            1000.,
+            &font.widths,
+            Some(&glyphs),
+        )?;
+        for line in text.split('\n') {
+            remapped.replacement(line, 12., 0., 0.)?;
         }
+        font.subset = program;
+        font.glyphs = glyphs;
         Ok((font, metrics))
     }
 
@@ -156,7 +144,7 @@ impl Font {
         }
         font.installed = Some(name.to_owned());
         font.program_key = Sha256::digest(&program).to_vec();
-        font.subset = Some(program);
+        font.subset = program;
         Ok((font, metrics))
     }
 
@@ -181,7 +169,7 @@ impl Font {
             codes: BTreeMap::new(),
             widths: BTreeMap::new(),
             glyphs: vec![0, 0],
-            subset: None,
+            subset: Vec::new(),
             compact: None,
             program_key: Vec::new(),
         };
@@ -235,7 +223,7 @@ impl Font {
         doc: &mut Document,
         programs: &mut Programs,
     ) -> Result<ObjectId, String> {
-        let bytes = self.subset.as_deref().unwrap_or_else(|| data(self.style));
+        let bytes = self.subset.as_slice();
         let program = *programs
             .entry((self.style, self.program_key.clone()))
             .or_insert_with(|| {
@@ -250,19 +238,18 @@ impl Font {
                     ),
                 })
             });
-        let mut name = self
+        let name = self
             .installed
             .clone()
             .unwrap_or_else(|| label(self.style).replace(' ', ""));
-        if self.subset.is_some() {
+        let tag: String = {
             use sha2::{Digest, Sha256};
-            let hash = Sha256::digest(bytes);
-            let tag: String = hash[..6]
+            Sha256::digest(bytes)[..6]
                 .iter()
                 .map(|b| char::from(b'A' + b % 26))
-                .collect();
-            name = format!("{tag}+{name}");
-        }
+                .collect()
+        };
+        let name = format!("{tag}+{name}");
         let face = if self.installed.is_some() {
             super::installed_face(bytes)?
         } else {

@@ -28,6 +28,12 @@ const TEXT = catalog({
         ? " Ein Textstück fehlt in der Kopie: tpdf konnte nicht feststellen, ob es vollständig sichtbar war."
         : ` ${count} Textstücke fehlen in der Kopie: tpdf konnte nicht feststellen, ob alle vollständig sichtbar waren.`,
   },
+  "tr-TR": {
+    pageCopied: (page) =>
+      `${page}. sayfa PowerPoint için kopyalandı. Oraya yapıştırın; şekilleri ve metni düzenlemek için “Grubu çöz” komutunu seçin.`,
+    leftOut: (count) =>
+      ` ${count} metin parçası dışarıda bırakıldı: tpdf tamamının görünür olduğunu doğrulayamadı.`,
+  },
   "de-DE-formal": {
     pageCopied: (page: number) =>
       `Seite ${page} für PowerPoint kopiert. Fügen Sie sie dort ein und wählen Sie „Gruppierung aufheben“, um Formen und Text zu bearbeiten.`,

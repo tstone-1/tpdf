@@ -1505,7 +1505,25 @@ fn textedit_symbolic_codes_keep_a_character_they_cannot_write_read_only() {
         offered(&bulleted("0042").0).unwrap(),
         ["SYNTHETIC FIRST", "SYNTHETICBSECOND"]
     );
-    for target in ["2022", "00e4", "f0b7"] {
+    // A letter with no metric slot is a letter too, and can be written.
+    for target in ["00e4", "011f", "0394"] {
+        let letter = u32::from_str_radix(target, 16).unwrap();
+        let letter = char::from_u32(letter).unwrap();
+        let (mut doc, font, program) = bulleted(target);
+        let second = format!("SYNTHETIC{letter}SECOND");
+        assert_eq!(offered(&doc).unwrap(), ["SYNTHETIC FIRST", &*second]);
+        let before = doc.objects.clone();
+        let edited = format!("{letter}EDITE{letter}");
+        let update = change(&doc, &edited);
+        textedit::write(&mut doc, &[update]).unwrap();
+        assert_eq!(offered(&doc).unwrap(), [&*edited, &*second]);
+        assert_eq!(doc.objects[&font], before[&font]);
+        assert_eq!(doc.objects[&program], before[&program]);
+        // Not by the letter its glyph draws.
+        let update = change(&doc, "B");
+        assert!(textedit::write(&mut doc, &[update]).is_err());
+    }
+    for target in ["2022", "2192", "f0b7"] {
         let (mut doc, font, program) = bulleted(target);
         assert_eq!(offered(&doc).unwrap(), ["SYNTHETIC FIRST"], "{target}");
         let before = doc.objects.clone();

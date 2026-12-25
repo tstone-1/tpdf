@@ -150,7 +150,8 @@ export function nextStop(zoom: number, direction: 1 | -1): number | null {
  * 5000 has made a mistake, and silently going to 1600% hides it.
  */
 export function parseZoomPercent(raw: string): number | null {
-  const trimmed = raw.trim().replace(/\s*%$/, "");
+  // Turkish writes the sign first, "%150", so it is taken at either end.
+  const trimmed = raw.trim().replace(/\s*%$/, "").replace(/^%\s*/, "");
   // Deliberately not `Number()`, which accepts `1e3`, `0x10`, `Infinity` and
   // the empty string. A zoom is a plain decimal number and nothing else.
   if (!/^[0-9]+(\.[0-9]+)?$/.test(trimmed)) return null;
@@ -183,6 +184,13 @@ const TEXT = catalog({
     height: "Seitenhöhe",
     content: "Inhalt einpassen",
     fixed: "Fester Zoom",
+  },
+  "tr-TR": {
+    width: "Genişliğe sığdır",
+    page: "Sayfayı sığdır",
+    height: "Yüksekliğe sığdır",
+    content: "İçeriğe sığdır",
+    fixed: "Sabit yakınlaştırma",
   },
 });
 

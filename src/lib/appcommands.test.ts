@@ -831,6 +831,7 @@ describe("the commands a document is needed for", () => {
       "app.language.en-GB",
       "app.language.de-DE",
       "app.language.de-DE-formal",
+      "app.language.tr-TR",
       "file.open",
       // It begins with pictures, not with a document.
       "file.fromPictures",

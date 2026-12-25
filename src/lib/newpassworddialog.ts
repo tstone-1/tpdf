@@ -31,6 +31,13 @@ const TEXT = catalog({
     chooseWhere: "Speicherort wählen...",
     heading: (name: string) => `Passwort für eine Kopie von ${name}`,
   },
+  "tr-TR": {
+    newPassword: "Yeni parola",
+    again: "Yeni parola, tekrar",
+    cancel: "Vazgeç",
+    chooseWhere: "Kaydedilecek yeri seç...",
+    heading: (name) => `Kopya için parola: ${name}`,
+  },
 });
 
 /** Class on the backdrop, so the check harness can find it. */

@@ -70,6 +70,12 @@ const TEXT = catalog({
     marks: "Markierungen",
     nothingMarked: "Du hast in diesem Dokument nichts markiert.",
   },
+  "tr-TR": {
+    lost: (count) => `${count} işaret hiçbir sayfada değil.`,
+    noNote: "Not yok",
+    marks: "İşaretler",
+    nothingMarked: "Bu belgede hiçbir şey işaretlemediniz.",
+  },
   "de-DE-formal": {
     nothingMarked: "Sie haben in diesem Dokument nichts markiert.",
   },

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   catalog,
   chosenLocale,
+  foldForSearch,
   message,
   readLanguageChoice,
   resolveUiLocale,
@@ -25,6 +26,10 @@ describe("UI language preferences", () => {
     [["de-AT"], "de-DE"],
     [["fr-FR", "de-CH", "en-GB"], "de-DE"],
     [["fr-FR", "it-IT"], "en-US"],
+    [["tr-TR", "en-US"], "tr-TR"],
+    [["tr"], "tr-TR"],
+    [["fr-FR", "tr-CY", "de-DE"], "tr-TR"],
+    [["en-US", "tr-TR"], "en-US"],
     [[], "en-US"],
   ] as const)("resolves %j to %s", (preferences, expected) => {
     expect(resolveUiLocale(preferences)).toBe(expected);
@@ -111,6 +116,39 @@ describe("UI language preferences", () => {
   });
 });
 
+describe("the Turkish window", () => {
+  const actions = {
+    sides: () => ({ split: false, focused: "left" as const, others: [] }),
+    syncScrolling: () => false,
+    pendingImport: () => null,
+  } as unknown as AppActions;
+
+  it("titles every command in Turkish, under the same ids", () => {
+    const turkish = new CommandRegistry();
+    registerAppCommands(turkish, actions, "tr-TR");
+    const american = new CommandRegistry();
+    registerAppCommands(american, actions, "en-US");
+    expect(turkish.all().map((command) => command.id)).toEqual(
+      american.all().map((command) => command.id),
+    );
+    expect(turkish.find("file.save")?.title).toBe("Kaydet");
+    expect(turkish.find("app.language.tr-TR")?.title).toBe("Dil: Türkçe");
+    const same = turkish
+      .all()
+      .filter((command) => command.title === american.find(command.id)?.title)
+      .map((command) => `${command.id}: ${command.title}`);
+    expect(turkish.all().length).toBeGreaterThan(150);
+    expect(same).toEqual([]);
+  });
+
+  it("folds the four i's and the accented letters, and only in Turkish", () => {
+    expect(foldForSearch("KARŞILAŞTIR İIıi", "tr-TR")).toBe("karsilastir iiii");
+    expect(foldForSearch("Öffnen İ", "de-DE")).toBe("öffnen İ");
+    expect(foldForSearch("Größe", "en-US")).toBe("größe");
+    expect(foldForSearch("İĞÜŞÖÇ", "tr-TR")).toHaveLength(6);
+  });
+});
+
 describe("the reader's choice of language", () => {
   const store = (kept: string | null, throws = false) => {
     const written: string[] = [];
@@ -133,6 +171,7 @@ describe("the reader's choice of language", () => {
     expect(readLanguageChoice(store("de-DE").storage)).toBe("de-DE");
     expect(readLanguageChoice(store("en-GB").storage)).toBe("en-GB");
     expect(readLanguageChoice(store("de-DE-formal").storage)).toBe("de-DE-formal");
+    expect(readLanguageChoice(store("tr-TR").storage)).toBe("tr-TR");
     expect(readLanguageChoice(store("fr-FR").storage)).toBe("system");
     expect(readLanguageChoice(store(null).storage)).toBe("system");
     expect(readLanguageChoice(store("de-DE", true).storage)).toBe("system");
@@ -150,6 +189,8 @@ describe("the reader's choice of language", () => {
     expect(chosenLocale("en-US", ["de-DE"])).toBe("en-US");
     expect(chosenLocale("system", ["de-DE"])).toBe("de-DE");
     expect(chosenLocale("de-DE-formal", ["en-US"])).toBe("de-DE-formal");
+    expect(chosenLocale("tr-TR", ["de-DE"])).toBe("tr-TR");
+    expect(chosenLocale("system", ["tr-TR"])).toBe("tr-TR");
   });
 
   it("gives a German system du, which is how the German window has spoken since it was added", () => {
@@ -167,6 +208,7 @@ describe("a module's own catalog", () => {
     "en-GB": { colour: "Colour" },
     "de-DE": { saved: "Gespeichert", pages: (n: number) => `${n} Seiten`, colour: "Farbe" },
     "de-DE-formal": { saved: "Von Ihnen gespeichert" },
+    "tr-TR": { saved: "Kaydedildi", pages: (n: number) => `${n} sayfa`, colour: "Renk" },
   });
 
   it("answers in the locale asked for, and in the process's own by default", () => {
@@ -179,6 +221,16 @@ describe("a module's own catalog", () => {
     expect(TEXT("de-DE-formal").saved).toBe("Von Ihnen gespeichert");
     expect(TEXT("de-DE-formal").pages(2)).toBe("2 Seiten");
     expect(TEXT("de-DE").saved).toBe("Gespeichert");
+    expect(TEXT("tr-TR").pages(2)).toBe("2 sayfa");
+  });
+
+  it("refuses a Turkish half with a key missing", () => {
+    catalog({
+      "en-US": { saved: "Saved", closed: "Closed" },
+      "de-DE": { saved: "Gespeichert", closed: "Geschlossen" },
+      // @ts-expect-error "closed" is missing, and the type says so.
+      "tr-TR": { saved: "Kaydedildi" },
+    });
   });
 
   it("refuses a German half with a key missing", () => {
@@ -186,6 +238,7 @@ describe("a module's own catalog", () => {
       "en-US": { saved: "Saved", closed: "Closed" },
       // @ts-expect-error "closed" is missing, and the type says so.
       "de-DE": { saved: "Gespeichert" },
+      "tr-TR": { saved: "Kaydedildi", closed: "Kapatıldı" },
     });
   });
 
@@ -194,6 +247,7 @@ describe("a module's own catalog", () => {
       "en-US": { pages: (n: number) => `${n} pages` },
       // @ts-expect-error a string where the American message takes a count.
       "de-DE": { pages: "Seiten" },
+      "tr-TR": { pages: (n: number) => `${n} sayfa` },
     });
   });
 });

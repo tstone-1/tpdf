@@ -23,7 +23,7 @@
  * needs it is handed the handles in that order.
  */
 
-import { catalog } from "./i18n";
+import { catalog, foldForSearch } from "./i18n";
 
 export type Side = "left" | "right";
 /** One of the window's two page areas, in the order they were built. */
@@ -293,8 +293,8 @@ export function pickPartner(
   names: readonly string[],
 ): { index: number } | { problem: string } {
   const spelling = raw.trim();
-  const typed = spelling.toLowerCase();
-  const lower = names.map((name) => name.toLowerCase());
+  const typed = foldForSearch(spelling);
+  const lower = names.map((name) => foldForSearch(name));
   const text = TEXT();
   if (names.length === 0) return { problem: text.noOther };
   if (typed === "") {
@@ -337,6 +337,13 @@ const TEXT = catalog({
     noneMatch: "Kein anderes geöffnetes Dokument hat das im Namen",
     manyMatch: (count: number) => `${count} geöffnete Dokumente passen. Gib mehr vom Namen ein`,
     andMore: (shown: string, more: number) => `${shown} und ${more} weitere`,
+  },
+  "tr-TR": {
+    noOther: "Başka açık belge yok",
+    typeName: "Bir belge adının bir bölümünü yazın",
+    noneMatch: "Açık diğer belgelerin hiçbirinin adında bu yok",
+    manyMatch: (count) => `${count} açık belge eşleşiyor. Adı biraz daha yazın`,
+    andMore: (shown, more) => `${shown} ve ${more} tane daha`,
   },
   "de-DE-formal": {
     typeName: "Geben Sie einen Teil des Dokumentnamens ein",

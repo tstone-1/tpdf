@@ -276,13 +276,112 @@ export const GERMAN_KEYWORDS: Record<string, readonly string[]> = {
 };
 
 /**
+ * The Turkish words a reader types for a command when they are not in its
+ * Turkish title, under the same rules as {@link GERMAN_KEYWORDS}. Accents are
+ * written properly here; the palette folds them, so they can be typed without.
+ */
+export const TURKISH_KEYWORDS: Record<string, readonly string[]> = {
+  "file.mergeDocuments": ["ekleştir", "bir araya getir", "kombine et"],
+  "file.splitDocument": ["böl", "parçala", "ayır"],
+  "file.extractPages": ["sayfaları dışa aktar", "sayfaları çıkar"],
+  "file.compress": ["sıkıştır", "boyut küçült", "dosya boyutu", "optimize et"],
+  "file.recogniseText": ["aranabilir", "tarama", "karakter tanıma"],
+  "file.recognisePage": ["eksik sözcük", "karakter tanıma"],
+  "file.protect": ["şifrele", "şifre", "koruma", "kilitle", "güvenlik"],
+  "file.unprotect": ["şifre kaldır", "parolayı kaldır", "kilidini aç"],
+  "file.signDocument": ["sertifika", "dijital imza", "elektronik imza", "zaman damgası"],
+  "file.addCertificateFile": ["içe aktar", "imza anahtarı", "dijital kimlik"],
+  "file.findHiddenText": ["gizli", "saklı"],
+  "file.compareWith": ["farklar", "değişiklikler", "sürümler"],
+  "file.addPageNumbers": ["numaralandır", "üst bilgi", "alt bilgi"],
+  "file.addWatermark": ["taslak", "gizlidir", "arka plan yazısı"],
+  "file.fromPictures": ["fotoğraf", "dönüştür", "tarama"],
+  "file.properties": ["üst veri", "bilgi", "yazar"],
+  "file.saveCopy": ["farklı kaydet", "dışa aktar"],
+  "file.reload": ["tazele", "eski haline döndür"],
+  "file.print": ["yazıcı", "baskı", "çıktı al"],
+  "file.open": ["dosya aç"],
+  "edit.redactRegion": ["karart", "sansürle", "metni sil", "kapat", "karalama"],
+  "find.open": ["ara"],
+  "edit.redactSelection": ["sansürle"],
+  "edit.addSignature": ["paraf", "el yazısı"],
+  "edit.addComment": ["not ekle", "yapışkan not", "açıklama"],
+  "edit.highlightSelection": ["işaretle", "fosforlu kalem"],
+  "edit.strikeoutSelection": ["karala"],
+  "edit.squigglySelection": ["dalga"],
+  "edit.addTextBox": ["yaz", "yazı ekle", "daktilo"],
+  "edit.editText": ["yazıyı değiştir", "düzelt"],
+  "edit.fillForm": ["formu yanıtla"],
+  "edit.addCheckbox": ["işaret kutusu", "tik kutusu"],
+  "edit.addDropdown": ["açılır kutu"],
+  "edit.addRadio": ["radyo düğmesi"],
+  "edit.rotatePageClockwise": ["çevir"],
+  "edit.rotatePageCounterClockwise": ["çevir"],
+  "edit.deletePage": ["sayfayı kaldır"],
+  "edit.movePageUp": ["yeniden sırala", "düzenle"],
+  "edit.movePageDown": ["yeniden sırala", "düzenle"],
+  "edit.reversePages": ["tersten", "yeniden sırala"],
+  "edit.insertBlankPage": ["yeni sayfa"],
+  "edit.insertPages": ["sayfa al", "sayfaları içe aktar"],
+  "edit.cropToDrag": ["kes", "budamak"],
+  "edit.cropToContent": ["kenar boşlukları"],
+  "edit.draw": ["mürekkep"],
+  "edit.drawBox": ["dikdörtgen", "kare", "şekil"],
+  "edit.drawEllipse": ["daire", "yuvarlak", "oval", "şekil"],
+  "edit.drawLine": ["düz", "şekil"],
+  "edit.drawArrow": ["şekil"],
+  "edit.drawPolygon": ["üçgen", "şekil"],
+  "edit.drawPolyline": ["yol", "zikzak", "şekil"],
+  "edit.addLink": ["köprü", "link", "url"],
+  "edit.addPicture": ["fotoğraf", "logo", "görsel ekle"],
+  "edit.pastePicture": ["ekran görüntüsü", "görsel yapıştır"],
+  "edit.copyRegionAsPicture": ["ekran görüntüsü", "png"],
+  "edit.copyGraphic": ["logo", "çizim kopyala", "saydam", "png"],
+  "view.measure": ["cetvel", "uzunluk", "boyut"],
+  "view.measureScale": ["cetvel", "kalibre et"],
+  "view.measureClear": ["cetvel", "ölçümleri sil"],
+  "file.saveRegionAsPicture": ["ekran görüntüsü", "png", "dışa aktar"],
+  "file.saveGraphic": ["logo", "çizim", "svg", "png", "jpeg"],
+  "file.saveAttachment": ["gömülü", "eki çıkar"],
+  "edit.erase": ["silgi"],
+  "edit.removeMark": ["işareti kaldır"],
+  "edit.copyMark": ["pano"],
+  "edit.cutMark": ["pano"],
+  "edit.pasteMark": ["pano"],
+  "edit.removeRedaction": ["karartmayı sil"],
+  "view.invertPages": ["koyu mod", "karanlık", "gece modu"],
+  "view.singlePage": ["tek sayfa", "tek sütun"],
+  "view.facing": ["iki sayfa", "çift sayfa"],
+  "view.book": ["kitap görünümü", "iki sayfa"],
+  "view.rightToLeft": ["manga"],
+  "view.wheelPages": ["fare tekerleği"],
+  "view.pageAtATime": ["tek sayfa görünümü", "sürekli olmayan"],
+  "view.fullScreen": ["ekranı kapla"],
+  "view.outlineExpandAll": ["tümünü genişlet"],
+  "view.outlineCollapseAll": ["tümünü daralt"],
+  "view.outlineToCurrent": ["neredeyim"],
+  "nav.addFavourite": ["yer imi", "favori", "sayfayı hatırla"],
+  "nav.removeFavourite": ["favori"],
+  "nav.nextFavourite": ["favori", "yer imi"],
+  "view.presentation": ["slayt gösterisi", "sunum modu"],
+  "view.showOutline": ["içindekiler", "yer imleri", "ana hat"],
+  "view.showThumbnails": ["sayfa önizlemeleri"],
+  "view.sideBySide": ["bölünmüş görünüm"],
+  "nav.goToPage": ["atla", "sayfa numarası"],
+  "app.installCommandLineTool": ["terminal", "komut istemi", "konsol", "cli"],
+  "app.enableExplorerIntegration": ["önizleme bölmesi"],
+  "app.checkForUpdates": ["yükseltme", "sürüm"],
+  "app.about": ["sürüm", "lisans"],
+};
+
+/**
  * Gives each registered command its keywords.
  *
  * As a getter and not a value, because a title can be one: "Move tab to right
  * side" is worded from where the tab is when it is asked for, and reading every
  * title here, once, would read it before there is a window to ask.
  *
- * In German, a command also carries its German keywords and its American
+ * In German and Turkish, a command also carries that language's keywords and its American
  * title, which `english` reads, so that English typing still finds it. The
  * English spellings are derived from that title, not from the German one.
  */
@@ -291,12 +390,13 @@ export function attachKeywords(
   locale: UiLocale = UI_LOCALE,
   english?: (id: string) => string | undefined,
 ): void {
-  const german = isGerman(locale);
+  const translated = isGerman(locale)
+    ? GERMAN_KEYWORDS
+    : locale === "tr-TR"
+      ? TURKISH_KEYWORDS
+      : {};
   for (const command of registry.all()) {
-    const named = [
-      ...(KEYWORDS[command.id] ?? []),
-      ...(german ? (GERMAN_KEYWORDS[command.id] ?? []) : []),
-    ];
+    const named = [...(KEYWORDS[command.id] ?? []), ...(translated[command.id] ?? [])];
     Object.defineProperty(command, "keywords", {
       get: () => {
         if (!english) return [...named, ...respelled(command.title)];

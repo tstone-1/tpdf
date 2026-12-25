@@ -62,6 +62,24 @@ const TEXT = catalog({
     pagesHint: "Leer lassen für alle Seiten, oder 2-10 oder 1,3,5 eingeben.",
     cancel: "Abbrechen",
   },
+  "tr-TR": {
+    numbersTitle: "Sayfa numaralı kopya kaydet",
+    numbersIntro:
+      "{page} geçerli sayfa numarası, {pages} basılan son numaradır. Üst ya da alt bilgi için çevresine sözcük ekleyin.",
+    firstNumber: "İlk numara",
+    watermarkTitle: "Filigranlı kopya kaydet",
+    watermarkIntro: "Metin her sayfaya, üzerindekilerin üstüne eğik ve yarı saydam yazılır.",
+    opacityPercent: "Opaklık, yüzde",
+    chooseWhere: "Kaydedilecek yeri seç...",
+    text: "Metin",
+    position: "Konum",
+    sizePoints: "Boyut, punto",
+    placing: "Yerleşim",
+    pages: "Sayfalar",
+    everyPage: "Her sayfa",
+    pagesHint: "Her sayfa için boş bırakın ya da 2-10 veya 1,3,5 yazın.",
+    cancel: "Vazgeç",
+  },
   "de-DE-formal": {
     numbersIntro:
       "{page} ist die aktuelle Seitenzahl und {pages} die letzte gedruckte Seitenzahl. Ergänzen Sie Wörter darum herum für eine Kopf- oder Fußzeile.",

@@ -67,6 +67,29 @@ const TEXT = catalog({
     fewPapers: (pages: string, first: string, last: string) => `${pages}: ${first} und ${last}`,
     mixedPapers: (pages: string) => `${pages} in gemischten Größen`,
   },
+  "tr-TR": {
+    notARange: (typed) => `“${typed}” bir sayfa ya da sayfa aralığı değil.`,
+    outside: (page, count) =>
+      count === 1
+        ? `Bu işte 1 sayfa var; ${page} yok.`
+        : `Bu işte 1 - ${count} arası sayfalar var; ${page} yok.`,
+    backwards: (typed) => `“${typed}” geriye doğru gidiyor.`,
+    tooManyPages: "Bir yazdırma işi en çok 100.000 sayfa seçebilir.",
+    noCurrent: "Bu işte geçerli sayfa yok.",
+    noOdd: "Bu sayfaların hiçbirinin numarası tek değil.",
+    noEven: "Bu sayfaların hiçbirinin numarası çift değil.",
+    sheets: (sheets, pages, copies) =>
+      `${sheets} yaprak kâğıt` +
+      (pages === sheets ? "" : ` (${pages} sayfa)`) +
+      (copies > 1 ? `, ${copies} kopya` : ""),
+    landscape: (paper) => `${paper} yatay`,
+    millimetres: (width, height) => `${width} x ${height} mm`,
+    pages: (count) => `${count} sayfa`,
+    onePaper: (pages, paper) => `${pages}, ${paper}`,
+    allOnePaper: (pages, paper) => `${pages}, tümü ${paper}`,
+    fewPapers: (pages, first, last) => `${pages}: ${first} ve ${last}`,
+    mixedPapers: (pages) => `${pages}, karışık boyutlarda`,
+  },
 });
 
 /** The pages-to-a-sheet a reader can choose. `print_layout::PER_SHEET`. */

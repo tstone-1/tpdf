@@ -79,6 +79,22 @@ fn fallback_embeds_new_characters_and_reopens_for_another_edit() {
 }
 
 #[test]
+fn a_bundled_latin_font_is_embedded_as_the_letters_used() {
+    let mut doc = tests::with_content(b"BT /F1 12 Tf 40 180 Td (TITLE) Tj ET");
+    let size = |doc: &Document| {
+        let mut bytes = Vec::new();
+        doc.clone().save_to(&mut bytes).unwrap();
+        bytes.len()
+    };
+    let before = size(&doc);
+    let change = edit(&doc, "Şifre değişti", 200., 20., false);
+    write(&mut doc, std::slice::from_ref(&change)).unwrap();
+    assert_eq!(scan(&doc, 0).unwrap().runs[0].text, "Şifre değişti");
+    let grown = size(&doc) - before;
+    assert!(grown < 40_000, "the whole font is 431 KB: {grown}");
+}
+
+#[test]
 fn cjk_fallback_subsets_and_reopens_with_new_characters() {
     for chosen in [
         EditFont::Auto,

@@ -197,6 +197,13 @@ const TEXT = catalog({
     credentials:
       "Eine Adresse, die einen Benutzernamen oder ein Passwort enthält, wird nicht angefragt.",
   },
+  "tr-TR": {
+    empty: "Zaman damgası sunucusunun adresini yazın.",
+    tooLong: "Bu adres çok uzun.",
+    notAddress: "Bu bir adres değil: http:// ya da https:// ile başlamalı.",
+    scheme: "tpdf zaman damgası sunucularına yalnız http:// ya da https:// üzerinden sorar.",
+    credentials: "İçinde kullanıcı adı ya da parola olan adrese istek gönderilmez.",
+  },
   "de-DE-formal": {
     empty: "Geben Sie die Adresse des Zeitstempeldienstes ein.",
   },

@@ -432,6 +432,21 @@ const TEXT = catalog({
     capped: (total: number, shown: number) =>
       `${trefferOf(total)}, die ersten ${shown} werden angezeigt`,
   },
+  "tr-TR": {
+    noTextScanned: "metin yok: taranmış sayfalar",
+    noTextYet: "henüz metin yok",
+    searchResults: "Arama sonuçları",
+    typeToSearch: "Aramak için bul alanına yazın.",
+    searching: "Aranıyor…",
+    stillSearching: (total) => `${total} eşleşme, arama sürüyor…`,
+    unread: (total, unread) =>
+      `${total === 0 ? "Eşleşme yok" : `${total} eşleşme`}. ${unread} sayfa aranamadı: okunamadı.`,
+    unsearchable: (total, pages) =>
+      `${total === 0 ? "Eşleşme yok" : `${total} eşleşme`}. ${pages} sayfa aranamadı — oradaki metin okunabilir karakter olarak saklanmamış.`,
+    noMatches: "Eşleşme yok.",
+    count: (total) => `${total} eşleşme`,
+    capped: (total, shown) => `${total} eşleşme, ilk ${shown} tanesi gösteriliyor`,
+  },
   "de-DE-formal": {
     typeToSearch: "Geben Sie einen Suchbegriff in das Suchfeld ein.",
   },

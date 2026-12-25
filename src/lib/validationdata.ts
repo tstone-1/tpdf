@@ -118,6 +118,27 @@ const TEXT = catalog({
     cancel: "Abbrechen",
     add: "Hinzufügen…",
   },
+  "tr-TR": {
+    unsaved:
+      "Önce değişiklikleri kaydedin: doğrulama verisi dosyanın diskteki haline eklenir ve bu belgede henüz dosyada olmayan düzenlemeler var.",
+    waiting: "Sertifika kuruluşlarına ve zaman damgası sunucusuna soruluyor, kopya yazılıyor...",
+    incomplete:
+      "Bazı imza alanları okunamadı, bu yüzden her imza için doğrulama verisi eklenemiyor.",
+    nothingSigned: "Bu belgede imza yok, yani uzun süreli doğrulama verisi eklenecek bir şey yok.",
+    help:
+      "tpdf, imzaların sertifikalarında adı geçen sertifika kuruluşlarına bu sertifikaların iptal edilip edilmediğini sorar, yanıtlarını " +
+      "belgeye ekler ve seçtiğiniz zaman damgası sunucusundan bütün için bir zaman damgası ister. Sertifika kuruluşlarına sertifikaların " +
+      "seri numaraları, zaman damgası sunucusuna bir özet gönderilir — belgeden hiçbir şey gönderilmez. Sonuç yeni bir dosya olarak " +
+      "kaydedilir; asıl dosya değişmez. Belgedeki her imza kapsanır, yoksa hiçbir şey yazılmaz. İlgili sertifikalar hâlâ geçerliyken " +
+      "işe yarar: biri süresini doldurunca kuruluşu artık onun için yanıt vermez.",
+    choose: "Sorulacak zaman damgası sunucusunu seçin.",
+    title: "Uzun süreli doğrulama verisi ekle",
+    authority: "Zaman damgası sunucusu",
+    another: "Başka bir sunucu…",
+    address: "Zaman damgası sunucusunun adresi",
+    cancel: "Vazgeç",
+    add: "Ekle…",
+  },
   "de-DE-formal": {
     unsaved:
       "Speichern Sie zuerst Ihre Änderungen: Die Validierungsdaten werden der Datei so hinzugefügt, " +

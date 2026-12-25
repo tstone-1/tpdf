@@ -58,6 +58,22 @@ fn font_for(faces: &[Face<'_>; 2], ch: char) -> Option<usize> {
 /// Horizontal advance and painted bounds in ems, measured from the baseline.
 pub(crate) type GlyphMetrics = (f64, Option<[f64; 4]>);
 
+/// The bundled faces' advances, for breaking lines before any subset is made.
+pub(crate) struct Ruler([Face<'static>; 2]);
+
+impl Ruler {
+    pub(crate) fn new() -> Result<Self, String> {
+        Ok(Self(faces()?))
+    }
+
+    /// A character's advance in thousandths of an em, in the face that sets it.
+    pub(crate) fn advance(&self, ch: char) -> Option<f64> {
+        let face = &self.0[font_for(&self.0, ch)?];
+        let advance = face.glyph_hor_advance(face.glyph_index(ch)?)?;
+        Some(f64::from(advance) * 1000. / f64::from(face.units_per_em()))
+    }
+}
+
 impl AddedFont {
     /// Each glyph's advance and ink bounds relative to its baseline, in ems.
     pub(crate) fn glyph_metrics(&self, text: &str) -> Result<Vec<GlyphMetrics>, String> {

@@ -23,6 +23,16 @@
 	  mechanism is how the `RunEvent::Opened` crash in AGENTS.md surfaced a day
 	  late, in a dialog, rather than at the time.
 	-->
+	<!--
+	  The languages the window speaks, so that macOS words its own open and save
+	  panels in the reader's language too.
+	-->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+		<string>tr</string>
+	</array>
 	<key>NSQuitAlwaysKeepsWindows</key>
 	<false/>
 </dict>

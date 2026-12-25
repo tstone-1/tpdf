@@ -53,6 +53,12 @@ const TEXT = catalog({
     cancel: "Abbrechen",
     unlock: "Entsperren",
   },
+  "tr-TR": {
+    dialog: "Parola gerekli",
+    password: "Parola",
+    cancel: "Vazgeç",
+    unlock: "Kilidi aç",
+  },
 });
 
 /** Class on the backdrop, so the check harness can find it. */

@@ -2014,11 +2014,11 @@ box (0.1 to 14,400 points per axis), font size (1 to 512 points), and at most 12
 wrapped lines. Four bundled OFL Noto Sans styles and regular/bold Noto Sans CJK SC
 provide fallback glyphs without filesystem access. An installed copy of a document's own
 font can come before them since 2026-09-30; the worker still opens no file, and §T6.26
-has what crosses the boundary instead. Of the bundled programs only the CJK ones pass
-through the subsetter; an installed copy, TrueType or CFF, does too (§T6.26). Saved subsets
-retain embedding rights and
-must satisfy the existing embedded-font bounds. CJK programs are shared by style
-and glyph set, and Latin programs by style; bounded
+has what crosses the boundary instead. Every bundled program passes through the
+subsetter (the Latin ones since 2026-12-25), and so does an installed copy, TrueType or
+CFF (§T6.26). Saved subsets retain embedding rights and
+must satisfy the existing embedded-font bounds. Programs are shared by style
+and glyph set; bounded
 CIDToGIDMap streams map validated glyphs and ToUnicode streams are capped at
 128 KiB. Layout restores the authored font, spacing, line matrix and cursor,
 retains clipping, and refuses page overflow and new collisions with other text.

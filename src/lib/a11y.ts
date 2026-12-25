@@ -71,6 +71,13 @@ const TEXT = catalog({
       "Der Text dieser Seite kann nicht gelesen werden. Das Dokument gibt nicht an, was seine Zeichen bedeuten.",
     noText: "Diese Seite enthält keinen extrahierbaren Text.",
   },
+  "tr-TR": {
+    documentText: "Belge metni",
+    pageOf: (page, of) => `Sayfa ${page} / ${of}`,
+    unreadable:
+      "Bu sayfanın metni okunamıyor. Belge, karakterlerinin ne anlama geldiğini belirtmiyor.",
+    noText: "Bu sayfada çıkarılabilir metin yok.",
+  },
 });
 
 /**

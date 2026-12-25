@@ -84,6 +84,22 @@ const TEXT = catalog({
     chooseWhere: "Speicherort wählen...",
     heading: (name: string) => `Eine kleinere Kopie von ${name}`,
   },
+  "tr-TR": {
+    working: "Hesaplanıyor...",
+    failed: "Hesaplanamadı",
+    dialog: "Küçültülmüş kopya kaydet",
+    howMuch: "Ne kadar küçülsün",
+    pixelsAnInch: "İnç başına piksel",
+    qualityField: "JPEG kalitesi, 1 - 100",
+    quality: "JPEG kalitesi",
+    storeJpeg: "Fotoğrafları JPEG olarak sakla",
+    ownNumbers: "Kendi değerleriniz",
+    pageNow: "Sayfanın şimdiki hali",
+    pageCopy: "Sayfanın kopyadaki hali",
+    cancel: "Vazgeç",
+    chooseWhere: "Kaydedilecek yeri seç...",
+    heading: (name) => `Küçültülmüş kopya: ${name}`,
+  },
 });
 
 /** Said beside a choice while its size is worked out; `compresscheck.ts` waits for it to go. */

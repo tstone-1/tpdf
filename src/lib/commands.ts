@@ -24,6 +24,8 @@
  * than none.
  */
 
+import { foldForSearch, UI_LOCALE, type UiLocale } from "./i18n";
+
 /** What every command has, whether or not it takes an argument. */
 interface CommandBase {
   /** Stable identity, e.g. `view.zoomIn`. Used for recents, never displayed. */
@@ -187,24 +189,6 @@ function scoreOf(title: string, positions: readonly number[]): number {
 }
 
 /**
- * `text` in lower case, one UTF-16 unit for each one of `text`.
- *
- * `toLowerCase` can lengthen a string --- `İ` becomes `i` and a combining dot
- * --- and the positions {@link fuzzyMatch} answers are indices into the title
- * as the palette shows it, which emboldens the letters at them. So a character
- * whose lower case is longer is kept as it is: the indices then stay the
- * title's, and only that one character is compared without folding.
- */
-function foldCase(text: string): string {
-  let folded = "";
-  for (const character of text) {
-    const lower = character.toLowerCase();
-    folded += lower.length === character.length ? lower : character;
-  }
-  return folded;
-}
-
-/**
  * Where `needle` stands in `hay` as written, letter after letter, or null.
  *
  * The occurrence that starts a word if there is one, and the first otherwise.
@@ -240,9 +224,10 @@ function runIn(needle: string, hay: string, title: string): number[] | null {
 export function fuzzyMatch(
   query: string,
   title: string,
+  locale: UiLocale = UI_LOCALE,
 ): { score: number; positions: number[] } | null {
-  const needle = foldCase(query);
-  const hay = foldCase(title);
+  const needle = foldForSearch(query, locale);
+  const hay = foldForSearch(title, locale);
   if (needle.length === 0) return { score: 0, positions: [] };
 
   const greedy: number[] = [];
@@ -280,14 +265,16 @@ const KEYWORD = 1;
 function keywordMatch(
   query: string,
   keywords: readonly string[] | undefined,
+  locale: UiLocale,
 ): { score: number; keyword: string } | null {
-  const needle = query.toLowerCase();
+  const needle = foldForSearch(query, locale);
   let best: { score: number; keyword: string } | null = null;
   for (const keyword of keywords ?? []) {
-    if (!keyword.startsWith(needle)) continue;
-    const hit = fuzzyMatch(needle, keyword);
+    const folded = foldForSearch(keyword, locale);
+    if (!folded.startsWith(needle)) continue;
+    const hit = fuzzyMatch(needle, folded, locale);
     if (!hit) continue;
-    const score = hit.score - KEYWORD + (keyword === needle ? EXACT : 0);
+    const score = hit.score - KEYWORD + (folded === needle ? EXACT : 0);
     if (!best || score > best.score) best = { score, keyword };
   }
   return best;
@@ -304,6 +291,7 @@ export function rank(
   query: string,
   commands: readonly Command[],
   recents: readonly string[] = [],
+  locale: UiLocale = UI_LOCALE,
 ): Ranked[] {
   const enabled = commands.filter((command) => command.enabled?.() ?? true);
   const trimmed = query.trim();
@@ -322,16 +310,16 @@ export function rank(
 
   const exact: Ranked[] = [];
   const matched: Ranked[] = [];
-  const queryTitle = trimmed.toLowerCase();
+  const queryTitle = foldForSearch(trimmed, locale);
   for (const command of enabled) {
-    const hit = fuzzyMatch(trimmed, command.title);
-    const word = keywordMatch(trimmed, command.keywords);
+    const hit = fuzzyMatch(trimmed, command.title, locale);
+    const word = keywordMatch(trimmed, command.keywords, locale);
     if (!hit && !word) continue;
     // A recent command wins ties, and only ties: the bonus is smaller than one
     // word-start match, so typing something specific always beats history.
     const recency = recents.indexOf(command.id);
     const bonus = recency < 0 ? 0 : Math.max(1, WORD_START / 2 - recency);
-    if (hit && command.title.toLowerCase() === queryTitle) {
+    if (hit && foldForSearch(command.title, locale) === queryTitle) {
       exact.push({ command, score: hit.score + bonus, positions: hit.positions });
       continue;
     }

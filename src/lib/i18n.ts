@@ -4,9 +4,9 @@
  * CLI/API reports stay locale-independent. Sentences Rust writes reach the
  * window in English and are translated there by `said.ts`.
  *
- * A catalog's German half has to have every key its American half has, with the
- * same parameters; the type refuses one that does not, so a string added in
- * English cannot ship untranslated. British English lists only what it spells
+ * A catalog's German and Turkish halves have to have every key its American
+ * half has, with the same parameters; the type refuses one that does not, so a
+ * string added in English cannot ship untranslated. British English lists only what it spells
  * differently and takes the rest from American.
  *
  * The language is chosen at startup: the reader's choice, kept under
@@ -15,10 +15,10 @@
  * run in American English.
  */
 /** `de-DE` addresses the reader with "du", `de-DE-formal` with "Sie". */
-export type UiLocale = "en-US" | "en-GB" | "de-DE" | "de-DE-formal";
+export type UiLocale = "en-US" | "en-GB" | "de-DE" | "de-DE-formal" | "tr-TR";
 
 /** Every locale, in the order the Language setting offers them. */
-export const UI_LOCALES: readonly UiLocale[] = ["en-US", "en-GB", "de-DE", "de-DE-formal"];
+export const UI_LOCALES: readonly UiLocale[] = ["en-US", "en-GB", "de-DE", "de-DE-formal", "tr-TR"];
 
 /** A message: plain text, or worded from what it is about. */
 type Text = string | ((...args: never[]) => string);
@@ -41,6 +41,7 @@ export type Translation<T extends Catalog> = {
 export function catalog<const T extends Catalog>(texts: {
   "en-US": T;
   "de-DE": Translation<T>;
+  "tr-TR": Translation<T>;
   "en-GB"?: Partial<Translation<T>>;
   "de-DE-formal"?: Partial<Translation<T>>;
 }): (locale?: UiLocale) => Translation<T> {
@@ -50,6 +51,7 @@ export function catalog<const T extends Catalog>(texts: {
     "en-GB": british,
     "de-DE": texts["de-DE"],
     "de-DE-formal": { ...texts["de-DE"], ...texts["de-DE-formal"] },
+    "tr-TR": texts["tr-TR"],
   };
   return (locale = UI_LOCALE) => by[locale];
 }
@@ -129,6 +131,31 @@ const SHARED = catalog({
     recognisedPage:
       "Diese Seite ist jetzt durchsuchbar. Das PDF ist unverändert. Die Erkennung gilt, bis du etwas bearbeitest oder diese Ansicht verlässt; Wortmarkierungen sind ungefähr.",
   },
+  "tr-TR": {
+    color: "Renk",
+    markColor: "İşaret rengi",
+    invertPageColors: "Sayfa renklerini ters çevir",
+    defaultColorHint: "Varsayılan: sarı vurgu ve yorum, kırmızı çizim",
+    rotateViewCounter: "Görünümü saat yönünün tersine döndür",
+    rotatePageCounter: "Sayfayı saat yönünün tersine döndür",
+    alignCenter: "Yerleşim: yatayda ortala",
+    centerOnPageAcross: "Yerleşim: sayfada yatay olarak ortala",
+    centerOnPageDown: "Yerleşim: sayfada dikey olarak ortala",
+    recogniseText: "Metni tanı ve farklı kaydet...",
+    recogniseLanguage: "Metin tanıma: dil...",
+    recogniseLanguageChoice: "Metin tanıma dili",
+    recogniseAs: "Metin tanıma dili:",
+    stopRecognising: "Metin tanımayı durdur",
+    recognisePage: "Arama için bu sayfanın metnini tanı",
+    recognisePageButton: "Bu sayfayı tanı",
+    recognisePageHint:
+      "Aramanın bulamadığı bir sözcük mü görüyorsunuz? PDF değişmeden bu sayfanın metnini tanıyın.",
+    recogniseScanHint:
+      "Hiçbir sayfada metin yok. Tüm sayfaların metnini tanıyıp aranabilir bir kopya kaydedin.",
+    recognisingPage: "Bu sayfa tanınıyor...",
+    recognisedPage:
+      "Bu sayfa artık aranabilir. PDF değişmedi. Tanıma, düzenleme yapana ya da bu görünümden çıkana kadar geçerli; sözcük vurguları yaklaşıktır.",
+  },
   "de-DE-formal": {
     recognisePageHint:
       "Sehen Sie ein Wort, das die Suche nicht findet? Erkennen Sie diese Seite, ohne das PDF zu ändern.",
@@ -150,6 +177,7 @@ export function resolveUiLocale(preferred: readonly string[]): UiLocale {
       const locale = new Intl.Locale(tag);
       // "du", as the German window has spoken since it was added; "Sie" is a choice.
       if (locale.language === "de") return "de-DE";
+      if (locale.language === "tr") return "tr-TR";
       if (locale.language !== "en") continue;
       return COLOUR_REGIONS.has(locale.region ?? "US") ? "en-GB" : "en-US";
     } catch {
@@ -236,4 +264,49 @@ export const LOCALE_NAMES: Record<UiLocale, string> = {
   "en-GB": "English (UK)",
   "de-DE": "Deutsch (Du)",
   "de-DE-formal": "Deutsch (Sie)",
+  "tr-TR": "Türkçe",
 };
+
+/** Turkish letters, to the plain Latin letter a reader may type instead. */
+const TURKISH_PLAIN: Record<string, string> = {
+  İ: "i",
+  I: "i",
+  ı: "i",
+  Ç: "c",
+  ç: "c",
+  Ğ: "g",
+  ğ: "g",
+  Ö: "o",
+  ö: "o",
+  Ş: "s",
+  ş: "s",
+  Ü: "u",
+  ü: "u",
+  Â: "a",
+  â: "a",
+  Î: "i",
+  î: "i",
+  Û: "u",
+  û: "u",
+};
+
+/**
+ * `text` as typed words are compared: in lower case, one UTF-16 unit for each
+ * one of `text`, so that positions found in the result are positions in `text`.
+ *
+ * `toLowerCase` can lengthen a string --- `İ` becomes `i` and a combining dot
+ * --- so a character whose lower case is longer is kept as it is. In the
+ * Turkish window the four i's and the accented letters also fold to the plain
+ * letter, so that "karsilastir" and "KARŞILAŞTIR" both find "Karşılaştır". Only
+ * there: folding "ö" to "o" would change what German and English matching find.
+ */
+export function foldForSearch(text: string, locale: UiLocale = UI_LOCALE): string {
+  const turkish = locale === "tr-TR";
+  let folded = "";
+  for (const character of text) {
+    const plain = turkish ? TURKISH_PLAIN[character] : undefined;
+    const lower = plain ?? character.toLowerCase();
+    folded += lower.length === character.length ? lower : character;
+  }
+  return folded;
+}

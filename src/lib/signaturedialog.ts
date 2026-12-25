@@ -70,6 +70,32 @@ const TEXT = catalog({
     removed: "Die gespeicherte Unterschrift wurde von diesem Gerät entfernt.",
     notRemoved: "Die gespeicherte Unterschrift konnte nicht entfernt werden.",
   },
+  "tr-TR": {
+    place: "İmza görüntüsünü yerleştir",
+    image: "İmza görüntüsü",
+    useImage: "Bu görüntüyü kullan",
+    help: "İmzanızı çizin ya da bir PNG veya JPEG görüntüsü içe aktarın.",
+    notice:
+      "Yalnız görsel bir işarettir. Kimliğinizi doğrulamaz ve sertifikaya dayalı bir dijital imza oluşturmaz.",
+    drawHere: "İmzanızı çizin",
+    importImage: "Görüntü içe aktar...",
+    clear: "Temizle",
+    useSaved: "Kayıtlı imzayı kullan",
+    forgetSaved: "Kayıtlı imzayı unut",
+    removeWhite: "Beyaz arka planı kaldır",
+    remember: "Bu aygıtta hatırla",
+    cancel: "Vazgeç",
+    tooLarge: "10 MB’tan küçük bir PNG ya da JPEG görüntüsü seçin.",
+    notOpened: "Bu görüntü açılamadı.",
+    nothingDrawn: "Önce bir imza çizin ya da içe aktarın.",
+    notRemembered:
+      "İmza güvenli biçimde saklanamadı. Yerelde kaydetmeden yerleştirmek için o seçeneği kaldırın.",
+    savedNotPlaced:
+      "Önceki imza bu aygıta kaydedildi ama imza değiştiği için yerleştirilmedi. Hazır olunca geçerli olanı yerleştirin.",
+    noneSaved: "Bu aygıtta kayıtlı imza yok.",
+    removed: "Kayıtlı imza bu aygıttan silindi.",
+    notRemoved: "Kayıtlı imza silinemedi.",
+  },
   "de-DE-formal": {
     help: "Zeichnen Sie Ihre Unterschrift oder importieren Sie ein PNG- oder JPEG-Bild.",
     notice:

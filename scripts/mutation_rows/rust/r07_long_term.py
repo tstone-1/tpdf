@@ -1297,8 +1297,8 @@ ROWS += [
     Mutation(
         "text box: wrap a box's words at another size",
         "src/textbox.rs",
-        "    wrap(text, SIZE, width.max(1.0))",
-        "    wrap(text, SIZE - 1.0, width.max(1.0))",
+        "    body_lines(text, SIZE, width.max(1.0))",
+        "    body_lines(text, SIZE - 1.0, width.max(1.0))",
         "a_box_wraps_at_its_width_less_the_inset_on_both_sides_at_the_fixed_size",
     ),
     Mutation(
@@ -1726,7 +1726,7 @@ ROWS += [
     Mutation(
         "kept code: a kept code is offered under a second name",
         "src/textedit/fonts/mapping.rs",
-        "\n                    || kept.as_ref().is_some_and(|kept| kept[code as usize]);",
+        "\n                    || kept\n                        .as_ref()\n                        .is_some_and(|kept| kept[code as usize].is_some());",
         ";",
         "textedit_mapping_keeps_a_character_outside_the_repertoire",
     ),
@@ -1734,7 +1734,7 @@ ROWS += [
         "kept code: the other single-byte paths keep codes too",
         "src/textedit/fonts/mapping.rs",
         "    parse_single(stream, true, true, false, None)",
-        "    parse_single(stream, true, true, false, Some(&mut [false; 256]))",
+        "    parse_single(stream, true, true, false, Some(&mut [None; 256]))",
         "textedit_mapping_keeps_a_character_outside_the_repertoire",
     ),
     Mutation(
@@ -1743,14 +1743,14 @@ ROWS += [
         "kept code: the font path reads the strict map",
         "src/textedit/fonts.rs",
         "            kept = unwritten;\n",
-        "            if unwritten.contains(&true) {\n                return Err(invalid());\n            }\n",
+        "            if unwritten.iter().any(Option::is_some) {\n                return Err(invalid());\n            }\n",
         "textedit_symbolic_codes_keep_a_character_they_cannot_write_read_only",
     ),
     Mutation(
         "kept code: the export's body font is read-only again",
         "src/textedit/fonts.rs",
         "            kept = unwritten;\n",
-        "            if unwritten.contains(&true) {\n                return Err(invalid());\n            }\n",
+        "            if unwritten.iter().any(Option::is_some) {\n                return Err(invalid());\n            }\n",
         "textedit_a_libreoffice_list_in_its_own_paragraph_styles_is_offered",
     ),
     Mutation(
@@ -1780,8 +1780,8 @@ ROWS += [
     Mutation(
         "kept code: its ink leaves the font's extent as it was",
         "src/textedit/fonts.rs",
-        "            vertical_bounds = [vertical_bounds[0].min(low), vertical_bounds[1].max(high)];\n",
-        "            let _ = (low, high);\n",
+        "                kept_ink(&face, glyph, width, unit).ok_or_else(invalid)?;\n            vertical_bounds = [vertical_bounds[0].min(low), vertical_bounds[1].max(high)];\n",
+        "                kept_ink(&face, glyph, width, unit).ok_or_else(invalid)?;\n            let _ = (low, high);\n",
         "textedit_symbolic_codes_keep_a_character_they_cannot_write_read_only",
     ),
     Mutation(
@@ -1796,7 +1796,7 @@ ROWS += [
         # as text, the glyph read as whatever slot zero says.
         "kept code: nothing is measured for it",
         "src/textedit/fonts.rs",
-        "        opaque: kept.contains(&true).then_some(opaque),",
+        "        opaque: opaque.iter().any(Option::is_some).then_some(opaque),",
         "        opaque: None,",
         "textedit_symbolic_codes_keep_a_character_they_cannot_write_read_only",
     ),

@@ -145,7 +145,7 @@ pub struct Preview {
 
 pub(crate) use fonts::installed::{valid_postscript_name, MAX_BYTES as MAX_INSTALLED};
 pub(crate) use fonts::{
-    added::{AddedFont, GlyphMetrics},
+    added::{AddedFont, GlyphMetrics, Ruler},
     HELVETICA_INK,
 };
 
@@ -901,6 +901,7 @@ fn array_text<'a>(
     let mut furthest = 0.0_f64;
     let mut backtracks = false;
     let mut bounds = [0_f64; 2];
+    let settled = SETTLED_EM * size / 1000.;
     let gap_spaces = !metrics.writes_space();
     let mut gaps = Gaps::default();
     // The displacement since the last string, in thousandths of an em.
@@ -929,7 +930,7 @@ fn array_text<'a>(
             // (ConTeXt's footers put the title left of the page number). The
             // run's text is then not in reading order, so it is kept
             // read-only; the bounds above already cover every string.
-            backtracks |= advance < furthest;
+            backtracks |= advance < furthest - settled;
             furthest = furthest.max(advance);
             text.push_str(&fragment);
         } else {
@@ -943,7 +944,7 @@ fn array_text<'a>(
     }
     // A trailing number that pulls the cursor back behind the last string's
     // end moves whatever follows over it, so that run stays read-only too.
-    backtracks |= advance < furthest;
+    backtracks |= advance < furthest - settled;
     Ok((text, advance, bounds, lead, gaps, backtracks))
 }
 
@@ -951,6 +952,9 @@ fn array_text<'a>(
 // the same 0.18 em grouping.rs uses between separately positioned fragments.
 // Kerns stay well below it; TeX's shrunk interword spaces stay above it.
 const GAP_EM: f64 = 180.0;
+// A step back of half a thousandth of an em draws over nothing: Quartz ends
+// one array in three with 0.2 of one, which is what its widths' rounding left.
+const SETTLED_EM: f64 = 0.5;
 // The space a replacement writes where its run had none to measure.
 const DEFAULT_GAP: f64 = 250.0;
 

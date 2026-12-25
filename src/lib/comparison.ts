@@ -181,6 +181,40 @@ const TEXT = catalog({
     added: "hinzugefügt",
     replaced: "geändert",
   },
+  "tr-TR": {
+    tooManyWords: "Belge, karşılaştırmanın sözcük sınırını aşıyor.",
+    tooLong: "Belge, karşılaştırmanın karakter sınırını aşıyor.",
+    starting: "İki belge okunuyor...",
+    comparing: "Sözcükler karşılaştırılıyor...",
+    notCompared:
+      "Henüz karşılaştırılmadı. “Karşılaştır...”, bu belge ile açık başka bir belge arasında sözcüklerde neyin değiştiğini listeler.",
+    textOnly:
+      "Yalnız sözcükler karşılaştırıldı. Resimler, çizimler, renkler, yazı tipleri ve metnin konumu karşılaştırılmadı.",
+    outOfDate:
+      "Belgelerden biri karşılaştırmadan sonra değişti. Şimdi neyin farklı olduğunu görmek için yeniden karşılaştırın.",
+    noText: (name) =>
+      `${name}: hiçbir sayfasında metin yok, bu yüzden karşılaştırılacak sözcük yok. Taranmış belgede önce metin tanınmalı.`,
+    nothingCompared: "İki belgede de metin yok, bu yüzden hiçbir şey karşılaştırılmadı.",
+    sameAsFarAsRead:
+      "Eksik: okunan sözcüklerde değişiklik yok, ancak bazı sayfalarda metin yok ve karşılaştırılmadı.",
+    sameWords: "İki belgenin sözcükleri aynı.",
+    changes: (changes, removed, added) =>
+      `${count(changes, "tr-TR")} değişiklik: ${count(removed, "tr-TR")} sözcük silinmiş, ${count(added, "tr-TR")} sözcük eklenmiş.`,
+    fromTo: (left, right) => `Kırmızı: ${left} (eski). Yeşil: ${right} (yeni).`,
+    showing: (rows, total) =>
+      `İlk ${count(rows, "tr-TR")} gösteriliyor (toplam ${count(total, "tr-TR")}).`,
+    unaligned: (passages) =>
+      `${count(passages, "tr-TR")} bölüm sözcük sözcük eşleştirilemedi. Her biri tek bir değiştirme sayılır.`,
+    pagesWithoutText: (name, pages) =>
+      `${name}: metni olmayan ${count(pages, "tr-TR")} sayfa karşılaştırılmadı. Taranmış sayfada önce metin tanınmalı.`,
+    unread: (words, name, other) =>
+      `${name} belgesinden ${count(words, "tr-TR")} sözcük karşılaştırılmadı, çünkü karşılığındaki sayfada metin yok (${other}). Değişiklik o sayfada olabilir.`,
+    samePage: (page) => `Sayfa ${page}`,
+    movedPage: (left, right) => `Sayfa ${left} → sayfa ${right}`,
+    removed: "silindi",
+    added: "eklendi",
+    replaced: "değişti",
+  },
   "de-DE-formal": {
     outOfDate:
       "Eines der Dokumente hat sich seit dem Vergleich geändert. Vergleichen Sie sie erneut, um zu sehen, was sich jetzt unterscheidet.",

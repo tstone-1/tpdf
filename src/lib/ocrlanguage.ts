@@ -13,7 +13,7 @@
  * most readers cannot answer.
  */
 
-import { catalog, message, UI_LOCALE } from "./i18n";
+import { catalog, foldForSearch, message, UI_LOCALE } from "./i18n";
 
 /** What the machine offers. `Offered` in `commands/ocr.rs`. */
 export interface Offered {
@@ -70,6 +70,24 @@ const TEXT = catalog({
     chosen: (language: string) => `Text wird als ${language} erkannt.`,
     fellBack: (language: string, chooseAgain: string) =>
       `${language} ist auf diesem Computer nicht verfügbar, daher hat die Texterkennung die Sprache selbst gewählt. ${chooseAgain}`,
+  },
+  "tr-TR": {
+    automatic: "Otomatik",
+    chooseAgain: (command) => `“${command}” ile başka bir dil seçin.`,
+    installMore:
+      "Windows Ayarlar’da Zaman ve dil, ardından Dil ve bölge altından yenileri yüklenebilir.",
+    andMore: (shown, rest) => `${shown} ve ${rest} dil daha`,
+    offersNone: "Bu bilgisayar seçilebilecek bir dil sunmuyor.",
+    offers: (languages) => `Bu bilgisayarın sunduğu diller: ${languages}.`,
+    typeLanguage: (automatic, offering) => `Bir dil ya da “${automatic}” yazın. ${offering}`,
+    several: (typed, labels) => `“${typed}” ile başlayan birkaç seçenek var: ${labels}`,
+    noneBegins: (typed, offering) => `Burada “${typed}” ile başlayan dil yok. ${offering}`,
+    placeholder: (choices, current) => `Dil: ${choices} (şimdi: ${current})`,
+    letChoose: "Dili tanıyıcı seçsin",
+    chosenAutomatic: "Metin, tanıyıcının seçtiği dilde tanınacak.",
+    chosen: (language) => `Metin tanıma dili: ${language}.`,
+    fellBack: (language, chooseAgain) =>
+      `${language} bu bilgisayarda yok, bu yüzden dili tanıyıcı seçti. ${chooseAgain}`,
   },
   "de-DE-formal": {
     chooseAgain: (command: string) => `Wählen Sie mit „${command}“ eine andere.`,
@@ -148,15 +166,17 @@ function offering(offered: Offered): string {
  * nothing while it does.
  */
 export function pick(raw: string, offered: Offered): Picked {
-  const typed = raw.trim().toLowerCase();
+  const typed = foldForSearch(raw.trim());
   if (typed === "") {
-    return { problem: TEXT().typeLanguage(AUTOMATIC.toLowerCase(), offering(offered)) };
+    return {
+      problem: TEXT().typeLanguage(AUTOMATIC.toLocaleLowerCase(UI_LOCALE), offering(offered)),
+    };
   }
   const choices: { language: string | null; words: string[] }[] = [
-    { language: null, words: [AUTOMATIC.toLowerCase()] },
+    { language: null, words: [foldForSearch(AUTOMATIC)] },
     ...offered.languages.map((tag) => ({
       language: tag,
-      words: [tag.toLowerCase(), nameOf(tag).toLowerCase()],
+      words: [foldForSearch(tag), foldForSearch(nameOf(tag))],
     })),
   ];
   const whole = choices.find((choice) => choice.words.includes(typed));

@@ -508,12 +508,12 @@ project conventions.
   macOS the command sets it and says so; Windows lets only you choose, so there it opens
   Settings at Default apps.
   <!-- built: app.makeDefaultPdfApp -->
-- **The window speaks English or German**, following the system language. German comes in
-  two forms of address: **Language: Deutsch (Du)**, which a German system gets, and
-  **Language: Deutsch (Sie)**. Those two, **Language: English (US)**, **Language: English
-  (UK)** and **Language: follow the system** choose one, from the next start. The command-line
-  tool and its JSON reports stay English.
-  <!-- built: app.language.system app.language.en-US app.language.en-GB app.language.de-DE app.language.de-DE-formal -->
+- **The window speaks English, German or Turkish**, following the system language. German
+  comes in two forms of address: **Language: Deutsch (Du)**, which a German system gets, and
+  **Language: Deutsch (Sie)**. Those two, **Language: Türkçe**, **Language: English (US)**,
+  **Language: English (UK)** and **Language: follow the system** choose one, from the next
+  start. The command-line tool and its JSON reports stay English.
+  <!-- built: app.language.system app.language.en-US app.language.en-GB app.language.de-DE app.language.de-DE-formal app.language.tr-TR -->
 - **Show PDFs in Explorer with tpdf**, on Windows: Explorer shows the first page of each PDF
   as its thumbnail, and the preview pane shows the document a page at a time (Page Down,
   Page Up and the mouse wheel turn pages). Off until you turn it on; the installer registers
@@ -728,7 +728,9 @@ measured the Windows render constants come out 1.5–1.8x worse.
   *Add a picture from a file* takes a PNG or JPEG, turns a photograph upright, and places it
   by a drag at its own proportions; it can be moved, resized and copied like a mark. *Paste a
   picture from the clipboard*, or ⌘V on the page, does the same with the picture there. The words of a text box
-  are typed in the box beside it and appear on the page as you type them.
+  are typed in the box beside it and appear on the page as you type them. They are saved in
+  Helvetica, or in the Noto Sans fonts tpdf carries where Helvetica lacks a letter, as in
+  Turkish, Greek or Chinese; Arabic, Hebrew, Hindi and Thai are refused.
   <!-- built: edit.draw edit.drawBox edit.drawEllipse edit.drawLine edit.drawArrow edit.drawPolygon edit.drawPolyline edit.addLink edit.addPicture edit.pastePicture edit.addTextBox edit.addComment edit.copyMark edit.cutMark edit.pasteMark -->
 - **Everything about a form is in the *Form* menu**, and under the *Form* button in the
   tool row: filling one in, adding fields, changing the fields a document already has,
@@ -1782,7 +1784,8 @@ without `font` that is refused for either reason says so in its message. The oth
 values name the font outright: `noto_sans`, `noto_sans_bold`, `noto_sans_italic`,
 `noto_sans_bold_italic`, `noto_sans_cjk_sc` and `noto_sans_cjk_sc_bold`. The
 editor's automatic mode also tries an installed copy of the document's font;
-the command line does not, so its result is the same on every computer. The
+the command line does so only for an operation with `"font":"auto"` and
+`"installed":true`, so a plan without it gives the same result on every computer. The
 report says which font each such operation was set in: `"auto"` on a font that
 does not permit editing reports `Noto Sans (the document's font does not permit
 editing)`, and on a font that has every character it reports that font's own

@@ -65,6 +65,15 @@ export const swatchNames = catalog({
     orange: "orange",
     red: "rot",
   },
+  "tr-TR": {
+    default: "varsayılan",
+    yellow: "sarı",
+    green: "yeşil",
+    blue: "mavi",
+    pink: "pembe",
+    orange: "turuncu",
+    red: "kırmızı",
+  },
 });
 
 /** Red, green and blue in 0..=1, as `/C` takes them and `Mark::color` holds them. */

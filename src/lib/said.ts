@@ -6,7 +6,7 @@
  * stay text. Rust writes each such sentence with `said!` (`src-tauri/src/said.rs`),
  * which is `format!` under a name this side can find, and this module turns the
  * finished English sentence back into its template and arguments and renders
- * the German template instead.
+ * the German or Turkish template instead.
  *
  * This is display only. Nothing decides what to *do* from these words ---
  * `failure.rs` explains why that must stay a field --- so a sentence this
@@ -20,6 +20,22 @@
 
 import { isGerman, UI_LOCALE, type UiLocale } from "./i18n";
 import { GERMAN, SIE, type Wording } from "./said/de";
+
+// The Turkish areas, beside the German ones in shape and keyed by the same
+// templates. `said/tr/` holds only areas, so there is nothing to leave out.
+const TURKISH_MODULES = import.meta.glob<{ default: Record<string, Wording> }>("./said/tr/*.ts", {
+  eager: true,
+});
+
+/** Each Turkish area's entries, by file name. */
+export const TURKISH_AREAS = Object.fromEntries(
+  Object.entries(TURKISH_MODULES).map(([file, area]) => [file, area.default]),
+);
+
+export const TURKISH: Record<string, Wording> = Object.assign(
+  {},
+  ...Object.values(TURKISH_AREAS),
+) as Record<string, Wording>;
 
 /** A template split into its literal text and its placeholders. */
 export interface Template {
@@ -137,7 +153,8 @@ const DIAGNOSTIC_ARGUMENTS = new Set(["e", "why", "error", "reason", "detail", "
  * back unchanged.
  */
 export function spoken(sentence: string, locale: UiLocale = UI_LOCALE, depth = 0): string {
-  if (!isGerman(locale) || depth > 8 || sentence.length === 0) return sentence;
+  if ((!isGerman(locale) && locale !== "tr-TR") || depth > 8 || sentence.length === 0)
+    return sentence;
   const found = recognise(sentence);
   if (!found) return sentence;
   // The hidden-text survey assembles its summary from semicolon-delimited
@@ -160,6 +177,10 @@ export function spoken(sentence: string, locale: UiLocale = UI_LOCALE, depth = 0
   const args: Record<string, string> = {};
   for (const [name, value] of Object.entries(found.args)) {
     args[name] = DIAGNOSTIC_ARGUMENTS.has(name) ? spoken(value, locale, depth + 1) : value;
+  }
+  if (locale === "tr-TR") {
+    const turkish = TURKISH[key];
+    return turkish === undefined ? sentence : render(turkish, args);
   }
   return render((locale === "de-DE-formal" ? SIE[key] : undefined) ?? GERMAN[key]!, args);
 }

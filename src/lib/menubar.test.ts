@@ -260,6 +260,8 @@ describe("buildMenu", () => {
       "command",
       "command",
       "command",
+      // The Turkish language choice, beside the German ones.
+      "command",
       "separator",
       // Save, Save a copy, Recognise text, temporary page recognition and its language, the smaller copy,
       // a region as a picture, a graphic, an attachment, the copy with a password and the

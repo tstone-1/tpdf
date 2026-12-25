@@ -73,6 +73,16 @@ const TEXT = catalog({
     uncheckedAdvice:
       "die markierten Bereiche wurden entfernt, aber diesen Teil der Datei kann die Prüfung nicht lesen",
   },
+  "tr-TR": {
+    foundLabel: "Hâlâ dosyada",
+    foundAdvice:
+      "aşağıdaki ayrıntılara bakın; içeriği bir sayfada bulabilirseniz karartmak için işaretleyin",
+    picturesLabel: "Gözden geçirilecek resim ve çizimler",
+    picturesAdvice: "bunlara kendiniz bakın",
+    likewise: (objects) => ` (aynı durumdaki nesne: ${objects.join(", ")})`,
+    uncheckedLabel: "Denetlenemedi",
+    uncheckedAdvice: "işaretli alanlar silindi, ancak denetim dosyanın bu bölümünü okuyamıyor",
+  },
   "de-DE-formal": {
     foundAdvice:
       "prüfen Sie die Angaben unten; wenn Sie den Inhalt auf einer Seite finden, markieren Sie ihn zum Schwärzen",

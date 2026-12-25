@@ -50,6 +50,20 @@ const TEXT = catalog({
       `${name} gespeichert. Zum Öffnen ist das neue Passwort nötig.`,
     savedUnprotected: (name: string) => `${name} gespeichert. Die Datei öffnet sich ohne Passwort.`,
   },
+  "tr-TR": {
+    notAscii:
+      "macOS Önizleme, parolasında aksanlı ya da Latin dışı karakter olan belgeyi açmaz. Diğer okuyucular açar.",
+    advice: "Kopya bu parola olmadan açılamaz ve tpdf parolayı kurtaramaz.",
+    typePassword: "Bir parola yazın.",
+    untypeable: "Parolada sekme, satır sonu ya da yeniden yazılamayacak başka bir karakter var.",
+    tooLong: (max, bytes) =>
+      `Parola çok uzun: PDF parolası en çok ${max} bayt olabilir, bu ise ${bytes} bayt.`,
+    notSame: "İki parola aynı değil.",
+    protectedName: (stem) => `${stem} parolalı.pdf`,
+    unprotectedName: (stem) => `${stem} parolasız.pdf`,
+    savedProtected: (name) => `Kaydedildi: ${name}. Açmak için yeni parola gerekir.`,
+    savedUnprotected: (name) => `Kaydedildi: ${name}. Parolasız açılır.`,
+  },
   "de-DE-formal": {
     typePassword: "Geben Sie ein Passwort ein.",
   },

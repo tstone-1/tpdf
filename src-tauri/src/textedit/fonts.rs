@@ -4,6 +4,7 @@
 
 use super::{dictionary, filters, number};
 use lopdf::{Dictionary, Document, Object};
+use std::collections::BTreeMap;
 use ttf_parser::{Face, GlyphId, PlatformId, Tag};
 
 #[cfg(test)]
@@ -11,6 +12,9 @@ pub(crate) mod tests;
 
 #[cfg(test)]
 pub(super) mod ink_tests;
+
+#[cfg(test)]
+mod quartz_tests;
 
 #[cfg(test)]
 mod winansi_tests;
@@ -1027,6 +1031,26 @@ fn winansi_codes() -> Box<[Option<u8>; 256]> {
     codes
 }
 
+/// MacRomanEncoding's characters beyond ASCII, by code. The codes that name a
+/// character only in the Mac OS encoding (ISO 32000-1, 9.6.6.4, Table 115), and
+/// 0xDB, which is the currency sign in one and the euro in the other, name
+/// `OPAQUE`: their glyphs are measured and never written.
+fn macroman_codes() -> mapping::Kept {
+    let mut codes: mapping::Kept = Box::new([None; 256]);
+    let high = crate::encoding::MACROMAN_HIGH
+        .iter()
+        .flat_map(|row| row.chars());
+    for (code, ch) in (0x80_u8..=0xFF).zip(high) {
+        let shared = !matches!(
+            code,
+            0xAD | 0xB0 | 0xB2 | 0xB3 | 0xB6
+                ..=0xBA | 0xBD | 0xC3 | 0xC5 | 0xC6 | 0xD7 | 0xDB | 0xF0
+        );
+        codes[code as usize] = Some(if shared { ch } else { OPAQUE });
+    }
+    codes
+}
+
 pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, String> {
     let invalid = || said!("unsupported embedded TrueType font or character mapping");
     let custom = !font.has(b"Encoding") && font.has(b"ToUnicode");
@@ -1110,11 +1134,12 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
     if custom && cmap.subtables.len() != 1 {
         return Err(invalid());
     }
-    // Codes of a custom map whose character this path does not write, a bullet
-    // among them (`mapping::parse_keeping`). Each is measured below like an
-    // offered code and kept as an opaque glyph, so a run showing one is
-    // read-only with its ink reserved and the rest of the font is edited.
-    let mut kept = Box::new([false; 256]);
+    // Codes whose character has no metric slot, by that character: those of a
+    // custom map (`mapping::parse_keeping`) and MacRoman's beyond ASCII. Each is
+    // measured below like an offered code. Its letters are offered with the rest
+    // of the font (`lettered`); any other, a bullet among them, is kept as an
+    // opaque glyph, so a run showing one is read-only with its ink reserved.
+    let mut kept: mapping::Kept = Box::new([None; 256]);
     let codes = if custom || named_unicode {
         let stream = crate::encoding::resolve(doc, font.get(b"ToUnicode").map_err(|_| invalid())?)
             .as_stream()
@@ -1129,6 +1154,7 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
     } else if named_winansi {
         Some(winansi_codes())
     } else {
+        kept = macroman_codes();
         None
     };
     let first = font
@@ -1158,8 +1184,54 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
     // and its Unicode value separately. WinAnsi's nonbreaking-space/soft-hyphen
     // aliases are never offered.
     let mut opaque = Box::new([None; 256]);
+    let mut letters = BTreeMap::new();
+    let mut drawn = [0_u16; 256];
     for code_byte in 0_u8..=255 {
-        if kept[code_byte as usize] {
+        if mac_roman && code_byte > 126 {
+            // Quartz sets every letter of a page MacRoman has in one subset and
+            // leaves the encoding's other codes a width of zero. A code whose
+            // glyph cannot be measured, or that a Unicode map of the program
+            // gives another glyph, is not offered, as an ASCII one is not.
+            let Some(ch) =
+                kept[code_byte as usize].filter(|_| (first..=last).contains(&i64::from(code_byte)))
+            else {
+                continue;
+            };
+            let width = number(&widths[(i64::from(code_byte) - first) as usize])?;
+            let Some(glyph) = primary
+                .glyph_index(u32::from(code_byte))
+                .filter(|glyph| glyph.0 != 0 && glyph.0 < face.number_of_glyphs())
+            else {
+                continue;
+            };
+            let agrees = cmap
+                .subtables
+                .into_iter()
+                .filter(|table| table.is_unicode())
+                .all(|table| table.glyph_index(u32::from(ch)) == Some(glyph));
+            if width == 0. || !agrees {
+                continue;
+            }
+            let advance = f64::from(face.glyph_hor_advance(glyph).ok_or_else(invalid)?) * unit;
+            if width < 0. || width > 2000. || (width - advance).abs() > 1. {
+                return Err(said!(
+                    "embedded font widths disagree with its glyph metrics"
+                ));
+            }
+            let Some((overhang, [low, high])) = kept_ink(&face, glyph, width, unit) else {
+                continue;
+            };
+            vertical_bounds = [vertical_bounds[0].min(low), vertical_bounds[1].max(high)];
+            let empty = outlines::bounds(&face, glyph).is_none();
+            if ch == OPAQUE || empty != unicode::spacing_character(ch) {
+                opaque[code_byte as usize] = Some(Opaque { width, overhang });
+            } else {
+                drawn[code_byte as usize] = glyph.0;
+                letters.insert(code_byte, (ch, width, overhang));
+            }
+            continue;
+        }
+        if let Some(ch) = kept[code_byte as usize] {
             // A kept code that cannot be measured as exactly as an offered one
             // refuses the font, which is what it did before codes were kept:
             // its text is then read-only through `read_only`, never unmeasured.
@@ -1181,7 +1253,14 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
             let (overhang, [low, high]) =
                 kept_ink(&face, glyph, width, unit).ok_or_else(invalid)?;
             vertical_bounds = [vertical_bounds[0].min(low), vertical_bounds[1].max(high)];
-            opaque[code_byte as usize] = Some(Opaque { width, overhang });
+            // A letter the encoding of the page's main font does not hold: Quartz
+            // sets the ğ, ş and İ of a Turkish text in a subset of their own.
+            if ch.is_alphabetic() && glyph.0 != 0 && outlines::bounds(&face, glyph).is_some() {
+                drawn[code_byte as usize] = glyph.0;
+                letters.insert(code_byte, (ch, width, overhang));
+            } else {
+                opaque[code_byte as usize] = Some(Opaque { width, overhang });
+            }
             continue;
         }
         let byte = if let Some(codes) = &codes {
@@ -1258,11 +1337,38 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
             None if byte == b' ' && empty_glyph(&face, glyph) == Some(true) => {}
             _ => continue,
         }
+        drawn[code_byte as usize] = glyph.0;
         result[byte as usize] = Some(width);
+    }
+    if !letters.is_empty() {
+        // Slots number Latin-1 and WinAnsi's punctuation, and have no room for
+        // these letters: the font is written by Unicode value instead, with the
+        // same codes, widths and ink bounds.
+        for code in 0_u8..=255 {
+            let slot = codes
+                .as_ref()
+                .map_or(Some(code), |codes| codes[code as usize]);
+            if let Some((slot, width)) = slot.and_then(|slot| Some((slot, result[slot as usize]?)))
+            {
+                let ink = horizontal_overhangs[slot as usize];
+                letters.insert(code, (super::slot_character(slot), width, ink));
+            }
+        }
+        return Ok(Metrics {
+            restricted: false,
+            opaque: None,
+            painted_space,
+            unicode: Some(lettered(&letters, &drawn, &opaque)),
+            vertical_bounds: Some(vertical_bounds),
+            widths: Box::new([None; 256]),
+            horizontal_overhangs: None,
+            codes: None,
+        }
+        .restricted(restricted));
     }
     Ok(Metrics {
         restricted: false,
-        opaque: kept.contains(&true).then_some(opaque),
+        opaque: opaque.iter().any(Option::is_some).then_some(opaque),
         painted_space,
         unicode: None,
         vertical_bounds: Some(vertical_bounds),
@@ -1271,6 +1377,29 @@ pub(super) fn embedded(doc: &Document, font: &Dictionary) -> Result<Metrics, Str
         codes: codes.map(Codes::Single),
     }
     .restricted(restricted))
+}
+
+/// A single-byte font's glyphs by Unicode value: what each code of `letters`
+/// shows, its width and its ink, with the glyph `drawn` for it, and the codes
+/// that are only measured.
+fn lettered(
+    letters: &BTreeMap<u8, (char, f64, [f64; 2])>,
+    drawn: &[u16; 256],
+    opaque: &[Option<Opaque>; 256],
+) -> unicode::Metrics {
+    let mut codes = BTreeMap::new();
+    let mut glyphs = BTreeMap::new();
+    let mut identities = BTreeMap::new();
+    for (&code, &(ch, width, ink)) in letters {
+        let at = u16::from(code);
+        codes.insert(at, ch.to_string());
+        glyphs.insert(at, (width, ink));
+        identities.insert(at, (drawn[usize::from(code)], width.to_bits()));
+    }
+    let kept = (0_u16..)
+        .zip(opaque)
+        .filter_map(|(code, glyph)| glyph.map(|glyph| (code, (glyph.width, glyph.overhang))));
+    unicode::Metrics::single(codes, glyphs, identities).keeping(kept)
 }
 
 /// The ink of a kept code's glyph in thousandths of an em: how far it reaches

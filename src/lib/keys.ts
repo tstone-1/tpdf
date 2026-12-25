@@ -66,6 +66,24 @@ const TEXT = catalog({
     showInFolder: "Im Ordner zeigen",
     showInExplorer: "Im Explorer zeigen",
   },
+  "tr-TR": {
+    ctrl: "Ctrl",
+    clipboardFailed: "Panoya yazılamadı",
+    alt: "Alt",
+    shift: "Shift",
+    home: "Home",
+    end: "End",
+    delete: "Delete",
+    enter: "Enter",
+    space: "Boşluk",
+    backspace: "Backspace",
+    pageUp: "Page Up",
+    pageDown: "Page Down",
+    insert: "Insert",
+    showInFinder: "Finder’da göster",
+    showInFolder: "Klasörde göster",
+    showInExplorer: "Gezgin’de göster",
+  },
 });
 
 /** `KeyboardEvent.key` values whose label is a word, and which word. */

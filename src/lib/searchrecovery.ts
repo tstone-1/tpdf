@@ -11,6 +11,7 @@ const TEXT = catalog({
   "de-DE": {
     full: "Der Speicher für erkannten Text ist voll. Öffne das Dokument erneut, um neu zu beginnen.",
   },
+  "tr-TR": { full: "Tanıma belleği dolu. Yeniden başlamak için belgeyi tekrar açın." },
   "de-DE-formal": {
     full: "Der Speicher für erkannten Text ist voll. Öffnen Sie das Dokument erneut, um neu zu beginnen.",
   },

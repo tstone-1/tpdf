@@ -318,6 +318,86 @@ const TEXT = catalog({
       "Zeitstempel. In beiden Fällen wird der Schlüssel nicht erneut angefragt.",
     longTermWithout: "Ohne Langzeitdaten signieren",
   },
+  "tr-TR": {
+    locked: " İmza belgeyi kilitliyor: sonrasında değişikliğe izin yok.",
+    withoutCertificate:
+      " İmzanızın resmini sertifikasız olarak sayfaya koymak için “İmza resmi yerleştir, sertifikasız…” komutunu kullanın — kimseyi tanımlamaz ve hiçbir şeyi kilitlemez.",
+    notWritten: "İmzalanmadı: hiçbir şey yazılmadı.",
+    place: "İmzanın görüneceği dikdörtgeni sürükleyin. Esc imzalamadan vazgeçer.",
+    unsaved:
+      "Önce değişiklikleri kaydedin: imza dosyanın diskteki halini kapsar ve bu belgede henüz dosyada olmayan düzenlemeler var.",
+    issuedBy: (issuer) => `Veren: ${issuer}`,
+    choiceDetail: (from, day, method) => `${from}, son geçerlilik: ${day} (${method})`,
+    noCertificate: "İmzalayabilecek sertifika bulunamadı",
+    noneLinux: (lead) =>
+      `${lead}. Akıllı kart, USB imza aygıtı ya da eklediğiniz bir sertifika dosyası gerekir. “İmzalama için sertifika dosyası ekle…” komutu dosya ekler.`,
+    noneStore: (lead) => `${lead} (anahtar zincirinizde ya da sertifika deponuzda).`,
+    notOffered: (reasons) => ` Bulunup sunulmayanlar — ${reasons}.`,
+    chooserIntro: "İmzalanan belge yeni bir dosya olarak kaydedilir; asıl dosya değişmez.",
+    keyHintLinux:
+      "tpdf, akıllı kartın PIN’ini ya da sertifika dosyasının parolasını kendi penceresinde sorar, karta ya da dosyaya iletir ve kopyasını tutmaz.",
+    keyHint: "İşletim sisteminiz anahtara erişim izni ya da PIN isteyebilir; tpdf bunu hiç görmez.",
+    verdict: (verdict, why) => {
+      switch (verdict) {
+        case "none":
+          return "denetlenmedi";
+        case "intact":
+          return "sağlam";
+        case "weak":
+          return "yalnız SHA-1 ile değişmemiş";
+        case "altered":
+          return "değiştirilmiş";
+        case "broken":
+          return "bozuk";
+        case "unchecked":
+          return `denetlenmedi (${why || "neden belirtilmedi"})`;
+      }
+    },
+    notInFile: "dosyada yok",
+    notIntact: (name, field, reason) =>
+      `${name} yazıldı, ancak geri okunduğunda yeni imza sağlam bulunmadı (alan: ${field}): ${reason}. Bu kopyaya güvenmeyin.`,
+    notCheckedAgain: (name, field, why) =>
+      `${name} yazıldı. Yeni imza yazmadan önceki denetimde sağlamdı (alan: ${field}); dosya geri okunurken yeniden denetlenmedi, çünkü ${why}.`,
+    signedAs: (field, name) =>
+      `İmzalandı (alan: ${field}) ve kaydedildi: ${name}. Yazdıktan sonra geri okundu; imza sağlam.`,
+    timestampPart: (value) => `\nZaman damgası: ${value}`,
+    authorityPart: (value) => `\nZaman damgası sunucusu: ${value}`,
+    revocationPart: (value) => `\nİptal durumu: ${value}`,
+    authorityRevocationPart: (value) => `\nSunucu sertifikasının iptali: ${value}`,
+    archivePart: (listed) => `\nArşiv zaman damgası: ${listed}.`,
+    earlierPart: (count, listed) => `\nÖnceki imza (${count}): ${listed}.`,
+    neither: "İmzalama ne bir imza ne de bir neden döndürdü.",
+    signDocument: "Belgeyi imzala",
+    certificate: "Sertifika",
+    appearance: "Görünüm",
+    visible: "Görünür",
+    invisible: "Görünmez",
+    invisibleHint: "İmza dosyada bulunur, sayfada görünmez.",
+    dragHint: "Neyi göstereceğini önizlemeyle seçer, sonra sayfada bir dikdörtgen sürüklersiniz.",
+    fieldHint: (field) => `Neyi göstereceğini önizlemeyle seçersiniz; şu alana çizilir: ${field}.`,
+    timestamp: "Zaman damgası",
+    noTimestamp: "Zaman damgası yok, saat bilgisayarınızın saatidir",
+    anotherAuthority: "Başka bir sunucu…",
+    stampNote:
+      "Zaman damgası sunucusu imzanın ne zaman atıldığını doğrular. tpdf ona yeni imzanın özetini gönderir, belgeden hiçbir şey göndermez ve denetimden geçen bir zaman damgası gelmezse hiçbir şey yazmaz.",
+    authorityAddress: "Zaman damgası sunucusunun adresi",
+    longTerm: "Sertifikaların süresi dolduktan sonra da doğrulanabilsin",
+    longTermHint:
+      "tpdf ayrıca sertifika kuruluşlarına sertifikaların iptal edilip edilmediğini sorar, yanıtlarını belgeye ekler ve zaman damgası sunucusundan bütün için bir zaman damgası daha ister. Zaman damgası gerektirir.",
+    cancel: "Vazgeç",
+    sign: "İmzala…",
+    tryAgain: "Yeniden dene",
+    stampLabel: "Zaman damgası yok",
+    stampHeading: "Zaman damgası eklenemedi",
+    stampHelp:
+      "Hiçbir şey yazılmadı. İmza hazır; zaman damgasını yeniden deneyebilir ya da damgasız kaydedebilirsiniz; her iki durumda da anahtar yeniden istenmez.",
+    stampWithout: "Zaman damgasız imzala",
+    longTermLabel: "Uzun süreli doğrulama verisi yok",
+    longTermHeading: "Uzun süreli doğrulama verisi eklenemedi",
+    longTermHelp:
+      "Hiçbir şey yazılmadı. İmza atıldı ve zaman damgalandı; yeniden deneyebilir ya da uzun süreli veri olmadan kaydedebilirsiniz — zaman damgası kalır. Her iki durumda da anahtar yeniden istenmez.",
+    longTermWithout: "Uzun süreli veri olmadan imzala",
+  },
   "de-DE-formal": {
     withoutCertificate:
       " Um ein Bild Ihrer Unterschrift ohne Zertifikat auf eine Seite zu setzen, verwenden Sie " +

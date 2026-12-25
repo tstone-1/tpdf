@@ -29,6 +29,19 @@ const TEXT = catalog({
     cancel: "Abbrechen",
     saveAnyway: "Trotzdem speichern",
   },
+  "tr-TR": {
+    locked:
+      "Bu PDF’deki bir imza, sonrasında hiçbir şeyin değişemeyeceğini belirtiyor. İmza denetleyen bir program, kaydedilen dosyayı bu imzaya göre değiştirilmiş olarak bildirir. İmzalı asıl dosyayı saklayın. Kaydetmeye devam edilsin mi?",
+    signed:
+      "Bu PDF dijital imza içeriyor. Belge form doldurmaya izin verse bile kaydetmek imzaları geçersiz kılabilir. İmzalı asıl dosyayı saklayın. Kaydetmeye devam edilsin mi?",
+    unread:
+      "Belgenin dijital imza durumu tam okunamadı. Kaydetmek imzaları geçersiz kılabilir. Asıl dosyayı saklayın. Kaydetmeye devam edilsin mi?",
+    merging:
+      "Birleştirme yeni bir PDF oluşturur ve seçilen dosyalardaki dijital imzaları korumaz. İmzalı asıl dosyaları saklayın. Kaydetmeye devam edilsin mi?",
+    heading: "Dijital imzalar",
+    cancel: "Vazgeç",
+    saveAnyway: "Yine de kaydet",
+  },
   "de-DE-formal": {
     locked:
       "Eine Signatur in diesem PDF besagt, dass sich nach ihr nichts ändern darf. Ein Programm, das Signaturen prüft, wird die gespeicherte Datei gegenüber dieser Signatur als geändert melden. Bewahren Sie die signierte Originaldatei auf. Mit dem Speichern fortfahren?",

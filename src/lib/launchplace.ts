@@ -27,6 +27,13 @@ const TEXT = catalog({
     outside: (v: string, count: number) =>
       `Mit --page wurde Seite "${v}" angefordert. Das Dokument hat ${count} ${count === 1 ? "Seite" : "Seiten"}`,
   },
+  "tr-TR": {
+    zoom: (v) =>
+      `tpdf’nin --zoom "${v}" ile açılması istendi; bu bir yakınlaştırma değil: fit-width, fit-page, fit-height, fit-content ya da %${percentOf(MIN_ZOOM)} ile %${percentOf(MAX_ZOOM)} arası bir yüzde kullanın`,
+    page: (v) => `tpdf’nin --page "${v}" ile açılması istendi; bu bir sayfa numarası değil`,
+    outside: (v, count) =>
+      `tpdf’nin --page "${v}" ile açılması istendi; bu belgede ${count} sayfa var`,
+  },
 });
 
 /** A document handed over from outside: `launch::Opening`. */

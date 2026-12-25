@@ -35,6 +35,14 @@ const TEXT = catalog({
         : `${sides} Druckseiten an den Drucker gesendet.`,
     printing: (side: number, of: number) => `Druckseite ${side} von ${of} wird gedruckt...`,
   },
+  "tr-TR": {
+    failedAfterSending: "Yazdırma bitmedi. Yazıcı, aldığı yüzleri yine de basabilir.",
+    failed: "Belge yazdırılmadı.",
+    stoppedNothingSent: "Yazdırma durduruldu. Yazıcıya hiçbir şey gönderilmedi.",
+    stoppedSomeSent: "Yazdırma durduruldu. Yazıcı, almış olduğu yüzleri yine de basabilir.",
+    sent: (sides) => `Yazıcıya ${sides} yüz gönderildi.`,
+    printing: (side, of) => `Yazdırılıyor: yüz ${side} / ${of}...`,
+  },
 });
 
 /**

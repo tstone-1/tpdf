@@ -802,8 +802,8 @@ Moved out of `AGENTS.md` on 2026-10-12.
 
 ## Interface language: catalogs, the checks, and the German glossary
 
-Added 2026-10-26. The window speaks American English, British English or German; the CLI and the
-JSON reports stay English. German comes in two forms of address since 2026-10-29: `de-DE` says
+Added 2026-10-26. The window speaks American English, British English, German or Turkish; the CLI
+and the JSON reports stay English. German comes in two forms of address since 2026-10-29: `de-DE` says
 "du" and is what a German system gets, `de-DE-formal` says "Sie" and is chosen with **Language:
 Deutsch (Sie)**.
 
@@ -887,3 +887,53 @@ whole sentences, no "Bitte", „…" quotation marks, "..." where English has it
 
 Keys on Windows and Linux: Strg, Umschalt, Alt, Entf, Eingabe, Leertaste, Rücktaste, Pos1, Ende,
 Bild auf, Bild ab, Einfg. macOS keeps its symbols.
+
+### Turkish
+
+`tr-TR` is what a Turkish system gets, and **Language: Türkçe** chooses it. It follows the German
+arrangement, with one form of address: every catalog has a `"tr-TR"` half the type requires, and
+`src/lib/said/tr/*.ts` holds Rust's sentences. `said.test.ts` holds both to the same templates. The
+native PIN and password prompt (`pin_prompt.rs`) has its own Turkish, and the menu bar's predefined
+items and Window menu take their words from `platformWords` in `menubar.ts`.
+
+- The reader is addressed with "siz". Menu and button names are plain imperatives ("Aç",
+  "Kaydet"), in sentence case. No "Lütfen". Quotation marks are “…”, the apostrophe is ’.
+- **No suffix is ever attached to a value.** Vowel harmony cannot be known for a file or font
+  name, so a sentence is turned round instead: "Kaydedildi: {name}", "{page}. sayfa".
+- No plural after a number: "3 sayfa". The percent sign leads (%90), the decimal is a comma and
+  thousands take a point.
+- Case changes use the Turkish locale (i/İ, ı/I). The command palette folds İ, I, ı and i together,
+  and accented letters to plain ones (`foldForSearch`), in the Turkish window only.
+- PDF operator names, font formats, dictionary keys and product names are not translated; neither
+  is text written into a PDF, such as the stamp words.
+
+| English | Turkish | English | Turkish |
+|---|---|---|---|
+| document / page / tab | belge / sayfa / sekme | sidebar | kenar çubuğu |
+| thumbnails / outline | küçük resimler / içindekiler | favourite | sık kullanılan |
+| Commands / Menu | Komutlar / Menü | reload from disk | diskten yeniden yükle |
+| save as / save a copy | farklı kaydet / kopyasını kaydet | undo / redo / cancel | geri al / yinele / vazgeç |
+| match / match case | eşleşme / büyük-küçük harf duyarlı | whole words / regular expression | tam sözcük / düzenli ifade |
+| fit width / fit page | genişliğe sığdır / sayfayı sığdır | actual size | gerçek boyut |
+| zoom in / zoom out | yakınlaştır / uzaklaştır | selection / region | seçim / alan |
+| highlight / underline | vurgula / altını çiz | strike out / squiggly | üstünü çiz / dalgalı altını çiz |
+| comment / reply | yorum / yanıt | text box / mark (annotation) | metin kutusu / işaret |
+| edit text / existing text | metni düzenle / mevcut metin | arrange (menu) | yerleşim |
+| color / line width | renk / çizgi kalınlığı | font / size | yazı tipi / boyut |
+| box / ellipse / arrow | kutu / elips / ok | polygon / connected lines | çokgen / bağlı çizgiler |
+| erase / stamp / picture / link | sil, silgi / damga / resim / bağlantı | form / text field / checkbox | form / metin alanı / onay kutusu |
+| dropdown / radio button | açılır liste / seçenek düğmesi | tab order / signature field | sekme sırası / imza alanı |
+| sign / digital signature | imzala / dijital imza | signature picture / signer | imza resmi / imzalayan |
+| certificate / root certificate | sertifika / kök sertifika | certificate authority | sertifika kuruluşu |
+| timestamp / timestamp authority | zaman damgası / zaman damgası sunucusu | long-term validation data | uzun süreli doğrulama verisi |
+| revocation | iptal (bilgisi) | intact / altered / broken | sağlam / değiştirilmiş / bozuk |
+| redact / redaction | karart / karartma | image-only copy | yalnız görüntüden oluşan kopya |
+| rotate / crop / insert | döndür / kırp / ekle | extract / split / merge | ayıkla / böl / birleştir |
+| recognize text | metni tanı | properties / attachment | özellikler / ek dosya |
+| watermark / page numbers | filigran / sayfa numaraları | compare / side by side | karşılaştır / yan yana |
+| password / protect / unlock | parola / parola koy / kilidini aç | update / restart | güncelleme / yeniden başlat |
+| settings / language | ayarlar / dil | unsupported / invalid | desteklenmiyor / geçersiz |
+| content stream / structure tree / tagged | içerik akışı / yapı ağacı / etiketli | worker (process) / token (signing device) | arka plan işlemi / USB imza aygıtı |
+
+Keys on Windows and Linux keep the names printed on a Turkish keyboard: Ctrl, Alt, Shift, Delete,
+Enter, Boşluk, Backspace, Home, End, Page Up, Page Down, Insert. macOS keeps its symbols.

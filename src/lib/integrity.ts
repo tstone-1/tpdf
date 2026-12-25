@@ -257,6 +257,12 @@ const deIssuingDat = (name: string) =>
     : "einem ausstellenden Zertifikat ohne lesbaren Namen";
 const deCertificates = (n: number) => (n === 1 ? "1 Zertifikat" : `${n} Zertifikate`);
 
+// Turkish helpers: the same two certificates as whole phrases.
+const trLeaf = (authority: boolean) =>
+  authority ? "zaman damgası sunucusunun sertifikası" : "imzalayanın sertifikası";
+const trIssuing = (name: string) =>
+  name ? `${name} adlı veren sertifika` : "okunabilir adı olmayan bir veren sertifika";
+
 const TEXT = catalog({
   "en-US": {
     trustNotChecked:
@@ -1110,6 +1116,301 @@ const TEXT = catalog({
         `${those} darüber ergibt sich nichts Schlechteres.${unjudged}`
       );
     },
+  },
+  "tr-TR": {
+    trustNotChecked: "Bu anahtarın sertifikada adı geçen kişiye ait olup olmadığı denetlenmedi.",
+    noReason: "neden belirtilmedi",
+    unknownAnswer: (value) =>
+      `bu sürüm tarafından bilinmiyor — tpdf’ye bu sürümün okuyamadığı “${value}” yanıtı verildi, bu yüzden bundan bir sonuç çıkarılmıyor`,
+    unknownReason: (value) => `tpdf’nin bu sürümünün bilmediği bir neden (“${value}”)`,
+    why: (why) => {
+      switch (why) {
+        case "format":
+          return "tpdf bu biçimdeki imzaları denetlemiyor";
+        case "range":
+          return "imzalanan aralık yalnız bu imzanın kendi değerini dışarıda bırakmıyor, bu yüzden imza belgeyi gerektiği gibi korumuyor";
+        case "unreadable":
+          return "imzanın verisi okunamadı";
+        case "certificate":
+          return "imzanın adını verdiği sertifika imzanın içinde yok ya da anahtarı okunamadı";
+        case "algorithm":
+          return "tpdf bu imza algoritmasını sertifikanın anahtarıyla doğrulayamıyor";
+        case "attributes":
+          return "imzalı öznitelikleri CMS standardının istediği biçimde değil";
+        case "budget":
+          return "belgenin imzaları birlikte, tpdf’nin bir seferde denetlediğinden fazla veriyi kapsıyor";
+        case "binding":
+          return "zaman damgasının yapması gerektiği gibi hangi sertifikayla oluşturulduğunu belirtmiyor ya da başka birini belirtiyor";
+      }
+    },
+    computer: (store) =>
+      store === "mac" ? "bu Mac" : store === "windows" ? "bu PC" : "bu bilgisayar",
+    doubt: (doubt, computer, authority) => {
+      const whose = trLeaf(authority);
+      switch (doubt) {
+        case "incomplete":
+          return `${whose} ile bir kök arasındaki bir sertifika ne imzada ne de ${computer} üzerinde var; tpdf onu başka yerden aramaz`;
+        case "root":
+          return `zinciri ${computer} tarafından güvenilmeyen bir kökte bitiyor. Birinin kendine verdiği sertifika da, kökü yalnız Adobe güven listesinde bulunan sertifika da böyle görünür`;
+        case "dates":
+          return `${whose} üzerindeki bir sertifika geçerlilik tarihlerinin dışında`;
+        case "purpose":
+          return "imzalayanın sertifikası belge imzalamaktan başka bir amaçla verilmiş";
+        case "rejected":
+          return `${computer} zinciri kabul etmedi`;
+        case "certificate":
+          return "imzanın sertifikaları denetime hazırlanamadı";
+        case "unavailable":
+          return "işletim sisteminin güven denetimi çalıştırılamadı";
+        case "timestamping":
+          return "sunucunun sertifikası zaman damgası için verilmemiş";
+        case "not_in_force":
+          return `${whose} o sırada yürürlükte değildi`;
+      }
+    },
+    rootMayBeMissing:
+      " Windows birçok kökü yalnız gerektiğinde indirir, bu yüzden bu kök henüz bu bilgisayarda olmayabilir.",
+    trustName: "Güven",
+    trust: (w) => {
+      const chained = `imzalayanın sertifikası ${w.computer} tarafından güvenilen bir köke bağlanıyor`;
+      const judged = w.attestedAt
+        ? `; değerlendirme zaman damgasının kanıtladığı zamana göre yapıldı (${w.attestedAt})`
+        : "";
+      switch (w.standing) {
+        case "trusted":
+          return `güvenilir — ${chained}; yani ${w.computer} tarafından güvenilen bir kuruluş, anahtarın sertifikada adı geçen kişiye ait olduğuna kefil oluyor.`;
+        case "trusted_at_timestamp":
+          return (
+            `zaman damgası anında güvenilir — güvenilen bir sunucunun zaman damgasının kanıtladığı sırada (${w.attestedAt}) imzalayanın sertifikası ` +
+            `${w.computer} tarafından güvenilen bir köke bağlanıyordu; yani imza atılırken anahtarın sertifikada adı geçen kişiye ait olduğuna ` +
+            `güvenilen bir kuruluş kefildi. Sertifikanın süresinin sonradan dolmuş olması bunu değiştirmez.`
+          );
+        case "expired":
+          return (
+            `süresi dolmuş — ${chained}, ancak süresi dolmuş${w.until ? ` (bitiş: ${w.until})` : ""}. İmzadaki tarih imzalayanın kendi beyanıdır ve ` +
+            `imzanın ne zaman atıldığını kanıtlayan güvenilir bir zaman damgası yok; bu yüzden tpdf, imzanın süre dolmadan atılıp atılmadığını söyleyemez.`
+          );
+        case "not_yet_valid":
+          return `henüz yürürlükte değil — ${chained}, ancak yürürlüğe daha sonra giriyor${w.from ? ` (başlangıç: ${w.from})` : ""}.`;
+        case "untrusted":
+          return `güvenilmiyor${judged} — ${w.why}. Dolayısıyla anahtarın sertifikada adı geçen kişiye ait olduğunu hiçbir şey ortaya koymuyor.`;
+        case "unchecked":
+          return `denetlenmedi — ${w.why}. Bu, anahtarın kimde olduğu konusunda iki yönde de bir şey söylemez.`;
+      }
+    },
+    integrityName: "Bütünlük",
+    integrity: (verdict, how, appended, owner, why) => {
+      switch (verdict) {
+        case "intact": {
+          const later = appended
+            ? " İmza, belgenin imzalandığı halini kapsar; sonradan eklenenler buna dahil değildir."
+            : "";
+          return `sağlam — imzalanan baytlar değişmemiş ve imza, sertifikasındaki anahtarla doğrulanıyor${how}.${later}${owner}`;
+        }
+        case "weak":
+          return `yalnız SHA-1 ile değişmemiş — özet ve imza uyuşuyor${how}; ancak SHA-1 çakışmaları üretilebildiği için bu, baytların imzalanan baytlar olduğunu göstermez.${owner}`;
+        case "altered":
+          return `değiştirilmiş — imzanın kapsadığı baytlar imzadan sonra değişmiş${how}. İmzanın kendisi doğrulanıyor, yani değişen belgedir.`;
+        case "broken":
+          return `bozuk — imza, sertifikasının anahtarıyla doğrulanmıyor${how}; bu yüzden neyi kapsadığı dahil, bildirdiği hiçbir şeye güvenilemez.`;
+        case "unchecked":
+          return `denetlenmedi — ${why}. Bu, belgenin değişip değişmediği konusunda iki yönde de bir şey söylemez.`;
+      }
+    },
+    timestampName: "Zaman damgası",
+    timestamp: (verdict, when, by, document, how, why) => {
+      const authority = by || "adı belirtilmemiş bir sunucu";
+      const subject = document ? "bu belgenin imzalı baytları" : "bu imza";
+      switch (verdict) {
+        case null:
+          return `${when}; sunucu: ${authority} — başka bir tarafın beyanı; tpdf denetlemedi.`;
+        case "intact":
+          return `${when}, kanıtlayan: ${authority} — zaman damgası sertifikasındaki anahtarla doğrulanıyor ve kapsadığı şu: ${subject}${how}.`;
+        case "weak":
+          return `${when}, sunucu: ${authority}, yalnız SHA-1 ile — zaman damgası doğrulanıyor ve kapsadığı şu: ${subject}${how}; ancak SHA-1 çakışmaları üretilebildiği için bu, zamanın gerçekten buna ait olduğunu göstermez.`;
+        case "altered":
+          return `kanıtlanmadı — zaman damgası ${when} zamanını bildiriyor (sunucu: ${authority}) ve doğrulanıyor, ama ${subject} yerine başka bir şeyi kapsıyor${how}; bu yüzden onun hakkında hiçbir şey kanıtlamaz.`;
+        case "broken":
+          return `kanıtlanmadı — ${authority} adını taşıyan bir zaman damgası ${when} zamanını bildiriyor, ama kendi imzası doğrulanmıyor${how}; bu yüzden zaman dahil bildirdiği hiçbir şeye güvenilemez.`;
+        case "unchecked":
+          return `kanıtlanmadı — ${authority} adını taşıyan bir zaman damgası ${when} zamanını bildiriyor ve denetlenmedi: ${why}.`;
+      }
+    },
+    padesName: "PAdES düzeyi",
+    pades: (level) => {
+      const parts: Record<PadesLevel, string> = {
+        "B-B": "imzalama zamanı kanıtlanmamış bir CAdES imzası",
+        "B-T":
+          "imzalı ve zaman damgalı; belge her sertifika için yanıt veren iptal verisi taşımıyor",
+        "B-LT":
+          "imzalı, zaman damgalı ve her sertifika için yanıt veren iptal verisi taşıyor; bu veriyi mühürleyen belge zaman damgası yok",
+        "B-LTA":
+          "imzalı, zaman damgalı, her sertifika için yanıt veren iptal verisi taşıyor ve belge zaman damgasıyla mühürlü",
+      };
+      return `${level} (bileşenlerine göre) — ${parts[level]}. Standarda uygunluk sınanmadı.`;
+    },
+    authorityName: "Zaman damgası sunucusu",
+    authority: (w) => {
+      const chained = `sunucunun sertifikası ${w.computer} tarafından güvenilen bir köke bağlanıyor`;
+      const judged = w.attestedAt
+        ? `; değerlendirme, belgedeki daha sonraki bir arşiv zaman damgasının kanıtladığı zamana göre yapıldı (${w.attestedAt})`
+        : "";
+      switch (w.standing) {
+        case "trusted":
+          return `güvenilir — ${chained} ve zaman damgası için verilmiş. Kanıtladığı zamana göre değil, şu ana göre değerlendirilir.`;
+        case "trusted_at_timestamp":
+          return `güvenilir${judged} — ${chained} ve zaman damgası için verilmiş.`;
+        case "expired":
+          return `süresi dolmuş — ${chained}, ancak süresi dolmuş${w.until ? ` (bitiş: ${w.until})` : ""}. tpdf şu ana göre değerlendirir; zaman damgası atılırken yürürlükte olup olmadığını söyleyemez.`;
+        case "not_yet_valid":
+          return `henüz yürürlükte değil — ${chained}, ancak yürürlüğe daha sonra giriyor${w.from ? ` (başlangıç: ${w.from})` : ""}.`;
+        case "untrusted":
+          return `güvenilmiyor${judged} — ${w.why}. Dolayısıyla bu zamanı kimin kanıtladığını hiçbir şey ortaya koymuyor.`;
+        case "unchecked":
+          return `denetlenmedi — ${w.why}. Bu, zamanı kimin kanıtladığı konusunda iki yönde de bir şey söylemez.`;
+      }
+    },
+    reason: (reason) => {
+      switch (reason) {
+        case "unspecified":
+          return "belirtilmiş neden yok";
+        case "key_compromise":
+          return "anahtarın ele geçirilmesi";
+        case "ca_compromise":
+          return "veren kuruluşun güvenliğinin ihlali";
+        case "affiliation_changed":
+          return "bağlılık değişikliği";
+        case "superseded":
+          return "yerine yenisinin verilmesi";
+        case "cessation_of_operation":
+          return "faaliyetin sona ermesi";
+        case "certificate_hold":
+          return "kaldırılabilecek bir askıya alma";
+        case "remove_from_crl":
+          return "listeden çıkarılma";
+        case "privilege_withdrawn":
+          return "yetkinin geri alınması";
+        case "aa_compromise":
+          return "bir öznitelik kuruluşunun güvenliğinin ihlali";
+      }
+    },
+    gap: (gap, moment) => {
+      switch (gap) {
+        case "unreadable":
+          return "belgenin iptal verisinin bir bölümü okunamadı";
+        case "bound":
+          return "belge, tpdf’nin okuduğundan fazla iptal verisi taşıyor";
+        case "issuer":
+          return "onu veren sertifika belgede yok, bu yüzden hakkındaki veri denetlenemiyor";
+        case "signature":
+          return "verinin kendi imzası doğrulanmıyor";
+        case "unauthorised":
+          return "veriyi, veren kuruluşun bu konuda yanıt vermeye yetkilendirmediği bir taraf imzalamış";
+        case "algorithm":
+          return "veri, tpdf’nin desteklemediği bir algoritma kullanıyor";
+        case "unsupported":
+          return "veri, tpdf’nin yorumlamadığı bir biçimde";
+        case "stale":
+          return `bununla ilgili en yeni veri şu ana kadar uzanmıyor: ${moment}`;
+        case "expired":
+          return "veri, sertifikanın süresi dolduktan sonra düzenlenmiş ve süresi dolmuş sertifikaları tuttuğunu belirtmiyor";
+        case "dates":
+          return "verinin kendi tarihleri birbiriyle tutarlı değil";
+        case "budget":
+          return "belgenin imzaları birlikte, tpdf’nin bir seferde denetlediğinden fazla veriyi kapsıyor";
+      }
+    },
+    moment: (basis, at) => {
+      switch (basis) {
+        case "attested":
+          return `zaman damgasının kanıtladığı zaman (${at})`;
+        case "stated":
+          return `zaman damgasının bildirdiği zaman (${at})`;
+        case "claimed":
+          return `imzalayanın kendi beyanı olan imza tarihi (${at})`;
+        case "now":
+          return "şu an";
+      }
+    },
+    leaf: (authority) => trLeaf(authority),
+    issuing: (name) => trIssuing(name),
+    revocationName: (authority) => (authority ? "Sunucu sertifikasının iptali" : "İptal durumu"),
+    revocation: (w) => {
+      const r = w.revocation;
+      const made = w.authority ? "zaman damgası" : "imza";
+      const madeObject = w.authority ? "zaman damgasını" : "imzayı";
+      const source =
+        r.source === "ocsp"
+          ? "belgedeki OCSP yanıtı (veren kuruluş ya da onun yetkilendirdiği bir yanıtlayıcı imzalamış)"
+          : r.source === "crl"
+            ? "belgedeki iptal listesi (veren kuruluş imzalamış)"
+            : "belgedeki veri";
+      const next = r.next ? `; geçerli olması öngörülen son tarih: ${r.next}` : "";
+      const issued = `düzenlenme: ${r.issued}${next}`;
+      const why = w.reason ? `; neden: ${w.reason}` : "";
+      switch (r.standing) {
+        case "good":
+          return `iptal edilmemiş — ${source}, ${issued}; ${w.whose} için iptal bildirmiyor ve şu anı da kapsıyor: ${w.moment}.`;
+        case "revoked":
+          if (r.after_moment) {
+            return (
+              `zaman damgasından sonra iptal edilmiş — ${source}, ${issued}; ${w.whose} iptal edilmiş (tarih: ${r.revoked}${why}), ` +
+              `yani şu andan sonra: ${w.moment}. Bu andan sonraki bir iptal, daha önce atılmış ${madeObject} geçersiz kılmaz.`
+            );
+          }
+          if (r.basis === "attested") {
+            return (
+              `iptal edilmiş — ${source}, ${issued}; ${w.whose} iptal edilmiş (tarih: ${r.revoked}${why}). Bu, şu anda ya da öncesinde: ${w.moment}; ` +
+              `yani ${made} atıldığında sertifika zaten geri alınmıştı.`
+            );
+          }
+          return (
+            `iptal edilmiş — ${source}, ${issued}; ${w.whose} iptal edilmiş (tarih: ${r.revoked}${why}). ${made === "imza" ? "İmzanın" : "Zaman damgasının"} ` +
+            `ne zaman atıldığını kanıtlayan güvenilir bir şey yok; bu yüzden iptalden önce mi atıldığı söylenemez.`
+          );
+        case "unknown":
+          return `bilinmiyor — ${source}, ${issued}; yanıtlayıcı şunu tanımıyor: ${w.whose}.`;
+        case "none":
+          return `denetlenmedi — belge ${w.whose} için iptal verisi taşımıyor ve tpdf veri indirmez; bu yüzden veren kuruluşun sonradan geri aldığı bir sertifika, geri alınmamış olanla aynı görünür.`;
+        case "unchecked":
+          return `denetlenmedi — ${w.gap}. Bu, ${w.whose} için iptal olup olmadığı konusunda iki yönde de bir şey söylemez.`;
+      }
+    },
+    chainName: (authority) => (authority ? "Sunucu zinciri iptali" : "Zincir iptali"),
+    chainUnjudged: (dropped) => ` Zincirde daha yukarıdaki ${dropped} sertifika değerlendirilmedi.`,
+    chainGoodAlone: (authority) =>
+      `iptal edilmemiş — üstteki satırla aynı: ${trLeaf(authority)} ile bir kök arasında başka sertifika yok.`,
+    chainGoodOne: (authority, top, moment) =>
+      `iptal edilmemiş — belgedeki iptal verisi ne ${trLeaf(authority)} ne de ${trIssuing(top)} için iptal bildiriyor ve şu anı da kapsıyor: ${moment}.`,
+    chainGoodMany: (authority, count, top, moment) =>
+      `iptal edilmemiş — belgedeki iptal verisi zincirdeki ${count} sertifikanın (ilki: ${trLeaf(authority)}; sonuncusu: ${trIssuing(top)}) hiçbiri için iptal bildirmiyor ve şu anı da kapsıyor: ${moment}.`,
+    chainTooLong: (authority, max, dropped) =>
+      `denetlenmedi — ${trLeaf(authority)} ile kök arasındaki zincir, tpdf’nin izlediği ${max} sertifikadan uzun; bu yüzden daha yukarıdaki ${dropped} sertifika değerlendirilmedi ve iptal edilmiş olabilir.`,
+    chainHead: (standing, afterMoment) => {
+      switch (standing) {
+        case "revoked":
+          return afterMoment ? "zaman damgasından sonra iptal edilmiş" : "iptal edilmiş";
+        case "unknown":
+          return "bilinmiyor";
+        case "good":
+          return "iptal edilmemiş";
+        case "none":
+        case "unchecked":
+          return "denetlenmedi";
+      }
+    },
+    chainBudget: "denetlenmedi: sertifika zinciri doğrulanırken özet hesaplama sınırı doldu.",
+    chainSameAbove: (head, authority, end, unjudged) => {
+      const why =
+        end === "budget"
+          ? "sertifika zinciri, özet hesaplama sınırı içinde tamamlanamadı"
+          : end === "root"
+            ? `${trLeaf(authority)} ile bir kök arasında başka sertifika yok`
+            : `belgede şunu veren sertifika yok: ${trLeaf(authority)}`;
+      return `${head} — üstteki satırla aynı: ${why}.${unjudged}`;
+    },
+    chainByLeaf: (head, authority, above, unjudged) =>
+      `${head} — sonucu üstteki satırdaki ${trLeaf(authority)} belirliyor; üzerindeki ${above} sertifikada daha kötü bir durum yok.${unjudged}`,
   },
 });
 

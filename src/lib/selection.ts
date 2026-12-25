@@ -48,6 +48,9 @@ const markText = catalog({
     incomplete:
       "Einige Treffer konnten nicht vollständig lokalisiert werden. Es wurde nichts markiert.",
   },
+  "tr-TR": {
+    incomplete: "Eşleşen metnin bir bölümünün yeri tam bulunamadı. Hiçbir şey işaretlenmedi.",
+  },
 });
 
 export function incompleteMatch(): Error {

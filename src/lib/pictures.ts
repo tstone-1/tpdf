@@ -18,6 +18,9 @@ const TEXT = catalog({
     saved: (name: string, pages: number) =>
       `${name} gespeichert: ${pages === 1 ? "1 Seite" : `${pages} Seiten`}, eine für jedes Bild.`,
   },
+  "tr-TR": {
+    saved: (name, pages) => `Kaydedildi: ${name}; ${pages} sayfa, her resim için bir tane.`,
+  },
 });
 
 /** What `write_images` reports. `Made` in `save.rs`. */

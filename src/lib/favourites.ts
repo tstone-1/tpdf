@@ -177,4 +177,10 @@ const TEXT = catalog({
     goTo: (name: string, file: string, page: number) =>
       `Gehe zu Favorit: ${name} (${file}, Seite ${page})`,
   },
+  "tr-TR": {
+    full: (limit) => `${limit} sık kullanılanın tümü dolu. Yenisini eklemeden önce birini çıkarın.`,
+    nameTooLong: (limit) => `En çok ${limit} karakterlik bir ad kullanın.`,
+    page: (page) => `Sayfa ${page}`,
+    goTo: (name, file, page) => `Sık kullanılana git: ${name} (${file}, sayfa ${page})`,
+  },
 });

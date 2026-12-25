@@ -37,6 +37,12 @@ const TEXT = catalog({
     saved: (name: string, width: number, height: number) =>
       `Bereich als ${name} gespeichert, ${width} × ${height} Pixel.`,
   },
+  "tr-TR": {
+    region: "alan",
+    fileName: (stem, page) => `${stem} sayfa ${page}.png`,
+    copied: (width, height) => `Alan ${width} x ${height} piksellik resim olarak kopyalandı.`,
+    saved: (name, width, height) => `Alan kaydedildi: ${name}, ${width} x ${height} piksel.`,
+  },
 });
 
 /** A rectangle on a page as it is laid out, in points: `boxQuad`'s shape. */

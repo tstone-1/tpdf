@@ -94,6 +94,17 @@ const TEXT = catalog({
     page: (page: number) => `Seite ${page}`,
     offPage: (page: number) => `Seite ${page}, außerhalb der Seite`,
   },
+  "tr-TR": {
+    starting: "Metin sayfalarla karşılaştırılıyor...",
+    progress: (page, of) => `Metin sayfalarla karşılaştırılıyor: sayfa ${page} / ${of}...`,
+    notChecked:
+      "Henüz denetlenmedi. “Sayfada görünmeyen metni bul”, belgedeki metni sayfaların görünümüyle karşılaştırır.",
+    unsaved: "Kaydedilmiş dosya denetlendi. Kaydedilmemiş değişiklikleriniz buna dahil değil.",
+    pageGone: "O sayfa artık belgede yok.",
+    firstRows: (shown, of) => `${of} bölümden ilk ${shown} tanesi gösteriliyor.`,
+    page: (page) => `Sayfa ${page}`,
+    offPage: (page) => `Sayfa ${page}, sayfanın dışında`,
+  },
   "de-DE-formal": {
     unsaved:
       "Geprüft wurde die gespeicherte Datei. Ihre ungespeicherten Änderungen waren nicht Teil davon.",

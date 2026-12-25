@@ -55,6 +55,10 @@ describe("a length as text", () => {
     expect(formatLength(195, "cm", 1, "en-US")).toBe("195 cm");
   });
 
+  it("writes the Turkish comma", () => {
+    expect(formatLength(82.44, "cm", 1, "tr-TR")).toBe("82,4 cm");
+  });
+
   it("writes the German comma in both forms of address", () => {
     expect(formatLength(82.44, "cm", 1, "de-DE")).toBe("82,4 cm");
     expect(formatLength(82.44, "cm", 1, "de-DE-formal")).toBe("82,4 cm");

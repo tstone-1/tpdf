@@ -74,6 +74,26 @@ const TEXT = catalog({
     noPages: "keine Seiten",
     named: (count: number, parts: string) => `${count === 1 ? "Seite" : "Seiten"} ${parts}`,
   },
+  "tr-TR": {
+    pagesToExtract: (count) => `Ayıklanacak sayfalar, 1 - ${count}`,
+    emptyPart: (typed) => `“${typed}” içinde boş bir bölüm var`,
+    backwards: (from, to) => `${from}-${to} geriye doğru gidiyor`,
+    numberMissing: "bir sayfa numarası eksik",
+    notANumber: (typed) => `“${typed}” bir sayfa numarası değil`,
+    documentHas: (count) => `Bu belgede ${count} sayfa var`,
+    fileHas: (name, count) => `${name} dosyasında ${count} sayfa var`,
+    pagesToCutAfter: (last) => `Şu sayfalardan sonra böl, 1 - ${last}`,
+    onePage: "Tek sayfalık belge bölünemez",
+    notARange: (typed) =>
+      `Bölme, “${typed}” gibi bir aralık değil, sonrasından bölünecek sayfaları alır`,
+    lastPage: (page) => `${page}. sayfa son sayfa; ondan sonra bölmek bir şey üretmez`,
+    namedTwice: (page) => `${page}. sayfa iki kez yazılmış`,
+    split: (files, sizes) => `${files} dosya: ${sizes} sayfa`,
+    extractOne: (page) => `${page}. sayfayı ayıkla`,
+    extractMany: (count) => `${count} sayfayı ayıkla`,
+    noPages: "sayfa yok",
+    named: (_count, parts) => `sayfa ${parts}`,
+  },
 });
 
 /** Pages a reader named, as zero-based slots, or why the text is not usable. */

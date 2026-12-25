@@ -34,6 +34,14 @@ const TEXT = catalog({
     pickAnother:
       "1 ausgewählt. Halte Umschalt gedrückt und klicke eine weitere an, um sie gemeinsam anzuordnen.",
   },
+  "tr-TR": {
+    needs: (count) => `${["hiç", "bir", "iki", "üç"][count] ?? count} seçim gerekir`,
+    picked: "seçili",
+    pickedNotice: (count) =>
+      `${count} öğe seçili. “Yerleşim” komutları hizalar, aralar ve boyutlandırır; diğerleri ilk seçilene uyar.`,
+    pickAnother:
+      "1 öğe seçili. Birlikte yerleştirmek için Shift tuşunu basılı tutup bir başkasına tıklayın.",
+  },
   "de-DE-formal": {
     pickAnother:
       "1 ausgewählt. Halten Sie Umschalt gedrückt und klicken Sie eine weitere an, um sie gemeinsam anzuordnen.",

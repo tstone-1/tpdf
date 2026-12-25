@@ -27,6 +27,7 @@ import { placeholder } from "./panelrow";
 const TEXT = catalog({
   "en-US": { label: "Text the pages do not show" },
   "de-DE": { label: "Text, den die Seiten nicht zeigen" },
+  "tr-TR": { label: "Sayfaların göstermediği metin" },
 });
 
 export interface HiddenListOptions {

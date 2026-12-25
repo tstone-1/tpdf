@@ -11886,6 +11886,133 @@ fn editing_a_reopened_text_box_replaces_its_drawn_words_on_both_paths() {
         .contains("formatting"));
 }
 
+fn boxed(note: &str) -> Plan {
+    let mut plan = plan_of_kind(MarkKind::TextBox, one_quad());
+    plan.marks[0].note = note.into();
+    plan.marks[0].quads = vec![crate::docmodel::Quad {
+        left: 72.0,
+        top: 80.0,
+        right: 310.0,
+        bottom: 140.0,
+    }];
+    plan
+}
+
+/// What a text box shows, read back through the fonts it names, one line each.
+fn box_words(doc: &Document, stream: &lopdf::Stream) -> Vec<String> {
+    let drawing = lopdf::content::Content::decode(
+        &crate::textedit::decode_content_stream(stream, 1 << 16).unwrap(),
+    )
+    .unwrap();
+    let fonts = stream
+        .dict
+        .get(b"Resources")
+        .and_then(Object::as_dict)
+        .and_then(|resources| resources.get(b"Font"))
+        .and_then(Object::as_dict)
+        .unwrap();
+    let (mut lines, mut name) = (Vec::<String>::new(), Vec::new());
+    for op in &drawing.operations {
+        match op.operator.as_str() {
+            "Tf" => name = op.operands[0].as_name().unwrap().to_vec(),
+            "Tm" => lines.push(String::new()),
+            "Tj" => {
+                let font = fonts
+                    .get(&name)
+                    .and_then(Object::as_reference)
+                    .and_then(|id| doc.get_dictionary(id))
+                    .expect("the resources hold the font the stream names");
+                let bytes = op.operands[0].as_str().unwrap();
+                let words = match font.get(b"ToUnicode").and_then(Object::as_reference) {
+                    Ok(map) => {
+                        let map = doc.get_object(map).unwrap().as_stream().unwrap();
+                        let map = map.get_plain_content().unwrap();
+                        let map = String::from_utf8(map).unwrap();
+                        bytes
+                            .chunks(2)
+                            .map(|code| {
+                                let code = format!("<{:02X}{:02X}> <", code[0], code[1]);
+                                let at = map.find(&code).expect("a mapped code") + code.len();
+                                let unit = u32::from_str_radix(&map[at..at + 4], 16).unwrap();
+                                char::from_u32(unit).unwrap()
+                            })
+                            .collect()
+                    }
+                    Err(_) => bytes
+                        .iter()
+                        .map(|byte| char::from(*byte))
+                        .collect::<String>(),
+                };
+                lines.last_mut().unwrap().push_str(&words);
+            }
+            _ => {}
+        }
+    }
+    lines
+}
+
+fn first_box(doc: &Document) -> (lopdf::ObjectId, lopdf::Stream) {
+    let page = ordered_pages(doc)[0];
+    let id = doc
+        .get_dictionary(page)
+        .unwrap()
+        .get(b"Annots")
+        .unwrap()
+        .as_array()
+        .unwrap()[0]
+        .as_reference()
+        .unwrap();
+    let stream = doc
+        .get_dictionary(id)
+        .unwrap()
+        .get_deref(b"AP", doc)
+        .unwrap()
+        .as_dict()
+        .unwrap()
+        .get_deref(b"N", doc)
+        .unwrap()
+        .as_stream()
+        .unwrap()
+        .clone();
+    (id, stream)
+}
+
+#[test]
+fn a_text_box_helvetica_cannot_set_brings_a_subset_of_the_bundled_font() {
+    let blank = document_with_annots(AnnotShape::Absent);
+    let write = |note: &str| rewrite_update(&blank, &boxed(note), Job::Save, None).unwrap();
+    let turkish = write("Şifre değişti\nİĞÜŞÖÇ ığüşöç");
+    let doc = Document::load_mem(&turkish).unwrap();
+    let (_, stream) = first_box(&doc);
+    assert_eq!(font_names(&stream), ["Noto"], "one font for the whole box");
+    assert_eq!(box_words(&doc, &stream), ["Şifre değişti", "İĞÜŞÖÇ ığüşöç"]);
+    let grown = turkish.len() - write("Sifre degisti").len();
+    assert!(grown < 40_000, "a subset, not the font: {grown} bytes");
+}
+
+#[test]
+fn editing_a_reopened_text_box_changes_its_font_with_its_words() {
+    let blank = document_with_annots(AnnotShape::Absent);
+    let bodies = ["Draft", "Değişti\nşimdi", "Başka bir satır", "Final"];
+    let mut source = rewrite_update(&blank, &boxed(bodies[0]), Job::Save, None).unwrap();
+    for body in &bodies[1..] {
+        let (id, _) = first_box(&Document::load_mem(&source).unwrap());
+        let mut edit = plan_of(&[0]);
+        edit.notes.push(crate::edits::PlannedNoteEdit {
+            object: id,
+            body: (*body).into(),
+            made: String::new(),
+        });
+        for saved in reopen_both_mark_saves(&source, &edit) {
+            let (_, stream) = first_box(&saved);
+            assert_eq!(box_words(&saved, &stream).join("\n"), *body);
+            let font = if body.is_ascii() { TEXT_FONT } else { "Noto" };
+            assert_eq!(font_names(&stream), [font], "{body}");
+        }
+        source = rewrite_update(&source, &edit, Job::Save, None).unwrap();
+    }
+}
+
 /// The names in an appearance stream's `/Resources /Font`, if it has any.
 fn font_names(stream: &lopdf::Stream) -> Vec<String> {
     stream

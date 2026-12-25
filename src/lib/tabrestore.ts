@@ -271,6 +271,16 @@ const TEXT = catalog({
       `${first} und ${more} ${more === 1 ? "weiteres Dokument" : "weitere Dokumente"} konnten nicht wieder geöffnet werden. ` +
       "Die Dokumente bleiben bei den Tabs vom letzten Mal und werden beim nächsten Start erneut versucht.",
   },
+  "tr-TR": {
+    one: (first) =>
+      `Yeniden açılamadı: ${first}. Taşınmış, adı değiştirilmiş ya da silinmiş olabilir.`,
+    many: (first, more) =>
+      `Yeniden açılamadı: ${first} ve ${more} dosya daha. Taşınmış, adları değiştirilmiş ya da silinmiş olabilirler.`,
+    keptOne: (first) =>
+      `Yeniden açılamadı: ${first}. Son oturumun sekmeleri arasında kalır ve sonraki açılışta yeniden denenir.`,
+    keptMany: (first, more) =>
+      `Yeniden açılamadı: ${first} ve ${more} dosya daha. Son oturumun sekmeleri arasında kalır ve sonraki açılışta yeniden denenir.`,
+  },
 });
 
 /**

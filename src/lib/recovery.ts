@@ -137,6 +137,42 @@ const TEXT = catalog({
       " Das Original hat sich auf dem Datenträger geändert, während du es geöffnet hattest. " +
       "Deine Änderungen wurden deshalb auf die neuere Fassung angewendet.",
   },
+  "tr-TR": {
+    beforeReload:
+      "Yeniden yüklemek dosyayı tekrar açar ve kaydetmediğiniz düzenlemeleri siler. Onları korumak için önce kopyasını kaydedin.",
+    reopenedUnverified:
+      "Yeniden açılan PDF, karartılan dosyayla eşleştirilemedi. Bu sürümü doğrulanmamış sayın.",
+    beforeRedactingInPlace: (name) =>
+      `Karartma, işaretli metni doğrudan şu dosyadan siler: ${name}. Geri alınamaz ve sonrasında asıl dosya kalmaz. Saklamak için önce kopyasını kaydedin.`,
+    afterCopyChanged:
+      "Dosya yazıldı, ancak asıl dosya siz açıkken diskte değişmişti; düzenlemeleriniz yeni sürüme uygulandı. Güvenmeden önce denetleyin.",
+    regions: (n) => `${n} alan`,
+    removals: (n) => `${n} silme`,
+    redactedClean: (removed) =>
+      `Karartıldı: ${removed}. tpdf dosyayı geri okudu; silinen sözcüklerin hiçbiri içinde yok.`,
+    redactionNote: (notes) => ` Not: ${notes}.`,
+    redactionNotVerified: (removed, why) =>
+      `Karartma doğrulanmadı. Karartıldı: ${removed}; ancak tpdf dosyanın temiz olduğunu kanıtlayamadı. Dolgu eklenmeden önceki denetimde bulunan: ${why}. Denetleyene kadar karartılmamış sayın.`,
+    redactionNotVerifiedHead: (removed) =>
+      `Karartma doğrulanmadı. Karartıldı: ${removed}; ancak tpdf dosyanın temiz olduğunu kanıtlayamadı. Denetleyene kadar karartılmamış sayın.`,
+    redactionAlsoChanged:
+      " Asıl dosya da siz açıkken diskte değişmişti, bu yüzden bu dosya yeni sürümden üretildi.",
+    rasterSaved: (name, regions) =>
+      `Kaydedildi: ${name}. Yalnız görüntüden oluşan bir PDF oluşturuldu; kapatılan alan sayısı: ${regions}. Asıl dosya değişmedi.`,
+    rasterNotVerified: (why) =>
+      ` Görüntü kopyası doğrulanmadı: tpdf temiz olduğunu kanıtlayamadı. Yazılan dosyanın denetiminde bulunan: ${why}. Denetleyene kadar karartılmamış sayın.`,
+    rasterNotVerifiedHead:
+      " Görüntü kopyası doğrulanmadı: tpdf temiz olduğunu kanıtlayamadı. Denetleyene kadar karartılmamış sayın.",
+    extracted: (pages, name) => `${pages} sayfa yazıldı: ${name}.`,
+    splitNothing: "Hiçbir şey yazılmadı.",
+    splitWrote: (count, first, last) => `${count} dosya yazıldı: ${first} - ${last}.`,
+    splitChanged:
+      " Asıl dosya siz açıkken diskte değişmişti; düzenlemeleriniz yeni sürüme uygulandı. Güvenmeden önce denetleyin.",
+    merged: (files, pages) =>
+      `Bu belge ${files} başka belgeyle birleştirildi — toplam ${pages} sayfa.`,
+    mergeChanged:
+      " Asıl dosya siz açıkken diskte değişmişti; düzenlemeleriniz yeni sürüme uygulandı.",
+  },
   "de-DE-formal": {
     beforeReload:
       "Neu laden öffnet die Datei erneut und verwirft Ihre nicht gespeicherten Änderungen. " +

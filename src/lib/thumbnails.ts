@@ -74,6 +74,10 @@ const TEXT = catalog({
     pages: "Seiten",
     page: (page: number) => `Seite ${page}`,
   },
+  "tr-TR": {
+    pages: "Sayfalar",
+    page: (page) => `Sayfa ${page}`,
+  },
 });
 
 /** Width of a thumbnail as drawn, in CSS pixels. */

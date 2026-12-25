@@ -33,6 +33,11 @@ const TEXT = catalog({
     noMatch: "Kein passender Befehl",
     browse: "Im Dokument blättern, um nachzusehen. Bild auf und Bild ab wechseln die Seite.",
   },
+  "tr-TR": {
+    runCommand: "Komut çalıştır",
+    noMatch: "Eşleşen komut yok",
+    browse: "Bakmak için belgeyi kaydırın. Page Up ve Page Down sayfa çevirir.",
+  },
 });
 
 /** What the palette may do to the document behind it. */

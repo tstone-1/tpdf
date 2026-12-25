@@ -53,6 +53,22 @@ const TEXT = catalog({
     wrongEnding: (name: string, endings: string) =>
       `${name} wurde nicht gespeichert: Der Name muss auf ${endings} enden.`,
   },
+  "tr-TR": {
+    graphic: "grafik",
+    panelTitle: "Grafik kaydet",
+    fileName: (stem, page, ending) => `${stem} sayfa ${page} grafik.${ending}`,
+    svgDrawing: "SVG çizimi",
+    pngPicture: "PNG resmi",
+    storedJpeg: "JPEG resmi, saklandığı gibi",
+    copied: (width, height) =>
+      `Grafik saydam zeminde ${width} x ${height} piksel olarak kopyalandı.`,
+    savedSvg: (name) => `Grafik kaydedildi: ${name}.`,
+    savedPng: (name, width, height) =>
+      `Grafik kaydedildi: ${name}, saydam zeminde ${width} x ${height} piksel.`,
+    savedJpeg: (name) => `Resim belgede saklandığı gibi kaydedildi: ${name}.`,
+    wrongEnding: (name, endings) =>
+      `${name} kaydedilmedi: şu uzantılardan biriyle biten bir ad seçin: ${endings}.`,
+  },
 });
 
 /** What the worker is asked for: `GraphicFormat` in `graphic.rs`. */

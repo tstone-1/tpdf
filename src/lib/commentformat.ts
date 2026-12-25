@@ -37,6 +37,17 @@ const text = catalog({
     buttons: "FKU",
     toolbar: "Textformatierung",
   },
+  "tr-TR": {
+    bold: "Kalın",
+    italic: "İtalik",
+    underline: "Altı çizili",
+    strikeThrough: "Üstü çizili",
+    subscript: "Alt simge",
+    superscript: "Üst simge",
+    more: "Diğer biçimlendirme",
+    buttons: "KTA",
+    toolbar: "Metin biçimlendirme",
+  },
 });
 
 export type CommentField = HTMLElement & { value: string; readOnly: boolean };

@@ -16,7 +16,7 @@ ROWS += [
         # and save as..." for a reader who had typed the first one in full.
         "rank: score a whole-title match like any other match",
         "src/lib/commands.ts",
-        "    if (hit && command.title.toLowerCase() === queryTitle) {",
+        "    if (hit && foldForSearch(command.title, locale) === queryTitle) {",
         "    if (hit && false) {",
         "ranks the exact title first, whatever the registration order",
     ),
@@ -27,7 +27,7 @@ ROWS += [
         # type.
         "rank: make the whole-title match case-sensitive",
         "src/lib/commands.ts",
-        "    if (hit && command.title.toLowerCase() === queryTitle) {",
+        "    if (hit && foldForSearch(command.title, locale) === queryTitle) {",
         "    if (hit && command.title === trimmed) {",
         "is case-insensitive, as every other match here is",
     ),

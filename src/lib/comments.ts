@@ -211,6 +211,25 @@ const KIND_LABELS = catalog({
     sound: "Ton",
     redact: "Schwärzung",
   },
+  "tr-TR": {
+    text: "Not",
+    freetext: "Metin kutusu",
+    highlight: "Vurgu",
+    underline: "Alt çizgi",
+    squiggly: "Dalgalı çizgi",
+    strikeout: "Üst çizgi",
+    square: "Dikdörtgen",
+    circle: "Elips",
+    line: "Çizgi",
+    polygon: "Çokgen",
+    polyline: "Bağlı çizgiler",
+    ink: "Çizim",
+    stamp: "Damga",
+    caret: "Ekleme",
+    fileattachment: "Ek dosya",
+    sound: "Ses",
+    redact: "Karartma",
+  },
 });
 
 const TEXT = catalog({
@@ -255,6 +274,19 @@ const TEXT = catalog({
     and: "und",
     noComment: (label: string) => `${label}, kein Kommentar`,
     unknownAuthor: "Unbekannt",
+  },
+  "tr-TR": {
+    overBudget: "tpdf’nin gösterdiğinden fazla yorum",
+    crowdedPages: (count) => `tpdf’nin gösterdiğinden fazla yorumu olan ${count} sayfa`,
+    clipped: (count) => `tamamı gösterilemeyecek kadar uzun ${count} yorum`,
+    unknownKinds: "tpdf’nin okumadığı türde işaretler",
+    unreadable: "okunamayan girdiler",
+    cycles: "döngü oluşturan yanıtlar",
+    pagesMissed: (count) => `hiç okunamayan ${count} sayfa`,
+    incomplete: (parts) => `Bu belgede şunlar var: ${parts} — gösterilenler eksik.`,
+    and: "ve",
+    noComment: (label) => `${label}, yorum yok`,
+    unknownAuthor: "Bilinmiyor",
   },
 });
 

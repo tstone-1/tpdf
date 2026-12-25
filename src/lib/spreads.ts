@@ -26,6 +26,11 @@ export const spreadTitles = catalog({
     facing: "Seiten: Doppelseiten",
     book: "Seiten: Buch, Titelseite einzeln",
   },
+  "tr-TR": {
+    single: "Sayfalar: her satırda bir",
+    facing: "Sayfalar: karşılıklı",
+    book: "Sayfalar: kitap, kapak tek başına",
+  },
 });
 
 /** Which of the offered layouts `spread` is. */

@@ -50,6 +50,15 @@ const TEXT = catalog({
     pixels: "Das Bild konnte nicht kopiert werden, weil seine Bilddaten nicht lesbar waren.",
     signature: "Das Unterschriftsbild konnte ohne seine Bilddaten nicht kopiert werden.",
   },
+  "tr-TR": {
+    targetGone: "Kopyalanan bağlantının hedef sayfası silinmiş.",
+    nib: "Çizgi kalınlığı bu sayfada korunamıyor.",
+    reply: "Yanıt, yorumuyla birlikte kalır; kesilemez ve kopyalanamaz.",
+    words: "Sözcüklerin üzerine yapılan işaret kopyalanmaz: başka sayfada hiçbir şeyi işaretlemez",
+    field: "Form alanı kopyalanmaz; “Yerleşim: çoğalt” komutunu kullanın",
+    pixels: "Pikselleri okunamayan resim kopyalanmaz",
+    signature: "Pikselleri olmayan imza resmi kopyalanmaz",
+  },
 });
 
 /** One copied mark. Geometry in the model's space for its page, as `MarkView` holds it. */

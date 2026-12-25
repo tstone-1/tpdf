@@ -102,6 +102,25 @@ const TEXT = catalog({
           ? `Seiten ${shown} und ${rest} weitere`
           : `Seiten ${shown}`,
   },
+  "tr-TR": {
+    saveFirst: "Önce değişiklikleri kaydedin. Metin, kaydedilmiş dosyanın sayfalarında tanınır.",
+    starting: "Metin tanınıyor...",
+    searchable: (stem) => `${stem} aranabilir.pdf`,
+    progress: (page, of) => `Metin tanınıyor: sayfa ${page} / ${of}...`,
+    saved: (name, added, total, words) =>
+      `Kaydedildi: ${name}. ${total} sayfanın ${added} tanesine metin eklendi (${words} sözcük).`,
+    alreadyText: (pages) => `Zaten metni olan: ${pages}.`,
+    nothingRead: (pages) => `Metin tanınamadı: ${pages}.`,
+    refused: (pages) =>
+      `Tanıyıcının kabul etmediği: ${pages}. Bu genellikle okuyamadığı bir yazı sistemi ya da yazı sistemi anlaşılamayacak kadar belirsiz bir tarama demektir.`,
+    tooLarge: (pages) => `Okunamayacak kadar büyük: ${pages}.`,
+    pages: (shown, count, rest) =>
+      count === 1
+        ? `sayfa ${shown}`
+        : rest > 0
+          ? `sayfa ${shown} ve ${rest} sayfa daha`
+          : `sayfa ${shown}`,
+  },
   "de-DE-formal": {
     saveFirst:
       "Speichern Sie zuerst Ihre Änderungen. Der Text wird auf den Seiten der gespeicherten Datei erkannt.",

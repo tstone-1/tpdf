@@ -46,6 +46,15 @@ const TEXT = catalog({
       "Gib an, ob noch jemand anderes signieren muss: Ein gesperrtes Dokument nimmt keine " +
       "weitere Signatur an.",
   },
+  "tr-TR": {
+    question: "Bu belgeyi başka birinin de imzalaması gerekiyor mu?",
+    others: "Evet, onların imzalarına açık kalsın",
+    last: "Hayır, son imzalayan benim: belgeyi kilitle",
+    lastHint:
+      "İmza, sonrasında hiçbir şeyin değişemeyeceğini belirtir. İmza denetleyen bir program sonraki her değişikliği bildirir ve başka imza eklenemez.",
+    unanswered:
+      "Başka birinin imzalaması gerekip gerekmediğini belirtin: kilitli belgeye başka imza eklenemez.",
+  },
   "de-DE-formal": {
     unanswered:
       "Geben Sie an, ob noch jemand anderes signieren muss: Ein gesperrtes Dokument nimmt keine " +

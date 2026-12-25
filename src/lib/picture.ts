@@ -26,6 +26,10 @@ const TEXT = catalog({
     damaged: "Das Bild kam beschädigt zurück.",
     tooLarge: "Ein eingefügtes Bild darf höchstens 50 MiB groß sein.",
   },
+  "tr-TR": {
+    damaged: "Resim bozuk geri geldi.",
+    tooLarge: "Yapıştırılan resim en çok 50 MiB olabilir.",
+  },
 });
 
 /** Straight-alpha RGBA, four bytes a pixel, top row first. */

@@ -37,11 +37,12 @@
 import type { CommandRegistry } from "./commands";
 import { iconFrom, type IconPart } from "./icons";
 import type { Anchor } from "./popup";
-import { catalog } from "./i18n";
+import { catalog, UI_LOCALE } from "./i18n";
 
 const TEXT = catalog({
   "en-US": { arrange: "Arrange" },
   "de-DE": { arrange: "Anordnen" },
+  "tr-TR": { arrange: "Yerleşim" },
 });
 
 /** A command as the bar sees it, read when asked and not kept. */
@@ -277,7 +278,8 @@ export function barSpot(
  */
 export function barLabel(title: string): string {
   const said = title.replace(/^[^:]*:\s*/, "");
-  return said.charAt(0).toUpperCase() + said.slice(1);
+  // The window's own casing, so that a Turkish "i" becomes "İ".
+  return said.charAt(0).toLocaleUpperCase(UI_LOCALE) + said.slice(1);
 }
 
 /** The arrange bar for one viewer. */

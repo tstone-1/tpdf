@@ -28,6 +28,19 @@ const TEXT = catalog({
     sizeRange: (unit: number) =>
       `Verwende eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,
   },
+  "tr-TR": {
+    automaticOrder:
+      "Belgenin yazı tipi; onda olmayan karakterler için bu bilgisayarda yüklüyse aynı yazı tipi, değilse Noto Sans",
+    width: "Genişlik (pt)",
+    height: "Yükseklik (pt)",
+    fontSize: "Yazı boyutu (pt)",
+    font: "Yazı tipi",
+    automatic: "Asıl yazı tipi, gerekirse yedek",
+    originalOnly: "Yalnız asıl",
+    wrap: "Kutu içinde satır kaydır",
+    sizeRange: (unit) =>
+      `${unit.toLocaleString("tr-TR")} - ${(512 * unit).toLocaleString("tr-TR")} pt arası yazı boyutu ve ${(0.1 * unit).toLocaleString("tr-TR")} - ${(14400 * unit).toLocaleString("tr-TR")} pt arası kutu kullanın.`,
+  },
   "de-DE-formal": {
     sizeRange: (unit: number) =>
       `Verwenden Sie eine Schriftgröße von ${unit.toLocaleString("de-DE")} bis ${(512 * unit).toLocaleString("de-DE")} pt und einen Kasten von ${(0.1 * unit).toLocaleString("de-DE")} bis ${(14400 * unit).toLocaleString("de-DE")} pt.`,

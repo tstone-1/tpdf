@@ -91,6 +91,24 @@ pub struct SectionSpec {
     pub items: Vec<ItemSpec>,
 }
 
+/// The words for the items the platform supplies and for the Window menu.
+///
+/// Sent by the frontend in a language that wants them; `None` leaves muda's own
+/// English for that item. Mirrors `PlatformWords` in `menubar.ts`.
+#[derive(Deserialize, Debug, Clone, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PlatformWords {
+    pub window: Option<String>,
+    pub services: Option<String>,
+    pub hide: Option<String>,
+    pub hide_others: Option<String>,
+    pub show_all: Option<String>,
+    pub quit: Option<String>,
+    pub minimize: Option<String>,
+    pub maximize: Option<String>,
+    pub fullscreen: Option<String>,
+}
+
 /// The built items, by command id, so enablement can be changed without a
 /// rebuild.
 pub struct MenuItems<R: Runtime> {
@@ -129,14 +147,18 @@ impl<R: Runtime> MenuItems<R> {
 /// returned rather than logged: a menu that is silently half-built looks exactly
 /// like one whose commands are missing, and this is the code path a reader
 /// notices only by the absence of what they were looking for.
-pub async fn install<R: Runtime>(app: &AppHandle<R>, spec: Vec<SectionSpec>) -> Result<(), String> {
+pub async fn install<R: Runtime>(
+    app: &AppHandle<R>,
+    spec: Vec<SectionSpec>,
+    words: PlatformWords,
+) -> Result<(), String> {
     if !INSTALLS {
         return Ok(());
     }
     let (tx, mut rx) = tauri::async_runtime::channel(1);
     let handle = app.clone();
     app.run_on_main_thread(move || {
-        let _ = tx.blocking_send(build(&handle, &spec));
+        let _ = tx.blocking_send(build(&handle, &spec, &words));
     })
     .map_err(|e| said!("could not reach the main thread to build the menu: {e}"))?;
     rx.recv()
@@ -192,7 +214,11 @@ pub async fn set_enabled<R: Runtime>(
 }
 
 /// Builds and sets the menu. Main thread only.
-fn build<R: Runtime>(app: &AppHandle<R>, spec: &[SectionSpec]) -> Result<(), String> {
+fn build<R: Runtime>(
+    app: &AppHandle<R>,
+    spec: &[SectionSpec],
+    words: &PlatformWords,
+) -> Result<(), String> {
     let mut built = HashMap::new();
     let mut menu = MenuBuilder::new(app);
 
@@ -244,13 +270,16 @@ fn build<R: Runtime>(app: &AppHandle<R>, spec: &[SectionSpec]) -> Result<(), Str
         if section.app {
             submenu = submenu
                 .separator()
-                .item(&PredefinedMenuItem::services(app, None).map_err(why)?)
+                .item(&PredefinedMenuItem::services(app, words.services.as_deref()).map_err(why)?)
                 .separator()
-                .item(&PredefinedMenuItem::hide(app, None).map_err(why)?)
-                .item(&PredefinedMenuItem::hide_others(app, None).map_err(why)?)
-                .item(&PredefinedMenuItem::show_all(app, None).map_err(why)?)
+                .item(&PredefinedMenuItem::hide(app, words.hide.as_deref()).map_err(why)?)
+                .item(
+                    &PredefinedMenuItem::hide_others(app, words.hide_others.as_deref())
+                        .map_err(why)?,
+                )
+                .item(&PredefinedMenuItem::show_all(app, words.show_all.as_deref()).map_err(why)?)
                 .separator()
-                .item(&PredefinedMenuItem::quit(app, None).map_err(why)?);
+                .item(&PredefinedMenuItem::quit(app, words.quit.as_deref()).map_err(why)?);
         }
         menu = menu.item(&submenu.build().map_err(why)?);
     }
@@ -258,11 +287,11 @@ fn build<R: Runtime>(app: &AppHandle<R>, spec: &[SectionSpec]) -> Result<(), Str
     // Last, and predefined throughout: every item in it is the window manager's
     // rather than the application's, so there is nothing for the registry to
     // own.
-    let window = SubmenuBuilder::new(app, "Window")
-        .item(&PredefinedMenuItem::minimize(app, None).map_err(why)?)
-        .item(&PredefinedMenuItem::maximize(app, None).map_err(why)?)
+    let window = SubmenuBuilder::new(app, words.window.as_deref().unwrap_or("Window"))
+        .item(&PredefinedMenuItem::minimize(app, words.minimize.as_deref()).map_err(why)?)
+        .item(&PredefinedMenuItem::maximize(app, words.maximize.as_deref()).map_err(why)?)
         .separator()
-        .item(&PredefinedMenuItem::fullscreen(app, None).map_err(why)?)
+        .item(&PredefinedMenuItem::fullscreen(app, words.fullscreen.as_deref()).map_err(why)?)
         .build()
         .map_err(why)?;
     menu = menu.item(&window);

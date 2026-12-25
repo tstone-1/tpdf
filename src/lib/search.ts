@@ -890,6 +890,19 @@ const TEXT = catalog({
       `ein Treffer dort bliebe also in der Datei. ` +
       `Nichts wurde markiert. Suche erneut oder markiere diese Seiten von Hand.`,
   },
+  "tr-TR": {
+    tooMany: (count, most) =>
+      `${count} eşleşme, bir seferde işaretlenebilecek ${most} sınırını aşıyor. Bir şey silinmeden önce her alanın gözden geçirme listesinde okunabilmesi gerekir. Aramayı daraltıp yeniden deneyin.`,
+    scanIncomplete: "Arama bitmedi. Hiçbir şey işaretlenmedi.",
+    mappingIncomplete:
+      "Karakter eşlemesi aranan her sayfada denetlenemedi. Hiçbir şey işaretlenmedi.",
+    unmapped: (count) =>
+      `${count} sayfada okunabilir karakter eşlemesi yok. Hiçbir şey işaretlenmedi. Metin tanımayı kullanın ya da bu sayfaları elle işaretleyin.`,
+    stillRunning:
+      "Arama sürüyor, yani her sayfa henüz aranmadı. Hiçbir şey işaretlenmedi: bitmesini bekleyip yeniden deneyin.",
+    unread: (count) =>
+      `${count} sayfa aranamadı; oradaki bir eşleşme dosyada kalırdı. Hiçbir şey işaretlenmedi. Yeniden arayın ya da o sayfaları elle işaretleyin.`,
+  },
   "de-DE-formal": {
     tooMany: (count: number, most: number) =>
       `${count} Treffer sind mehr als die ${most}, die auf einmal markiert werden können. ` +

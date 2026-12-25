@@ -60,6 +60,14 @@ const TEXT = catalog({
     markGone: "Diese Markierung ist nicht mehr auf der Seite",
     onlyThese: "Nur Formularfelder, Rechtecke und Ellipsen werden dupliziert",
   },
+  "tr-TR": {
+    listOrEditable: "Liste ya da kendi metnini alabilen açılır liste henüz çoğaltılamıyor",
+    kindNot: "Bu tür alan çoğaltılamaz",
+    fieldGone: "O alan artık belgede yok",
+    radioInGroup: "Bir alan grubunun içindeki seçenek düğmesi henüz çoğaltılamıyor",
+    markGone: "O işaret artık sayfada yok",
+    onlyThese: "Yalnız form alanları, kutular ve elipsler çoğaltılır",
+  },
 });
 
 /** The kind of placed field a field of the file is copied as, or why it is not copied. */
