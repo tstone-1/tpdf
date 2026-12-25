@@ -1676,6 +1676,47 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(self.pdf.text(output)["pages"][0]["text"].strip(), "SYNTHETIC")
 
+    def test_edit_word_textbox_keeps_the_footer_read_only(self):
+        content = (
+            b"/Artifact << /Type /Pagination /Subtype /Footer /Attached [/Bottom] >> BDC "
+            b"/Artifact BMC EMC BT /F1 12 Tf 30 40 Td (FOOTER) Tj ET EMC "
+            b"/Span << /MCID 0 /Lang (tr-TR) >> BDC BT /F1 12 Tf 30 200 Td (ORIGINAL) Tj ET EMC"
+        )
+        write_pdf(
+            self.source,
+            [
+                b"<< /Type /Catalog /Pages 2 0 R /StructTreeRoot 6 0 R /MarkInfo << /Marked true >> >>",
+                b"<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+                (
+                    b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 400] /Contents 4 0 R "
+                    b"/Resources << /Font << /F1 5 0 R >> >> /StructParents 0 >>"
+                ),
+                b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream",
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+                (
+                    b"<< /Type /StructTreeRoot /K 7 0 R /ParentTree 9 0 R "
+                    b"/RoleMap << /Textbox /Sect /Artifact /Sect >> >>"
+                ),
+                b"<< /Type /StructElem /S /Document /P 6 0 R /K [8 0 R] >>",
+                b"<< /Type /StructElem /S /Textbox /P 7 0 R /Pg 3 0 R /K 0 >>",
+                b"<< /Nums [0 [8 0 R]] >>",
+            ],
+        )
+        output = self.root / "textbox.pdf"
+        (run,) = self.pdf.text_runs(self.source)["runs"]
+        self.assertEqual(run["text"], "ORIGINAL")
+        self.pdf.edit(
+            self.source,
+            output,
+            [{"op": "find_replace", "find": "ORIGINAL", "replace": "NEW"}],
+        )
+        # A layout edit can add an empty TJ to restore the cursor. Only the
+        # body has editable words. The footer stays out of tagged reading order.
+        runs = self.pdf.text_runs(output)["runs"]
+        self.assertEqual([r["text"] for r in runs if r["text"]], ["NEW"])
+        page = self.pdf.text(output)["pages"][0]
+        self.assertEqual((page["order"], page["text"].strip()), ("tagged", "NEW"))
+
     def test_edit_rewrites_powerpoint_accessible_text_with_the_words(self):
         source = self.root / "powerpoint.pdf"
         powerpoint_fixture(source)

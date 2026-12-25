@@ -395,8 +395,19 @@ The tree allows at most eight container levels and 1,024
 containers, with 4,096 parent-tree slots per page and 16,384 per document. The independent
 4,096-node bound includes empty blocks/cells and nameless empty placeholders.
 Document elements may have root siblings; all parent ownership remains checked.
-Grouping containers own child
-elements, never marked content or layout attributes; their Pg is not inherited.
+Grouping containers own child elements. They cannot own marked content or
+carry layout attributes, and descendants do not inherit their Pg.
+The Word 2016 example uses a leaf with `/S /Textbox` mapped to `/Sect` (issue #19).
+When its nonempty K consists entirely of integer MCIDs, the editor checks it
+as one text block, including its own page, parent tree, layout and metadata.
+The saved file retains the original role and mapping. For wrapping, several
+direct MCIDs give no paragraph boundaries. A gap between paragraphs can
+therefore be taken for line spacing. In a table cell the narrower PowerPoint
+rule below still requires child elements (`TD > Textbox > P`).
+A box holding paragraph
+elements follows the usual container rules. The same RoleMap can map
+`/Artifact` to `/Sect` without changing the meaning of an artifact in the
+content stream.
 Used role aliases may target Document and supported grouping/heading types, and
 Figure (PowerPoint's Diagram and Chart); a figure alias's group carries the mapped
 role, so its attributes are a figure's and text under it is refused as figure text.
@@ -463,8 +474,13 @@ refused; artifact property lists (Table 330 keys) work inside and outside BT,
 owned sequences may carry a validated `/Lang` beside the MCID (InDesign's paragraphs),
 an owned sequence with no operator at all is kept (InDesign's empty paragraph) while
 one holding only operators that paint nothing is refused,
-as does `/Artifact BMC` (LibreOffice's TOC dot leaders). An artifact without an
-MCID needs no structure tree, so an untagged page may carry one (Acrobat's page
+and `/Artifact BMC` is valid for LibreOffice's TOC dot leaders. Word's footer
+may contain an immediately closed `/Artifact BMC EMC` pair. Its EMC closes
+only the empty sequence, keeping the rest of the footer read-only. This
+also applies inside BT and within a read-only sequence on a null parent-tree
+slot. An owned sequence still refuses a nested artifact.
+An artifact without an MCID needs no structure tree, so an untagged page may
+carry one (Acrobat's page
 stamps on scans); its text is read-only there too (`Tags::read_only` answers
 `Some(None)` with true on every page, not only tagged ones).
 Wrapping keeps artifact text, additions inside Fill & Sign, placed artwork, optional layers, and labels inside a bounded Figure at their original positions. The collision check uses the full ink of every fragment in a clipped, grouped run.

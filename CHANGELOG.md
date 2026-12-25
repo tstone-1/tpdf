@@ -37,6 +37,8 @@ The Turkish interface and the editing and PDF reader improvements below are base
 
 ### Fixed
 
+- Edit text in Word PDFs where a text box owns the text directly or a footer
+  contains an empty artifact. The footer remains read-only ([#19](https://github.com/tstone-1/tpdf/issues/19)).
 - A line with unusual spacing can stay read-only while other lines remain editable.
 - Empty highlights from macOS Preview with out-of-range coordinates survive a save.
   Redaction removes recovered annotations on marked pages. Verification withholds

@@ -1497,6 +1497,21 @@ impl Tags {
             let child = node(doc, id)?;
             let tag = name(get(child, b"S")?)?;
             let role = role(roles, tag)?;
+            let items = kids(doc, child)?;
+            // Word 2016 also uses Textbox -> Sect for a leaf that directly
+            // owns numbered sequences. Check it as one text block, including
+            // its layout, title and parent-tree links. Keep the actual S and
+            // RoleMap intact. Boxes containing elements still take the walk.
+            let role = if tag == b"Textbox"
+                && role == b"Sect"
+                && !items.is_empty()
+                && items.len() <= MAX_CONTENT_ITEMS
+                && items.iter().all(|item| matches!(item, Object::Integer(_)))
+            {
+                b"P".as_slice()
+            } else {
+                role
+            };
             let owns_text = !(container(role)
                 || annotation_owner(role)
                 || matches!(role, b"Document" | b"Figure" | b"L" | b"Table" | b"TR"));
@@ -1505,7 +1520,6 @@ impl Tags {
             // (alternate text, a title, a line set to the end or justified)
             // makes that content and everything below it read-only.
             let bounded = bounded || pins;
-            let items = kids(doc, child)?;
             if role == b"Document" {
                 if parent_id != root_id
                     || items.is_empty()
@@ -2042,8 +2056,12 @@ impl Tags {
             .is_some_and(|mcid| self.names[mcid] == b"Lbl")
     }
 
-    pub(super) fn fixed_position(&self) -> bool {
+    pub(super) fn in_artifact(&self) -> bool {
         self.active == Some(None)
+    }
+
+    pub(super) fn fixed_position(&self) -> bool {
+        self.in_artifact()
             || self
                 .active
                 .flatten()

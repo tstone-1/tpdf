@@ -2773,3 +2773,34 @@ fn a_clipped_groups_full_width_is_reserved_when_wrapping() {
         }
     }
 }
+
+#[test]
+fn word_textbox_with_two_direct_sequences_wraps_as_one_block() {
+    let source = format!(
+        "BT /F1 12 Tf 20 200 Td /P <</MCID 0>> BDC ({WIDEST}) Tj EMC \
+         0 -30 Td /P <</MCID 1>> BDC ({NEXT}) Tj EMC ET"
+    );
+    let mut doc = tagged(&source, &[&[0, 1]]);
+    for object in doc.objects.values_mut() {
+        let Ok(dict) = object.as_dict_mut() else {
+            continue;
+        };
+        if dict.get(b"S").and_then(Object::as_name).ok() == Some(b"P") {
+            dict.set("S", "Textbox");
+        }
+        if dict.get(b"Type").and_then(Object::as_name).ok() == Some(b"StructTreeRoot") {
+            dict.set("RoleMap", dictionary! { "Textbox" => "Sect" });
+        }
+    }
+    let short = wrapped(&doc, WIDEST, "FIRST");
+    assert_eq!(run(&short, NEXT).matrix[5], 170.);
+    // Two MCIDs alone do not mark a paragraph break. Compare the same
+    // words with one explicit paragraph and with a real break between them.
+    let saved = placed_runs(&wrapped(&doc, WIDEST, LONGER));
+    let single = tagged(&source, &[&[0, 1]]);
+    assert_eq!(saved, placed_runs(&wrapped(&single, WIDEST, LONGER)));
+    assert_eq!(at(&saved, NEXT), (20., 140.));
+    let separate = tagged(&source, &[&[0], &[1]]);
+    let split = placed_runs(&wrapped(&separate, WIDEST, LONGER));
+    assert_eq!(at(&split, NEXT), (20., 155.));
+}

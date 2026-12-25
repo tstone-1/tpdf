@@ -509,8 +509,8 @@ const FILL_SIGN: &[u8] = b"ADBE_FillSign";
 pub(super) struct Marked {
     pub tags: tagging::Tags,
     pub spacer: Option<spacers::Spacer>,
-    // An empty spacer outside a text object: open until its EMC.
-    pub empty_spacer: bool,
+    // The next EMC closes an empty spacer or an empty artifact.
+    empty_sequence: bool,
     pub actual: Option<actual::Span>,
     // Inside an optional-content (layer) sequence: its text may be hidden.
     pub layer: bool,
@@ -531,7 +531,7 @@ impl Marked {
         Marked {
             tags,
             spacer: None,
-            empty_spacer: false,
+            empty_sequence: false,
             actual: None,
             layer: false,
             placed: 0_u8,
@@ -620,7 +620,7 @@ impl Marked {
                     if inside {
                         self.spacer = Some(value);
                     } else {
-                        self.empty_spacer = true;
+                        self.empty_sequence = true;
                     }
                 } else {
                     self.actual = Some(actual::Span::new(tag, properties, index)?);
@@ -635,7 +635,16 @@ impl Marked {
             ("EMC", []) if inside && self.spacer.is_some() => {
                 self.spacer = None;
             }
-            ("EMC", []) if self.empty_spacer => self.empty_spacer = false,
+            ("EMC", []) if self.empty_sequence => self.empty_sequence = false,
+            // Word puts an empty artifact inside a running footer. Consume
+            // only its immediate EMC, leaving the outer artifact read-only.
+            ("BMC", [tag])
+                if tag.as_name().ok() == Some(b"Artifact")
+                    && self.tags.in_artifact()
+                    && closes(content, index) =>
+            {
+                self.empty_sequence = true;
+            }
             // An artifact needs no properties, inside a text object or out:
             // LibreOffice marks table-of-contents dot leaders `/Artifact BMC`.
             ("BMC", [tag]) if !inside || tag.as_name().ok() == Some(b"Artifact") => {

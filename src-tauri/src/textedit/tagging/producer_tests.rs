@@ -476,3 +476,225 @@ fn textedit_standard_namespaces_are_accepted_and_others_refused() {
     doc.get_dictionary_mut(ids[2]).unwrap().set("NS", other);
     refused(doc, &change, "undeclared namespace");
 }
+
+// Word 2016, issue #19. The two aliases are structure roles. The footer's
+// /Artifact is a content tag and must never become an editable section.
+fn word(footer: bool, textbox: bool) -> (Document, [ObjectId; 6]) {
+    let mut source = String::new();
+    if footer {
+        source.push_str("/Artifact << /Type /Pagination /Subtype /Footer /Attached [/Bottom] >> BDC /Artifact BMC EMC q BT /F1 12 Tf 40 40 Td (FOOTER) Tj ET Q EMC ");
+    }
+    source.push_str("/Span << /MCID 0 /Lang (tr-TR) >> BDC q BT /F1 12 Tf 40 180 Td (FIRST) Tj ET Q EMC /Span << /MCID 1 /Lang (tr-TR) >> BDC q BT /F1 12 Tf 40 140 Td (SECOND) Tj ET Q EMC");
+    let (mut doc, ids) = fixture(source.as_bytes());
+    doc.get_dictionary_mut(ids[1]).unwrap().set(
+        "RoleMap",
+        dictionary! {
+            "Standard" => "P", "Textbox" => "Sect", "Title" => "H1",
+            "Artifact" => "Sect", "Footnote" => "Note"
+        },
+    );
+    if textbox {
+        doc.get_dictionary_mut(ids[4]).unwrap().set("S", "Textbox");
+    }
+    (doc, ids)
+}
+
+fn round_trip(mut doc: Document, ids: [ObjectId; 6]) {
+    let protected = |pdf: &Document| {
+        lopdf::content::Content::decode(&pdf.get_page_content(ids[0]))
+            .unwrap()
+            .operations
+            .into_iter()
+            .filter(|op| {
+                matches!(op.operator.as_str(), "BDC" | "BMC" | "EMC")
+                    || op
+                        .operands
+                        .iter()
+                        .any(|v| v.as_str().ok() == Some(b"FOOTER"))
+            })
+            .map(|op| (op.operator, op.operands))
+            .collect::<Vec<_>>()
+    };
+    let expected = protected(&doc);
+    assert_eq!(texts(&doc), ["FIRST", "SECOND"]);
+    let runs = textedit::scan(&doc, 0).unwrap();
+    let change = Change {
+        layout: None,
+        page: 0,
+        revision: runs.revision,
+        operator: runs.runs[1].operator,
+        original: "SECOND".into(),
+        replacement: "IN".into(),
+    };
+    let before = doc.objects.clone();
+    textedit::write(&mut doc, &[change]).unwrap();
+    let mut bytes = vec![];
+    doc.save_to(&mut bytes).unwrap();
+    let reopened = Document::load_mem(&bytes).unwrap();
+    assert_eq!(texts(&reopened), ["FIRST", "IN"]);
+    assert_eq!(protected(&reopened), expected);
+    for (id, object) in &before {
+        if ids[1..].contains(id)
+            || object.as_dict().is_ok_and(|dict| {
+                dict.get(b"Type").and_then(Object::as_name).ok() == Some(b"StructElem")
+            })
+        {
+            assert_eq!(&reopened.objects[id], object);
+        }
+    }
+}
+
+#[test]
+fn word_role_map_alone() {
+    let (doc, ids) = word(false, false);
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_empty_artifact_in_footer() {
+    let (doc, ids) = word(true, false);
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_textbox_owns_its_text() {
+    let (doc, ids) = word(false, true);
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_textbox_and_footer() {
+    let (doc, ids) = word(true, true);
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_textbox_still_checks_ownership_and_metadata() {
+    let (doc, ids) = word(false, true);
+    let change = edit(&doc);
+    for (key, value) in [
+        ("K", Object::Integer(0)),
+        // A repeated claim would pass ownership checks if one integer
+        // were enough to admit a mixed list.
+        (
+            "K",
+            Object::Array(vec![
+                1.into(),
+                dictionary! {
+                    "Type" => "MCR", "Pg" => ids[0], "MCID" => 1
+                }
+                .into(),
+            ]),
+        ),
+        ("K", Object::Integer(-1)),
+        ("P", Object::Reference(ids[3])),
+        ("S", Object::Name(b"Artifact".to_vec())),
+        ("S", Object::Name(b"Sect".to_vec())),
+    ] {
+        let mut bad = doc.clone();
+        bad.get_dictionary_mut(ids[4]).unwrap().set(key, value);
+        refused(bad, &change, key);
+    }
+    let mut bad = doc.clone();
+    bad.get_dictionary_mut(ids[1]).unwrap().set(
+        "RoleMap",
+        dictionary! {
+            "Standard" => "P", "Textbox" => "Div"
+        },
+    );
+    refused(bad, &change, "another container");
+    for key in ["Alt", "ActualText", "T"] {
+        let mut pinned = doc.clone();
+        pinned
+            .get_dictionary_mut(ids[4])
+            .unwrap()
+            .set(key, Object::string_literal("SECOND"));
+        assert_eq!(texts(&pinned), ["FIRST"], "{key}");
+    }
+}
+
+#[test]
+fn word_footer_allows_only_an_empty_artifact() {
+    let (doc, ids) = word(true, false);
+    let change = edit(&doc);
+    let source = String::from_utf8(doc.get_page_content(ids[0])).unwrap();
+    let mut nested = doc.clone();
+    content(
+        &mut nested,
+        ids[0],
+        source.replace("BDC q BT", "BDC /Artifact BMC EMC q BT"),
+    );
+    refused(nested, &change, "empty artifact in owned text");
+    for inner in [
+        "/Artifact BMC q Q EMC",
+        "/Artifact BMC",
+        "/Artifact BMC EMC EMC",
+        "/Span BMC EMC",
+        "/Artifact <</MCID 0>> BDC EMC",
+        "/Artifact BMC /Artifact BMC EMC EMC",
+    ] {
+        let mut bad = doc.clone();
+        content(&mut bad, ids[0], source.replace("/Artifact BMC EMC", inner));
+        refused(bad, &change, inner);
+    }
+}
+
+#[test]
+fn word_textbox_containing_a_paragraph_keeps_its_child() {
+    let (mut doc, ids) = word(true, false);
+    let wrapper = doc.add_object(dictionary! {
+        "Type" => "StructElem", "S" => "Textbox", "P" => ids[2], "K" => ids[4]
+    });
+    doc.get_dictionary_mut(ids[2])
+        .unwrap()
+        .set("K", vec![Object::Reference(ids[3]), wrapper.into()]);
+    doc.get_dictionary_mut(ids[4]).unwrap().set("P", wrapper);
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_footer_inside_text_keeps_its_own_end() {
+    let (mut doc, ids) = word(true, false);
+    let source = String::from_utf8(doc.get_page_content(ids[0])).unwrap();
+    let inside = source
+        .replace("/Artifact BMC EMC q BT", "/Artifact BMC EMC")
+        .replace("(FOOTER) Tj ET Q EMC", "(FOOTER) Tj EMC ET");
+    content(&mut doc, ids[0], format!("BT {inside}"));
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_empty_artifact_in_unowned_content_keeps_it_read_only() {
+    let (mut doc, ids) = word(false, false);
+    doc.get_dictionary_mut(ids[5]).unwrap().set(
+        "Nums",
+        vec![
+            0.into(),
+            Object::Array(vec![ids[3].into(), ids[4].into(), Object::Null]),
+        ],
+    );
+    let source = String::from_utf8(doc.get_page_content(ids[0])).unwrap();
+    content(
+        &mut doc,
+        ids[0],
+        format!(
+        "/P <</MCID 2>> BDC /Artifact BMC EMC BT /F1 12 Tf 40 40 Td (FOOTER) Tj ET EMC {source}"
+    ),
+    );
+    round_trip(doc, ids);
+}
+
+#[test]
+fn word_empty_box_with_layout_is_still_a_container() {
+    let (mut doc, ids) = word(false, false);
+    let change = edit(&doc);
+    let empty = doc.add_object(dictionary! {
+        "S" => "Textbox", "P" => ids[2], "K" => Object::Array(vec![]),
+        "A" => dictionary! { "O" => "Layout", "Placement" => "Block" }
+    });
+    doc.get_dictionary_mut(ids[2]).unwrap().set(
+        "K",
+        vec![Object::Reference(ids[3]), ids[4].into(), empty.into()],
+    );
+    refused(doc, &change, "empty text box with layout");
+}
