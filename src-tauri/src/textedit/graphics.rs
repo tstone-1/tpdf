@@ -10,7 +10,7 @@ use lopdf::{Dictionary, Document, Object};
 #[cfg(test)]
 mod tests;
 
-/// Only the stroke settings changed by an operator or named ExtGState.
+/// Only the settings changed by an operator or named ExtGState.
 #[derive(Clone, Copy, Default)]
 pub(super) struct StrokeSettings {
     pub width: Option<f64>,
@@ -18,6 +18,9 @@ pub(super) struct StrokeSettings {
     pub dashed: Option<bool>,
     pub miter_join: Option<bool>,
     pub miter_limit: Option<f64>,
+    // Not a stroke setting, and only `normal` sets it: constant alpha.
+    pub fill_alpha: Option<f64>,
+    pub stroke_alpha: Option<f64>,
 }
 
 /// Keep the geometry needed to bound joins while preserving every authored operator.
@@ -80,7 +83,12 @@ pub(super) fn normal(
         match (key.as_slice(), value) {
             (b"Type", Object::Name(name)) if name == b"ExtGState" => {}
             (b"BM", Object::Name(name)) if name == b"Normal" => {}
-            (b"ca" | b"CA", value) if (0. ..=1.).contains(&number(value)?) => {}
+            (b"ca", value) if (0. ..=1.).contains(&number(value)?) => {
+                settings.fill_alpha = Some(number(value)?);
+            }
+            (b"CA", value) if (0. ..=1.).contains(&number(value)?) => {
+                settings.stroke_alpha = Some(number(value)?);
+            }
             // ISO 32000-1, Table 58. Keep the dictionary verbatim: OP also
             // sets nonstroking overprint when op is absent. Do not materialize
             // defaults or split these entries into independently applied state.

@@ -1,5 +1,5 @@
 /** Editing text already on a page, and adding text: `textedit.rs` and
- * `textedit/`, `addedtext.rs`, `textlayer.rs`, `text.rs` and `textview.rs`.
+ * `textedit/`, `addedtext.rs`, `textlayer.rs`, `findreplace.rs`, `text.rs` and `textview.rs`.
  *
  * Most of these say why a run of text cannot be edited. They name PDF
  * operators, font formats and dictionary keys as they are written in the
@@ -620,6 +620,11 @@ export default {
     "Eine Änderung in diesem Absatz bricht in eine neue Zeile um und verschiebt Text, den eine andere offene Änderung ändert. Speichere zuerst und nimm dann die zweite Änderung erneut vor.",
   "painted path no longer exists": "Diesen gemalten Pfad gibt es nicht mehr",
   "painted path cannot be moved": "Der gemalte Pfad lässt sich nicht verschieben",
+  // findreplace.rs
+  "it is not in text that can be edited": "Er steht nicht in Text, der sich bearbeiten lässt",
+  "it runs over more than one line": "Er geht über mehr als eine Zeile",
+  "only part of a letter matched": "Nur ein Teil eines Buchstabens stimmt überein",
+  "a regular expression cannot be replaced": "Ein regulärer Ausdruck lässt sich nicht ersetzen",
 } satisfies Record<string, Wording>;
 
 /** The entries above that say "du", addressing the reader with "Sie" instead. */

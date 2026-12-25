@@ -248,6 +248,8 @@ export default {
     "dosya çözümlenemedi, bu yüzden içindeki hiçbir şey hesaba katılmadı: {why}",
   "the file is encrypted and no password opened it, so nothing in it was decoded and nothing it contains was checked":
     "dosya şifreli ve hiçbir parola onu açmadı; bu yüzden hiçbir şeyin kodu çözülmedi ve içeriği denetlenmedi",
+  "some PDF objects needed repair or could not be read, so the original file could not be fully verified":
+    "Bazı PDF nesneleri onarım gerektirdi veya okunamadı. Bu nedenle özgün dosya tam olarak doğrulanamadı.",
   "the file parsed to no objects at all, so nothing in it was accounted for":
     "dosyadan hiç nesne çıkmadı, bu yüzden içindeki hiçbir şey hesaba katılmadı",
   "object {object} is a {filter} image, so its encoded bytes were scanned and its picture was not read — text visible only as pixels needs OCR":

@@ -385,3 +385,62 @@ fn textedit_word_spacing_bounds_combined_backtracking_and_positioning() {
         assert!(scan(&embedded(bytes), 0).is_err());
     }
 }
+
+#[test]
+fn textedit_a_run_spaced_past_the_limits_is_kept_and_the_page_is_edited() {
+    // Word sets a list number with its full stop almost over its digit: the
+    // spacing is more than a quarter of the size, and there is a line under it.
+    for (spacing, show, ink) in [
+        ("-4 Tc", "(AB) Tj", [40., 48.]),
+        ("4 Tc", "(AB) Tj", [40., 56.]),
+        ("-6 Tc", "[(A) 100 (B)] TJ", [39., 46.]),
+        ("-8 Tc -2 Tw", "(ABA) Tj", [36., 46.]),
+    ] {
+        let mut doc = embedded(
+            format!(
+                "BT /F1 10 Tf {spacing} 40 180 Td {show} 0 Tc 0 Tw (BA) Tj ET \
+                 BT /F1 10 Tf 40 140 Td (AB) Tj ET"
+            )
+            .as_bytes(),
+        );
+        let page = inspect(&doc, 0).unwrap();
+        let texts = |page: &Inspection| -> Vec<String> {
+            page.runs.runs.iter().map(|run| run.text.clone()).collect()
+        };
+        assert_eq!(texts(&page), ["BA", "AB"], "{spacing}");
+        let [kept] = page.preserved.as_slice() else {
+            panic!("{spacing}: one run is kept")
+        };
+        // Wide enough for every place the spacing can put a glyph, so that no
+        // edit is laid over one.
+        assert!(
+            f64::from(kept.display_rect[0]) <= ink[0] && f64::from(kept.display_rect[2]) >= ink[1],
+            "{spacing}: {:?}",
+            kept.display_rect
+        );
+        // The show after it starts where the spacing leaves the cursor.
+        close(page.runs.runs[0].matrix[4], kept.matrix[4] + kept.advance);
+        let (run, before) = (page.runs.runs[1].clone(), page.preserved.clone());
+        let edit = Change {
+            page: 0,
+            revision: page.runs.revision.clone(),
+            operator: run.operator,
+            original: run.text,
+            replacement: "B".into(),
+            layout: None,
+        };
+        write(&mut doc, &[edit]).unwrap();
+        let after = inspect(&doc, 0).unwrap();
+        assert_eq!(texts(&after), ["BA", "B"]);
+        assert_eq!(after.preserved, before);
+    }
+    // A page of nothing else keeps the reason, and a cursor past every limit
+    // still refuses the page.
+    let alone = embedded(b"-4 Tc BT /F1 10 Tf 40 180 Td (AB) Tj ET");
+    assert_eq!(
+        scan(&alone, 0).unwrap_err(),
+        "character spacing exceeds a quarter of the font size"
+    );
+    let far = b"900000 Tc BT /F1 10 Tf 40 180 Td (AB) Tj 0 Tc 0 -40 Td (AB) Tj ET";
+    assert!(scan(&embedded(far), 0).is_err());
+}

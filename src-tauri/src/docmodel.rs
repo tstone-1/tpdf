@@ -2857,6 +2857,17 @@ impl Doc {
     /// for a page inserted from it, whose worker validated the replacement
     /// and addressed it by its page number *there*.
     pub fn replace_text(&mut self, page: PageId, change: textedit::Change) -> Result<(), Refusal> {
+        self.replace_text_in(page, change, None)
+    }
+
+    /// [`replace_text`](Doc::replace_text) as part of a gesture, so that one
+    /// press of undo takes back every line one replacement changed.
+    pub fn replace_text_in(
+        &mut self,
+        page: PageId,
+        change: textedit::Change,
+        sweep: Option<SweepId>,
+    ) -> Result<(), Refusal> {
         self.now.live(page)?;
         if !self.now.redactions.is_empty() {
             return Err(Refusal::TextEdit(
@@ -2911,11 +2922,14 @@ impl Doc {
         }
         if change.original == change.replacement && change.layout.is_none() {
             if self.now.text_edits.contains_key(&key) {
-                self.apply(Command::ReplaceText {
-                    page,
-                    operator: change.operator,
-                    version: None,
-                })?;
+                self.apply_in(
+                    Command::ReplaceText {
+                        page,
+                        operator: change.operator,
+                        version: None,
+                    },
+                    sweep,
+                )?;
             }
             return Ok(());
         }
@@ -2945,11 +2959,14 @@ impl Doc {
         let next = version
             .checked_add(1)
             .ok_or(Refusal::TextEdit("text edit history is full"))?;
-        self.apply(Command::ReplaceText {
-            page,
-            operator: change.operator,
-            version: Some(version),
-        })?;
+        self.apply_in(
+            Command::ReplaceText {
+                page,
+                operator: change.operator,
+                version: Some(version),
+            },
+            sweep,
+        )?;
         self.text_versions.insert(version, change);
         self.next_text_version = next;
         Ok(())

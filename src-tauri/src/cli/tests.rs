@@ -3109,6 +3109,14 @@ fn samples() -> Vec<(&'static str, String)> {
                     operation: 2,
                     font: "Noto Sans (the document's font does not permit editing)".into(),
                 }],
+                replacements: vec![report::Replacements {
+                    operation: 1,
+                    replaced: 3,
+                    kept: vec![crate::findreplace::Kept {
+                        count: 1,
+                        reason: "it runs over more than one line".into(),
+                    }],
+                }],
             }),
         ),
         (

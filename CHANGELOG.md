@@ -19,11 +19,15 @@ have the binary.)
 
 ## [26.12.7] - Unreleased
 
-The Turkish interface and font improvements below are based on contributions by
+The Turkish interface and the editing and PDF reader improvements below are based on contributions by
 [mrtcai](https://github.com/mrtcai/tpdf).
 
 ### Added
 
+- Replace one search result or all matches, including within a selection. One undo
+  reverses the batch. The report counts skipped matches and explains why. The CLI
+  accepts the same operation as `find_replace` in an edit plan.
+- Edit a line as one when Word or macOS split words across compatible text runs.
 - The window, menus and command palette are available in Turkish. Choose *Language: Türkçe*
   in the command palette or let the window follow the system language.
 - Text boxes use the bundled Noto fonts for letters Helvetica lacks, including Greek,
@@ -33,6 +37,10 @@ The Turkish interface and font improvements below are based on contributions by
 
 ### Fixed
 
+- A line with unusual spacing can stay read-only while other lines remain editable.
+- Empty highlights from macOS Preview with out-of-range coordinates survive a save.
+  Redaction removes recovered annotations on marked pages. Verification withholds
+  a clean verdict when it needs a repaired copy to read the file.
 - The text editor reads Word's lists of Unicode mappings and more of the letters in
   macOS PDFs, including accented letters in MacRoman and letters in symbolic subsets.
 - Text edits embed only the glyphs used from each bundled Noto Sans style.

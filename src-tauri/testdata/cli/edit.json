@@ -19,5 +19,17 @@
       "operation": 2,
       "font": "Noto Sans (the document's font does not permit editing)"
     }
+  ],
+  "replacements": [
+    {
+      "operation": 1,
+      "replaced": 3,
+      "kept": [
+        {
+          "count": 1,
+          "reason": "it runs over more than one line"
+        }
+      ]
+    }
   ]
 }

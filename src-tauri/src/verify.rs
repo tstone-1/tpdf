@@ -1220,7 +1220,7 @@ pub fn scan(bytes: &[u8], needles: &[String], password: Option<&str>) -> Report 
         None => report.blind.push(said!("the file has no %%EOF marker")),
     }
 
-    match Document::load_mem_with_options(
+    match crate::oversized::load_noting(
         bytes,
         lopdf::LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),
@@ -1231,8 +1231,19 @@ pub fn scan(bytes: &[u8], needles: &[String], password: Option<&str>) -> Report 
         Err(why) => report.blind.push(said!(
             "the file could not be parsed, so nothing in it was accounted for: {why}"
         )),
-        Ok(doc) => {
+        Ok((doc, recovered)) => {
             report.objects = doc.objects.len();
+            // The repaired copy can supply more evidence of retained words.
+            // It cannot certify the original bytes, even with no matches.
+            if !recovered.is_empty()
+                || (!doc.is_encrypted()
+                    && doc.reference_table.entries.iter().any(|(&number, entry)| {
+                        matches!(entry, lopdf::xref::XrefEntry::Normal {generation, ..}
+                    if !doc.objects.contains_key(&(number, *generation)))
+                    }))
+            {
+                report.blind.push(said!("some PDF objects needed repair or could not be read, so the original file could not be fully verified"));
+            }
             // **Before the walk, because an empty walk finds nothing and that
             // reads exactly like a clean file.** `lopdf` answers `Ok` for a
             // document it could not authenticate, having parsed no objects at
@@ -2885,6 +2896,32 @@ mod tests {
                 .any(|reason| reason.contains("no password opened it")),
             "a scan that decoded the file must not report it as undecoded: {:?}",
             seeing.blind
+        );
+    }
+
+    #[test]
+    fn a_repaired_annotation_can_reveal_words_but_cannot_certify_the_file() {
+        use super::scan;
+        let bytes = crate::oversized::tests::empty_highlight();
+        let report = scan(&bytes, &["absent".into()], None);
+        assert!(report.blind.iter().any(|why| why.contains("needed repair")));
+        assert_ne!(report.verdict(), Verdict::Verified);
+        let hit = scan(&bytes, &["Jane Example".into()], None);
+        assert!(hit.found.contains("Jane Example"));
+        let missing =
+            crate::oversized::tests::document("<< /Type /Annot /Subtype /Highlight ]]] >>");
+        let incomplete = scan(&missing, &["absent".into()], None);
+        assert!(incomplete
+            .blind
+            .iter()
+            .any(|why| why.contains("could not be read")));
+        assert_ne!(incomplete.verdict(), Verdict::Verified);
+        let ordinary = crate::oversized::tests::document(
+            "<< /Type /Annot /Subtype /Highlight /Rect [0 0 1 1] >>",
+        );
+        assert_eq!(
+            scan(&ordinary, &["absent".into()], None).verdict(),
+            Verdict::Verified
         );
     }
 

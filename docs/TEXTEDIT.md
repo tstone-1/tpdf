@@ -1267,7 +1267,83 @@ A font with neither is read exactly as before. A `TJ` that ends up to half a tho
 behind its last string (`SETTLED_EM`) no longer counts as drawing back over itself: Quartz ends many
 of its arrays with 0.2. `fonts/quartz_tests.rs` builds both subsets from the bundled font.
 
-A Quartz font switch can split one word across several text shows. Reading both subsets
-does not join their runs. The Quartz test checks each piece and sums its advance in page
-units across the first line. It tests font fallback on a separate line so that the test
-does not depend on merging runs.
+## Lines in pieces
+
+Added 2026-12-24. Word writes a justified line as up to forty text objects of one to four letters,
+each with its own marked content, clip, size and horizontal scale, and sets the letters its WinAnsi
+subset does not hold (ğ, ş, ı, İ) in a second, Identity-H subset of the same face. Quartz changes
+subset the same way inside one text object. Every show was a run, so a reader could type over three
+letters at a time, in three letters' room.
+
+`textedit/joined.rs` runs after `grouping` and offers such a line as one `Run` at its first show,
+with the other shows as that show's group. Its text is the pieces' with the spaces their gaps read
+as; its size and font are those most of its characters are set in; its horizontal scale is the one
+that makes the line as wide as the pieces were together. Nothing is rewritten until the line is
+edited. Then the first show draws all of it and the others are emptied where they stand, so every
+marked-content sequence, clip and later cursor position is what it was.
+
+Two neighbouring pieces are one line when all of this holds:
+
+- their baselines agree to 0.06 em, and the gap between them is at most 0.6 em (`GAP_EM`), or 1 em
+  where the page shows spaces in it (`BLANK_EM`). A gap over 0.18 em reads as a space;
+- their fonts are one face: the same `BaseFont` once the subset tag and `-Identity-H` are off it, so
+  a bold word is a run of its own;
+- the piece's size is within 18% of the mean of the line's characters (`SIZE_RATIO`). A superscript
+  is further off, in size and in baseline;
+- they are painted alike: rendering mode, fill, stroke, width and alpha, a gray equal to its RGB;
+- they have the same clip to half a point, and the same block of the structure tree;
+- nothing but paths is drawn between them, no rule separates them as a cell's edge does, and no path
+  covers the letters. A rule under the line is no obstacle.
+
+A piece of one or two letters in another style is taken into the word it is in when none of its
+letters is in WinAnsi (`ODD`): Word sets a bold word's `ı` in the regular face when the bold subset
+lacks it. A space shown after such a letter that the next piece is set back over (`STRAY`) is left
+out of the text.
+
+On a page the strict reader takes, or an untagged one, a run per word was editable before, so there a
+line is joined only when its words are broken: once where the font changes to another subset, or in
+three places in one font (`BROKEN`).
+
+Word sets the letters of a line closer than their widths and clips the line where it ended, so the
+line's own words set afresh can be wider than their clip, and a changed letter was refused for its
+room. Where every other writer has refused, a joined line in a box nobody sized is set with its
+letters closer, by what the room asks for and at most 0.025 em (`CLOSER`, `Edit::tightened`; added
+2026-12-25).
+
+An edit without a layout is given the line's own box and font, and has to fit it. Text with
+ActualText, a compound clip or centred alignment is never joined. `joined_tests.rs` builds its pages
+in the test.
+
+## Find and replace
+
+Added 2026-12-25. `findreplace.rs` turns the hits of the search into ordinary replacements, for the
+find bar (`text_replace_found`) and for `tpdf edit` (`find_replace`).
+
+- **The search determines which hits to replace.** The window sends the ones it
+  shows, by page and character, so *Replace* changes the match shown and a search confined to a
+  selection replaces within it.
+- **A hit belongs to the run whose box its letters' centres are in.** PDFium's text and a run's text
+  can differ in their spaces, so the place in the run is counted, not measured: the third hit on the
+  page that lies in a run is the third the same query has in the run's text. A run with another
+  number of hits than the page shows in it is left alone.
+- **A line is changed once, with all its hits**, since a run's operator and revision hold for one
+  change. A line with a pending change keeps that change's box and font; any other gets the box its
+  editor opens with, in automatic mode.
+- **Only whole letters are replaced.** The search folds case, so `i` matches the first half of `İ`,
+  which folds to an i and a dot. Such a hit is counted and left (`Prepared::is_all_of`). `ı` and `i`
+  are different letters to the search, and `I` is an `i`.
+- **Each change is checked alone, then all of a page together**, as the worker would for a preview.
+  A page that refuses them together is halved until what fits is found, so a line with no room costs
+  only itself. The journal takes them as one step (`replace_texts`).
+- A regular expression is refused: what `$1` should mean is a feature of its own.
+
+The window cancels a pending Replace all if another search supersedes it. Equally close
+overlapping runs and visible letters outside every run make a hit ambiguous and leave it
+unchanged. Count the resulting Unicode scalars before constructing a draft. Checking only
+after assembly would allocate the replacement once per hit before rejecting an oversized line.
+
+## Unusual spacing
+
+A run whose spacing cannot be edited stays in place. The scan measures it without the spacing,
+accounts for each character and word step in the cursor and widens the protected bounds.
+Other lines remain editable. A page left with no editable text keeps its spacing refusal.

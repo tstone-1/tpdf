@@ -191,6 +191,7 @@ import {
   type SearchScope,
   type ScopeRange,
 } from "./search";
+import { matchFrom, placeAfter, scopeAfter, type TextPlace } from "./findreplace";
 import { Selection, incompleteMatch, type TextRedactionGroup } from "./selection";
 import {
   caretAt,
@@ -1438,11 +1439,15 @@ export class Viewer {
    */
   private currentMatch = -1;
   private jumpToFirstMatch = true;
+  /** Where the scan in progress looks for its first match, or null for its start. */
+  private searchFrom: TextPlace | null = null;
+  private scan: Promise<void> = Promise.resolve();
 
   private selection: Selection | null = null;
   private selectionIntent = 0;
   /** Where the search may look, or null for the whole document. */
   private searchScope: SearchScope | null = null;
+  private adjustedScope: SearchScope | null = null;
   /**
    * The boxes a LaTeX source line made, marked by a forward search
    * (`synctex.rs`): one page, rectangles in points from the file's displayed
@@ -6691,7 +6696,13 @@ export class Viewer {
   ): boolean {
     const changed = changedTextPages(this.textEdits, changes);
     this.textEdits = changes;
+    // Even replacing a word with itself consumes this one update.
+    const adjusted = this.adjustedScope;
+    this.adjustedScope = null;
     if (!changed.length) return false;
+    const scoped = new Set(this.searchScope?.map((range) => range.page));
+    const affectedSources = new Set<string>();
+    let repeated = false;
     const sourcePages = new Map<number | undefined, Set<number>>();
     for (const at of changed) {
       const pages = sourcePages.get(at.source) ?? new Set<number>();
@@ -6706,11 +6717,21 @@ export class Viewer {
           : "imported" in source &&
             sourcePages.get(source.imported.source)?.has(source.imported.page);
       if (!affected) continue;
+      if (scoped.has(slot)) {
+        // A hit names one slot, but the edit follows its source into every copy.
+        const at = this.pages.addressOf(slot, this.opts.doc);
+        const key = at ? `${at.doc}/${at.page}` : `slot/${slot}`;
+        if (affectedSources.has(key)) repeated = true;
+        affectedSources.add(key);
+      }
       this.a11y.invalidatePage(slot);
       const text = this.textAt(slot);
       if (text) text.cache.invalidatePage(text.placement);
       this.scroller.invalidatePage(slot);
     }
+    // Undo, edits from another view and partial replacements give no mapping
+    // of old offsets to new ones. Never widen such a search to the whole file.
+    if (affectedSources.size && (repeated || this.searchScope !== adjusted)) this.clearSearch();
     onChange?.(changed);
     this.clearSelection();
     if (this.searcher.query) this.search(this.searcher.query);
@@ -7163,8 +7184,8 @@ export class Viewer {
       }
     }
     this.clearSelection();
-    this.searchScope = null;
-    if (this.searcher.query) this.search(this.searcher.query);
+    if (this.searchScope && !this.restorableSearchScope) this.clearSearch();
+    else if (this.searcher.query) this.search(this.searcher.query);
     this.wake();
     return text.codes.length;
   }
@@ -7179,9 +7200,10 @@ export class Viewer {
         this.a11y.invalidatePage(slot);
       }
     }
+    // Test the old offsets while recovery still knows which pages used OCR.
+    if (this.searchScope && !this.restorableSearchScope) this.clearSearch();
     this.recovery.clear();
     this.clearSelection();
-    this.searchScope = null;
     if (this.searcher.query) this.search(this.searcher.query);
     this.wake();
   }
@@ -9204,9 +9226,42 @@ export class Viewer {
    */
   search(query: string, jumpToFirst = true): void {
     this.jumpToFirstMatch = jumpToFirst;
+    this.searchOn(query, null);
+  }
+
+  /** Runs `query` from the page being read, or from `from` and past it. */
+  private searchOn(query: string, from: TextPlace | null): void {
     this.currentMatch = -1;
-    void this.searcher.run(query, this.currentPage(), this.searchOptions, this.searchScope);
+    this.searchFrom = from;
+    const page = from?.page ?? this.currentPage();
+    this.scan = this.searcher.run(query, page, this.searchOptions, this.searchScope, from !== null);
     this.wake();
+  }
+
+  /** Carry the selection into the next text update only when every hit moved. */
+  prepareReplacement(matches: readonly Match[], words: string, replaced: number): void {
+    if (!this.searchScope || !replaced || replaced !== matches.length) return;
+    this.searchScope = scopeAfter(this.searchScope, matches, words);
+    this.adjustedScope = this.searchScope;
+  }
+
+  /**
+   * Goes on to the match after one that was replaced.
+   *
+   * The edit has already started the search again, over the changed text and
+   * from the page in view (`setTextEdits`). This starts it from the replaced
+   * match instead, whose old index means nothing in the new list.
+   */
+  searchPast(match: Match, replacement: string): void {
+    this.jumpToFirstMatch = true;
+    this.searchOn(this.searcher.query, placeAfter(match, replacement));
+  }
+
+  /** False if another search took over while the caller waited for matches. */
+  async searchDone(): Promise<boolean> {
+    const pending = this.scan;
+    await pending;
+    return pending === this.scan;
   }
 
   /**
@@ -9482,7 +9537,9 @@ export class Viewer {
    */
   private onSearchProgress(): void {
     if (this.jumpToFirstMatch && this.currentMatch < 0 && this.searcher.matches.length > 0) {
-      void this.goToMatch(0);
+      const { matches, running } = this.searcher;
+      const first = this.searchFrom ? matchFrom(matches, this.searchFrom, running) : 0;
+      if (first >= 0) void this.goToMatch(first);
     }
     this.wake();
   }

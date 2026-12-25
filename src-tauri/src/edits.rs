@@ -2506,6 +2506,39 @@ impl Edits {
         Ok(self.after_edit(open))
     }
 
+    /// Records what one find-and-replace changed, and answers for each change
+    /// whether the model took it. `sweep` names the gesture that makes them one
+    /// press of undo.
+    ///
+    /// A change the model refuses leaves the others standing: each is a line of
+    /// its own, already checked by a worker, and the reader is told which were
+    /// not replaced.
+    ///
+    /// # Errors
+    ///
+    /// The document is gone.
+    #[allow(clippy::type_complexity)]
+    pub fn replace_texts(
+        &self,
+        doc: u32,
+        changes: Vec<(u64, textedit::Change)>,
+        sweep: u64,
+    ) -> Result<(EditState, Vec<Result<(), String>>), String> {
+        self.wake(doc);
+        let mut docs = self.docs.lock().expect("edits lock");
+        let open = docs.get_mut(&doc).ok_or_else(|| unknown(doc))?;
+        let model = &mut open.model;
+        let taken = changes
+            .into_iter()
+            .map(|(page, change)| {
+                model
+                    .replace_text_in(PageId::from_raw(page), change, gesture(sweep))
+                    .map_err(describe)
+            })
+            .collect();
+        Ok((self.after_edit(open), taken))
+    }
+
     /// Journals an answer already checked against a worker's field description.
     pub fn fill(
         &self,
@@ -4911,6 +4944,56 @@ mod tests {
             original: "SYNTHETIC ORIGINAL TEXT".into(),
             replacement: replacement.into(),
         }
+    }
+
+    #[test]
+    fn what_one_find_and_replace_changed_is_one_step() {
+        let edits = opened();
+        let pages: Vec<u64> = edits
+            .state(7)
+            .expect("open")
+            .pages
+            .iter()
+            .map(|page| page.id)
+            .collect();
+        let other = |operator| crate::textedit::Change {
+            operator,
+            ..a_change(0, "SECOND")
+        };
+        edits
+            .replace_text(7, pages[0], a_change(0, "TYPED"))
+            .expect("typed");
+        let (state, taken) = edits
+            .replace_texts(
+                7,
+                vec![
+                    (pages[0], a_change(0, "FIRST")),
+                    // Page 1 of the file under the id of page 0: refused, and
+                    // the others stand.
+                    (pages[0], a_change(1, "ELSEWHERE")),
+                    (pages[0], other(9)),
+                    (pages[1], a_change(1, "THIRD")),
+                ],
+                5,
+            )
+            .expect("taken");
+        assert_eq!(state.text_edits.len(), 3);
+        assert_eq!(
+            taken.iter().map(Result::is_ok).collect::<Vec<_>>(),
+            [true, false, true, true]
+        );
+        // One undo takes all of it back, to what was typed before.
+        let state = edits.undo(7).expect("undone");
+        assert_eq!(state.text_edits.len(), 1);
+        assert_eq!(state.text_edits[0].change.replacement, "TYPED");
+        let state = edits.redo(7).expect("redone");
+        assert_eq!(state.text_edits.len(), 3);
+        let state = edits.undo(7).expect("undone");
+        assert!(state.can_undo);
+        // Nothing to change is no step at all.
+        let (state, taken) = edits.replace_texts(7, Vec::new(), 6).expect("nothing");
+        assert!(taken.is_empty());
+        assert!(state.can_redo);
     }
 
     /// The renderer asks by **render handle**, and a handle that is an

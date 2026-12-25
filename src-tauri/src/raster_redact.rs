@@ -12,7 +12,7 @@ use crate::document::OpenDocument;
 use crate::edits::Plan;
 use crate::progressive::{self, Bindings, CancelToken, Placement, RawBitmap, RawDocument, RawPage};
 use crate::redaction_fill::Fill;
-use crate::save::{Job, Refusal};
+use crate::save::Refusal;
 
 const DPI: f64 = 300.0;
 const STRIP: usize = 256;
@@ -197,7 +197,7 @@ struct PageProof {
 }
 
 fn load(bytes: &[u8], password: Option<&str>) -> Result<Document, String> {
-    Document::load_mem_with_options(
+    crate::oversized::load_document(
         bytes,
         lopdf::LoadOptions {
             max_decompressed_size: Some(MAX_BYTES),
@@ -360,9 +360,10 @@ fn rewrite_inner(document: &OpenDocument, plan: &Plan, colour: [u8; 3]) -> Resul
     }
     let mut clean = plan.clone();
     clean.redactions.clear();
+    let marked = plan.redactions.iter().map(|r| r.source).collect();
     let bytes = document
         .graph()
-        .rewrite(&clean, Job::Save, None)
+        .rewrite_for_raster(&clean, marked)
         .map_err(|e| e.message)?;
     if bytes.len() > MAX_BYTES {
         return Err(said!("working PDF exceeds raster redaction size limit"));

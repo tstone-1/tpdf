@@ -288,6 +288,8 @@ pub struct Edited {
     pub signatures_unknown: bool,
     /// The font each `replace_text` that named one was set in, in plan order.
     pub fonts: Vec<FontUsed>,
+    /// What each `find_replace` did, in plan order.
+    pub replacements: Vec<Replacements>,
 }
 
 /// What a `replace_text` operation's `font` came to on this document.
@@ -297,6 +299,15 @@ pub struct FontUsed {
     pub operation: usize,
     /// The editor's name for the font, with its reason when it is a fallback.
     pub font: String,
+}
+
+/// How many matches a `find_replace` operation replaced, and why it left others.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Replacements {
+    /// The operation's place in the plan, counted from one.
+    pub operation: usize,
+    pub replaced: u32,
+    pub kept: Vec<crate::findreplace::Kept>,
 }
 
 /// Original annotations. Pages are one-based, unlike the internal scan.

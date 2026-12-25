@@ -986,7 +986,7 @@ fn free_width(
         .fold(f64::INFINITY, f64::min);
     let space = page
         .gaps
-        .get(&run.operator)
+        .get(&joined::set_by(page, run.operator))
         .copied()
         .unwrap_or(super::DEFAULT_GAP)
         * run.size
@@ -1241,7 +1241,7 @@ fn source_items(
     };
     let (items, advance, bounds) = super::own_items(
         &page.content.operations[run.operator as usize],
-        page.groups.contains_key(&run.operator),
+        joined::merged(page, run.operator),
         page.leads.contains_key(&run.operator),
         replacement,
         metrics,
@@ -2236,7 +2236,15 @@ struct Shape {
     /// The paragraph's own line pitch, for a wrap. `None` is a box, whose lines
     /// are set at the writer's default and must fit the box's height.
     pitch: Option<f64>,
+    /// Added to the letter spacing, never above zero (`Edit::tightened`).
+    closer: f64,
 }
+
+/// How much closer, in ems, the letters of a line may be set before it is
+/// refused for its room: a quarter of a point at 10 pt. Word sets whole lines
+/// this much closer than their font's widths and clips each to what it drew, so
+/// a line laid out again at those widths was refused for a changed letter.
+const CLOSER: f64 = 0.025;
 
 impl Shape {
     fn boxed(limit: f64, wrap: bool) -> Self {
@@ -2246,6 +2254,7 @@ impl Shape {
             rest: limit,
             wrap,
             pitch: None,
+            closer: 0.,
         }
     }
 }
@@ -2300,6 +2309,9 @@ pub(super) fn drawn_advance(page: &Inspection, run: &Run) -> f64 {
     if run.text.is_empty() {
         return 0.;
     }
+    if let Some(joined) = page.joined.get(&run.operator) {
+        return joined.drawn;
+    }
     let last = page
         .groups
         .get(&run.operator)
@@ -2339,8 +2351,6 @@ struct Edit<'a> {
     height: f64,
     /// The size the replacement is set at, in the run's own text space.
     size: f64,
-    /// The `Tf` in force at the run, which the writer puts back after it.
-    font_at: usize,
     gap: f64,
     /// The source line as drawn (`as_drawn`), for a centred line.
     original_width: f64,
@@ -2379,7 +2389,6 @@ fn on_display(geometry: &crate::pagetree::DisplayedPage, bounds: [f64; 4]) -> [f
 }
 
 struct SourceFont<'a> {
-    font_at: usize,
     original_name: &'a [u8],
     original_metrics: fonts::Metrics,
     resources: &'a Dictionary,
@@ -2396,19 +2405,17 @@ fn source_font<'a>(
     change: &Change,
     settings: &super::Layout,
 ) -> Result<SourceFont<'a>, String> {
+    let set_by = joined::set_by(page, change.operator);
     let font_at = *page
         .font_operators
-        .get(&change.operator)
+        .get(&set_by)
         .ok_or_else(|| said!("missing text font"))?;
     let original_name = page.content.operations[font_at].operands[0]
         .as_name()
         .map_err(|e| e.to_string())?;
     let resources = resources(doc, page.id)?;
-    let original_metrics = font(doc, resources, original_name)?.preferring(&super::shown(
-        &page.content,
-        &page.groups,
-        change.operator,
-    ));
+    let original_metrics =
+        font(doc, resources, original_name)?.preferring(&joined::codes(page, change.operator));
     let font_table = dictionary(doc, resources.get(b"Font").map_err(|e| e.to_string())?)?;
     let font_dict = dictionary(
         doc,
@@ -2417,7 +2424,7 @@ fn source_font<'a>(
     // The run's own word gap, for a font that shows spaces as displacements.
     let gap = page
         .gaps
-        .get(&change.operator)
+        .get(&set_by)
         .copied()
         .unwrap_or(super::DEFAULT_GAP);
     // Encoding alone is not coverage: a simple font's Latin-1 slots encode
@@ -2441,7 +2448,6 @@ fn source_font<'a>(
         None
     };
     Ok(SourceFont {
-        font_at,
         original_name,
         original_metrics,
         resources,
@@ -2526,7 +2532,6 @@ fn validate<'a>(
         return Err(said!("Text transformation exceeds its limit"));
     }
     let SourceFont {
-        font_at,
         original_name,
         original_metrics,
         resources,
@@ -2549,7 +2554,8 @@ fn validate<'a>(
     // instead, a kerned or tracked source came out narrower than the same
     // text set again with its own kerns, and an unchanged centred line moved
     // back by half the difference.
-    let (source_spacing, source_word_spacing) = page.text_spacing[&run.operator];
+    let set_by = joined::set_by(page, run.operator);
+    let (source_spacing, source_word_spacing) = page.text_spacing[&set_by];
     let original_width = as_drawn(
         &original_metrics,
         &run.text,
@@ -2641,7 +2647,7 @@ fn validate<'a>(
             0.,
         )
     } else {
-        let (spacing, word_spacing) = page.text_spacing[&run.operator];
+        let (spacing, word_spacing) = page.text_spacing[&set_by];
         (
             None,
             original_metrics,
@@ -2713,7 +2719,6 @@ fn validate<'a>(
         width,
         height,
         size,
-        font_at,
         gap,
         original_width,
         fallback,
@@ -2770,6 +2775,51 @@ impl Edit<'_> {
         }
     }
 
+    /// A joined line's replacement with its letters set closer, when that is all
+    /// it lacks: up to [`CLOSER`], and only as much as the room asks for. Tried
+    /// where every other writer has refused, so nothing that fitted is changed.
+    /// Only a line put together from pieces: its producer placed each piece, and
+    /// what it took off between them is not in any spacing the line could keep.
+    fn tightened(&self) -> Option<Laid> {
+        let text = &self.change.replacement;
+        if !self.page.joined.contains_key(&self.run.operator)
+            || !self.settings.grow
+            || self.settings.wrap
+            || text.contains('\n')
+        {
+            return None;
+        }
+        let wide = |closer: f64| {
+            self.metrics
+                .gapped_layout(
+                    self.metrics.measured_text(text),
+                    self.size,
+                    self.spacing + closer,
+                    self.word_spacing,
+                    self.gap,
+                )
+                .map(|(advance, ink)| advance.max(ink[1] + (-ink[0]).max(0.)))
+        };
+        // The room itself: `ceiling` is never below the box that arrived, and a
+        // source can end a little past its own clip.
+        let room = self.ceiling.min(self.free.ceiling);
+        let most = CLOSER * self.size;
+        let (widest, closest) = (wide(0.).ok()?, wide(-most).ok()?);
+        // A width is a straight line in the spacing, so the share of `most` the
+        // room asks for is the share of the width it takes away.
+        let share = (widest - (room - 0.001)) / (widest - closest);
+        if !(0. ..=1.).contains(&share) {
+            return None;
+        }
+        let closer = -most * share;
+        let shape = Shape {
+            closer,
+            ..Shape::boxed(room, false)
+        };
+        self.lay_out(None, &shape, room > self.free.from, &self.free.hits, 0.)
+            .ok()
+    }
+
     /// One writer: the replacement either at the source's own positioning
     /// (`kept`) or laid out afresh, in the lines `shape` describes. `prepare`
     /// runs it over the plans ([`first_fit`]), taking the first that succeeds,
@@ -2789,7 +2839,7 @@ impl Edit<'_> {
             (&self.metrics, &self.name, &self.free, &self.geometry);
         let (size, spacing, word_spacing, gap, height) = (
             self.size,
-            self.spacing,
+            self.spacing + shape.closer,
             self.word_spacing,
             self.gap,
             self.height,
@@ -2962,7 +3012,11 @@ impl Edit<'_> {
                     }
                 }
             }
-            let mut matrix = context.shown;
+            let mut matrix = self
+                .page
+                .joined
+                .get(&run.operator)
+                .map_or(context.shown, |joined| joined.shown);
             let (dx, dy) = (
                 (inherited + start + inset) * matrix[0] + dy * matrix[2],
                 (inherited + start + inset) * matrix[1] + dy * matrix[3],
@@ -3134,6 +3188,7 @@ impl Edit<'_> {
             rest: plan.rest,
             wrap: true,
             pitch: Some(plan.pitch),
+            closer: 0.,
         };
         let (operations, lines, used, end, inks) = self
             .lay_out(None, &shape, true, &hits, 0.)
@@ -3491,7 +3546,13 @@ pub(super) fn prepare(
             (operations, lines, 0., inks, Some((rect, lowered, moved)))
         }
         None => {
-            let (operations, lines, used, _, inks) = outcome?;
+            let (operations, lines, used, _, inks) = match outcome {
+                Err(_) if !centred => match edit.tightened() {
+                    Some(laid) => laid,
+                    None => outcome?,
+                },
+                _ => outcome?,
+            };
             (operations, lines, used, inks, None)
         }
     };
@@ -3594,7 +3655,11 @@ pub(super) fn prepare(
     }
     // q/Q cannot restore the text matrices. Restore both explicitly, including
     // the pre-existing line origin that a later Td/T* will use.
-    operations.push(page.content.operations[edit.font_at].clone());
+    let font_at = *page
+        .font_operators
+        .get(&run.operator)
+        .ok_or_else(|| said!("missing text font"))?;
+    operations.push(page.content.operations[font_at].clone());
     let (spacing, word_spacing) = page.text_spacing[&run.operator];
     operations.push(numeric("Tc", &[spacing]));
     operations.push(numeric("Tw", &[word_spacing]));
@@ -3603,10 +3668,12 @@ pub(super) fn prepare(
         context.line_origin,
         run.operator as usize,
     )?);
-    let adjustment = (-context.cursor_after * 1000. / run.size) as f32;
+    // In the show's own size and scale, which a joined line need not be set in.
+    let adjustment = (-context.cursor_after * 1000. / context.size) as f32;
     number(&Object::from(adjustment))?;
     if !adjustment.is_finite()
-        || ((-f64::from(adjustment) * run.size / 1000. - context.cursor_after) * xscale).abs()
+        || ((-f64::from(adjustment) * context.size / 1000. - context.cursor_after) * context.scale)
+            .abs()
             > 0.0001
     {
         return Err(said!(

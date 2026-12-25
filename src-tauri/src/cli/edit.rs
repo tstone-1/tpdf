@@ -18,7 +18,9 @@ use super::text::{password, variable};
 use super::{json, say, Env, Exit, Failure, Registered, Subcommand};
 use crate::docmodel::{MarkKind, PageSource, StampName, INK_WIDTH, NIB_MAX, NIB_MIN};
 use crate::edits::{EditState, Edits, NewMark, Plan};
+use crate::findreplace::{check, plan, Draft, Hit, Shown, Tally};
 use crate::render::PageSize;
+use crate::textedit::Change;
 use crate::worker_proto::{Reply, Request};
 
 pub const COMMAND: Registered = Registered {
@@ -113,7 +115,7 @@ fn parse(args: &[String], mode: Mode) -> Result<Edit, String> {
                         Mode::Edit => "edit",
                     },
                     flag,
-                ))
+                ));
             }
             path => paths.push(path.into()),
         }
@@ -191,6 +193,18 @@ enum Operation {
         /// Whether automatic mode may use this computer's own copy of the
         /// document's font, as the window does. Off, a plan gives the same
         /// output on every computer.
+        #[serde(default)]
+        installed: bool,
+    },
+    /// Replaces text wherever the original pages say it, as the find bar does.
+    FindReplace {
+        find: String,
+        replace: String,
+        #[serde(default)]
+        match_case: bool,
+        #[serde(default)]
+        whole_word: bool,
+        /// As in `ReplaceText`.
         #[serde(default)]
         installed: bool,
     },
@@ -333,9 +347,10 @@ fn apply(
     units: &[f32],
     now: u64,
     mut ask: impl FnMut(Request) -> Result<Reply, crate::save_outside::Declined>,
-) -> Result<(Plan, Vec<report::FontUsed>), Failure> {
+) -> Result<(Plan, Vec<report::FontUsed>, Vec<report::Replacements>), Failure> {
     let model = Edits::default();
     let mut fonts = Vec::new();
+    let mut replacements = Vec::new();
     model.open(1, baseline.plan.baseline, None);
     let made = crate::save::pdf_date(UNIX_EPOCH + Duration::from_secs(now));
     let mut comments = None;
@@ -572,20 +587,19 @@ fn apply(
                     // coverage and available space; unchanged replacements are refused.
                     pending.push(change.clone());
                     let mut validate = |changes: Vec<crate::textedit::Change>| {
-                        let reply = ask(Request::TextRuns {
-                            page: baseline_page,
-                            changes,
-                        })
-                        .map_err(|declined| match declined {
-                            crate::save_outside::Declined::Refused(message)
-                                if font.is_none() && crate::textedit::wants_fallback(&message) =>
-                            {
-                                crate::save_outside::Declined::Refused(format!(
-                                    "{message}{FONT_HINT}"
-                                ))
-                            }
-                            other => other,
-                        })?;
+                        let reply = ask(validation(baseline_page, changes, *installed)).map_err(
+                            |declined| match declined {
+                                crate::save_outside::Declined::Refused(message)
+                                    if font.is_none()
+                                        && crate::textedit::wants_fallback(&message) =>
+                                {
+                                    crate::save_outside::Declined::Refused(format!(
+                                        "{message}{FONT_HINT}"
+                                    ))
+                                }
+                                other => other,
+                            },
+                        )?;
                         match reply {
                             Reply::TextRuns(validated) => Ok::<_, OperationError>(validated),
                             _ => Err(OperationError::failed(
@@ -620,6 +634,45 @@ fn apply(
                         });
                     }
                     model.replace_text(1, id, change)?;
+                }
+                Operation::FindReplace {
+                    find,
+                    replace,
+                    match_case,
+                    whole_word,
+                    installed,
+                } => {
+                    let query = crate::search::Prepared::new(
+                        find,
+                        crate::search::Options {
+                            match_case: *match_case,
+                            whole_word: *whole_word,
+                            ..Default::default()
+                        },
+                    )?;
+                    if query.matches_nothing() {
+                        return Err("find must hold some text".into());
+                    }
+                    let (changes, mut tally) =
+                        find_replace(&model, &state, &query, replace, *installed, &mut ask)?;
+                    let hits: Vec<usize> = changes.iter().map(|(_, draft)| draft.hits).collect();
+                    let changes = changes
+                        .into_iter()
+                        .map(|(page, draft)| (page, draft.change))
+                        .collect();
+                    // One step for `undo`, as in the window.
+                    let (_, taken) = model.replace_texts(1, changes, index as u64 + 1)?;
+                    for (hits, taken) in hits.into_iter().zip(taken) {
+                        match taken {
+                            Ok(()) => tally.replace(hits),
+                            Err(reason) => tally.keep(hits, reason),
+                        }
+                    }
+                    replacements.push(report::Replacements {
+                        operation: index + 1,
+                        replaced: tally.replaced,
+                        kept: tally.kept,
+                    });
                 }
                 Operation::RewriteComment {
                     page: n, object, ..
@@ -678,7 +731,117 @@ fn apply(
         }
     }
     plan.opened_as.clone_from(&baseline.plan.opened_as);
-    Ok((plan, fonts))
+    Ok((plan, fonts, replacements))
+}
+
+// Only a draft can ask for the installed font after a bundled font failed.
+fn validation(page: u32, changes: Vec<Change>, installed: bool) -> Request {
+    if installed {
+        Request::TextDraft { page, changes }
+    } else {
+        Request::TextRuns { page, changes }
+    }
+}
+
+/// The lines `query` is found on, with `replace` in its place, each accepted by
+/// the worker after the ones before it. The window's `text_replace_found`,
+/// over every original page.
+fn find_replace(
+    model: &Edits,
+    state: &EditState,
+    query: &crate::search::Prepared,
+    replace: &str,
+    installed: bool,
+    ask: &mut impl FnMut(Request) -> Result<Reply, crate::save_outside::Declined>,
+) -> Result<(Vec<(u64, Draft)>, Tally), OperationError> {
+    let journalled: Vec<Change> = model
+        .text_changes(1)
+        .into_iter()
+        .map(|edit| edit.change)
+        .collect();
+    let mut room = crate::textedit::MAX_CHANGES.saturating_sub(journalled.len());
+    let mut tally = Tally::default();
+    let mut accepted = Vec::new();
+    for page in &state.pages {
+        let PageSource::Baseline(number) = page.source else {
+            continue;
+        };
+        let read = Request::Text {
+            page: number,
+            crop: None,
+        };
+        let read = if journalled.is_empty() {
+            read
+        } else {
+            Request::TextView {
+                changes: journalled.clone(),
+                fields: Vec::new(),
+                request: Box::new(read),
+            }
+        };
+        let Reply::Text(text) = ask(read)? else {
+            return Err(OperationError::failed("worker did not return text"));
+        };
+        let wanted: Vec<Hit> = query
+            .find_in(&text.codes, number)
+            .iter()
+            .map(|hit| Hit {
+                start: hit.start,
+                end: hit.end,
+                over: false,
+            })
+            .collect();
+        if wanted.is_empty() {
+            continue;
+        }
+        let runs = match ask(Request::TextOutlines {
+            page: number,
+            changes: journalled.clone(),
+        }) {
+            Ok(Reply::TextRuns(runs)) => runs,
+            Ok(_) => return Err(OperationError::failed("worker did not return text runs")),
+            Err(crate::save_outside::Declined::Refused(reason)) => {
+                tally.keep(wanted.len(), reason);
+                continue;
+            }
+            Err(failed) => return Err(failed.into()),
+        };
+        let shown = Shown {
+            text,
+            runs,
+            pending: journalled.clone(),
+        };
+        let drafts = plan(&shown, query, replace, &wanted, &mut tally);
+        // A worker that is gone is not a line that could not be replaced.
+        let failed = std::cell::RefCell::new(None);
+        let asking = std::cell::RefCell::new(&mut *ask);
+        let drafts = tauri::async_runtime::block_on(check(
+            drafts,
+            shown.pending,
+            &mut room,
+            |changes| {
+                let reply = (asking.borrow_mut())(validation(number, changes, installed));
+                std::future::ready(match reply {
+                    Ok(Reply::TextRuns(runs)) => Ok(runs),
+                    Err(crate::save_outside::Declined::Refused(reason)) => Err(reason),
+                    other => {
+                        *failed.borrow_mut() = Some(match other {
+                            Err(declined) => declined.into(),
+                            Ok(_) => OperationError::failed("worker did not validate the text"),
+                        });
+                        Err(String::new())
+                    }
+                })
+            },
+            |name| installed.then(|| crate::sysfont::find(name)).flatten(),
+            &mut tally,
+        ));
+        if let Some(failed) = failed.into_inner() {
+            return Err(failed);
+        }
+        accepted.extend(drafts.into_iter().map(|draft| (page.id, draft)));
+    }
+    Ok((accepted, tally))
 }
 
 impl Subcommand for Edit {
@@ -777,7 +940,10 @@ impl Subcommand for Edit {
             return Ok(if complete { Exit::Ok } else { Exit::Strict });
         }
         if before.signed.is_some() && !self.invalidate {
-            return Err(Failure::new(Exit::Refused, "the document is signed or its signatures could not be fully read; edit requires --invalidate-signatures"));
+            return Err(Failure::new(
+                Exit::Refused,
+                "the document is signed or its signatures could not be fully read; edit requires --invalidate-signatures",
+            ));
         }
         let request = request.expect("edit has a request");
         if let Some(expected) = &request.source_sha256 {
@@ -793,7 +959,7 @@ impl Subcommand for Edit {
         let units = session.physical_sizes(&mut before.sizes).map_err(|why| {
             super::text::declined(&self.input.display().to_string(), why, key.is_some())
         })?;
-        let (plan, fonts) = apply(&request, &before, &units, env.now, |request| {
+        let (plan, fonts, replacements) = apply(&request, &before, &units, env.now, |request| {
             session.ask(request)
         })?;
         drop(session);
@@ -857,6 +1023,7 @@ impl Subcommand for Edit {
                     },
                     signatures_unknown: before.signatures_unknown,
                     fonts,
+                    replacements,
                 },
             );
         } else {
@@ -878,6 +1045,20 @@ impl Subcommand for Edit {
                 say(
                     out,
                     &format!("operation {}: set in {}", used.operation, used.font),
+                );
+            }
+            for done in &replacements {
+                let kept: String = done
+                    .kept
+                    .iter()
+                    .map(|kept| format!("; {} not replaced: {}", kept.count, kept.reason))
+                    .collect();
+                say(
+                    out,
+                    &format!(
+                        "operation {}: {} replaced{kept}",
+                        done.operation, done.replaced
+                    ),
                 );
             }
         }
@@ -937,6 +1118,117 @@ mod tests {
             value!({"schema": 1, "operations": vec![value!({"op":"undo"}); MAX_OPERATIONS + 1]});
         assert!(decode(&oversized.to_string()).unwrap_err().contains("1000"));
         assert!(decode(r#"{"schema":1,"operations":[{"op":"undo"}]}"#).is_ok());
+    }
+
+    #[test]
+    fn find_replace_changes_the_lines_of_every_page_and_counts_the_rest() {
+        use crate::save_outside::Declined;
+        use crate::textedit::{PageRuns, Run};
+        let model = Edits::default();
+        model.open(1, 2, None);
+        let size = PageSize {
+            width_pt: 200.,
+            height_pt: 300.,
+        };
+        let baseline = super::super::pages::Input {
+            plan: model.plan(1).unwrap(),
+            sizes: vec![size; 2],
+            encrypted: false,
+            signed: None,
+            signatures_unknown: false,
+        };
+        // Page 1 says it twice in one line and once outside of it; the worker
+        // refuses to read page 2.
+        let text = |page: u32| {
+            let words = ["one and one\none", "one"][page as usize];
+            let mut text = crate::text::PageText::default();
+            for (at, letter) in words.chars().enumerate() {
+                let left = 10. * at as f32;
+                text.codes.push(u32::from(letter));
+                text.boxes.extend([left, 0., left + 10., 10.]);
+            }
+            text
+        };
+        let worker = |request: Request| match request {
+            Request::Text { page, .. } => Ok(Reply::Text(text(page))),
+            Request::TextOutlines { page: 1, .. } => Err(Declined::Refused("no text here".into())),
+            Request::TextOutlines { .. } | Request::TextRuns { .. } => {
+                Ok(Reply::TextRuns(PageRuns {
+                    runs: vec![Run {
+                        operator: 3,
+                        text: "one and one".into(),
+                        font: "F1".into(),
+                        size: 10.,
+                        matrix: [1., 0., 0., 1., 0., 0.],
+                        advance: 110.,
+                        display_rect: [0., 0., 110., 10.],
+                        minimum_height: None,
+                    }],
+                    preview: Some(crate::textedit::Preview {
+                        png: Vec::new(),
+                        font: "F1".into(),
+                        rect: [0.; 4],
+                        extent: [0.; 4],
+                        lines: 1,
+                        wants: None,
+                        installed: None,
+                    }),
+                    revision: vec![0; 32],
+                    ..PageRuns::default()
+                }))
+            }
+            other => panic!("{other:?}"),
+        };
+        let run = |operations: &str| {
+            let plan = decode(&format!(r#"{{"schema":1,"operations":[{operations}]}}"#)).unwrap();
+            apply(&plan, &baseline, &[1.0; 2], 0, worker)
+        };
+        let find = r#"{"op":"find_replace","find":"ONE","replace":"two"}"#;
+        let (made, fonts, done) = run(find).unwrap();
+        assert_eq!(made.text_edits.len(), 1);
+        assert_eq!(made.text_edits[0].change.replacement, "two and two");
+        assert_eq!(fonts, []);
+        let kept = |count, reason: &str| crate::findreplace::Kept {
+            count,
+            reason: reason.into(),
+        };
+        assert_eq!(
+            done,
+            [report::Replacements {
+                operation: 1,
+                replaced: 2,
+                kept: vec![
+                    kept(1, "it is not in text that can be edited"),
+                    kept(1, "no text here"),
+                ],
+            }]
+        );
+        let installed = decode(r#"{"schema":1,"operations":[{"op":"find_replace","find":"ONE","replace":"two","installed":true}]}"#).unwrap();
+        let mut drafts = 0;
+        apply(
+            &installed,
+            &baseline,
+            &[1.0; 2],
+            0,
+            |request| match request {
+                Request::TextDraft { page, changes } => {
+                    drafts += 1;
+                    worker(Request::TextRuns { page, changes })
+                }
+                other => worker(other),
+            },
+        )
+        .unwrap();
+        assert!(drafts > 0);
+        // One step for undo, whatever number of lines it changed.
+        let (made, ..) = run(&format!(r#"{find},{{"op":"undo"}}"#)).unwrap();
+        assert_eq!(made.text_edits, []);
+        let exact = r#"{"op":"find_replace","find":"ONE","replace":"two","match_case":true}"#;
+        let (made, _, done) = run(exact).unwrap();
+        assert_eq!((made.text_edits.len(), done[0].replaced), (0, 0));
+        assert_eq!(done[0].kept, []);
+        let empty = run(r#"{"op":"find_replace","find":"","replace":"two"}"#);
+        assert!(empty.unwrap_err().message.contains("find must hold"));
     }
 
     #[test]
@@ -1029,7 +1321,7 @@ mod tests {
         };
         // No font: one question, and the run keeps its own place and font.
         let mut asked = Vec::new();
-        let (made, fonts) = apply(&plan("", 3).unwrap(), &baseline, &[1.0], 0, |request| {
+        let (made, fonts, _) = apply(&plan("", 3).unwrap(), &baseline, &[1.0], 0, |request| {
             asked.push(request);
             Ok(Reply::TextRuns(runs()))
         })
@@ -1043,7 +1335,8 @@ mod tests {
         // The worker lays a change with a box out for its reply, and names
         // the font it came to; the report carries that name.
         let laid_out = |request: &Request, font: &str| {
-            let Request::TextRuns { changes, .. } = request else {
+            let (Request::TextRuns { changes, .. } | Request::TextDraft { changes, .. }) = request
+            else {
                 panic!("{request:?}");
             };
             PageRuns {
@@ -1060,7 +1353,7 @@ mod tests {
             }
         };
         let mut asked = Vec::new();
-        let (made, fonts) = apply(
+        let (made, fonts, _) = apply(
             &plan("noto_sans_bold", 3).unwrap(),
             &baseline,
             &[1.0],
@@ -1128,6 +1421,9 @@ mod tests {
             );
         }
         let wanting = |request: &Request| {
+            if !matches!(request, Request::TextRuns { changes, .. } if changes.is_empty()) {
+                assert!(matches!(request, Request::TextDraft { .. }));
+            }
             let mut reply = laid_out(request, "Noto Sans");
             if let Some(preview) = &mut reply.preview {
                 preview.wants = Some("TPDF-NoSuchFont".into());
@@ -1136,7 +1432,7 @@ mod tests {
         };
         let request = written(r#","font":"auto","installed":true"#, 3).unwrap();
         let mut asked = 0;
-        let (made, fonts) = apply(&request, &baseline, &[1.0], 0, |request| {
+        let (made, fonts, _) = apply(&request, &baseline, &[1.0], 0, |request| {
             asked += 1;
             Ok(Reply::TextRuns(wanting(&request)))
         })
@@ -1196,7 +1492,11 @@ mod tests {
                 "",
                 false,
             ),
-            ("embedded font does not permit this editable use", "original", false),
+            (
+                "embedded font does not permit this editable use",
+                "original",
+                false,
+            ),
         ] {
             let mut replies = vec![
                 Err(Declined::Refused(refusal.into())),
@@ -1212,7 +1512,10 @@ mod tests {
             assert_eq!(failure.exit, Exit::Refused);
             assert_eq!(
                 failure.message,
-                format!("operation 1: {refusal}{}", if hinted { FONT_HINT } else { "" })
+                format!(
+                    "operation 1: {refusal}{}",
+                    if hinted { FONT_HINT } else { "" }
+                )
             );
         }
 

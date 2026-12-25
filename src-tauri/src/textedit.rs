@@ -20,6 +20,7 @@ mod graphics;
 mod grouping;
 mod images;
 mod inspect;
+mod joined;
 mod kerning;
 mod layout;
 mod patterns;
@@ -800,6 +801,9 @@ struct Inspection {
     gaps: BTreeMap<u32, f64>,
     continued: BTreeSet<u32>,
     groups: BTreeMap<u32, Vec<u32>>,
+    /// The runs that are a broken line's pieces drawn as one, by their first
+    /// show, whose other shows are its group (`joined`).
+    joined: BTreeMap<u32, joined::Joined>,
     /// Display bounds before the rectangular clip, needed when moving a whole show.
     unclipped: BTreeMap<u32, [f32; 4]>,
     compound_run_clips: BTreeMap<u32, (Vec<clipping::Region>, [f64; 4])>,
@@ -1032,6 +1036,7 @@ fn inspect_pinning(
         if let Some(spacer) = &mut marked.spacer {
             spacer.step(&op.operator)?;
         }
+        state.tint(index, &op.operator);
         match (op.operator.as_str(), op.operands.as_slice()) {
             ("BDC" | "BMC" | "EMC", _) => {
                 marked.sequence(op, index, &content, &object, &checked)?
@@ -1139,6 +1144,7 @@ fn inspect_pinning(
         // Transformed, pattern-filled and tagged read-only text all land here.
         return Err(checked
             .unusable_font
+            .or(found.unspaced)
             .unwrap_or_else(|| said!("page contains only read-only text")));
     }
     // Discovery promises that every offered run can be deleted. Check the
@@ -1166,6 +1172,7 @@ fn inspect_pinning(
         gaps: found.gaps,
         continued: found.continued,
         groups: BTreeMap::new(),
+        joined: BTreeMap::new(),
         unclipped: found.unclipped,
         compound_run_clips: found.compound_run_clips,
         contexts: found.contexts,
@@ -1184,16 +1191,29 @@ fn inspect_pinning(
     for span in marked.actual_spans {
         span.finish(&mut inspection)?;
     }
-    centred::settle(
-        &mut inspection,
-        crate::pagetree::displayed_page(doc, id).turns % 2 == 1,
-    );
+    let turned = sheet.turns % 2 == 1;
+    centred::settle(&mut inspection, turned);
     if inspection.runs.runs.is_empty() && !inspection.preserved.is_empty() {
         return Err(checked
             .unusable_font
+            .or(found.unspaced)
             .unwrap_or_else(|| said!("page contains only read-only text")));
     }
     grouping::collect(&mut inspection);
+    joined::collect(
+        doc,
+        &mut inspection,
+        &joined::Shows {
+            paints: &found.paints,
+            drawn: &found.drawn,
+            described: found
+                .span_shows
+                .values()
+                .flat_map(|(shows, _)| shows.iter().copied())
+                .collect(),
+            turned,
+        },
+    );
     if inspection.blocks.is_empty() || blocks::FORCE.load(std::sync::atomic::Ordering::Relaxed) {
         inspection.blocks = blocks::geometric(&inspection, &sheet);
     }
@@ -1467,6 +1487,23 @@ fn prepare_batch(doc: &Document, changes: &[Change]) -> Result<BTreeMap<u32, Ins
         if let std::collections::btree_map::Entry::Vacant(entry) = prepared.entry(change.page) {
             entry.insert(inspect(doc, change.page)?);
         }
+        // A joined line has no one operand to patch, so it is laid out, in the
+        // font it has and no wider than it was.
+        let opened;
+        let change = match prepared[&change.page].runs.runs.iter().find(|run| {
+            change.layout.is_none()
+                && run.operator == change.operator
+                && prepared[&change.page].joined.contains_key(&run.operator)
+        }) {
+            Some(run) => {
+                opened = Change {
+                    layout: Some(joined::opened(run)),
+                    ..change.clone()
+                };
+                &opened
+            }
+            None => change,
+        };
         if change.layout.is_none() && prepared[&change.page].centred.contains(&change.operator) {
             return Err(centred::needs_layout());
         }
@@ -1489,7 +1526,14 @@ fn prepare_batch(doc: &Document, changes: &[Change]) -> Result<BTreeMap<u32, Ins
                     .get(&(change.page, change.operator))
                     .copied()
                     .unwrap_or_default(),
-                edited: edited.get(&change.page).cloned().unwrap_or_default(),
+                // Every show the batch replaces, the emptied ones included: a
+                // push gives none of them a displacement.
+                edited: edited
+                    .get(&change.page)
+                    .into_iter()
+                    .flatten()
+                    .flat_map(|operator| layout::shows_of(page, *operator))
+                    .collect(),
             };
             let replacement = layout::prepare(doc, page, change, &placement)?;
             if (page.actual_text.contains_key(&change.operator)
@@ -1580,20 +1624,7 @@ fn prepare_batch(doc: &Document, changes: &[Change]) -> Result<BTreeMap<u32, Ins
             }
             page.expanded.insert(change.operator as usize, replacement);
             page.patched.insert(change.operator as usize);
-            let members = page
-                .groups
-                .get(&change.operator)
-                .cloned()
-                .unwrap_or_default();
-            for member in members {
-                let show = &mut page.content.operations[member as usize];
-                show.operands[0] = if show.operator == "TJ" {
-                    Object::Array(vec![Object::string_literal(Vec::new())])
-                } else {
-                    Object::string_literal(Vec::new())
-                };
-                page.patched.insert(member as usize);
-            }
+            joined::empty_members(page, change.operator);
             continue;
         }
         let Inspection {
@@ -2991,7 +3022,6 @@ pub(crate) mod tests {
             "BT BT /F1 12 Tf 40 180 Td (TEXT) Tj ET ET",
             "BT /F1 12 Tf 40 180 Td (TEXT) Tj ET ET",
             "BT 40 180 Td (TEXT) Tj ET",
-            "BT /F1 12 Tf 40 180 Td (TEXT) Tj 4 Tc T* (MORE) Tj ET",
             "BT /F1 12 Tf (TEXT) Tj ET",
             "BT /F1 12 Tf 1000000 0 0 1 40 180 Tm 2 0 Td (TEXT) Tj ET",
             "BT /F1 12 Tf 40 180 Td (TEXT) Tj 1 T* ET",

@@ -36,7 +36,8 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use crate::{annots, docinfo, docmodel, edits, encoding, links, outline, redact, render, save};
+use crate::{annots, docinfo, docmodel, edits, encoding, findreplace, links, outline, redact};
+use crate::{render, save};
 use crate::{search, session, structure, text, xmp};
 
 /// Where the committed samples live.
@@ -616,6 +617,21 @@ fn samples() -> BTreeMap<&'static str, String> {
             sources: vec![edits::SourceView { source: 1, doc: 12 }],
         },
     );
+
+    // The state is `EditState`'s own sample above; here it is the smallest one
+    // the model gives.
+    put("Replaced", &{
+        let model = edits::Edits::default();
+        model.open(1, 1, None);
+        findreplace::Replaced {
+            state: model.state(1).expect("a document just opened"),
+            replaced: 3,
+            kept: vec![findreplace::Kept {
+                count: 2,
+                reason: "it is not in text that can be edited".into(),
+            }],
+        }
+    });
 
     put(
         "PreparedImport",

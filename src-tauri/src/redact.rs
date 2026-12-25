@@ -1539,12 +1539,18 @@ pub fn covered_annots(doc: &Document, page: ObjectId, areas: &[Rect]) -> Vec<Obj
         }
     }
 
+    with_dependents(doc, &entries, &mut taken);
+    taken
+}
+
+/// Adds to `taken` the popups and replies of what is in it, out of `entries`.
+fn with_dependents(doc: &Document, entries: &[ObjectId], taken: &mut Vec<ObjectId>) {
     // The dependents, to a fixed point. A chain of replies is a chain of copies
     // of the same conversation, and cutting it half way leaves the half that
     // quotes what went.
     loop {
         let mut grew = false;
-        for id in &entries {
+        for id in entries {
             if taken.contains(id) {
                 // Its own popup, which is a separate object with its own
                 // `/Contents` in most producers' output.
@@ -1575,7 +1581,155 @@ pub fn covered_annots(doc: &Document, page: ObjectId, areas: &[Rect]) -> Vec<Obj
             break;
         }
     }
+}
+
+/// What a redaction takes from a page because it was only read by repairing the
+/// file, whatever its `/Rect` says.
+///
+/// An annotation in `recovered` (see [`crate::oversized`]) had a number this
+/// build reads as 0, so **where another reader draws it is not known**: a
+/// `/Rect` of `[100 100 FLT_MAX FLT_MAX]` reads here as a rectangle below and
+/// left of its corner, and may be drawn above and right of it, over the region.
+/// Without the repair the object was not there at all and [`covered_annots`]
+/// took its entry, so this takes it too, and a redaction removes what it
+/// removed before. An annotation holding such an object (its appearance, its
+/// `/Rect` or its words kept apart) goes for the same reason, and so does every
+/// annotation of an `/Annots` array that only the repair produced. On a page
+/// with no region nothing calls this and the annotation stays.
+///
+/// Inline entries are removed here; the ids of the others are returned, with
+/// their popups and replies, for [`crate::pagetree::forget`].
+#[must_use]
+pub fn take_recovered(
+    doc: &mut Document,
+    page: ObjectId,
+    recovered: &HashSet<ObjectId>,
+) -> Vec<ObjectId> {
+    if recovered.is_empty() {
+        return Vec::new();
+    }
+    let holder = match doc
+        .get_dictionary(page)
+        .and_then(|page| page.get(b"Annots"))
+    {
+        Ok(Object::Reference(id)) => Some(*id),
+        _ => None,
+    };
+    let lost_list = recovered.contains(&page) || holder.is_some_and(|id| recovered.contains(&id));
+    let entries = annots_of(doc, page);
+    let mut taken: Vec<ObjectId> = entries
+        .iter()
+        .copied()
+        .filter(|id| lost_list || holds_recovered(doc, &Object::Reference(*id), recovered))
+        .collect();
+    // A popup need not be listed on the page to be held by an annotation on it.
+    for id in &entries {
+        let popup = doc
+            .get_dictionary(*id)
+            .and_then(|annot| annot.get(b"Popup"))
+            .and_then(Object::as_reference);
+        if let Ok(popup) = popup {
+            if recovered.contains(&popup) && !taken.contains(&popup) {
+                taken.push(popup);
+            }
+        }
+    }
+
+    // Before the inline entries, one of which may be a reply to one of these.
+    with_dependents(doc, &entries, &mut taken);
+
+    let array = match holder {
+        Some(id) => doc.get_object(id).ok(),
+        None => doc
+            .get_dictionary(page)
+            .and_then(|page| page.get(b"Annots"))
+            .ok(),
+    };
+    if let Some(Ok(listed)) = array.map(Object::as_array) {
+        let kept: Vec<Object> = listed
+            .iter()
+            .filter(|entry| {
+                !matches!(entry, Object::Dictionary(_))
+                    || !(lost_list
+                        || holds_recovered(doc, entry, recovered)
+                        || answers(entry, &taken))
+            })
+            .cloned()
+            .collect();
+        if kept.len() != listed.len() {
+            let target = match holder {
+                Some(id) => doc.get_object_mut(id).and_then(Object::as_array_mut).ok(),
+                None => doc
+                    .get_object_mut(page)
+                    .and_then(Object::as_dict_mut)
+                    .and_then(|page| page.get_mut(b"Annots"))
+                    .and_then(Object::as_array_mut)
+                    .ok(),
+            };
+            if let Some(target) = target {
+                *target = kept;
+            }
+        }
+    }
+
     taken
+}
+
+/// Whether an inline annotation is a reply or a popup of one in `taken`.
+fn answers(entry: &Object, taken: &[ObjectId]) -> bool {
+    let Ok(annot) = entry.as_dict() else {
+        return false;
+    };
+    [&b"IRT"[..], b"Parent"].iter().any(|key| {
+        annot
+            .get(key)
+            .and_then(Object::as_reference)
+            .is_ok_and(|id| taken.contains(&id))
+    })
+}
+
+/// Whether `from` is, or reaches, an object in `recovered`.
+///
+/// The keys that lead away from an annotation to the page, its form field or
+/// another annotation are not followed, and neither is a page: what hangs there
+/// is not this annotation's.
+fn holds_recovered(doc: &Document, from: &Object, recovered: &HashSet<ObjectId>) -> bool {
+    let mut seen: HashSet<ObjectId> = HashSet::new();
+    let mut queue: Vec<&Object> = vec![from];
+    while let Some(object) = queue.pop() {
+        let dictionary = match object {
+            Object::Reference(id) => {
+                if recovered.contains(id) {
+                    return true;
+                }
+                if seen.insert(*id) {
+                    if let Ok(target) = doc.get_object(*id) {
+                        let is_page = target
+                            .as_dict()
+                            .is_ok_and(|d| d.has_type(b"Page") || d.has_type(b"Pages"));
+                        if !is_page {
+                            queue.push(target);
+                        }
+                    }
+                }
+                continue;
+            }
+            Object::Array(items) => {
+                queue.extend(items);
+                continue;
+            }
+            Object::Dictionary(dictionary) => dictionary,
+            Object::Stream(held) => &held.dict,
+            _ => continue,
+        };
+        queue.extend(
+            dictionary
+                .iter()
+                .filter(|(key, _)| !matches!(key.as_slice(), b"P" | b"Parent" | b"IRT" | b"Popup"))
+                .map(|(_, value)| value),
+        );
+    }
+    false
 }
 
 /// Removes from `page`'s `/Annots` every annotation written inline that is over

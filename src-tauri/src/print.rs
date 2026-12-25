@@ -38,7 +38,7 @@
 #[cfg(test)]
 use std::path::Path;
 
-use lopdf::{Document, LoadOptions};
+use lopdf::LoadOptions;
 
 use crate::docmodel::PageSource;
 use crate::edits::Plan;
@@ -270,7 +270,7 @@ pub fn build_update(original: &[u8], job: &Job) -> Result<Vec<u8>, String> {
     // the whole split: a path is authority and bytes are not, so a function that
     // takes the second can run where there is none. `save::checked` reads this
     // way for the same reason and says so in the same words.
-    let mut doc = Document::load_mem_with_options(
+    let mut doc = crate::oversized::load_document(
         original,
         LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),

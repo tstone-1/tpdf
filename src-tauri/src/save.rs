@@ -2056,7 +2056,7 @@ pub fn append_update(
     let was = original.len() as u64;
     let built_against = original.len();
 
-    let prev = Document::load_mem_with_options(
+    let prev = crate::oversized::load_document(
         &original,
         lopdf::LoadOptions {
             // An incremental update needs an actual /Prev offset. Recovery in
@@ -3240,7 +3240,7 @@ impl Rewriter for Here {
 /// `lopdf` refusing the bytes, which is what a mis-chained cross-reference
 /// produces and is the answer this is here for.
 pub fn reread_pages(bytes: &[u8], password: Option<&str>) -> Result<usize, String> {
-    Document::load_mem_with_options(
+    crate::oversized::load_document(
         bytes,
         lopdf::LoadOptions {
             strict: true,
@@ -3359,6 +3359,13 @@ enum Slot {
 struct Checked {
     /// The parsed document, not yet touched.
     doc: Document,
+    /// The objects of `doc` that are there only because a number in them was
+    /// repaired. See [`redact::take_recovered`].
+    recovered: std::collections::HashSet<lopdf::ObjectId>,
+    /// Pages of the file, counted from 0, that lose their repaired annotations
+    /// although the plan marks nothing on them. See
+    /// [`rewrite_for_raster`].
+    stripped: Vec<u32>,
     /// Every page object, in document order, as the file has them.
     pages: Vec<lopdf::ObjectId>,
     /// One-based numbers of the pages the plan drops, empty for a plan that
@@ -3571,6 +3578,26 @@ pub fn rewrite_update_with(
     rewrite(plan, checked, job)
 }
 
+/// [`rewrite_update`] as a save, for the working copy an image-only redaction
+/// renders: the pages in `marked`, counted from 0 in the file, lose the
+/// annotations [`redact::take_recovered`] names, as a redaction that removes
+/// text takes them. The plan it is given carries no regions, so nothing else
+/// would.
+///
+/// # Errors
+///
+/// As [`rewrite_update`].
+pub fn rewrite_for_raster(
+    original: &[u8],
+    plan: &Plan,
+    marked: Vec<u32>,
+    password: Option<&str>,
+) -> Result<Vec<u8>, Refusal> {
+    let mut checked = checked(original, plan, Job::Save.view(), password, None)?;
+    checked.stripped = marked;
+    rewrite(plan, checked, Job::Save)
+}
+
 /// One document going into a merge: where its bytes are, and what to call it.
 ///
 /// **A struct rather than a tuple beside a list of names**, because two parallel
@@ -3692,7 +3719,7 @@ pub fn merge_update(
         .into());
     }
     let base = rewrite_update(base, plan, Job::Save, password)?;
-    let mut merged = Document::load_mem_with_options(
+    let mut merged = crate::oversized::load_document(
         &base,
         lopdf::LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),
@@ -3723,7 +3750,7 @@ pub fn merge_update(
 
     for one in inputs.each {
         let label = &one.label;
-        let incoming = Document::load_mem_with_options(
+        let incoming = crate::oversized::load_document(
             inputs.bytes_of(one)?,
             lopdf::LoadOptions {
                 max_decompressed_size: Some(MAX_DECODE),
@@ -3796,7 +3823,7 @@ fn checked(
     // the whole split: a path is authority and bytes are not, so a function
     // that takes the second can run where there is none. The append already
     // reads this way for the same reason.
-    let mut doc = Document::load_mem_with_options(
+    let (mut doc, recovered) = crate::oversized::load_noting(
         original,
         lopdf::LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),
@@ -4044,6 +4071,8 @@ fn checked(
         moved,
         encryption,
         incoming,
+        recovered,
+        stripped: Vec::new(),
     })
 }
 
@@ -4081,7 +4110,7 @@ fn incoming_documents(plan: &Plan, inputs: Option<Inputs<'_>>) -> Result<Vec<Doc
     let mut out = Vec::with_capacity(inputs.each.len());
     for one in inputs.each {
         let label = &one.label;
-        let document = Document::load_mem_with_options(
+        let document = crate::oversized::load_document(
             inputs.bytes_of(one)?,
             lopdf::LoadOptions {
                 max_decompressed_size: Some(MAX_DECODE),
@@ -4123,6 +4152,8 @@ fn rewrite(plan: &Plan, checked: Checked, job: Job) -> Result<Vec<u8>, Refusal> 
         moved,
         encryption,
         mut incoming,
+        recovered,
+        stripped,
     } = checked;
 
     // **First, and the position is load-bearing in one direction only.** A note
@@ -4319,6 +4350,20 @@ fn rewrite(plan: &Plan, checked: Checked, job: Job) -> Result<Vec<u8>, Refusal> 
     // numbers rather than one.
     let crops = agreed_crops(plan, &order)?;
     crop_pages(&mut doc, &crops, &written)?;
+
+    // **Before the redaction, on every page that has a region**: what was read
+    // only by repairing the file goes, because where another reader draws it is
+    // not known. Also the pages an image-only copy marks. A step of its own, so
+    // that the removal below is what it was. See `redact::take_recovered`.
+    for at in plan.redactions.iter().map(|r| r.source).chain(stripped) {
+        let Some(page) = pages.get(at as usize) else {
+            continue; // `apply_redactions` refuses a page that is not there.
+        };
+        let taken = redact::take_recovered(&mut doc, *page, &recovered)
+            .into_iter()
+            .collect();
+        pagetree::forget(&mut doc, &taken).map_err(Refusal::from)?;
+    }
 
     // **Last, and everything above it is a reason this can be last rather than
     // an accident of ordering.** A redaction's ordinals were worked out against

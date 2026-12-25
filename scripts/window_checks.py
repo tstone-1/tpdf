@@ -121,6 +121,7 @@ SEPARATE = {
     "redact-pages": "Four destructive redaction cases on generated redact-pages.pdf copies",
     "textedit": "Text round trip on the generated textedit-embedded.pdf or a producer sample",
     "textedit-grow": "Growth probe with the spare line width of textedit-embedded.pdf",
+    "find-replace": "Find bar replacement probe on generated textedit-push.pdf",
     "textedit-push": "Line movement probe on generated textedit-push.pdf",
     "textedit-dash": "Generated symbolic font with a mapped en dash",
     "textedit-cff-unicode": "Generated CFF unicode-mapped.pdf",

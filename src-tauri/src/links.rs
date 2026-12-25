@@ -822,7 +822,7 @@ fn place(
 ///
 /// The bytes not parsing as a PDF, or a stream exceeding [`MAX_DECODE`].
 pub fn outline_targets(bytes: &[u8], page_count: usize) -> Result<Vec<Target>, String> {
-    let document = Document::load_mem_with_options(
+    let document = crate::oversized::load_document(
         bytes,
         LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),

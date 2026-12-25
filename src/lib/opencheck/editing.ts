@@ -1431,3 +1431,86 @@ export async function textEditCheck(
     (await read()).includes(original) && !host.edits()!.state.dirty,
   );
 }
+
+/**
+ * The `find-replace` phase: the find bar's own field and buttons, on
+ * `testdata/textedit-push.pdf`, whose words SYNTHETIC and SECOND are each
+ * there twice, on two lines.
+ */
+export async function findReplaceCheck(host: OpenCheckHost, expected: string): Promise<void> {
+  const check = (name: string, ok: boolean) => report.check(name, ok, "find and replace");
+  const [first] = expected.split("|");
+  if (!first) throw new Error("a disposable text fixture is required");
+  await host.open(first);
+  await host.idle();
+  const at = <T extends HTMLElement>(id: string) =>
+    document.querySelector<T>(`[data-testid="${id}"]`);
+  const read = async () =>
+    String.fromCodePoint(
+      ...(await call("page_text", { doc: host.edits()!.doc, page: filePage(0), crop: null })).codes,
+    );
+  const until = async (what: string, met: () => boolean | undefined) => {
+    if (!(await settle(() => met() === true, SETTLE_MS))) throw new Error(`waited for ${what}`);
+  };
+  const type = (field: HTMLInputElement, text: string) => {
+    field.value = text;
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const press = async (id: string) => {
+    await until(`${id} to be enabled`, () => at<HTMLButtonElement>(id)?.disabled === false);
+    at<HTMLButtonElement>(id)!.click();
+  };
+  const search = () => host.status()?.search;
+  const matched = (count: number) => () => !host.viewer()!.searching && search()?.total === count;
+
+  host.run("find.open");
+  await until("the find bar", () => at("replace-with") !== null);
+  type(document.querySelector<HTMLInputElement>("input.find")!, "synthetic");
+  await until("two matches", matched(2));
+  check("the search goes to the first match", search()?.index === 1);
+  type(at<HTMLInputElement>("replace-with")!, "EDITED");
+  await press("replace-one");
+  await until("one replacement", () => host.edits()!.state.text_edits?.length === 1);
+  await until("one match left", matched(1));
+  const once = await read();
+  check(
+    "Replace changes the match shown and no other",
+    once.includes("EDITED FIRST") && once.includes("SYNTHETIC SECOND"),
+  );
+  await until("the next match", () => search()?.index === 1);
+  await press("replace-one");
+  await until("both replacements", () => host.edits()!.state.text_edits?.length === 2);
+  check("and then the next", (await read()).includes("EDITED SECOND"));
+  host.run("edit.undo");
+  host.run("edit.undo");
+  await host.idle();
+  check("each has its own undo", !host.edits()!.state.dirty);
+
+  await until("the matches again", matched(2));
+  await press("replace-all");
+  await until("every replacement", () => host.edits()!.state.text_edits?.length === 2);
+  const all = await read();
+  check(
+    "Replace all changes every match",
+    all.includes("EDITED FIRST") && all.includes("EDITED SECOND") && !all.includes("SYNTHETIC"),
+  );
+  check("the next line is as it was", all.includes("SECOND COLUMN"));
+  host.run("edit.undo");
+  await host.idle();
+  check(
+    "one undo takes all of them back",
+    !host.edits()!.state.dirty && (await read()).includes("SYNTHETIC FIRST"),
+  );
+
+  // More than the line has room for: said, and nothing changed.
+  await until("the matches once more", matched(2));
+  type(at<HTMLInputElement>("replace-with")!, "W".repeat(400));
+  await press("replace-all");
+  await until("the reason", () => document.body.textContent?.includes("2 not replaced: "));
+  check("a replacement with no room is refused with its reason", !host.edits()!.state.dirty);
+
+  host.run("find.regex");
+  await until("replacing to be off", () => at<HTMLButtonElement>("replace-all")?.disabled);
+  check("a regular expression cannot be replaced", at<HTMLButtonElement>("replace-one")!.disabled);
+  host.run("find.regex");
+}

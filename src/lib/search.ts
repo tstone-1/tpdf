@@ -568,6 +568,7 @@ export class Search {
     from: number,
     options: SearchOptions = PLAIN_SEARCH,
     scope: SearchScope | null = null,
+    resume = false,
   ): Promise<void> {
     this.cancel();
     const generation = ++this.generation;
@@ -735,7 +736,9 @@ export class Search {
       if (result) {
         this.charsSeen += result.chars;
         for (const hit of inSlots(result.matches, page)) {
-          if (!scope && documentOrder && hit.page < startPage) beforeStart.push(hit);
+          // Keep scanning adjacent pages in order for phrases, but present
+          // earlier pages last when continuing a scoped replacement.
+          if ((scope ? resume : documentOrder) && hit.page < startPage) beforeStart.push(hit);
           else this.matches.push(hit);
         }
       }

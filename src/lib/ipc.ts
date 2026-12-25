@@ -682,6 +682,18 @@ export interface Commands {
     args: { doc: DocHandle; page: number; change: import("./textedit").TextChange };
     reply: EditState;
   };
+  /** Replaces what the search found; `sweep` names it as one undo step. See `findreplace.rs`. */
+  text_replace_found: {
+    args: {
+      doc: DocHandle;
+      query: string;
+      options: SearchOptions;
+      replacement: string;
+      found: import("./findreplace").FoundOn[];
+      sweep: number;
+    };
+    reply: import("./findreplace").Replaced;
+  };
   document_form: { args: { doc: DocHandle }; reply: import("./forms").Form };
   form_fill: {
     args: { doc: DocHandle; object: [number, number]; value: import("./forms").FormValue };

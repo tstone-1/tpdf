@@ -2919,7 +2919,7 @@ pub(crate) fn locked_for(document: &Document, target: Option<&str>) -> Result<bo
 /// A signed prefix must parse on its own. Recovery could use a previous
 /// trailer and silently return the wrong revision.
 fn load_revision(bytes: &[u8], password: Option<&str>) -> lopdf::Result<Document> {
-    Document::load_mem_with_options(
+    crate::oversized::load_document(
         bytes,
         LoadOptions {
             strict: true,

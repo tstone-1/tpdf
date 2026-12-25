@@ -294,6 +294,7 @@ hop through the index.
 - A document timestamp is a signature anybody can get, so nothing may rest on one
 - A revocation chain followed through a signature's own certificates is chosen by whoever holds the file
 - lopdf reads `/DecodeParms` only when it is direct, and hands back a failed inflate's partial output as success
+- `lopdf` drops a whole object for one integer that does not fit in `i64`
 
 ## Tauri, the webview and startup
 - Scoped viewer options copy plain objects, including a shared gesture counter
@@ -28133,3 +28134,33 @@ session that runs single gates while it iterates gets a green answer from each o
 a file none of them read. Stage a new file with `git add` before running any gate on it (staging
 is not committing), and read a green single-gate run on a tree with untracked files as
 "not checked".
+
+### `lopdf` drops a whole object for one integer that does not fit in `i64`
+
+2026-12-25: a document with no links opened with *some links are missing: one annotation could
+not be read*. macOS Preview had written an empty highlight whose `/Rect` spells `FLT_MAX` out as
+a 39-digit integer. `lopdf` 0.48 reads integers as `i64`, logs *Object load error* and leaves the
+**whole object** out, so a rewriting save also lost it and left a reference to nothing. PDFium
+reads any integer outside `i64` as 0, measured with `FPDFAnnot_GetRect`.
+
+In `strict` mode the same object is not dropped: the load fails outright, so on such a document
+an append (a saved comment, say) was refused as unparsable.
+
+`src-tauri/src/oversized.rs` parses once more from a copy with the number overwritten in place.
+A new `lopdf` load of a reader's document goes through `oversized::load_document` or
+`encoding::load`; the copy is for parsing and is never the bytes appended to or hashed. Signing
+(`sign_prepare.rs`) still parses strictly and unrepaired, so it refuses such a document.
+Objects inside object streams are not recovered.
+
+**Recovering an object can weaken a removal that relied on its absence.** A redaction used to
+take the dropped annotation's entry as unreadable. Read as 0, `[100 100 HUGE HUGE]` overlaps
+nothing above its corner, while another reader may draw it there. So on a page with a region,
+`redact::take_recovered` removes what is there only because of the repair, and what holds it;
+the image-only working copy, whose plan carries no regions, is told the pages beside it
+(`save::rewrite_for_raster`). This holds for the file as opened: a copy tpdf has already saved
+holds the 0 itself, and its annotation is an ordinary one.
+
+Verification uses the recovered objects to look for retained text. If recovery was necessary
+or a normal in-use cross-reference entry has no parsed object, the scanner records a blind
+spot even when no words match. The regression test in `verify.rs` checks a repaired highlight,
+an unreadable annotation and a readable control separately.

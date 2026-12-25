@@ -1078,14 +1078,14 @@ ROWS += [
     Mutation(
         "cli edit: hint at a font on every refusal",
         "src/cli/edit.rs",
-        "if font.is_none() && crate::textedit::wants_fallback(&message) =>",
+        "if font.is_none()\n                                        && crate::textedit::wants_fallback(&message) =>",
         "if font.is_none() =>",
         "a_named_font_sends_the_box_the_editor_opens_on_that_run",
     ),
     Mutation(
         "cli edit: hint at a font when one was named",
         "src/cli/edit.rs",
-        "if font.is_none() && crate::textedit::wants_fallback(&message) =>",
+        "if font.is_none()\n                                        && crate::textedit::wants_fallback(&message) =>",
         "if crate::textedit::wants_fallback(&message) =>",
         "a_named_font_sends_the_box_the_editor_opens_on_that_run",
     ),

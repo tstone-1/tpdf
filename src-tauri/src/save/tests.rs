@@ -15270,3 +15270,203 @@ fn exclusive_copy_preserves_an_entry_that_arrived_during_split() {
     );
     assert_eq!(std::fs::read(target).unwrap(), b"first");
 }
+
+#[test]
+fn a_rewrite_keeps_an_annotation_holding_an_oversized_integer() {
+    let original = crate::oversized::tests::empty_highlight();
+    let saved =
+        rewrite_update(&original, &plan_of(&[1]), Job::Save, None).expect("the page is turned");
+    // Read with `lopdf` alone, so the copy has to be clean in itself.
+    let copy = Document::load_mem(&saved).expect("reopens");
+    let page = *copy.get_pages().values().next().expect("a page");
+    let annots = copy
+        .get_dictionary(page)
+        .and_then(|page| page.get(b"Annots"))
+        .and_then(Object::as_array)
+        .expect("the page's annotations");
+    assert_eq!(annots.len(), 1);
+    let annotation = copy
+        .get_dictionary(annots[0].as_reference().expect("a reference"))
+        .expect("the annotation is still there");
+    assert_eq!(
+        annotation.get(b"Subtype").and_then(Object::as_name).ok(),
+        Some(&b"Highlight"[..])
+    );
+    let comments = crate::annots::scan(&saved, 1, None).expect("comments");
+    assert_eq!(comments.limits.unreadable, 0);
+    assert_eq!(comments.items.len(), 1);
+}
+
+#[test]
+fn an_append_beside_such_an_annotation_leaves_the_original_bytes_alone() {
+    let original = crate::oversized::tests::empty_highlight();
+    let plan = plan_with_mark(one_quad());
+    assert!(plan.is_appendable());
+    let built = append_update(original.clone(), &plan, None).expect("the append must build");
+    let mut whole = original.clone();
+    whole.extend(built.update);
+    // The number is still spelled out in the file: only the parser's copy changed.
+    assert!(whole.starts_with(&original));
+    assert_eq!(reread_pages(&whole, None), Ok(1));
+    let comments = crate::annots::scan(&whole, 1, None).expect("comments");
+    assert_eq!(comments.limits.unreadable, 0);
+    assert_eq!(comments.items.len(), 2);
+}
+
+/// Two pages, the annotations on the first, written byte for byte. Object 5 is
+/// the first of `objects`; `annots` is page one's `/Annots` value.
+fn two_pages_annotated(annots: &str, objects: &[String]) -> Vec<u8> {
+    let mut all = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>".to_string(),
+        format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Annots {annots} >>"),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] >>".to_string(),
+    ];
+    all.extend_from_slice(objects);
+    let mut bytes = b"%PDF-1.7\n".to_vec();
+    let size = all.len() + 1;
+    let mut table = format!("xref\n0 {size}\n0000000000 65535 f \n");
+    for (at, object) in all.iter().enumerate() {
+        table.push_str(&format!("{:010} 00000 n \n", bytes.len()));
+        bytes.extend_from_slice(format!("{} 0 obj\n{object}\nendobj\n", at + 1).as_bytes());
+    }
+    let start = bytes.len();
+    bytes.extend_from_slice(
+        format!("{table}trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n")
+            .as_bytes(),
+    );
+    bytes
+}
+
+/// An appearance stream drawing `words`, with `bbox` as its box.
+fn drawing(words: &str, bbox: &str) -> String {
+    let content = format!("BT ({words}) Tj ET");
+    format!(
+        "<< /Type /XObject /Subtype /Form /BBox [{bbox}] /Length {} >>\nstream\n{content}\nendstream",
+        content.len()
+    )
+}
+
+/// The ways an annotation can be on a page only because a number was repaired,
+/// each saying `HIDDEN` in its words and in its drawing.
+fn repaired_annotations() -> Vec<(&'static str, Vec<u8>)> {
+    let huge = crate::oversized::tests::HUGE;
+    let words = "/Contents (HIDDEN words) /AP << /N 6 0 R >>";
+    let note = |rect: &str, extra: &str| {
+        format!("<< /Type /Annot /Subtype /Square /Rect {rect} {words} {extra} >>")
+    };
+    let plain = drawing("HIDDEN drawing", "0 0 10 10");
+    let far = format!("[ 100 100 {huge} {huge} ]");
+    vec![
+        (
+            "the annotation itself",
+            two_pages_annotated("[5 0 R]", &[note(&far, ""), plain.clone()]),
+        ),
+        (
+            "its appearance",
+            two_pages_annotated(
+                "[5 0 R]",
+                &[
+                    note("[ 0 0 10 10 ]", ""),
+                    drawing("HIDDEN drawing", &format!("0 0 {huge} {huge}")),
+                ],
+            ),
+        ),
+        (
+            "its rectangle, an object of its own",
+            two_pages_annotated("[5 0 R]", &[note("7 0 R", ""), plain.clone(), far.clone()]),
+        ),
+        (
+            "the list it is written in",
+            two_pages_annotated("5 0 R", &[format!("[ {} ]", note(&far, "")), plain.clone()]),
+        ),
+        (
+            "an inline reply to it",
+            two_pages_annotated(
+                "[5 0 R << /Type /Annot /Subtype /Text /IRT 5 0 R /Rect [0 0 1 1] \
+                 /Contents (HIDDEN reply) >>]",
+                &[note(&far, ""), plain],
+            ),
+        ),
+    ]
+}
+
+/// Whether `needle` is in the saved bytes, in any string or any decoded stream.
+fn says(saved: &[u8], needle: &str) -> bool {
+    let holds = |bytes: &[u8]| bytes.windows(needle.len()).any(|w| w == needle.as_bytes());
+    fn walk(object: &Object, holds: &dyn Fn(&[u8]) -> bool) -> bool {
+        match object {
+            Object::String(text, _) => holds(text),
+            Object::Array(items) => items.iter().any(|item| walk(item, holds)),
+            Object::Dictionary(dictionary) => dictionary.iter().any(|(_, v)| walk(v, holds)),
+            Object::Stream(stream) => {
+                stream.dict.iter().any(|(_, v)| walk(v, holds))
+                    || holds(
+                        &stream
+                            .decompressed_content()
+                            .unwrap_or(stream.content.clone()),
+                    )
+            }
+            _ => false,
+        }
+    }
+    let doc = Document::load_mem(saved).expect("reopens");
+    holds(saved) || doc.objects.values().any(|object| walk(object, &holds))
+}
+
+/// A save with one region on page `source`, away from everything on it.
+fn redacted_save(original: &[u8], source: u32) -> Vec<u8> {
+    let mut plan = plan_of(&[0, 0]);
+    let mut redactions = redaction_of((0, 0));
+    redactions[0].source = source;
+    redactions[0].shows = Vec::new();
+    redactions[0].text_objects = 0;
+    redactions[0].areas = vec![[300.0, 300.0, 400.0, 320.0]];
+    plan.redactions = redactions;
+    rewrite_update(original, &plan, Job::Save, None).expect("the redacted copy")
+}
+
+#[test]
+fn a_redacted_page_loses_what_was_only_read_by_repairing_the_file() {
+    for (how, original) in repaired_annotations() {
+        assert!(says(&original, "HIDDEN"), "{how}: the fixture says it");
+        let saved = redacted_save(&original, 0);
+        assert!(!says(&saved, "HIDDEN"), "{how}");
+        let comments = crate::annots::scan(&saved, 2, None).expect("comments");
+        assert!(comments.items.is_empty(), "{how}");
+        assert_eq!(comments.limits.unreadable, 0, "{how}");
+    }
+}
+
+#[test]
+fn a_page_with_no_region_keeps_its_repaired_annotation() {
+    for (how, original) in repaired_annotations() {
+        let saved = redacted_save(&original, 1);
+        assert!(says(&saved, "HIDDEN"), "{how}");
+        let comments = crate::annots::scan(&saved, 2, None).expect("comments");
+        assert!(!comments.items.is_empty(), "{how}");
+    }
+}
+
+#[test]
+fn an_ordinary_annotation_with_no_area_stays_on_a_redacted_page() {
+    let original = two_pages_annotated(
+        "[5 0 R]",
+        &["<< /Type /Annot /Subtype /Square /Rect [0 0 0 0] /Contents (HIDDEN words) >>".into()],
+    );
+    assert!(says(&redacted_save(&original, 0), "HIDDEN"));
+}
+
+/// The working copy of an image-only redaction is written from a plan with no
+/// regions, so the marked pages are named beside it.
+#[test]
+fn the_working_copy_of_an_image_only_redaction_loses_them_too() {
+    for (how, original) in repaired_annotations() {
+        let working = |marked| {
+            rewrite_for_raster(&original, &plan_of(&[0, 0]), marked, None).expect("a copy")
+        };
+        assert!(says(&working(vec![1]), "HIDDEN"), "{how}");
+        let comments = crate::annots::scan(&working(vec![0]), 2, None).expect("comments");
+        assert!(comments.items.is_empty(), "{how}");
+    }
+}

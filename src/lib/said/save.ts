@@ -279,6 +279,8 @@ export default {
     "Die Datei konnte nicht gelesen werden, daher wurde nichts darin erfasst: {why}",
   "the file is encrypted and no password opened it, so nothing in it was decoded and nothing it contains was checked":
     "Die Datei ist verschlüsselt und kein Passwort hat sie geöffnet, daher wurde nichts darin dekodiert und nichts darin geprüft",
+  "some PDF objects needed repair or could not be read, so the original file could not be fully verified":
+    "Einige PDF-Objekte mussten repariert werden oder waren nicht lesbar. Die Originaldatei konnte daher nicht vollständig geprüft werden.",
   "the file parsed to no objects at all, so nothing in it was accounted for":
     "Die Datei enthält beim Lesen überhaupt keine Objekte, daher wurde nichts darin erfasst",
   "object {object} is a {filter} image, so its encoded bytes were scanned and its picture was not read — text visible only as pixels needs OCR":

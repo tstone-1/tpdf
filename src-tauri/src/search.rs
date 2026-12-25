@@ -637,6 +637,14 @@ impl Prepared {
         self.barren
     }
 
+    /// Whether `text`, a stretch this query matched, is the query and nothing
+    /// more. A hit can cover part of a letter --- a search for `i` marks `İ`,
+    /// which folds to an `i` and a dot --- and what is replaced has to be whole
+    /// letters (`crate::findreplace`). For a literal query only.
+    pub(crate) fn is_all_of(&self, text: &str) -> bool {
+        Folded::of_query(text, self.options.match_case).chars == self.needle.chars
+    }
+
     /// Every non-overlapping occurrence in one page's characters.
     #[must_use]
     pub fn find_in(&self, codes: &[u32], page: u32) -> Vec<Match> {

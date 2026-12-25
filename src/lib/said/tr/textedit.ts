@@ -549,4 +549,8 @@ export default {
     "Bu paragraftaki bir düzenleme yeni satıra taşıyor ve bekleyen başka bir düzenlemenin değiştirdiği metni kaydırıyor. Önce kaydedin, sonra ikinci düzenlemeyi yeniden yapın.",
   "painted path no longer exists": "boyanmış yol artık yok",
   "painted path cannot be moved": "boyanmış yol taşınamıyor",
+  "it is not in text that can be edited": "Eşleşme, düzenlenebilen bir metinde değil",
+  "it runs over more than one line": "Eşleşme birden çok satıra yayılıyor",
+  "only part of a letter matched": "Bir harfin yalnız bir parçası eşleşiyor",
+  "a regular expression cannot be replaced": "Düzenli ifadeyle değiştirme yapılamaz",
 } satisfies Record<string, Wording>;

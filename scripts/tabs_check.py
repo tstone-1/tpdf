@@ -28,6 +28,10 @@ lines of their own, so a longer draft there grows the box and moves nothing. Lik
 testdata PDF it is generated rather than committed:
   python3 testdata/make_textedit_push.py
   uv run scripts/tabs_check.py <app> testdata/textedit-push.pdf --phase textedit-push
+--phase find-replace types in the find bar's own fields and presses Replace and Replace all:
+one match and then the next, each with its own undo, every match with one undo, a
+replacement with no room refused with its reason, and both off for a regular expression:
+  uv run scripts/tabs_check.py <app> testdata/textedit-push.pdf --phase find-replace
 For --phase thumbnail-menu, pass a PDF with four textually distinct pages.
 For --phase import, pass --other with a second PDF of at least three pages whose
 pages differ in their text from each other and from the first PDF's first page. Past
@@ -180,6 +184,7 @@ PHASES = (
     "textedit-list-child",
     "textedit-grow",
     "textedit-push",
+    "find-replace",
     "textedit-w9",
     "textedit-centred",
     "import",

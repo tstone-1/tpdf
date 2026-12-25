@@ -176,15 +176,12 @@ fn replace(doc: &mut Document, from: &str, to: &str, font: Option<EditFont>) -> 
 }
 
 #[test]
-fn both_quartz_subsets_keep_their_letters_and_combined_advance() {
+fn both_of_quartzs_subsets_are_read_and_their_line_is_one() {
     let (doc, _) = document(PAGE, program(&ROMAN, None));
-    assert_eq!(texts(&doc), ["Türkçe ı", "ş", "ık", "kalem", "İ", "ki"]);
+    assert_eq!(texts(&doc), ["Türkçe ışık", "kalem", "İki"]);
     let runs = textedit::scan(&doc, 0).unwrap().runs;
     let natural: i64 = "Türkçe ışık".chars().map(width).sum();
-    let drawn = runs[..3]
-        .iter()
-        .map(|run| run.advance * run.matrix[0])
-        .sum::<f64>();
+    let drawn = runs[0].advance * runs[0].matrix[0];
     assert!((drawn - natural as f64 * 0.012).abs() < 0.02, "{drawn}");
 }
 
@@ -193,10 +190,7 @@ fn a_macroman_font_writes_the_letters_it_has_by_their_own_codes() {
     let (mut doc, first) = document(PAGE, program(&ROMAN, None));
     let before = doc.objects[&first].clone();
     replace(&mut doc, "kalem", "çı\u{2019}ü", None).unwrap();
-    assert_eq!(
-        texts(&doc),
-        ["Türkçe ı", "ş", "ık", "çı\u{2019}ü", "İ", "ki"]
-    );
+    assert_eq!(texts(&doc), ["Türkçe ışık", "çı\u{2019}ü", "İki"]);
     assert_eq!(doc.objects[&first], before);
     let page = crate::pagetree::ordered_pages(&doc)[0];
     let content = doc.get_page_content(page);
@@ -208,8 +202,8 @@ fn a_macroman_font_writes_the_letters_it_has_by_their_own_codes() {
     assert!(replace(&mut doc, "çı\u{2019}ü", "ağ", None).is_err());
     assert_eq!(doc.objects, objects);
     let line = "İçerik değişti, şimdi iyi";
-    replace(&mut doc, "çı\u{2019}ü", line, Some(EditFont::Auto)).unwrap();
-    assert_eq!(texts(&doc), ["Türkçe ı", "ş", "ık", line, "İ", "ki"]);
+    replace(&mut doc, "Türkçe ışık", line, Some(EditFont::Auto)).unwrap();
+    assert_eq!(texts(&doc), [line, "çı\u{2019}ü", "İki"]);
 }
 
 #[test]

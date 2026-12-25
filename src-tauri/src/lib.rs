@@ -48,6 +48,7 @@ pub mod encoding;
 pub mod explorer;
 pub mod failure;
 pub mod fields;
+pub mod findreplace;
 pub mod fingerprint;
 #[cfg(test)]
 pub(crate) mod fixtures;
@@ -104,6 +105,7 @@ pub mod textview;
 pub mod opener;
 pub mod outline;
 pub mod outline_repair;
+mod oversized;
 pub mod pades;
 pub mod pagecopy;
 pub mod pagetree;
@@ -1243,6 +1245,7 @@ pub fn run() {
             document_outline,
             document_text_runs,
             text_replace,
+            text_replace_found,
             document_form,
             form_fill,
             document_comments,

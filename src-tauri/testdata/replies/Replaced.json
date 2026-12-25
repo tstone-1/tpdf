@@ -1,0 +1,28 @@
+{
+  "state": {
+    "pages": [
+      {
+        "id": 1,
+        "source": {
+          "baseline": 0
+        },
+        "turns": 0
+      }
+    ],
+    "can_undo": false,
+    "can_redo": false,
+    "marks": [],
+    "redactions": [],
+    "notes": [],
+    "discards": [],
+    "dirty": false,
+    "tab_order": false
+  },
+  "replaced": 3,
+  "kept": [
+    {
+      "count": 2,
+      "reason": "it is not in text that can be edited"
+    }
+  ]
+}

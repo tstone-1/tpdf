@@ -462,6 +462,23 @@ impl DocumentGraph {
         crate::save::rewrite_update_with(&bytes, plan, job, self.password(), inputs)
     }
 
+    /// The working copy an image-only redaction renders:
+    /// [`crate::save::rewrite_for_raster`] over these bytes.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are unreadable, or anything that function refuses.
+    pub(crate) fn rewrite_for_raster(
+        &self,
+        plan: &crate::edits::Plan,
+        marked: Vec<u32>,
+    ) -> Result<Vec<u8>, crate::save::Refusal> {
+        let bytes = self.bytes().ok_or_else(|| {
+            crate::save::Refusal::from(said!("the document's bytes could not be read"))
+        })?;
+        crate::save::rewrite_for_raster(&bytes, plan, marked, self.password())
+    }
+
     /// Merges these bytes, under `plan`, with the documents in `inputs`.
     ///
     /// [`DocumentGraph::rewrite`]'s widest counterpart: the incoming documents

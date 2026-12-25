@@ -71,6 +71,7 @@ __all__ = [
     "IntegrityReport",
     "IntegrityVerdict",
     "IntegrityWhy",
+    "KeptMatches",
     "ListedPage",
     "LongTermReport",
     "MetadataField",
@@ -90,6 +91,7 @@ __all__ = [
     "RedactSearch",
     "RedactedPage",
     "RenderReport",
+    "Replacements",
     "RevocationBasis",
     "RevocationGap",
     "RevocationReason",
@@ -580,12 +582,31 @@ class FontUsed(TypedDict):
     font: str
 
 
-class _EditFonts(TypedDict, total=False):
+class KeptMatches(TypedDict):
+    """Matches a `find_replace` operation left as they were, and why."""
+
+    count: int
+    reason: str
+
+
+class Replacements(TypedDict):
+    """What a `find_replace` operation did to this document."""
+
+    # The operation's place in the plan, counted from 1.
+    operation: int
+    # How many matches were replaced.
+    replaced: int
+    kept: list[KeptMatches]
+
+
+class _EditOutcomes(TypedDict, total=False):
     # The font each `replace_text` that named one was set in, in plan order.
     fonts: list[FontUsed]
+    # What each `find_replace` did, in plan order.
+    replacements: list[Replacements]
 
 
-class EditReport(_EditFonts):
+class EditReport(_EditOutcomes):
     """`edit --json`: an edit plan, validated without writing or published."""
 
     schema: int

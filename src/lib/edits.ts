@@ -41,6 +41,8 @@ import type { Fill } from "./redactfill";
 import type { PreparedImport } from "./pendingimport";
 import type { CompressionSize, Pictures, Shrinkage } from "./compress";
 import type { Recognised } from "./recognise";
+import type { FoundOn, Replaced } from "./findreplace";
+import type { SearchOptions } from "./search";
 
 // Re-exported because this is the module a reader of the edit state comes to
 // first, and the declaration lives in `pages.ts` so that the modules which only
@@ -325,6 +327,20 @@ export class Edits {
 
   async replaceText(page: number, change: import("./textedit").TextChange): Promise<EditState> {
     return this.adopt(await call("text_replace", { doc: this.doc, page, change }));
+  }
+
+  /** Replaces matches of a search, as one step, and says how many and why not the rest. */
+  async replaceFound(
+    query: string,
+    options: SearchOptions,
+    replacement: string,
+    found: FoundOn[],
+  ): Promise<Replaced> {
+    const sweep = this.nextGesture();
+    const args = { doc: this.doc, query, options, replacement, found, sweep };
+    const done = await call("text_replace_found", args);
+    this.adopt(done.state);
+    return done;
   }
 
   /** Fill one shared form field through the validated backend command. */

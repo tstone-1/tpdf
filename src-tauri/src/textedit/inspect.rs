@@ -5,6 +5,25 @@
 use super::*;
 use lopdf::content::Operation;
 
+/// Where a colour was set and how opaque it is: enough to tell whether two
+/// shows are painted alike (`joined`), without the colour's meaning.
+#[derive(Clone, Copy)]
+pub(super) struct Tint {
+    /// The operators that last chose a colour space and a colour in it.
+    pub space: Option<usize>,
+    pub colour: Option<usize>,
+    pub alpha: f64,
+}
+
+/// The paint a show is drawn with.
+#[derive(Clone, Copy)]
+pub(super) struct Paint {
+    pub fill: Tint,
+    pub stroke: Tint,
+    pub render: i64,
+    pub width: f64,
+}
+
 /// Everything `q` saves and `Q` restores. ISO 32000-1, 8.4.2 and Table 51: the
 /// font, its size, the leading and both spacings are graphics state too.
 #[derive(Clone)]
@@ -31,6 +50,26 @@ pub(super) struct Graphics<'a> {
     // Whether a clip the axis-aligned model cannot hold is in force
     // (`clipping::quadrilateral`): text drawn under it is kept read-only.
     pub turned_clip: bool,
+    fill: Tint,
+    stroke: Tint,
+}
+
+impl Tint {
+    fn new() -> Self {
+        Tint {
+            space: None,
+            colour: None,
+            alpha: 1.,
+        }
+    }
+
+    fn set(&mut self, index: usize, operator: &str) {
+        (self.space, self.colour) = match operator {
+            "cs" | "CS" => (Some(index), None),
+            "g" | "rg" | "k" | "G" | "RG" | "K" => (None, Some(index)),
+            _ => (self.space, Some(index)),
+        };
+    }
 }
 
 impl<'a> Graphics<'a> {
@@ -52,6 +91,17 @@ impl<'a> Graphics<'a> {
             miter_join: true,
             miter_limit: 10.,
             turned_clip: false,
+            fill: Tint::new(),
+            stroke: Tint::new(),
+        }
+    }
+
+    /// Notes where the colour in force was set. Any other operator is ignored.
+    pub fn tint(&mut self, index: usize, operator: &str) {
+        match operator {
+            "cs" | "sc" | "scn" | "g" | "rg" | "k" => self.fill.set(index, operator),
+            "CS" | "SC" | "SCN" | "G" | "RG" | "K" => self.stroke.set(index, operator),
+            _ => {}
         }
     }
 
@@ -254,7 +304,20 @@ impl<'a> Graphics<'a> {
                     },
                 );
             }
-            found.graphics.push(found.to_display(bounds));
+            let covered = found.to_display(bounds);
+            found
+                .drawn
+                .entry(index + path.len())
+                .and_modify(|all| {
+                    *all = [
+                        all[0].min(covered[0]),
+                        all[1].min(covered[1]),
+                        all[2].max(covered[2]),
+                        all[3].max(covered[3]),
+                    ];
+                })
+                .or_insert(covered);
+            found.graphics.push(covered);
         }
         Ok(())
     }
@@ -276,6 +339,12 @@ impl<'a> Graphics<'a> {
     pub fn stroke_settings(&mut self, settings: graphics::StrokeSettings) {
         if let Some(width) = settings.width {
             self.line_width = width;
+        }
+        if let Some(alpha) = settings.fill_alpha {
+            self.fill.alpha = alpha;
+        }
+        if let Some(alpha) = settings.stroke_alpha {
+            self.stroke.alpha = alpha;
         }
         if let Some(square) = settings.square_cap {
             self.square_cap = square;
@@ -805,6 +874,13 @@ pub(super) struct Found {
     pub graphics: Vec<[f32; 4]>,
     pub paths: BTreeMap<usize, DrawnPath>,
     pub sheet: crate::pagetree::DisplayedPage,
+    // Why the first run the editor can measure and not space was kept
+    // read-only: the refusal of a page that leaves nothing to edit.
+    pub unspaced: Option<String>,
+    pub paints: BTreeMap<u32, Paint>,
+    /// What each painted path covers, all of its subpaths together, by the
+    /// operator that paints it.
+    pub drawn: BTreeMap<usize, [f32; 4]>,
 }
 
 /// One `Tj` or `TJ` as measured, before its hit box is known.
@@ -858,6 +934,9 @@ impl Found {
             graphics: Vec::new(),
             paths: BTreeMap::new(),
             sheet,
+            unspaced: None,
+            paints: BTreeMap::new(),
+            drawn: BTreeMap::new(),
         }
     }
 
@@ -912,7 +991,12 @@ impl Found {
             .get(name)
             .ok_or_else(|| said!("missing text font"))?;
         let (text, advance, horizontal, backtracks) =
-            self.measure(index, op, metrics, size, state, object)?;
+            match self.measure(index, op, metrics, size, state, object) {
+                Ok(measured) => measured,
+                Err(refusal) => self
+                    .unspaced(index, op, metrics, size, state, object)
+                    .ok_or(refusal)?,
+            };
         let mut shown_matrix = object.matrix;
         shift_position(
             &mut shown_matrix,
@@ -964,7 +1048,7 @@ impl Found {
             0.
         };
         object.cursor += advance;
-        if !object.cursor.is_finite() || object.cursor > 1_000_000.0 {
+        if !object.cursor.is_finite() || object.cursor.abs() > 1_000_000.0 {
             return Err(said!("continued text advance exceeds its limit"));
         }
         let shown = Shown {
@@ -988,6 +1072,70 @@ impl Found {
             return Err(said!("text bounds exceed the display range"));
         }
         self.record(shown, display_rect, state, object, marked)
+    }
+
+    /// A show whose character or word spacing is outside what an edit keeps,
+    /// measured all the same: the text without its spacing, then the cursor the
+    /// spacing adds, and ink bounds wide enough for every place it can put a
+    /// glyph. Word sets a list number this way, its digit and full stop almost
+    /// on top of each other. `None` where the spacing is not what is wrong.
+    ///
+    /// It is answered as text that backtracks, which is kept where it is.
+    fn unspaced(
+        &mut self,
+        index: usize,
+        op: &Operation,
+        metrics: &fonts::Metrics,
+        size: f64,
+        state: &Graphics,
+        object: &mut TextObject,
+    ) -> Option<(String, f64, [f64; 2], bool)> {
+        let refusal = metrics
+            .spaced_layout("", size, state.spacing, state.word_spacing)
+            .err();
+        let plain = Graphics {
+            spacing: 0.,
+            word_spacing: 0.,
+            ..state.clone()
+        };
+        let cursor = object.cursor;
+        let (text, advance, bounds, _) = self
+            .measure(index, op, metrics, size, &plain, object)
+            .ok()?;
+        let strings: Vec<&[u8]> = match op.operands.first()? {
+            Object::Array(items) => items.iter().filter_map(|item| item.as_str().ok()).collect(),
+            item => vec![item.as_str().ok()?],
+        };
+        let width = metrics.code_len();
+        let glyphs: usize = strings.iter().map(|bytes| bytes.len() / width).sum();
+        let words = if width == 1 {
+            strings
+                .iter()
+                .flat_map(|bytes| bytes.iter())
+                .filter(|&&code| code == 32)
+                .count()
+        } else {
+            0
+        };
+        let added = [
+            glyphs as f64 * state.spacing,
+            words as f64 * state.word_spacing,
+        ];
+        let advance = advance + added[0] + added[1];
+        if !advance.is_finite() || advance.abs() > 1_000_000. {
+            object.cursor = cursor;
+            return None;
+        }
+        self.unspaced.get_or_insert(
+            refusal.unwrap_or_else(|| said!("backtracking character spacing is not editable yet")),
+        );
+        let reach = |sign: f64| added.iter().map(|part| (part * sign).max(0.)).sum::<f64>();
+        Some((
+            text,
+            advance,
+            [bounds[0] - reach(-1.), bounds[1] + reach(1.)],
+            true,
+        ))
     }
 
     /// The show's text, advance and horizontal ink, and whether it backtracks.
@@ -1251,6 +1399,15 @@ impl Found {
         self.text_spacing
             .insert(index as u32, (state.spacing, state.word_spacing));
         self.contexts.insert(index as u32, context);
+        self.paints.insert(
+            index as u32,
+            Paint {
+                fill: state.fill,
+                stroke: state.stroke,
+                render: state.render,
+                width: state.line_width,
+            },
+        );
         if marked.tags.centred() {
             self.centred.insert(index as u32);
         }

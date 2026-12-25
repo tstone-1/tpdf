@@ -623,10 +623,16 @@ describe("Viewer status", () => {
       const native = [{ page: 0, from: 0, to: 2 }];
       viewer.restoreSearch("", viewer.searchOptionsNow, native);
       expect(viewer.restorableSearchScope).toEqual(native);
+      viewer.clearRecognition();
+      expect(viewer.searchScopeRanges).toEqual(native);
+      await viewer.recognisePage(1, null);
+      expect(viewer.searchScopeRanges).toEqual(native);
       const mixed = [...native, { page: 1, from: 2, to: 4 }];
       viewer.restoreSearch("", viewer.searchOptionsNow, mixed);
       expect(viewer.searchScopeRanges).toEqual(mixed);
       expect(viewer.restorableSearchScope).toBeNull();
+      viewer.clearRecognition();
+      expect(viewer.searchScopeRanges).toBeNull();
     } finally {
       viewer.destroy();
     }

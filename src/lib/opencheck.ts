@@ -51,7 +51,13 @@ import {
   tabsRotationCheck,
   thumbnailMenuCheck,
 } from "./opencheck/tabs";
-import { importCheck, redactPagesCheck, signedSaveCheck, textEditCheck } from "./opencheck/editing";
+import {
+  importCheck,
+  redactPagesCheck,
+  signedSaveCheck,
+  textEditCheck,
+  findReplaceCheck,
+} from "./opencheck/editing";
 import { formBesideCheck, formsCheck } from "./opencheck/forms";
 import { compareCheck, sidesCheck, viewsCheck } from "./opencheck/sides";
 import { answersCheck } from "./opencheck/answers";
@@ -282,6 +288,9 @@ async function run(host: OpenCheckHost, phase: string, expected: string): Promis
     case "textedit-centred":
     case "textedit-latin1":
       await textEditCheck(host, phase, expected);
+      break;
+    case "find-replace":
+      await findReplaceCheck(host, expected);
       break;
     case "signatures":
       await signatureCheck(host, expected, report);

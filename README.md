@@ -282,7 +282,8 @@ the page's own instructions — over the open file or to a copy — with the res
 back and reported either way. What is *not* built is the list further down, and
 general text editing is the one that matters. The editor supports a bounded set of
 text layouts and fonts, with adjustable text boxes, wrapping, and new characters set in an
-installed copy of the document's font or in bundled Noto.
+installed copy of the document's font or in bundled Noto. A line the producer wrote as many
+small pieces, as Word does, is edited as one.
 Make a form: place text fields, checkboxes, dropdowns and radio buttons, set their
 properties, arrange them, and change the fields a document already has.
 Fill text fields, checkboxes, radio groups,
@@ -338,7 +339,7 @@ project conventions.
   next key. Esc leaves either, and a presentation puts back the layout and zoom you had.
   <!-- built: view.fullScreen view.presentation -->
 - Text selection and copy; find-in-document, with case, whole-word, regular-expression and
-  within-the-selection options; a sidebar carrying the outline, a page-thumbnail strip and
+  within-the-selection options, and replacing what it finds; a sidebar carrying the outline, a page-thumbnail strip and
   your own marks; and a text layer for screen readers.
   *Open every entry of the outline*, *Close every entry of the outline* and *Show this
   page's entry in the outline* arrange the outline in one step.
@@ -1199,6 +1200,13 @@ Japanese and Korean characters, using Simplified Chinese glyph forms. CJK edits
 embed only the glyphs they use. Replacements must fit the chosen box without crossing
 clips or neighbouring content. Automatic table resizing, flow across pages and
 complex-script shaping are not supported. Unsupported pages or glyphs are refused.
+**Replace** in the find bar changes the match shown and goes to the next, and **Replace all**
+changes every match the search found, within the selection if it was confined to one. Each
+line is changed as its editor in automatic mode would change it, and one undo takes a
+*Replace all* back. Nothing is written until you save. Matches that stay as they were are
+counted, with the reason: text that cannot be edited, a match over two lines, a replacement
+the line has no room for, or part of a letter, such as the i in İ. Up to 128 changed lines
+can wait to be saved. Replacing is off for regular expressions.
 Text edits support undo and redo and must be
 saved before marking redactions. A page inserted from another file edits the same
 way: the edit is checked against the file that page came from, and a save writes it
@@ -1792,6 +1800,16 @@ editing)`, and on a font that has every character it reports that font's own
 `/BaseFont` name. Width,
 height, size and wrapping are not yet part of the edit schema. Use `tpdf text`
 to inspect the saved result.
+
+A `find_replace` operation takes `find` and `replace`, and optionally `match_case`,
+`whole_word` and `installed` (as above, `false` by default). It replaces every match in the
+text of the pages the plan has at that point, line by line, in the font `"font":"auto"`
+gives. A match it has to leave is counted with its reason and does not fail the plan:
+
+```json
+{"op": "find_replace", "find": "draft", "replace": "final", "whole_word": true}
+```
+
 Text editing is not redaction; use `redact` for confidential content.
 
 **Python API.** Install the client from [PyPI](https://pypi.org/project/tpdf-client/):
@@ -2269,6 +2287,8 @@ it with `[Console]::OutputEncoding = [Text.Encoding]::UTF8` set if a name may ca
   replacement was set in, with the reason when that is not the document's own). It is
   empty when no operation named one. The plain-text output prints the same as
   `operation 2: set in Noto Sans` lines.
+  `replacements` has one entry for each `find_replace`: `operation`, `replaced` (matches
+  replaced) and `kept`, each with a `count` of matches left as they were and the `reason`.
 - `comments`: `input`, `complete`, `comments` and `limits`. Each comment has `id`
   (scan-local), one-based `page`, `kind`, `author`, `body`, `subject`, `date`,
   `rect` (`[left,top,right,bottom]`, unlike an edit request's width/height),

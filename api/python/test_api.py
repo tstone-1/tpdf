@@ -1637,6 +1637,24 @@ class ClientTests(unittest.TestCase):
                     [args[i + 1] for i, arg in enumerate(args) if arg == "--language"], expected
                 )
 
+    def test_find_replace_reports_changes_and_refusals(self):
+        output = self.root / "replaced.pdf"
+        report = self.pdf.edit(
+            self.source,
+            output,
+            [
+                {"op": "find_replace", "find": "ORIGINAL", "replace": "W" * 200},
+                {"op": "find_replace", "find": "ORIGINAL", "replace": "NEW"},
+            ],
+        )
+        refused, changed = report.get("replacements", [])
+        self.assertEqual((refused["operation"], refused["replaced"]), (1, 0))
+        (kept,) = refused["kept"]
+        self.assertEqual(kept["count"], 1)
+        self.assertIn("no room for more text", kept["reason"])
+        self.assertEqual(changed, {"operation": 2, "replaced": 1, "kept": []})
+        self.assertEqual(self.pdf.text(output)["pages"][0]["text"].strip(), "SYNTHETIC NEW")
+
     def test_edit_text_without_a_request_file(self):
         scanned = self.pdf.text_runs(self.source)
         run = scanned["runs"][0]

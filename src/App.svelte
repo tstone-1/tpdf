@@ -209,6 +209,13 @@
       previous: "Previous",
       nextMatch: "Next match",
       next: "Next",
+      replaceWith: "Replace with",
+      replaceMatch: "Replace",
+      replaceHint: "Replace this match and go to the next",
+      replaceAll: "Replace all",
+      replaceAllHint:
+        "Replace every match in the document's own text; one undo takes them all back",
+      replaceNoRegex: "Replacing does not work with regular expressions",
       // The message banner.
       redactedCopySaved: (name: string) =>
         `Saved ${name}. You are still viewing the original with its pending redaction marks.`,
@@ -426,6 +433,13 @@
       previous: "Zurück",
       nextMatch: "Nächster Treffer",
       next: "Weiter",
+      replaceWith: "Ersetzen durch",
+      replaceMatch: "Ersetzen",
+      replaceHint: "Diesen Treffer ersetzen und zum nächsten gehen",
+      replaceAll: "Alle ersetzen",
+      replaceAllHint:
+        "Jeden Treffer im eigenen Text des Dokuments ersetzen; einmal Rückgängig nimmt alle zurück",
+      replaceNoRegex: "Mit regulären Ausdrücken lässt sich nicht ersetzen",
       redactedCopySaved: (name: string) =>
         `${name} gespeichert. Du siehst weiterhin das Original mit den ausstehenden Schwärzungsmarkierungen.`,
       openSavedCopy: "Gespeicherte Kopie öffnen",
@@ -620,6 +634,12 @@
       previous: "Önceki",
       nextMatch: "Sonraki eşleşme",
       next: "Sonraki",
+      replaceWith: "Yeni metin",
+      replaceMatch: "Değiştir",
+      replaceHint: "Bu eşleşmeyi değiştir ve sonrakine geç",
+      replaceAll: "Tümünü değiştir",
+      replaceAllHint: "Belgedeki tüm eşleşmeleri değiştir; tek adımda geri alınır",
+      replaceNoRegex: "Düzenli ifadeyle değiştirme yapılamaz",
       redactedCopySaved: (name) =>
         `Kaydedildi: ${name}. Hâlâ bekleyen karartma işaretleri olan asıl belgeyi görüyorsunuz.`,
       openSavedCopy: "Kaydedilen kopyayı aç",
@@ -804,6 +824,7 @@
     plainly,
   } from "./lib/recovery";
   import { searchNotice } from "./lib/results";
+  import { foundOn, replacedMessage, type Replaced } from "./lib/findreplace";
   import { spoken, spokenError } from "./lib/said";
   import { printedLabel, printedRuns } from "./lib/pagelabels";
   import {
@@ -2201,6 +2222,8 @@
   let degraded = $state<string | null>(null);
   let degradedGate = new DegradedLabel();
   let query = $state("");
+  /** What the find bar replaces a match with. */
+  let replacement = $state("");
   let findField = $state<HTMLInputElement | null>(null);
   let findShown = $state(false);
   let zoomMenu = $state<HTMLDetailsElement | null>(null);
@@ -4440,6 +4463,7 @@
    */
   function adoptEdit(model: Edits, after: EditState, commentsChanged: boolean): boolean {
     if (edits !== model) return false;
+    const scoped = viewer?.searchScoped;
     viewer?.clearRecognition();
     // A graphic is named by its index among the page's objects, which an
     // edit to the page's content can renumber.
@@ -4475,6 +4499,11 @@
       })
     )
       sidebar?.thumbnails?.setPages(after.pages.length);
+    if (scoped && !mounted?.searchScoped) {
+      clearTimeout(findTimer);
+      query = "";
+      mounted?.clearSearch();
+    }
     void fetchImportedLinks(model);
     if (viewer?.setFieldEdits(scannedForm?.widgets ?? [], after.fields ?? []))
       sidebar?.thumbnails?.setPages(after.pages.length);
@@ -5091,7 +5120,13 @@
       blockingTask = message("recognisingPage");
       refreshMenu();
       try {
+        const scoped = shown.searchScoped;
         await shown.recognisePage(slot, recognitionLanguage.language);
+        if (scoped && !shown.searchScoped)
+          asDocument(view, () => {
+            clearTimeout(findTimer);
+            query = "";
+          });
         if (comparisons.invalidate(view)) refreshComparison();
         asDocument(view, () => say(message("recognisedPage"), [], "success"));
       } catch (e) {
@@ -6870,6 +6905,93 @@
         }),
       FIND_DEBOUNCE_MS,
     );
+  }
+
+  /** Whether the find bar can replace: a literal query, on text that can be edited. */
+  const canReplace = $derived(
+    !!query &&
+      !status?.search.options.regex &&
+      !textEditor &&
+      toolState["edit.editText"]?.enabled === true,
+  );
+  let replacing = false;
+  /** What the last replacement left on screen, taken away by the next. */
+  let replaceSaid: string | null = null;
+
+  /**
+   * Replaces the current match and goes on to the next, or every match.
+   *
+   * *Replace all* waits for the search to have looked everywhere, since the
+   * matches it has are the ones that are replaced. A first press of *Replace*
+   * with no match chosen yet only goes to one, so a reader never changes a
+   * word they have not been shown.
+   */
+  async function replaceFound(all: boolean): Promise<void> {
+    const view = openView,
+      searched = viewer,
+      model = edits,
+      wanted = query,
+      words = replacement;
+    if (!searched || !model || !canReplace || replacing) return;
+    replacing = true;
+    try {
+      if (status?.search.query !== wanted) {
+        clearTimeout(findTimer);
+        findTimer = 0;
+        searched.search(wanted);
+        if (!all) return;
+      }
+      if (all && !(await searched.searchDone())) return;
+      if (!stillIn(view, model, searched) || replacement !== words) return;
+      if (!asDocument(view, () => query === wanted)) return;
+      const results = searched.searchMatches;
+      const current = results[searched.matchIndex];
+      const matches = all ? results : current ? [current] : [];
+      if (searched.searching && all) return;
+      if (!matches.length) {
+        searched.nextMatch();
+        return;
+      }
+      const found = foundOn(matches, (slot) => model.map.idOf(slot));
+      const options = searched.searchOptionsNow;
+      let done: Replaced | undefined;
+      await applyEdit(
+        async (owner) => {
+          done = await owner.replaceFound(wanted, options, words, found);
+          if (searched.searchMatches === results)
+            searched.prepareReplacement(matches, words, done.replaced);
+          return done.state;
+        },
+        view,
+        model,
+      );
+      const answer = done;
+      // Refused as a whole, and said by `runEdit`.
+      if (!answer) return;
+      asDocument(view, () => {
+        if (viewer !== searched || edits !== model) return;
+        if (!all && current) {
+          if (answer.replaced) searched.searchPast(current, words);
+          else searched.nextMatch();
+        }
+        const { text, whole } = replacedMessage(answer);
+        if (error !== null && error === replaceSaid) say(null);
+        replaceSaid = null;
+        if (!whole) {
+          say(text, [], "attention");
+          replaceSaid = error;
+        } else if (all) tell(text);
+      });
+    } finally {
+      replacing = false;
+    }
+  }
+
+  function onReplaceKey(event: KeyboardEvent) {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      void replaceFound(false);
+    } else if (event.key === "Escape") onFindKey(event);
   }
 
   function onFindKey(event: KeyboardEvent) {
@@ -9043,6 +9165,33 @@
         {TEXT().previous}
       </button>
       <button title={TEXT().nextMatch} onclick={() => viewer?.nextMatch()}>{TEXT().next}</button>
+      <span class="replace">
+        <input
+          aria-label={TEXT().replaceWith}
+          class="find"
+          type="text"
+          placeholder={TEXT().replaceWith}
+          data-testid="replace-with"
+          bind:value={replacement}
+          onkeydown={onReplaceKey}
+        />
+        <button
+          data-testid="replace-one"
+          disabled={!canReplace}
+          title={status?.search.options.regex ? TEXT().replaceNoRegex : TEXT().replaceHint}
+          onclick={() => void replaceFound(false)}
+        >
+          {TEXT().replaceMatch}
+        </button>
+        <button
+          data-testid="replace-all"
+          disabled={!canReplace}
+          title={status?.search.options.regex ? TEXT().replaceNoRegex : TEXT().replaceAllHint}
+          onclick={() => void replaceFound(true)}
+        >
+          {TEXT().replaceAll}
+        </button>
+      </span>
       <button
         onclick={() => {
           findShown = false;
@@ -9729,6 +9878,12 @@
     padding: 0.35rem 0.7rem;
     border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
     flex: none;
+  }
+  /* One piece, so a narrow window moves the field and its buttons together. */
+  .replace {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
   }
   @media (max-width: 900px) {
     .secondary-file {

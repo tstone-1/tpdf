@@ -68,6 +68,8 @@ import type { Comments } from "./comments";
 import type { CropGeometry } from "./crop";
 import type { Applied, Copied, EditState, InPlaceRedaction, Merged, Split } from "./edits";
 import type { Commands, DocumentInfo, PrintSetup } from "./ipc";
+import type { Replaced } from "./findreplace";
+import Replaced_ from "../../src-tauri/testdata/replies/Replaced.json";
 import type { Links } from "./links";
 import type { RegionPlan } from "./pages";
 import type { Properties } from "./properties";
@@ -416,6 +418,11 @@ const SCHEMA = {
     favourites: ["array"],
     home: ["string"],
   } satisfies Shape<Session>,
+  Replaced: {
+    state: ["object"],
+    replaced: ["number"],
+    kept: ["array"],
+  } satisfies Shape<Replaced>,
   Split: {
     changed: ["boolean"],
     paths: ["array"],
@@ -488,6 +495,7 @@ const SAMPLES: Record<keyof typeof SCHEMA, Record<string, unknown>> = {
   ScrollBenchConfig: ScrollBenchConfig_ satisfies Widen<ScrollBenchConfig>,
   PreparedImport: PreparedImport_ satisfies Widen<PreparedImport>,
   Loaded: Loaded_ satisfies Widen<Session>,
+  Replaced: Replaced_ satisfies Widen<Replaced>,
   Split: Split_ satisfies Widen<Split>,
   Choices: Choices_ satisfies Widen<Choices>,
   Signing: Signing_ satisfies Widen<SignOutcome>,

@@ -524,6 +524,94 @@ pub async fn text_replace(
     edits.replace_text(doc, page, change)
 }
 
+/// Replaces what a search found, on the pages and at the places it names.
+///
+/// Each line with a hit in it is one replacement, checked by a worker as one a
+/// reader typed is, and all of them are journalled as one step under `sweep`.
+/// What could not be replaced is counted with its reason rather than failing
+/// the rest. See [`crate::findreplace`].
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn text_replace_found(
+    service: tauri::State<'_, RenderService>,
+    edits: tauri::State<'_, crate::edits::Edits>,
+    doc: u32,
+    query: String,
+    options: search::Options,
+    replacement: String,
+    found: Vec<crate::findreplace::FoundOn>,
+    sweep: u64,
+) -> Result<crate::findreplace::Replaced, String> {
+    use crate::findreplace::{check, plan, Shown, Tally};
+    if options.regex {
+        return Err(said!("a regular expression cannot be replaced"));
+    }
+    if !edits.state(doc)?.redactions.is_empty() {
+        return Err(said!("save or undo redactions before editing text"));
+    }
+    let prepared = search::Prepared::new(&query, options)?;
+    let journalled = edits.text_changes(doc);
+    let mut room = crate::textedit::MAX_CHANGES.saturating_sub(journalled.len());
+    let mut tally = Tally::default();
+    let mut accepted = Vec::new();
+    for on in found {
+        let page = async {
+            let at = text_address(&edits, doc, on.page)?;
+            let pending = at.mine(journalled.clone());
+            if room == 0 && !pending.iter().any(|change| change.page == at.page) {
+                return Err(said!("too many text replacements"));
+            }
+            let (reply, rx) = reply_channel();
+            service.text(at.doc, at.page, None, reply);
+            let text = await_reply("text_replace_found", rx).await?;
+            let runs = ask_runs("text_replace_found", &service, &at, pending.clone(), true).await?;
+            Ok((
+                at,
+                Shown {
+                    text,
+                    runs,
+                    pending,
+                },
+            ))
+        };
+        let (at, shown) = match page.await {
+            Ok(page) => page,
+            Err(reason) => {
+                tally.keep(on.hits.len(), reason);
+                continue;
+            }
+        };
+        let drafts = plan(&shown, &prepared, &replacement, &on.hits, &mut tally);
+        let drafts = check(
+            drafts,
+            shown.pending,
+            &mut room,
+            |changes| ask_runs("text_replace_found", &service, &at, changes, false),
+            crate::sysfont::find,
+            &mut tally,
+        )
+        .await;
+        accepted.extend(drafts.into_iter().map(|draft| (on.page, draft)));
+    }
+    let hits: Vec<usize> = accepted.iter().map(|(_, draft)| draft.hits).collect();
+    let changes = accepted
+        .into_iter()
+        .map(|(page, draft)| (page, draft.change))
+        .collect();
+    let (state, taken) = edits.replace_texts(doc, changes, sweep)?;
+    for (hits, taken) in hits.into_iter().zip(taken) {
+        match taken {
+            Ok(()) => tally.replace(hits),
+            Err(reason) => tally.keep(hits, reason),
+        }
+    }
+    Ok(crate::findreplace::Replaced {
+        state,
+        replaced: tally.replaced,
+        kept: tally.kept,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::page_text_address;

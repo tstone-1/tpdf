@@ -249,7 +249,7 @@ pub fn scan(
 /// document whose password is wrong parses without error and yields no objects
 /// --- see the note on `password` above, which is why every caller here takes one.
 pub fn load(bytes: &[u8], password: Option<&str>) -> Result<Document, String> {
-    Document::load_mem_with_options(
+    crate::oversized::load_document(
         bytes,
         LoadOptions {
             max_decompressed_size: Some(MAX_DECODE),

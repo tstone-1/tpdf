@@ -1533,12 +1533,12 @@ ROWS += [
         "strict parsing: repair a saved file instead of rejecting its broken table",
         "src/save.rs",
         "pub fn reread_pages(bytes: &[u8], password: Option<&str>) -> Result<usize, String> {\n"
-        "    Document::load_mem_with_options(\n"
+        "    crate::oversized::load_document(\n"
         "        bytes,\n"
         "        lopdf::LoadOptions {\n"
         "            strict: true,",
         "pub fn reread_pages(bytes: &[u8], password: Option<&str>) -> Result<usize, String> {\n"
-        "    Document::load_mem_with_options(\n"
+        "    crate::oversized::load_document(\n"
         "        bytes,\n"
         "        lopdf::LoadOptions {\n"
         "            strict: false,",
@@ -1565,7 +1565,7 @@ ROWS += [
 
 ROWS += [
     Mutation("boxed edit: lose following cursor", "src/textedit/layout.rs",
-        "let adjustment = (-context.cursor_after * 1000. / run.size) as f32;",
+        "let adjustment = (-context.cursor_after * 1000. / context.size) as f32;",
         "let adjustment = 0_f32;",
         "layout_rotations_and_continued_shows_preserve_later_geometry"),
     Mutation("boxed edit: lose original line origin", "src/textedit/layout.rs",

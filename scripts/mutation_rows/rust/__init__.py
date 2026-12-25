@@ -24,6 +24,7 @@ from . import (
     r14_cli_boundary,
     r15_webview,
     r16_session_file,
+    r17_findreplace,
 )
 
 #: Every part, in the order its rows run.
@@ -44,6 +45,7 @@ PARTS = (
     r14_cli_boundary,
     r15_webview,
     r16_session_file,
+    r17_findreplace,
 )
 
 ROWS = [row for part in PARTS for row in part.ROWS]
