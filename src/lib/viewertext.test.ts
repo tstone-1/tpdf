@@ -234,9 +234,12 @@ describe("Reading a page's text, and asking for it again", () => {
     }
   });
 
-  function build(): Viewer {
+  function build(
+    onDoubleClickText: NonNullable<import("./viewer").ViewerOptions["onDoubleClickText"]> = vi.fn(),
+  ): Viewer {
     return new Viewer(dom.root as unknown as HTMLElement, {
       doc: 1,
+      onDoubleClickText,
       pageCount: 3,
       pages: [{ width_pt: 600, height_pt: 800 }],
       onStatus: (next) => {
@@ -357,6 +360,44 @@ describe("Reading a page's text, and asking for it again", () => {
     });
     await settle();
   }
+
+  it.each(["click", "drag", "first drag", "cancel", "modified", "touch", "margin"])(
+    "requests a text edit only for a plain double-click (%s)",
+    async (mode) => {
+      const hits: import("./doubleclickedit").EditTarget[] = [];
+      const viewer = build((hit) => hits.push(hit));
+      deleteFirstPage(viewer);
+      await viewer.loadText(0);
+      const at = viewer.screenPoint(0, mode === "margin" ? 150 : 12, 15);
+      const event = {
+        button: 0,
+        pointerId: 1,
+        pointerType: mode === "touch" ? "touch" : "mouse",
+        target: dom.root,
+        clientX: at.x,
+        clientY: at.y,
+        ctrlKey: mode === "modified",
+      };
+      dom.root.dispatch("pointerdown", event);
+      if (mode === "first drag") dom.root.dispatch("pointermove", { ...event, clientX: at.x + 14 });
+      dom.root.dispatch("pointerup", event);
+      expect(hits).toHaveLength(0);
+      dom.root.dispatch("pointerdown", event);
+      if (mode === "drag") dom.root.dispatch("pointermove", { ...event, clientX: at.x + 14 });
+      dom.root.dispatch(mode === "cancel" ? "pointercancel" : "pointerup", event);
+      expect(hits).toHaveLength(mode === "click" ? 1 : 0);
+      if (mode === "click") {
+        expect(hits[0]?.page).toBe(pageId(2));
+        expect(hits[0]?.current()).toBe(true);
+        expect(viewer.selectedText).toBe(said(1));
+        dom.root.dispatch("pointerdown", event);
+        expect(hits[0]?.current()).toBe(false);
+        dom.root.dispatch("pointerup", event);
+        expect(hits).toHaveLength(1);
+      }
+      viewer.destroy();
+    },
+  );
 
   it("selects what the pointer dragged over, on an untouched document", async () => {
     const viewer = build();

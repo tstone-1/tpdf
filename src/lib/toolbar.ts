@@ -569,6 +569,8 @@ export function windowMenu(locale: UiLocale = UI_LOCALE): MenuSection[] {
     {
       label: text.settings,
       items: [
+        "edit.doubleClickEdit",
+        "edit.doubleClickSelect",
         "file.reopenTabsAtLaunch",
         "file.reopenLastDocumentAtLaunch",
         "file.onDiskChange.ask",

@@ -374,6 +374,8 @@ export async function appCommandChecks(
   let canRedo = false;
 
   const actions: AppActions = {
+    doubleClickEdit: () => false,
+    setDoubleClickEdit: (enabled) => fired.push(`setDoubleClickEdit:${enabled}`),
     editText: () => {
       fired.push("editText");
     },
@@ -1911,6 +1913,8 @@ export async function appCommandChecks(
     // holds the order and the Rust tests the listing.
     "file.nextInFolder": "opens another document, which would end the run",
     "file.previousInFolder": "opens another document, which would end the run",
+    "edit.doubleClickEdit": "a stored preference, covered in appcommands.test.ts",
+    "edit.doubleClickSelect": "the default, offered after enabling double-click editing",
     "edit.fieldBorderOn":
       "a stored preference; fieldnames.test.ts and appcommands.test.ts cover the pair",
     "edit.fieldBorderOff": "a stored preference; tabs_check.py --phase fields drives it",

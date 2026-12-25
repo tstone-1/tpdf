@@ -211,6 +211,7 @@ import {
   type Quad,
 } from "./text";
 import { ClickCounter } from "./clicks";
+import { TextClicks, type EditTarget } from "./doubleclickedit";
 import { leastSide } from "./fieldnames";
 import { inkBounds, rowContent, type InkBox, type RowContent } from "./inkbounds";
 import { clampZoom, fitZoom, nextStop, type FitMode, type Fitted } from "./zoom";
@@ -835,6 +836,7 @@ export interface ViewerOptions {
    * and answers with {@link Viewer.showGraphic} (`graphicexport.ts`).
    */
   onPageClick?: (click: PageClick) => void;
+  onDoubleClickText?: (target: EditTarget) => void;
   /** The copy chord with a graphic selected and no text: *Copy a graphic*. */
   onCopyGraphic?: () => void;
 }
@@ -1471,6 +1473,7 @@ export class Viewer {
   private selectionPointer: number | null = null;
   /** Counts clicks, so a double- and triple-click can be told apart. */
   private readonly clicks = new ClickCounter();
+  private readonly textClicks = new TextClicks();
   /**
    * What a drag extends by: a character, a word, or a line.
    *
@@ -7578,6 +7581,7 @@ export class Viewer {
     this.clearGraphic();
     this.press = { x: event.clientX, y: event.clientY, text: this.pressOnText(event) };
 
+    this.textClicks.begin(event, count, this.press.text && this.tool.kind === "none");
     if (this.selectUnit === "char") {
       const caret = this.caretFrom(event);
       this.selection = caret ? new Selection(caret) : null;
@@ -7607,6 +7611,7 @@ export class Viewer {
   private readonly onSelectMove = (event: PointerEvent): void => {
     if (event.pointerId !== this.selectionPointer || !this.selection) return;
 
+    if (this.press) this.textClicks.move(this.press, event);
     const anchor = this.anchorUnit;
     if (this.selectUnit !== "char" && anchor) {
       const unit = this.unitFrom(event);
@@ -7671,6 +7676,38 @@ export class Viewer {
     if (this.tool.kind === "redact" && this.selectedCount() > 0) this.opts.onRedactSelection?.();
     const press = this.press;
     this.press = null;
+    if (
+      this.textClicks.end(this.selectUnit) &&
+      press &&
+      this.hasSelection &&
+      this.tool.kind === "none" &&
+      this.anchorUnit &&
+      this.opts.onDoubleClickText
+    ) {
+      const slot = this.anchorUnit.page;
+      const page = this.pages.idOf(slot);
+      if (page !== undefined) {
+        const bounds = this.root.getBoundingClientRect();
+        const intent = this.selectionIntent,
+          revision = this.toolRevision;
+        const top = this.scrollTop,
+          zoom = this.zoom,
+          ticket = this.graphicTicket();
+        this.opts.onDoubleClickText({
+          page,
+          x: press.x - bounds.left,
+          y: press.y - bounds.top,
+          current: () =>
+            !this.life.ended &&
+            this.selectionIntent === intent &&
+            this.toolRevision === revision &&
+            this.graphicTicket() === ticket &&
+            this.scrollTop === top &&
+            this.zoom === zoom &&
+            this.pages.idOf(slot) === page,
+        });
+      }
+    }
     if (press && isGraphicClick(press, event, this.tool.kind, this.selectUnit, this.hasSelection)) {
       const { page, x, y } = this.pageAndPoint(event);
       const source = this.scroller.tileSource(page);

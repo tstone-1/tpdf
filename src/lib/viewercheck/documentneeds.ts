@@ -58,6 +58,7 @@ export function needsMoreThanADocument(
     "view.singlePage",
     "view.continuous",
     "view.rightToLeft",
+    "edit.doubleClickSelect",
     // New text fields get a line round them here, so turning that on is not
     // offered. Found missing with the two above.
     "edit.fieldBorderOn",
@@ -203,6 +204,7 @@ export function needsNoDocument(linux: boolean): string[] {
     "app.makeDefaultPdfApp",
     "app.enableExplorerIntegration",
     "app.disableExplorerIntegration",
+    "edit.doubleClickEdit",
     "edit.fieldBorderOff",
     // Linux only, and a document is not involved: the file is remembered for
     // every signing after. Missing here from the day it was registered until

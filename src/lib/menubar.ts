@@ -329,6 +329,8 @@ export const MENU_LAYOUT: LayoutSection[] = [
       // a reader choosing between them is choosing what appears.
       "edit.addTextBox",
       "edit.editText",
+      "edit.doubleClickEdit",
+      "edit.doubleClickSelect",
       "edit.addSignature",
       // The four stamps, immediately after the text box because a stamp is the
       // other thing a drag puts *words* on the page --- the difference being

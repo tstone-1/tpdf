@@ -117,10 +117,16 @@ function harness(
   let automatic = update.automatic ?? true;
   let restoring = update.restoreTabs ?? false;
   let language: LanguageChoice = update.language ?? "system";
+  let clickEdit = false;
   let framing = update.fieldBorder ?? true;
   let formEditing = update.formEditing ?? false;
   let diskMode: DiskChangeMode = update.disk ?? "ask";
   const actions: AppActions = {
+    doubleClickEdit: () => clickEdit,
+    setDoubleClickEdit: (enabled) => {
+      clickEdit = enabled;
+      fired.push("setDoubleClickEdit:" + String(enabled));
+    },
     editText: () => {
       fired.push("editText");
     },
@@ -791,6 +797,19 @@ describe("the update commands", () => {
 });
 
 describe("the commands a document is needed for", () => {
+  it("switches double-click behaviour from the palette with or without a document", () => {
+    for (const open of [false, true]) {
+      const { registry, fired } = harness(open);
+      const mode = () => registry.search("double-click text").map(({ command }) => command.id);
+      expect(mode()).toEqual(["edit.doubleClickEdit"]);
+      registry.run("edit.doubleClickEdit");
+      expect(mode()).toEqual(["edit.doubleClickSelect"]);
+      registry.run("edit.doubleClickSelect");
+      expect(mode()).toEqual(["edit.doubleClickEdit"]);
+      expect(fired).toEqual(["setDoubleClickEdit:true", "setDoubleClickEdit:false"]);
+    }
+  });
+
   it("leaves only the commands that genuinely need no document", () => {
     // The control for the withholding test above: it proves the guard is
     // `withDocument` rather than something that hides every command, and it
@@ -847,6 +866,7 @@ describe("the commands a document is needed for", () => {
       "app.makeDefaultPdfApp",
       "app.enableExplorerIntegration",
       "app.disableExplorerIntegration",
+      "edit.doubleClickEdit",
       // A preference about fields placed next, on by default, so turning it
       // off is the one of its pair on offer.
       "edit.fieldBorderOff",
@@ -2411,6 +2431,8 @@ describe("the window shortcuts for editing", () => {
     // and the point of this block is the one the palette does not cover.
     const fired: string[] = [];
     const actions: AppActions = {
+      doubleClickEdit: () => false,
+      setDoubleClickEdit: () => fired.push("setDoubleClickEdit"),
       editText: () => {
         fired.push("editText");
       },

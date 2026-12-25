@@ -183,6 +183,8 @@ const TEXT = catalog({
     addPicture: "Add a picture from a file...",
     pastePicture: "Paste a picture from the clipboard",
     editText: "Edit existing text...",
+    doubleClickEdit: "Double-click text to edit",
+    doubleClickSelect: "Double-click text to select a word",
     addSignature: "Place a signature picture, without a certificate...",
     stamp: (name: string) => `Stamp ${name}...`,
     addTextBox: "Add a text box...",
@@ -416,6 +418,8 @@ const TEXT = catalog({
     addPicture: "Bild aus einer Datei hinzufügen...",
     pastePicture: "Bild aus der Zwischenablage einfügen",
     editText: "Vorhandenen Text bearbeiten...",
+    doubleClickEdit: "Text per Doppelklick bearbeiten",
+    doubleClickSelect: "Wort per Doppelklick auswählen",
     addSignature: "Unterschriftsbild ohne Zertifikat platzieren...",
     stamp: (name: string) => `Stempel „${name}“...`,
     addTextBox: "Textkasten hinzufügen...",
@@ -640,6 +644,8 @@ const TEXT = catalog({
     addPicture: "Dosyadan resim ekle...",
     pastePicture: "Panodan resim yapıştır",
     editText: "Mevcut metni düzenle...",
+    doubleClickEdit: "Metni düzenlemek için çift tıkla",
+    doubleClickSelect: "Sözcük seçmek için çift tıkla",
     addSignature: "İmza resmi yerleştir, sertifikasız...",
     stamp: (name) => `Damga ekle: “${name}”...`,
     addTextBox: "Metin kutusu ekle...",
@@ -1254,6 +1260,8 @@ export interface AppActions {
    */
   pasteKey(): boolean;
   editText(): void;
+  doubleClickEdit(): boolean;
+  setDoubleClickEdit(enabled: boolean): void;
   /**
    * Arms the freehand tool for one drawing.
    *
@@ -2365,6 +2373,18 @@ export function registerAppCommands(
       title: TEXT(locale).editText,
       enabled: withDocument,
       run: () => actions.editText(),
+    },
+    {
+      id: "edit.doubleClickEdit",
+      title: TEXT(locale).doubleClickEdit,
+      enabled: () => !actions.doubleClickEdit(),
+      run: () => actions.setDoubleClickEdit(true),
+    },
+    {
+      id: "edit.doubleClickSelect",
+      title: TEXT(locale).doubleClickSelect,
+      enabled: () => actions.doubleClickEdit(),
+      run: () => actions.setDoubleClickEdit(false),
     },
     {
       // A picture and nothing more, and named so since 2026-10-13: next to

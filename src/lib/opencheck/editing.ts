@@ -957,7 +957,36 @@ export async function textEditCheck(
       "both source pages have their original text",
       untouched.includes(fixture.firstPage ?? original) && (await read(1)).includes(original),
     );
-  await start();
+  if (pushes) {
+    // Use the ordinary viewer gesture here. The remaining phases enter via the command.
+    const viewer = host.viewer()!;
+    await viewer.loadText(page);
+    const surface = viewer.markNoteField.closest<HTMLElement>(".surface")!;
+    const bounds = surface.getBoundingClientRect();
+    const at = viewer.screenPoint(page, 44, 56);
+    const changed = host.run("edit.doubleClickEdit");
+    try {
+      for (let i = 0; i < 2; i++) {
+        for (const kind of ["pointerdown", "pointerup"]) {
+          surface.dispatchEvent(
+            new PointerEvent(kind, {
+              bubbles: true,
+              cancelable: true,
+              pointerType: "mouse",
+              pointerId: 1,
+              button: 0,
+              clientX: bounds.left + at.x,
+              clientY: bounds.top + at.y,
+            }),
+          );
+        }
+      }
+      if (!(await settle(() => !!field() && document.activeElement === field(), SETTLE_MS)))
+        throw new Error("Double-click did not open the text editor");
+    } finally {
+      if (changed) host.run("edit.doubleClickSelect");
+    }
+  } else await start();
   check(
     "source text is offered for replacement",
     field()!.value === original + (wrapped ? " " : ""),

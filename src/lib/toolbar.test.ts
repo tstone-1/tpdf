@@ -83,6 +83,7 @@ function harness(locale?: UiLocale) {
     restoreTabs: () => false,
     languageChoice: () => "system" as const,
     setLanguageChoice: () => undefined,
+    doubleClickEdit: () => false,
     syncScrolling: () => false,
     tabLabels: () => ({ canGrow: true, canShrink: true, isDefault: true }),
     documentCount: () => 1,

@@ -1154,6 +1154,11 @@ measured the Windows render constants come out 1.5–1.8x worse.
   rewritten at all, because there is no key to put back. For **printing**, tpdf refuses to rewrite an encrypted PDF as a page subset. A file that opens without a password can go to the print system whole and unchanged. The Windows print preview can select pages from that job without creating a decrypted intermediate PDF.
   tpdf cannot print a file that requires a password to open.
 
+By default, double-clicking text selects a word. Choose **Double-click text to edit**
+in the command palette to open the editor on the text you double-click. A triple-click
+still selects a line, and dragging still extends the selection. tpdf remembers the
+choice. Choose **Double-click text to select a word** to switch back.
+
 Use **Edit text** or **Edit existing text** in the command palette to choose an
 outlined text run on the current page. Adjust the box width and height, font size,
 font and wrapping while a live preview shows the actual PDF rendering. Apply keeps
@@ -1213,7 +1218,7 @@ way: the edit is checked against the file that page came from, and a save writes
 into that page. A page the document shows twice --- the same page of the same file,
 inserted twice --- is refused, because the edit reaches the file and would appear in
 both.
-<!-- built: edit.editText -->
+<!-- built: edit.editText edit.doubleClickEdit edit.doubleClickSelect -->
 
 ## Command-line tool
 

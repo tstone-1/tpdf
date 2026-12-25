@@ -71,6 +71,28 @@ export interface TextRun {
   display_rect: [number, number, number, number];
   minimum_height?: number;
 }
+/** Match the editor's topmost outline, without expanding it into neighbouring text. */
+export function textRunAt(
+  runs: readonly TextRun[],
+  anchor: (run: TextRun) => Anchor | null,
+  point: { x: number; y: number },
+): TextRun | undefined {
+  for (let index = runs.length - 1; index >= 0; index--) {
+    const run = runs[index]!;
+    const box = anchor(run);
+    if (
+      run.text &&
+      box &&
+      point.x >= box.left &&
+      point.x < box.right &&
+      point.y >= box.top &&
+      point.y < box.bottom
+    )
+      return run;
+  }
+  return undefined;
+}
+
 export interface TextPreview {
   png: number[];
   font: string;
@@ -365,7 +387,7 @@ export class TextEditor {
   private value(run: TextRun): string {
     return this.pendingOn(run)?.replacement ?? run.text;
   }
-  private select(run: TextRun): void {
+  select(run: TextRun): void {
     if (this.busy || this.saving || this.disposed) return;
     // Finish the previous draft before moving its input to another source address.
     if (this.active && this.dirtyDraft()) {

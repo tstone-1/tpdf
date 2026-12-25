@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   changedTextPages,
+  textRunAt,
   replacementError,
   TextEditor,
   type TextChange,
@@ -105,6 +106,30 @@ function mount(
 }
 
 describe("existing text editing", () => {
+  it("uses the topmost visible text outline at the click, without snapping across gaps", () => {
+    const first = runs.runs[0]!;
+    const second = { ...first, operator: 7, text: "next" };
+    const empty = { ...first, text: "" };
+    const hit = (x: number, y: number) =>
+      textRunAt(
+        [first, second, empty],
+        (run) => ({
+          left: run === second ? 50 : 20,
+          top: 15,
+          right: 80,
+          bottom: 40,
+          clip: "inset(0px)",
+        }),
+        { x, y },
+      );
+    expect(hit(20, 15)).toBe(first);
+    expect(hit(50, 15)).toBe(second);
+    expect(hit(80, 15)).toBeUndefined();
+    expect(hit(50, 40)).toBeUndefined();
+    expect(hit(19, 15)).toBeUndefined();
+    expect(hit(50, 14)).toBeUndefined();
+    expect(textRunAt([first], () => null, { x: 20, y: 15 })).toBeUndefined();
+  });
   it("keeps the validated descender height when sizing and rounding the default box", () => {
     for (const matrix of [
       [1, 0, 0, 1, 0, 0],

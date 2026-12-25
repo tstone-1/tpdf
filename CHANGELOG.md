@@ -28,6 +28,8 @@ The Turkish interface and the editing and PDF reader improvements below are base
   reverses the batch. The report counts skipped matches and explains why. The CLI
   accepts the same operation as `find_replace` in an edit plan.
 - Edit a line as one when Word or macOS split words across compatible text runs.
+- Choose *Double-click text to edit* to open the editor directly on a text run.
+  Double-clicking selects a word by default.
 - The window, menus and command palette are available in Turkish. Choose *Language: Türkçe*
   in the command palette or let the window follow the system language.
 - Text boxes use the bundled Noto fonts for letters Helvetica lacks, including Greek,

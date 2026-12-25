@@ -1294,3 +1294,14 @@ ROWS += [
         "    if (slots?.length !== 1) return [];",
         "withholds an extraction hint when a repeated endpoint makes another split possible"),
 ]
+
+ROWS += [
+    Mutation("double-click editing: open without opting in", "src/lib/doubleclickedit.ts",
+        "    if (!this.on) return;",
+        "    // Ignore the preference.",
+        "keeps the selection by default and waits for a third press when enabled"),
+    Mutation("double-click editing: ignore cancellation after the worker starts", "src/lib/doubleclickedit.ts",
+        "const current = () => !signal.aborted && target.current();",
+        "const current = () => target.current();",
+        "discards a late reply if the reader acts while the editor is loading"),
+]

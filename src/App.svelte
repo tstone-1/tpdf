@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { TextEditor } from "./lib/textedit";
+  import { TextEditor, textRunAt, type TextRun } from "./lib/textedit";
+  import { DoubleClickEdit, type EditTarget } from "./lib/doubleclickedit";
   import { FormLayer } from "./lib/forms";
   import { onMount, tick } from "svelte";
   import {
@@ -1181,6 +1182,7 @@
   });
   const tabs = new DocumentTabs<DocumentTab>();
   let tabRows = $state<{ id: ViewId; path: string; dirty: boolean; slot: number }[]>([]);
+  const doubleClickEdit = new DoubleClickEdit();
   const tabLabelSize = new TabLabelSize();
   let tabLabelPx = $state(tabLabelSize.px);
   let activeTab = $state<ViewId>(NO_VIEW);
@@ -2993,6 +2995,11 @@
       call("paste").catch((e: unknown) => say(String(e)));
       return true;
     },
+    doubleClickEdit: () => doubleClickEdit.enabled,
+    setDoubleClickEdit: (enabled) => {
+      doubleClickEdit.set(enabled);
+      refreshMenu();
+    },
     editText: () => void editExistingText(),
     draw: () => viewer?.armDraw("ink"),
     erase: () => viewer?.armErase(),
@@ -4341,7 +4348,7 @@
     return state ?? refusal ?? typedNotTaken(words);
   }
 
-  async function editExistingText(): Promise<void> {
+  async function editExistingText(target?: EditTarget): Promise<void> {
     const model = edits,
       mounted = viewer,
       host = surface,
@@ -4350,8 +4357,14 @@
     const generation = ++textEditorGeneration;
     // Asked again after each wait. A reader who has gone to the other side has
     // left this, as one who switched tabs has.
-    const wanted = () => generation === textEditorGeneration && stillIn(view, model, mounted);
-    const currentPage = () => model.state.pages[(asDocument(view, () => status?.page) ?? 1) - 1];
+    const wanted = () =>
+      generation === textEditorGeneration &&
+      stillIn(view, model, mounted) &&
+      (!target || (target.current() && !documentBusy && screen.mode !== "presenting"));
+    const currentPage = () =>
+      target
+        ? model.state.pages.find((entry) => entry.id === target.page)
+        : model.state.pages[(asDocument(view, () => status?.page) ?? 1) - 1];
     const page = currentPage();
     if (!page || textEditor?.focusOnPage(page.id)) return;
     try {
@@ -4370,6 +4383,9 @@
       )
         return;
       if (!runs.runs.length) throw new Error(TEXT().noEditableText);
+      const anchor = (run: TextRun) => mounted.textAnchor(page.id, run.display_rect);
+      const hit = target && textRunAt(runs.runs, anchor, target);
+      if (target && !hit) return;
       asDocument(view, () => textEditor?.destroy());
       const editor: TextEditor = new TextEditor(
         host,
@@ -4378,7 +4394,7 @@
         // By the page's identity, not by `runs.page`: that number is a page
         // number of whichever document this page is drawn from, and for an
         // inserted page it names a different page of the opened file.
-        (run) => mounted.textAnchor(page.id, run.display_rect),
+        anchor,
         async (change) => {
           let result: EditState | undefined;
           let failure: unknown;
@@ -4412,8 +4428,12 @@
       });
       editor.update(model.state);
       editor.setBusy(documentBusy);
+      if (hit) {
+        mounted.clearSelection();
+        editor.select(hit);
+      }
     } catch (error) {
-      if (generation === textEditorGeneration)
+      if (generation === textEditorGeneration && (!target || wanted()))
         asDocument(view, () => {
           if (edits === model) say(TEXT().cannotEditText(spokenError(error)));
         });
@@ -8258,6 +8278,18 @@
           onRedacted: (page, area) => void applyEdit((e) => e.redact(page, area)),
           onMeasured: (label, scaled) => tell(scaled ? label : TEXT().measuredNoScale(label)),
           onPageClick: (click) => void pickGraphic(click),
+          onDoubleClickText: (target) => {
+            if (!textEditor && !documentBusy && screen.mode !== "presenting")
+              doubleClickEdit.request(target, async (hit) => {
+                if (
+                  openView === view &&
+                  edits === model &&
+                  !textEditor &&
+                  screen.mode !== "presenting"
+                )
+                  await editExistingText(hit);
+              });
+          },
           onCopyGraphic: () => void copyGraphic(),
           onRedactSelection: () => void redactSelection(),
           onMarkMoved: (id, dx, dy) =>
