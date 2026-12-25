@@ -27737,6 +27737,11 @@ outlives the text it announces.
 
 ### Driving NVDA from a script: three mistakes in the driver read as tpdf defects first
 
+2026-12-25: twice the scheduled task heard only Start and timed out on the first page.
+The same build passed all eleven checks after the driver waited for an idle desktop and
+raised its own window with `mark_check.raise_window`. Check the foreground before waiting
+for speech. Keep waiting for the actual page announcement before sending shortcuts.
+
 2026-11-15, NVDA 2026.2 on the Windows build machine, driven from an `/IT` scheduled task with
 `SendInput`. What works: start NVDA through `ShellExecute` (`cmd /c start "" nvda.exe ...`),
 because the installed `nvda.exe` has `uiAccess` and `CreateProcess` refuses it with

@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.7] - Unreleased
+## [26.12.7] - 2026-12-26
 
 The Turkish interface and the editing and PDF reader improvements below are based on contributions by
 [mrtcai](https://github.com/mrtcai/tpdf).
@@ -53,6 +53,10 @@ The Turkish interface and the editing and PDF reader improvements below are base
   second, and that save was lost. A program that locks the file, as some virus scanners
   do, can still hold a save up. A session file that is missing for only a moment is no
   longer taken for an empty one when the next change is saved.
+
+### Changed
+
+- Updated frontend and Rust dependencies, including Svelte 5.63.0 and Tokio 1.55.0.
 
 ## [26.12.6] - 2026-12-23
 

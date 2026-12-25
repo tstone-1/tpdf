@@ -2136,7 +2136,7 @@ starts at 0 and increments within the month.
    was at 42/42 and the last Windows run was **19/19 on 2026-08-24**, before the four
    verification-side checks, the five writing-side ones and the six copy-and-print ones
    existed — and `26.9.0` shipped without a Windows run. The probe needs no screen and takes under a second, so both
-   workflows' `gates` job now runs it on both legs against `testdata/text-wide.pdf`, and every
+   workflows' `gates` job now runs it on all four platforms against `testdata/text-wide.pdf`, and every
    push proves it rather than every release. `text-wide.pdf` rather than the `text-base14.pdf`
    this file's own invocation uses: `scripts/ci_fixtures.py` generates nothing from
    `make_text_pdf.py`, and the macOS reading is the same against both fixtures, so the probe
@@ -2212,7 +2212,10 @@ starts at 0 and increments within the month.
    python scripts\clean_windows_check.py <path>\tpdf_<version>_x64-setup.exe testdata\demo.pdf
    ```
 
-   It installs the release in a new sandbox and signs with each timestamp authority over
+   If Application Control blocks the local installer before the script logs
+   `INSTALL`, run this check with the signed installer from the release draft
+   before publishing. A blocked installer tells us nothing about timestamping.
+   The check installs the release in a new sandbox and signs with each timestamp authority over
    `http://`, then in a second sandbox verifies a timestamped document before and after
    `--fetch-roots`. Run 26.10.28 with `--expect-refused` when the script changes: that release must be
    refused by all three. It refuses to start beside a running sandbox, because a second one attaches
@@ -2480,7 +2483,7 @@ starts at 0 and increments within the month.
     ```
 
     **The `Release` run skips its own gates when CI already passed them on the tagged SHA**, so
-    tag only after `ci.yml` is green on both legs for that commit. A tag on a commit CI never saw runs the full gates, about 25 minutes longer on Windows.
+    tag only after all four `ci.yml` jobs pass on that commit (macOS, Windows, Ubuntu x64 and Ubuntu ARM64). A tag on a commit CI never saw runs the full gates, about 25 minutes longer on Windows.
 
     **Rehearse changes to build, signing, notarization or publication mechanics.**
     Release-note wording and dependency pins alone do not require a second build
@@ -2517,8 +2520,8 @@ starts at 0 and increments within the month.
     git push --delete origin <tag>
     ```
 
-    A failed run publishes nothing — `release` needs `gates`, and both legs create the
-    release as a **draft**. That draft is the last chance to edit the release body, and
+    A failed run publishes nothing. The `draft` job creates a single **draft**
+    and the platform jobs upload their assets to it. That draft is the last chance to edit the release body, and
     publishing it is step 11 rather than a clause here: see that step for what describing
     it in this sentence cost.
 

@@ -4,6 +4,22 @@ What was run to verify each feature: the commands, the platform, the date and th
 The sections stood at the end of `BUILD.md`'s *Cutting a release* until 2026-10-05 and were moved here unchanged.
 Where a section says "this file", "above" or "the top of this file", it means [`BUILD.md`](../BUILD.md).
 
+### Moving the next word when an edit grows (2026-12-26)
+
+On Windows, all 35 mutations selected by `scripts/mutate_rust.py --only push:`
+failed the tests named for them. The case with equal limits used to depend on
+rounding at a shared edge. Placing the second run 0.05 pt inside the first box
+exposes the missing push. The other two cases now check the word space kept
+before the next run and the refusal when a continuation line cannot hold it.
+
+### Saving a text box across tabs and views (2026-12-25)
+
+On macOS, the `tabs` and `views` phases of `scripts/window_checks.py` expected Save
+to refuse Greek letters. The bundled fonts introduced in 26.12.7 can write them.
+The refusal checks now use Arabic letters, which require shaping, and check for the
+actual character in the error. The corrected draft includes Greek alpha so the same
+test also checks that it survives saving and reopening.
+
 ### AppImageHub compatibility (2026-11-28)
 
 AppImageHub's [submission test](https://github.com/AppImage/appimage.github.io/blob/99ce91de193d9d10ecdfb2b1e9adc039126c3d06/.github/workflows/test.yml#L42)

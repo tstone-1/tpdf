@@ -788,6 +788,16 @@ fn the_push_is_measured_from_the_run_it_moves_not_from_the_room() {
 // public sample that was half of every line whose rest flowed after a wrap.
 #[test]
 fn a_flush_neighbour_with_nothing_after_it_is_still_pushed() {
+    // Put the second run explicitly inside the first box by 0.05 pt. This
+    // makes room skip it independently of floating-point rounding at a shared
+    // edge. Both limits are the page edge, but the neighbour must still move
+    // by the 36 pt the first run grows.
+    let early = pair(75.95);
+    let mut longer = early.clone();
+    write(&mut longer, &[in_default_box(&early, 0, "FIRSTFIRST")]).unwrap();
+    let x = find(&longer, "FIRST").matrix[4];
+    assert!((x - 111.95).abs() < 0.01, "{x}");
+
     let doc = synthetic(
         "BT /F1 11.1 Tf 40 180 Td (FIRST) Tj ET BT /F1 11.1 Tf 73.3 180 Td (FIRST) Tj ET",
     );

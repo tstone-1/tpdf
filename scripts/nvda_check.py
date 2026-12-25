@@ -314,6 +314,21 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
             [str(binary), str(pdf)],
             env={**os.environ, "TPDF_SESSION_FILE": str(scratch / "session.json")},
         )
+        # A scheduled task can leave focus on Start. Give the app time to open
+        # on its own, then raise only this process on an idle desktop.
+        from desktop_quiet import wait_until_quiet
+        from mark_check import raise_window
+
+        ready = time.monotonic() + 5
+        while not foreground_title().startswith("tpdf") and time.monotonic() < ready:
+            time.sleep(0.1)
+        if not foreground_title().startswith("tpdf"):
+            reason = wait_until_quiet()
+            if reason:
+                raise Lost(reason)
+            print("[INFO] Raising the test window for NVDA")
+            raise_window(user32, app.pid)
+            ensure_front()
         # A foreground window can still be loading. Sending the palette shortcut
         # then loses it, and the subsequent Enter can open the page's text editor.
         opening = steps[-1]

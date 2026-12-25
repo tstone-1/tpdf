@@ -1,6 +1,6 @@
 [package]
 name = "tpdf"
-version = "26.12.6"
+version = "26.12.7"
 description = "Fast, lightweight PDF viewer and editor"
 authors = ["tstone-1"]
 edition = "2021"
@@ -272,14 +272,12 @@ p384 = { version = "0.14", default-features = false, features = ["ecdsa", "std"]
 ecdsa = { version = "0.17", default-features = false, features = ["der", "std"] }
 sha1 = { version = "0.11", default-features = false, features = ["oid"] }
 
-# The catalog's `/Metadata` packet, for conformance claims. MIT, and it adds
-# **no package**: it was already in the tree through Tauri's `plist`, checked
-# with `cargo metadata` before and after rather than assumed. What it does add
-# is an XML parser reachable from attacker-chosen bytes --- bounded in
+# The catalog's `/Metadata` packet, for conformance claims. MIT. Tauri's
+# plist still requires 0.42. The XML parser reads untrusted bytes, bounded in
 # `xmp.rs`, and entity expansion is structurally impossible rather than
 # bounded, since `quick-xml` hands every `&...;` back as its own event and
 # expands nothing without a resolver, which this never supplies.
-quick-xml = "0.42"
+quick-xml = "0.43"
 
 # MIT OR Apache-2.0. Worker-only validation of embedded TrueType and CFF
 # programs. Layout/shaping and variations are intentionally excluded;

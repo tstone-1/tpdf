@@ -174,10 +174,10 @@ read **531** while the tree held 572, left behind by the updater plugin's 48 cra
 the certificate reader's 9. The authority is the command: `cargo metadata --format-version 1 |
 python3 -c 'import json,sys; print(len(json.load(sys.stdin)["packages"]))'`.
 
-**Three crates read certificates and one reads XMP, all added 2026-08-21, and the XMP one
-adds no package.** `cms`, `x509-cert` and `der` bring nine packages, every one
+**Three crates read certificates and one reads XMP, all added 2026-08-21.** `cms`, `x509-cert` and `der` bring nine packages, every one
 `Apache-2.0 OR MIT` except `flagset` (`Apache-2.0`); `quick-xml` was already in the tree
-through Tauri's `plist`. Both matter to the threat model as much as to the licence, and
+through Tauri's `plist`. Since 26.12.7 the worker uses 0.43 while `plist` still uses 0.42.
+Both matter to the threat model as much as to the licence, and
 `docs/THREAT-MODEL.md` §T6.8 records what bounds them. Nothing reads a signature's `/Contents`
 as it arrives: `src-tauri/src/ber.rs` — about 150 lines, no dependency at all — walks it
 first and hands the parsers a definite-length value, because RFC 5652 requires DER and real

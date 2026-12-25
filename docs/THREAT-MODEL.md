@@ -771,6 +771,11 @@ denied.
 
 ### T5 — False assurance
 
+Since 26.12.7 the object reader can recover objects with integers outside the signed
+64-bit range. It substitutes zero in a temporary copy, preserving byte offsets.
+Verification can use this copy to find retained text. If recovery was necessary,
+`verify.rs` withholds a clean verdict even when the search finds no matches.
+
 **The threat.** tpdf tells the user a document is redacted, or that an edit was applied
 faithfully, and it is not true. This is the threat this project is most exposed to, because
 it is the one the competition fails at and the one a user cannot check.
@@ -1322,9 +1327,8 @@ revocation data says the key was withdrawn a third since 2026-09-28 (§T6.25).
 
 **A fifth route, and a third parser: tpdf reads XMP as of 2026-08-21.** The catalog's
 `/Metadata` is an RDF/XML packet the document chose, and `xmp::scan` hands it to `quick-xml`.
-That crate was **already in the tree** through Tauri's `plist` dependency, so this compiled no
-new code into the binary — but it is newly reachable from attacker-chosen bytes, which is the
-only question that matters here. Four bounds, and the fourth is the one worth reading:
+The worker uses version 0.43 as of 26.12.7. Tauri's `plist` still depends on 0.42.
+Four bounds apply to the parser that reads the PDF.
 
 - **It runs in the worker.** Reached through `Request::Properties` like everything else that
   parses a document, so it is behind the T1 boundary and needed no new mechanism.

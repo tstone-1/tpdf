@@ -339,6 +339,23 @@ describe("the release notes against the command registry", () => {
     expect(notes.length, "no `cat > release-notes.md` heredoc in release.yml").toBeGreaterThan(0);
   });
 
+  it("puts the right installer links for each platform above the release history", () => {
+    const header = notes.split("\n\n", 2).join("\n\n");
+    expect(header).toMatch(/^## Downloads\n/);
+    const rows = header.split("\n").filter((line) => line.includes("@ASSET@"));
+    expect(
+      rows.map((row) => [
+        row.split("|")[1]?.trim(),
+        ...Array.from(row.matchAll(/\]\(@ASSET@_([^)]+)\)/g), (match) => match[1]),
+      ]),
+    ).toEqual([
+      ["Windows x64", "x64-setup.exe"],
+      ["macOS Apple silicon", "aarch64.dmg"],
+      ["Linux x64", "amd64.AppImage", "amd64.deb"],
+      ["Linux ARM64", "aarch64.AppImage", "arm64.deb"],
+    ]);
+  });
+
   it("finds the sentence that carries the absence claims", () => {
     expect(at, `the release notes have no '${RELEASE_ABSENT_SECTION}' paragraph`).not.toBe(-1);
   });

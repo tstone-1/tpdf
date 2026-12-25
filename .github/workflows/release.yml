@@ -562,6 +562,15 @@ jobs:
           # current as the last person who read it, which is why the release
           # checklist says to re-read it at the point it matters.
           cat > release-notes.md <<'NOTES'
+          ## Downloads
+
+          | Platform | Download |
+          | --- | --- |
+          | Windows x64 | [Installer (.exe)](@ASSET@_x64-setup.exe) |
+          | macOS Apple silicon | [Disk image (.dmg)](@ASSET@_aarch64.dmg) |
+          | Linux x64 | [AppImage](@ASSET@_amd64.AppImage) or [Debian package](@ASSET@_amd64.deb) |
+          | Linux ARM64 | [AppImage](@ASSET@_aarch64.AppImage) or [Debian package](@ASSET@_arm64.deb) |
+
           **What this is.** A lightweight PDF reader and editor with search,
           selection, an outline, thumbnails, session restore and printing.
           PDFium parsing and rendering run in worker processes. On macOS,
@@ -585,6 +594,13 @@ jobs:
           original with 26.11.15 or later and use the new file. If the older
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
+
+          **New in 26.12.7.** Find and replace text in a document or a selection.
+          To edit text with a double-click, choose *Double-click text to edit*
+          in the command palette. The default still selects a word. This
+          release adds a Turkish interface and improves editing in PDFs
+          created by Word and macOS. Thanks to [mrtcai](https://github.com/mrtcai)
+          for the translation, fixes and suggestions.
 
           **New in 26.12.6.** On Windows, tpdf ignores WebView2 settings
           inherited from the program that started it. They could open its
@@ -1174,6 +1190,21 @@ jobs:
           Timo Stein*. The certificate is new, so SmartScreen can still warn
           on first launch: choose *More info* → *Run anyway*.
           NOTES
+
+          # Resolve the six installer links for this tag, including older releases.
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          version = tag.removeprefix("v")
+          prefix = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{tag}/tpdf_{version}"
+          path = Path("release-notes.md")
+          body = path.read_text(encoding="utf-8").replace("@ASSET@", prefix)
+          if body.count(f"]({prefix}_") != 6:
+              raise SystemExit("Expected six installer links in the release notes")
+          path.write_text(body, encoding="utf-8")
+          PY
 
           FOUND=$(find_drafts)
           COUNT=$(printf '%s' "$FOUND" | grep -c . || true)

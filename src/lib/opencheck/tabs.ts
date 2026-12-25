@@ -113,7 +113,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
     "returning to the first pane cannot restore an active print job",
     !stop() && !document.querySelector(".document-name")?.textContent?.includes("Printing side"),
   );
-  const right = await editNote("Right α");
+  const right = await editNote("Right \u0627");
   const visible = frontOf("left");
   const hidden = rows("left").find((id) => id !== visible);
   if (hidden === undefined) throw new Error("missing hidden tab beside the draft");
@@ -122,7 +122,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
     "closing a clean hidden tab preserves the visible refused draft",
     !host.tabs().some((tab) => tab.id === hidden) &&
       right.isConnected &&
-      right.value === "Right α" &&
+      right.value === "Right \u0627" &&
       !right.readOnly,
   );
   await host.close(visible);
@@ -131,7 +131,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
     mountedAreas() === 2 &&
       frontOf("left") !== visible &&
       right.isConnected &&
-      right.value === "Right α",
+      right.value === "Right \u0627",
   );
   if (focusedSide() !== "left") await otherSide("left");
   await otherSide("right");
@@ -139,7 +139,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
     "the refused right-hand draft is still editable on return",
     host.viewer()?.markNoteField === right &&
       right.isConnected &&
-      right.value === "Right α" &&
+      right.value === "Right \u0627" &&
       !right.readOnly,
   );
   const partner = host.tabs().find((tab) => tab.id !== host.edits()?.doc)!;
@@ -149,7 +149,9 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
   await host.idle();
   check(
     "comparison stops when a visible pane refuses its draft",
-    !host.viewer()?.differenceMarks && !host.beside()?.differenceMarks && right.value === "Right α",
+    !host.viewer()?.differenceMarks &&
+      !host.beside()?.differenceMarks &&
+      right.value === "Right \u0627",
   );
   right.value = "Corrected right";
   right.dispatchEvent(new Event("input", { bubbles: true }));
@@ -163,7 +165,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
   );
   await editNote("Second right note");
   await otherSide("left");
-  const left = await editNote("Keep β");
+  const left = await editNote("Keep \u0628");
   await otherSide("right");
   const panels = host.saveSuggestions().length;
   host.answerSave(""); // Cancel at the picker after settling only the active PDF.
@@ -171,7 +173,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
   await host.idle();
   check(
     "Save a Copy reaches its picker with a refused draft in the other PDF",
-    host.saveSuggestions().length === panels + 1 && left.value === "Keep β",
+    host.saveSuggestions().length === panels + 1 && left.value === "Keep \u0628",
   );
   host.run("file.save");
   await host.idle();
@@ -184,13 +186,13 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
       written.items.some((item) => item.body === "Second right note"),
   );
   saved = reopened;
-  await editNote("Discard α");
+  await editNote("Discard \u0627");
   host.run("file.reload");
   const confirm = () => document.querySelector<HTMLButtonElement>('[data-testid="offer-reload"]');
   await settled("the reload confirmation for a refused draft", () => !!confirm());
   check(
     "asking to reload keeps the existing file and draft",
-    host.edits()?.doc === saved && host.viewer()?.markNoteField.value === "Discard α",
+    host.edits()?.doc === saved && host.viewer()?.markNoteField.value === "Discard \u0627",
   );
   const surface = host.viewer()!.markNoteField.closest(".surface");
   confirm()!.click();
@@ -219,7 +221,7 @@ async function checkSplitDrafts(host: OpenCheckHost, path: string): Promise<void
     "the unrelated pane kept its own refused draft",
     host.viewer()?.markOpen !== -1 &&
       host.viewer()?.markNoteField === left &&
-      left.value === "Keep β" &&
+      left.value === "Keep \u0628" &&
       !left.readOnly,
   );
 }
@@ -772,13 +774,14 @@ export async function tabsCheck(host: OpenCheckHost, expected: string): Promise<
   const shown = host.viewer()!;
   shown.showMark(mark.id);
   const field = shown.markNoteField;
-  const unsupported = "Coefficient α";
+  // Greek is writable with Noto. Arabic alef still needs shaping.
+  const unsupported = "Coefficient \u0627";
   field.value = unsupported;
   field.dispatchEvent(new Event("input", { bubbles: true }));
   host.run("file.save");
   await host.idle();
   const refused = document.querySelector('[data-testid="problem"]')?.textContent ?? "";
-  check("Save reports the character the text box cannot draw", refused.includes("Helvetica"));
+  check("Save reports the character the text box cannot draw", refused.includes("\u0627"));
   check(
     "a refused note stops Save with its words still editable",
     host.edits()?.doc === a.id &&
@@ -790,7 +793,7 @@ export async function tabsCheck(host: OpenCheckHost, expected: string): Promise<
     "the refused save left the source bytes alone",
     (await call("document_differs", { doc: a.id, path: first })) === false,
   );
-  const corrected = "Corrected tab note";
+  const corrected = "Corrected tab note α";
   field.value = corrected;
   field.dispatchEvent(new Event("input", { bubbles: true }));
   host.run("view.showMarks");

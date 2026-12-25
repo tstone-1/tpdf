@@ -3076,7 +3076,7 @@ SOFTWARE.
 
 ## Rust crates
 
-540 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
+541 crates are linked into the application binary. Build- and dev-dependencies are excluded: they run at compile time and are not distributed.
 
 | Crate | Version | Licence |
 |---|---|---|
@@ -3138,7 +3138,7 @@ SOFTWARE.
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
 | chrono | 0.4.46 | MIT OR Apache-2.0 |
 | cipher | 0.4.4 | MIT OR Apache-2.0 |
-| cipher | 0.5.2 | MIT OR Apache-2.0 |
+| cipher | 0.5.3 | MIT OR Apache-2.0 |
 | cmov | 0.5.4 | Apache-2.0 OR MIT |
 | cms | 0.2.3 | Apache-2.0 OR MIT |
 | codepage-437 | 0.1.0 | MIT |
@@ -3190,7 +3190,7 @@ SOFTWARE.
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | dlopen2 | 0.8.2 | MIT |
 | dlopen2_derive | 0.4.3 | MIT |
-| dom_query | 0.30.0 | MIT |
+| dom_query | 0.30.1 | MIT |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 |
 | dtoa-short | 0.3.5 | MPL-2.0 |
@@ -3361,7 +3361,7 @@ SOFTWARE.
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
 | openssl-probe | 0.2.2 | MIT OR Apache-2.0 |
 | option-ext | 0.2.0 | MPL-2.0 |
-| ordered-stream | 0.2.0 | MIT OR Apache-2.0 |
+| ordered-stream | 0.2.1 | MIT OR Apache-2.0 |
 | osakit | 0.3.1 | MIT OR Apache-2.0 |
 | p256 | 0.14.0 | Apache-2.0 OR MIT |
 | p384 | 0.14.0 | Apache-2.0 OR MIT |
@@ -3390,7 +3390,7 @@ SOFTWARE.
 | pkcs5 | 0.8.1 | Apache-2.0 OR MIT |
 | pkcs8 | 0.10.2 | Apache-2.0 OR MIT |
 | pkcs8 | 0.11.0 | Apache-2.0 OR MIT |
-| plist | 1.10.5 | MIT |
+| plist | 1.11.0 | MIT |
 | png | 0.18.1 | MIT OR Apache-2.0 |
 | polling | 3.12.0 | Apache-2.0 OR MIT |
 | polyval | 0.7.3 | Apache-2.0 OR MIT |
@@ -3404,6 +3404,7 @@ SOFTWARE.
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.2.2 | BSD-3-Clause OR Apache-2.0 |
 | quick-xml | 0.42.0 | MIT |
+| quick-xml | 0.43.0 | MIT |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | rand | 0.8.8 | MIT OR Apache-2.0 |
 | rand_chacha | 0.3.1 | MIT OR Apache-2.0 |
@@ -3424,7 +3425,7 @@ SOFTWARE.
 | rsa | 0.10.0 | MIT OR Apache-2.0 |
 | rsa | 0.9.10 | MIT OR Apache-2.0 |
 | rustc-hash | 2.1.5 | Apache-2.0 OR MIT |
-| rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT |
 | rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT |
 | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 |
@@ -3514,7 +3515,7 @@ SOFTWARE.
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
 | tls_codec | 0.4.2 | Apache-2.0 OR MIT |
 | tls_codec_derive | 0.4.2 | Apache-2.0 OR MIT |
-| tokio | 1.54.2 | MIT |
+| tokio | 1.55.0 | MIT |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 |
 | tokio-util | 0.7.20 | MIT |
 | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 |
@@ -3612,7 +3613,7 @@ SOFTWARE.
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
-| zip | 9.10.0 | MIT |
+| zip | 9.10.1 | MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
 | zune-core | 0.5.5 | MIT OR Apache-2.0 OR Zlib |
@@ -14010,7 +14011,7 @@ Packages whose code is compiled into `dist/`. This list is read from the build's
 | @tauri-apps/plugin-dialog | 2.9.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-process | 2.4.0 | MIT OR Apache-2.0 |
 | @tauri-apps/plugin-updater | 2.14.1 | MIT OR Apache-2.0 |
-| svelte | 5.62.0 | MIT |
+| svelte | 5.63.0 | MIT |
 
 ### Copyright notices
 

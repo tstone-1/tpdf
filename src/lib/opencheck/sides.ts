@@ -676,7 +676,7 @@ export async function viewsCheck(host: OpenCheckHost, expected: string): Promise
   const mark = host.edits()!.state.marks.at(-1)!;
   host.viewer()!.showMark(mark.id);
   const draft = host.viewer()!.markNoteField;
-  draft.value = "Twin α";
+  draft.value = "Twin \u0627";
   draft.dispatchEvent(new Event("input", { bubbles: true }));
   host.run("view.focusOtherSide");
   await settled("right view before saving", () => focusedSide() === "right");
@@ -687,9 +687,8 @@ export async function viewsCheck(host: OpenCheckHost, expected: string): Promise
     host.edits()?.doc === a.id &&
       host.edits()?.dirty === true &&
       draft.isConnected &&
-      draft.value === "Twin α" &&
-      document.querySelector('[data-testid="problem"]')?.textContent?.includes("Helvetica") ===
-        true,
+      draft.value === "Twin \u0627" &&
+      document.querySelector('[data-testid="problem"]')?.textContent?.includes("\u0627") === true,
   );
   host.run("view.focusOtherSide");
   await settled("left view for correction", () => focusedSide() === "left");
