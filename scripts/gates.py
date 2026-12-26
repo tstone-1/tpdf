@@ -303,6 +303,13 @@ def gates() -> "list[tuple[str, list[str], str]]":
             "a remote checkout or platform observation failed its controls",
         ),
         (
+            # `pdfium.yml` runs it too, but only when a build input changed, and
+            # it also covers the downloads every runner makes before its gates.
+            "pdfiumbuild",
+            [sys.executable, str(ROOT / "scripts" / "test_pdfium_build.py")],
+            "a safeguard of the PDFium build, or of a pinned download, failed its controls",
+        ),
+        (
             # The disk-change window phase asks this side to change the open
             # copy, since the webview cannot. An unanswered request reads as a
             # window that never noticed; that half runs nowhere but a screen.

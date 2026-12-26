@@ -22,11 +22,3 @@ too, each time with the desktop in use, and VoiceOver was not run
 - Hear the report itself with both, which neither walk opens today: the verdict is announced,
   and each finding and each recovery action is read once. `src/lib/redactreview.test.ts`
   checks the text only.
-
-## Retry an interrupted download in the PDFium build
-
-`download()` in `scripts/build_pdfium.py` makes one attempt. The Windows job of
-[2026-12-20](https://github.com/tstone-1/tpdf/actions/runs/50627201201) failed with
-`WinError 10054` while fetching the SDK. Add a small, bounded number of attempts, each starting
-from an empty file, and test a reset in the middle of a download. A digest mismatch stays fatal
-and is not retried.

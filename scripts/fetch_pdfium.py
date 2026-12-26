@@ -65,6 +65,7 @@ A digest cannot tell you the new build still behaves.
 
 import argparse
 import hashlib
+import http.client
 import os
 import platform
 import re
@@ -74,8 +75,9 @@ import sys
 import tarfile
 import tempfile
 import urllib.error
-import urllib.request
 from pathlib import Path
+
+from fetch_file import fetch
 
 # The pinned source-built release. Re-run BUILD.md's compatibility probes on a bump;
 # historical Phase 0 measurements describe their original build, not this one.
@@ -207,18 +209,14 @@ def inherits_permissions(dest: Path) -> bool:
 
 
 def download(url: str, target: Path) -> str:
-    """Fetches `url` to `target`, returning its sha256. Streams; nothing buffers."""
-    digest = hashlib.sha256()
+    """Fetches `url` to `target`, returning its sha256."""
     try:
-        with urllib.request.urlopen(url, timeout=120) as response, target.open("wb") as out:
-            while chunk := response.read(1 << 20):
-                digest.update(chunk)
-                out.write(chunk)
+        fetch(url, target)
     except urllib.error.HTTPError as exc:
         sys.exit(f"[FAIL] {exc.code} fetching {url}")
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (OSError, http.client.HTTPException) as exc:
         sys.exit(f"[FAIL] could not fetch {url}: {exc}")
-    return digest.hexdigest()
+    return file_digest(target)
 
 
 def safe_extract(archive: Path, into: Path) -> None:

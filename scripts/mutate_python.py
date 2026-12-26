@@ -862,6 +862,17 @@ MUTATIONS = [
         red=True,
         says="test_a_pass_on_the_second_start_is_reported_as_a_first_launch_miss",
     ),
+    Mutation(
+        # One attempt is what a reset connection broke in the Windows engine
+        # build of 2026-12-20.
+        "pdfiumbuild: an interrupted download is not asked for again",
+        "pdfiumbuild",
+        "scripts/fetch_file.py",
+        "ATTEMPTS = 3",
+        "ATTEMPTS = 1",
+        red=True,
+        says="test_a_reset_in_the_middle_starts_again_from_an_empty_file",
+    ),
     # --- the ruff gate ---------------------------------------------------------
     # One row for each half, lint and format, since a run that stopped after
     # the first would keep the gate green for the second. Then the two things

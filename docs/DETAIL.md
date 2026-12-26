@@ -479,6 +479,10 @@ rather than the account.** `docs/RATIONALE.md` has the full version of every one
 - `diskrequests` — the line the `disk-change` window phase writes to ask for the open file
   to be changed, held equal between the page (`diskchangecheck.ts`) and the script that
   answers it (`tabs_check.py`).
+- `pdfiumbuild` — the controls of the PDFium build's safeguards (`test_pdfium_build.py`) and of
+  the download shared by `build_pdfium.py`, `fetch_pdfium.py` and `fetch_tessdata.py`
+  (`fetch_file.py`). It compiles nothing and stays off the network. `pdfium.yml` runs the same
+  file before a build.
 - `docs` — a doc comment must be followed by code. Two `/** */` blocks in a row bind only the
   second, silently; the first scan found 31 orphans across twelve files. Since 2026-08-28 it
   also has a **Rust** arm, for the mirror failure: two `///` runs with no blank line between

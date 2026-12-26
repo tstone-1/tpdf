@@ -34,9 +34,9 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import urllib.request
 from pathlib import Path
 
+from fetch_file import fetch
 from pdfium_verify import verify
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -93,8 +93,7 @@ def checkout(url, revision, path):
 
 
 def download(url, expected, dest):
-    with urllib.request.urlopen(url, timeout=120) as response, dest.open("wb") as out:
-        shutil.copyfileobj(response, out)
+    fetch(url, dest)
     if digest(dest) != expected:
         raise ValueError(f"Downloaded digest mismatch: {dest.name}")
 
@@ -512,6 +511,7 @@ def build(work, output, install_sdk, install_linux_deps=False, linux_arm64_pytho
                 "LICENSE",
                 ".github/workflows/pdfium.yml",
                 "scripts/build_pdfium.py",
+                "scripts/fetch_file.py",
                 "scripts/pdfium_build.json",
                 "scripts/pdfium_verify.py",
                 "scripts/pdfium_rtl_check.py",
