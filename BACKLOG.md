@@ -18,3 +18,12 @@ through 100, 125, 150 and 175 %. Left:
 
 - Drag the window between two monitors of different scale, on Windows and on macOS: the page
   turns sharp by itself, and the zoom and the place stay.
+
+## zbus 6 for the Linux second launch, open since 2026-12-27
+
+`.cargo/audit.toml` accepts RUSTSEC-2026-0724, a denial of service in `zbus` 5, with the
+reasons. Left:
+
+- Update `tauri-plugin-single-instance` once a release uses `zbus` 6.9 or later
+  (tauri-apps/plugins-workspace#3759), and take the entry out, with those for `zvariant`,
+  `zbus_names` and `zvariant_derive`. Look at the pull request at each release.
