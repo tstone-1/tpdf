@@ -24,6 +24,10 @@ have the binary.)
 - The page is drawn again at the right resolution when the screen's scale factor changes,
   for example when the window moves to a monitor with another scale. It stayed soft until
   the document was opened again.
+- The check for text the pages do not show, `tpdf hidden` and its list in the window, keeps
+  a passage whole at a comma or other small punctuation. Since 26.11.15 an address could be
+  listed in two parts, and a single digit before the comma was left out: `4,250.00` under a
+  black box was listed as `250.00`.
 
 ## [26.12.7] - 2026-12-26
 

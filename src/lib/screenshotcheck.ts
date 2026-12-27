@@ -150,15 +150,19 @@ export async function screenshotCheck(
   await quiet();
   host.viewer()!.setFit("width");
   host.run("file.findHiddenText");
+  // A row is the page above the words; the words are its last part.
   const passages = () =>
-    document.querySelectorAll('[aria-label="Text the pages do not show"] button').length;
-  if (!(await settle(() => passages() > 0, SETTLE_MS))) {
+    [...document.querySelectorAll('[aria-label="Text the pages do not show"] button')].map(
+      (row) => row.lastElementChild?.textContent ?? "",
+    );
+  if (!(await settle(() => passages().length > 0, SETTLE_MS))) {
     throw new Error("the check for text the pages do not show listed nothing");
   }
   report.check(
     "the sample letter's four covered passages are listed",
-    passages() === 4,
-    String(passages()),
+    passages().sort().join("|") ===
+      "12 Sample Street, Example Town|4,250.00|EX00 0000 0000 0000 0000 00|Jane Example",
+    passages().join(" | "),
   );
   await shot("hidden", 2600);
 

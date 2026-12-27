@@ -41,7 +41,8 @@
 //! One family defeats the strips: glyphs that fill their box **and touch their
 //! neighbours**, which is what a row of underscores or a dotted leader is. They
 //! are in [`fills_its_box`] and are never judged; inside a hidden run they are
-//! carried along as part of its words.
+//! carried along as part of its words, as is a comma or any other mark too small
+//! to judge.
 //!
 //! ## What this cannot see, stated so that nobody reads silence as "clean"
 //!
@@ -187,10 +188,10 @@ pub fn judge(text: &PageText, pixels: &[u8], width: usize, height: usize, scale:
             }
             Verdict::Unjudged => {
                 out.unjudged += 1;
-                if fills_its_box(ch) {
-                    run.push(ch, None, false);
-                } else {
+                if carries_words(ch) {
                     run.close(&mut out);
+                } else {
+                    run.push(ch, None, false);
                 }
             }
             Verdict::Blank => run.push(ch, None, false),
@@ -208,6 +209,17 @@ fn paints_nothing(ch: char) -> bool {
             ch,
             '\u{ad}' | '\u{200b}'..='\u{200f}' | '\u{2060}'..='\u{2064}' | '\u{feff}' | '\u{fffe}' | '\u{ffff}'
         )
+}
+
+/// A character that ends a hidden run when it cannot be judged: a letter or a
+/// digit, or one the text does not name, might be a word the page shows.
+///
+/// Punctuation is carried along inside the run instead. A comma in body text is
+/// about two pixels wide at 144 DPI and is never judged, and ending the run
+/// there reported `4,250.00` under one cover as `250.00`: the `4` was left alone
+/// and one character is not a finding.
+fn carries_words(ch: char) -> bool {
+    ch.is_alphanumeric() || ch == '\u{fffd}'
 }
 
 /// A glyph that is a solid bar or dot in most faces, and that producers set in
@@ -553,6 +565,23 @@ mod tests {
         let judged = judge(&text, &paper(W, H), W, H, 1.0);
         assert_eq!(found(&judged), ["AB", "CD"]);
         assert_eq!(judged.unjudged, 1);
+    }
+
+    #[test]
+    fn a_mark_too_small_to_judge_stays_in_the_hidden_passage() {
+        for (words, whole) in [("4,25", true), ("4\u{fffd}25", false)] {
+            let mut text = line(words, 10.0, 20.0, 9.0, 12.0, 2.0);
+            // The second character's box is a comma's: two pixels by five, and
+            // starting low enough to drop below the digits.
+            text.boxes[5] += 9.0;
+            text.boxes[6] = text.boxes[4] + 2.0;
+            text.boxes[7] = text.boxes[5] + 5.0;
+            let judged = judge(&text, &paper(W, H), W, H, 1.0);
+            let expected = if whole { words } else { "25" };
+            assert_eq!(found(&judged), [expected]);
+            // Carried along, not judged; a digit left alone is not judged either.
+            assert_eq!(judged.unjudged, if whole { 1 } else { 2 });
+        }
     }
 
     /// A glyph that is a solid block is visible: its box is one colour and the

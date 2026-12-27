@@ -32,15 +32,10 @@ through 100, 125, 150 and 175 %. Left:
 - Drag the window between two monitors of different scale, on Windows and on macOS: the page
   turns sharp by itself, and the zoom and the place stay.
 
-## The screenshots check reports five covered passages on Windows, seen 2026-12-26
+## The screenshots script on Windows is only as sharp as the monitor
 
-On Windows 11 the screenshots check printed
-`[FAIL] the sample letter's four covered passages are listed 5` in three runs of a checks build,
-at scale factor 1 and 2, so `scripts/screenshots.py` probably exits 1 there. The cause was not
-looked for: either the sample letter has five passages on Windows, or the check counts one
-twice. Left:
+`scripts/screenshots.py` copies the screen on Windows. A capture over the debugging port
+(`Page.captureScreenshot` with a device scale factor) gave 2656 px wide pictures without a
+visible window (2026-12-26). The script also overwrites `testdata/demo.pdf`. Left:
 
-- Run `scripts/screenshots.py` on Windows with `--out` and read which five passages are listed.
-- The script copies the screen on Windows, so its pictures are only as sharp as the monitor.
-  A capture over the debugging port (`Page.captureScreenshot` with a device scale factor) gave
-  2656 px wide pictures without a visible window; it also overwrites `testdata/demo.pdf`.
+- Decide whether the Windows pictures need that capture; the README's are the macOS ones.

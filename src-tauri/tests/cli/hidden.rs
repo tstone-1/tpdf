@@ -295,6 +295,26 @@ pub(super) fn finds_what_the_page_does_not_show(report: &mut Report) {
         &format!("{code} {stderr}"),
     );
 
+    // The letter the landing page offers: four covers and the four texts under
+    // them, commas included, as `testdata/make_sample_pdf.py` writes them. By
+    // text and not by number: `250.00` for `4,250.00` is one passage as well.
+    let letter = Path::new(env!("CARGO_MANIFEST_DIR")).join("../site/sample-redacted.pdf");
+    let (code, json, stderr) = tool(&["hidden", &letter.display().to_string(), "--json"], &[]);
+    let mut found = listed(&json);
+    found.sort();
+    let expected = [
+        "12 Sample Street, Example Town",
+        "4,250.00",
+        "EX00 0000 0000 0000 0000 00",
+        "Jane Example",
+    ]
+    .map(|text| (1, text.to_string(), false));
+    report.check(
+        "hidden lists the sample letter's four covered passages whole",
+        code == 1 && found == expected,
+        &format!("{code} {stderr} {found:?}"),
+    );
+
     let (_, whole, _) = tool(&["hidden", &input, "--json"], &[]);
     let (_, plain, _) = tool(&["hidden", &input], &[]);
     window_path(report, &source, &whole, &plain);

@@ -2467,6 +2467,27 @@ ROWS += [
         'a_visible_character_divides_two_findings',
     ),
     Mutation(
+        'hidden: end a passage at a comma too small to judge',
+        'src/hidden.rs',
+        "    ch.is_alphanumeric() || ch == '\\u{fffd}'\n",
+        '    !fills_its_box(ch)\n',
+        'a_mark_too_small_to_judge_stays_in_the_hidden_passage',
+    ),
+    Mutation(
+        'hidden: carry a character without a name along',
+        'src/hidden.rs',
+        "    ch.is_alphanumeric() || ch == '\\u{fffd}'\n",
+        '    ch.is_alphanumeric()\n',
+        'a_mark_too_small_to_judge_stays_in_the_hidden_passage',
+    ),
+    Mutation(
+        'hidden: carry a digit too small to judge along',
+        'src/hidden.rs',
+        "    ch.is_alphanumeric() || ch == '\\u{fffd}'\n",
+        "    ch == '\\u{fffd}'\n",
+        'an_unjudged_digit_ends_a_hidden_passage',
+    ),
+    Mutation(
         "hidden: keep the spaces after a finding's last character",
         'src/hidden.rs',
         '                text: run.text[..run.solid].to_string(),',
