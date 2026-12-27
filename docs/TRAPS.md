@@ -785,6 +785,8 @@ hop through the index.
 - A mutant that failed to compile once was a busy machine, and `--resume` kept the verdict
 - A window check that copies to the clipboard fails when the window loses focus, and passes run alone
 - WebView2 can refuse a synthetic region copy even in the foreground
+- An emulated scale factor changes the ratio and tells the page nothing
+- Reading a canvas back changes how the next picture is drawn
 - `-o --force` failed once with Access is denied in the full suite, and passed three times alone
 - `check_linux.py` cannot run from a `git worktree`, and two runs of it share one ref and one clone
 - A browser window left covering the second Mac's screen made the open check hang on every tree
@@ -28169,3 +28171,30 @@ Verification uses the recovered objects to look for retained text. If recovery w
 or a normal in-use cross-reference entry has no parsed object, the scanner records a blind
 spot even when no words match. The regression test in `verify.rs` checks a repaired highlight,
 an unreadable annotation and a readable control separately.
+
+### An emulated scale factor changes the ratio and tells the page nothing
+
+`Emulation.setDeviceMetricsOverride` over WebView2's debugging port (Edge 159, 2026-12-27)
+changes `devicePixelRatio` and what `matchMedia(...).matches` answers. With the size in CSS
+pixels unchanged it mostly fired no `change` on the media query, no `resize`, and no
+`ResizeObserver` entry for `device-pixel-content-box`. With one CSS pixel more in width, every
+one of them fired. So a page that follows the scale factor correctly looked broken: 18 of the
+19 failures of the first `scale_check.py` came from this, and the reproduction the backlog
+entry of 2026-12-26 rested on was the same emulation.
+
+A real change, made on a monitor through `win_display_scale.py`, fired the media query and
+`resize` at each of eight steps, the first `resize` with the CSS size still the old one. Change
+the display's scale when the question is whether the page hears of it.
+
+### Reading a canvas back changes how the next picture is drawn
+
+`scale_check.py` compared canvases by the digest of `getImageData`. A tpdf that had followed a
+scale change and one started at that scale differed at the edges of letters and highlights,
+and only on the way up. The `drawImage` and `fillRect` calls of the two were identical to the
+last digit. The difference was the reading: after repeated `getImageData` calls Chromium moves
+a canvas from the GPU to software drawing, which smooths edges at fractional positions
+differently, and a fresh canvas had been read fewer times than an old one. With
+`--disable-accelerated-2d-canvas` all pictures are drawn one way and the digests are equal.
+
+When two pictures of one page differ at the edges only, compare the calls that drew them
+before looking for the defect in the application.

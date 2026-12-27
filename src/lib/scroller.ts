@@ -1291,6 +1291,25 @@ export class Scroller {
   }
 
   /**
+   * Follows the screen to another scale factor, keeping tier 1 and dropping
+   * tier 2, as {@link setZoom} does and for its reason: tiles are rendered in
+   * device pixels, placeholders at a fixed size.
+   *
+   * Pages are rounded to whole device pixels, so every page's height in CSS
+   * pixels can move by a fraction and the offsets below it add those up. The
+   * caller has to keep the reader's place, as it does for a zoom.
+   */
+  setDpr(dpr: number): void {
+    if (dpr === this.opts.dpr) return;
+    // Before the geometry moves, for the reason `setZoom` clears first.
+    this.clearTiles();
+    this.opts.dpr = dpr;
+    this.sizeSurface();
+    this.computeGeometry();
+    this.relayout();
+  }
+
+  /**
    * Rotates the view, dropping **both** tiers.
    *
    * Unlike a zoom step, which keeps tier 1 because a 150 px placeholder only
@@ -1402,15 +1421,20 @@ export class Scroller {
     this.host.style.width = `${viewport.width}px`;
     this.host.style.height = `${viewport.height}px`;
 
-    if (this.surface) {
-      this.surface.width = Math.round(viewport.width * this.opts.dpr);
-      this.surface.height = Math.round(viewport.height * this.opts.dpr);
-      this.surface.style.width = `${viewport.width}px`;
-      this.surface.style.height = `${viewport.height}px`;
-    }
+    this.sizeSurface();
     // One row at a time sizes each row's slot by the window.
     if (!this.spread.continuous) this.computeGeometry();
     this.relayout();
+  }
+
+  /** Gives the surface the viewport's size, in device pixels and on screen. */
+  private sizeSurface(): void {
+    if (!this.surface) return;
+    const { viewport, dpr } = this.opts;
+    this.surface.width = Math.round(viewport.width * dpr);
+    this.surface.height = Math.round(viewport.height * dpr);
+    this.surface.style.width = `${viewport.width}px`;
+    this.surface.style.height = `${viewport.height}px`;
   }
 
   /**

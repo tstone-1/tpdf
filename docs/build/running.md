@@ -2744,6 +2744,25 @@ second, and it is not a substitute for the run: it tests the predicate, not the 
 It is **not** a gate, for the same reason `viewer_check.py` is not — an accessibility read
 needs a real session, and on a headless runner it would not fail, it would hang.
 
+### Checking the page after a change of the screen's scale factor
+
+Windows only. `scripts/scale_check.py` changes the display scale of the main monitor under
+an open document and requires the page and the overlay to have the pixels of a tpdf started at
+that scale. **It resizes every open window for about a minute** and puts the scale back at the
+end, so run it in the desktop session of a machine nobody is working at. It needs a checks
+build, no other checks build running, and a monitor that offers at least 175 %:
+
+```
+uv run --with playwright scripts/scale_check.py <checks-binary> testdata/text-heavy.pdf --change-display-scale
+```
+
+33 of 33 on 2026-12-27 through 100, 125, 150 and 175 %. With the callback given to
+`watchScreenScale` in `viewer.ts` emptied, 14 fail and the controls pass.
+
+Not covered: a window dragged between two monitors, and macOS, where WKWebView has no
+debugging port. On macOS 27.3 a `WKWebView` holding `screenscale.ts`, with its factor overridden
+through 1, 2, 1.25, 1.5, 2 and 1, reported every change (2026-12-27).
+
 ### Checking that a lost web view closes the window
 
 Windows only. `scripts/webview_lost_check.py` starts tpdf with a WebView2 folder of its own,
@@ -2755,7 +2774,7 @@ running, which the single-instance plugin would hand the launch to:
 
 ```
 npm run build
-cargo build --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol --bin tpdf
+cargo build --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol,checks --bin tpdf
 python scripts/webview_lost_check.py src-tauri/target/debug/tpdf.exe
 ```
 

@@ -17,6 +17,14 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [26.12.8] - Unreleased
+
+### Fixed
+
+- The page is drawn again at the right resolution when the screen's scale factor changes,
+  for example when the window moves to a monitor with another scale. It stayed soft until
+  the document was opened again.
+
 ## [26.12.7] - 2026-12-26
 
 The Turkish interface and the editing and PDF reader improvements below are based on contributions by

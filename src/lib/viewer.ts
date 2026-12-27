@@ -214,6 +214,7 @@ import { ClickCounter } from "./clicks";
 import { TextClicks, type EditTarget } from "./doubleclickedit";
 import { leastSide } from "./fieldnames";
 import { inkBounds, rowContent, type InkBox, type RowContent } from "./inkbounds";
+import { screenScale, watchScreenScale } from "./screenscale";
 import { clampZoom, fitZoom, nextStop, type FitMode, type Fitted } from "./zoom";
 
 /** What the viewer says to the reader through `onError` and thrown errors. */
@@ -1943,6 +1944,8 @@ export class Viewer {
 
   private lastStatus = "";
   private readonly observer: ResizeObserver;
+  /** Stops following the screen's scale factor. */
+  private readonly unwatchScale: () => void;
   /**
    * The surface's size as it was last measured, or `null` before it ever has
    * been. See {@link viewportSize} for why this is held rather than read.
@@ -2036,7 +2039,7 @@ export class Viewer {
       // cost. It was written as the escalation path and is the default.
       layout: "viewport",
       tilePx: opts.tilePx ?? 1024,
-      dpr: window.devicePixelRatio || 1,
+      dpr: screenScale(),
       viewport: this.viewportSize(),
       prefetchScreens: 1,
       cacheTiles: 48,
@@ -2644,6 +2647,7 @@ export class Viewer {
 
     this.observer = new ResizeObserver(() => this.onResize());
     this.observer.observe(root);
+    this.unwatchScale = watchScreenScale((scale) => this.onScreenScale(scale));
 
     this.wake();
   }
@@ -2671,6 +2675,7 @@ export class Viewer {
     this.a11y.destroy();
     this.searcher.cancel();
     this.observer.disconnect();
+    this.unwatchScale();
     forgetPageSurface(this.root);
     this.root.removeEventListener("wheel", this.onWheel);
     this.root.removeEventListener("keydown", this.onKeyDown);
@@ -3386,6 +3391,30 @@ export class Viewer {
     const next = clampZoom(zoom);
     if (next === this.zoom) return;
 
+    this.keepCentre(() => {
+      this.zoom = next;
+      // `settle` is set by the two zooms that arrive as a stream of events rather
+      // than as one: a trackpad pinch, which is a wheel event per frame, and a
+      // window drag, which is a resize per frame. The zoom itself is applied at
+      // once --- the geometry and the stretched placeholder follow the gesture ---
+      // and only the sharp tiles wait, because rendering a screenful of them at a
+      // scale the reader has already left is work nobody ever sees. See
+      // `Scroller.quieten`.
+      this.scroller.setZoom(next, settle ? ZOOM_SETTLE_MS : 0);
+    });
+  }
+
+  /**
+   * Draws the page again for another screen scale factor: the window moved to
+   * another monitor, or the system's setting changed. Zoom and place stay.
+   */
+  private onScreenScale(scale: number): void {
+    this.keepCentre(() => this.scroller.setDpr(scale));
+    this.sizeOverlay();
+  }
+
+  /** Runs `relay`, which moves the pages, and puts what was mid-window back there. */
+  private keepCentre(relay: () => void): void {
     const half = this.viewportSize().height / 2;
     const row = this.currentPage();
     const offset = this.scrollTop + half - this.scroller.pageTopOf(row);
@@ -3393,20 +3422,12 @@ export class Viewer {
     const rowHeight = this.scroller.pagePitchOf(row) - PAGE_GAP;
     const inGap = continuous && offset >= rowHeight;
     const inRow = offset / this.zoom;
-    this.zoom = next;
-    // `settle` is set by the two zooms that arrive as a stream of events rather
-    // than as one: a trackpad pinch, which is a wheel event per frame, and a
-    // window drag, which is a resize per frame. The zoom itself is applied at
-    // once --- the geometry and the stretched placeholder follow the gesture ---
-    // and only the sharp tiles wait, because rendering a screenful of them at a
-    // scale the reader has already left is work nobody ever sees. See
-    // `Scroller.quieten`.
-    this.scroller.setZoom(next, settle ? ZOOM_SETTLE_MS : 0);
+    relay();
     const top = this.scroller.pageTopOf(row);
     // The gap below each row stays the same size in CSS pixels at every zoom.
     const scaled = inGap
       ? this.scroller.pagePitchOf(row) - PAGE_GAP + (offset - rowHeight)
-      : inRow * next;
+      : inRow * this.zoom;
     const target = top + scaled - half;
     this.scrollTop = continuous
       ? Math.max(0, Math.min(target, this.scroller.maxScroll))

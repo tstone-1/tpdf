@@ -23,17 +23,14 @@ too, each time with the desktop in use, and VoiceOver was not run
   and each finding and each recovery action is read once. `src/lib/redactreview.test.ts`
   checks the text only.
 
-## The page stays soft after the scale factor of the screen changes, seen 2026-12-26
+## The page after a move between two monitors of different scale, open since 26.12.8
 
-The viewer reads the scale factor once, when a document opens (`src/lib/viewer.ts`,
-`dpr: window.devicePixelRatio || 1`), and nothing was found that reads it again. With an open
-document, a change of the factor from 1 to 2 over the WebView2 debugging port left the page
-drawn at factor 1 and stretched, while the toolbar was sharp. Seen on Windows 11 with a checks
-build. Not tested: moving the window to a monitor with another scale, and macOS. Left:
+The viewer follows the scale factor since 26.12.8 (`src/lib/screenscale.ts`), and
+`scripts/scale_check.py` holds the pixels on Windows while the scale of the one monitor changes
+through 100, 125, 150 and 175 %. Left:
 
-- Reproduce it with two monitors of different scale, on Windows and on macOS.
-- If it holds, draw the page again when the factor changes (a `matchMedia` listener on
-  `resolution`), with a window check that changes the factor and measures the tile size.
+- Drag the window between two monitors of different scale, on Windows and on macOS: the page
+  turns sharp by itself, and the zoom and the place stay.
 
 ## The screenshots check reports five covered passages on Windows, seen 2026-12-26
 

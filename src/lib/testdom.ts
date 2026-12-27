@@ -245,6 +245,13 @@ export interface FakeDom {
   runFrames(): void;
   /** Forgets the frame counters, so an assertion can be scoped to what follows. */
   reset(): void;
+  /**
+   * Moves the window to a screen with another scale factor. As in a browser, a
+   * media query hears of it only when its own answer changes.
+   */
+  setScreenScale(scale: number): void;
+  /** Listeners now registered on a `resolution` query. */
+  scaleListeners(): number;
   /** Puts back whatever globals were there before. */
   restore(): void;
 }
@@ -293,17 +300,31 @@ export function installFakeDom(width = 900, height = 700): FakeDom {
     documentElement: new FakeElement("html"),
   };
 
+  /** Every `resolution` query made: its answer now and when last told, and its listeners. */
+  const queries: { holds(): boolean; told: boolean; listeners: Set<() => void> }[] = [];
+
   const window = {
     devicePixelRatio: 1,
     // A menu placed near an edge flips rather than overflowing, and without
     // these it would read the window as zero-sized and flip every time.
     innerWidth: width,
     innerHeight: height,
-    matchMedia: () => ({
-      matches: false,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    }),
+    matchMedia: (text: string) => {
+      const [low, high] = [/min-resolution: ([\d.]+)dppx/, /max-resolution: ([\d.]+)dppx/].map(
+        (bound) => Number(bound.exec(text)?.[1] ?? NaN),
+      );
+      // Any other query, such as the colour scheme's, compares with NaN: no match.
+      const holds = (): boolean =>
+        window.devicePixelRatio >= low! && window.devicePixelRatio <= high!;
+      const query = { holds, told: holds(), listeners: new Set<() => void>() };
+      if (text.includes("resolution")) queries.push(query);
+      return {
+        matches: query.told,
+        addEventListener: (_type: string, listener: () => void) => query.listeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) =>
+          query.listeners.delete(listener),
+      };
+    },
     addEventListener: () => {},
     removeEventListener: () => {},
   };
@@ -342,6 +363,16 @@ export function installFakeDom(width = 900, height = 700): FakeDom {
     reset: () => {
       scheduled = 0;
     },
+    setScreenScale: (scale) => {
+      window.devicePixelRatio = scale;
+      globals.devicePixelRatio = scale;
+      for (const query of [...queries]) {
+        if (query.holds() === query.told) continue;
+        query.told = !query.told;
+        for (const listener of [...query.listeners]) listener();
+      }
+    },
+    scaleListeners: () => queries.reduce((sum, query) => sum + query.listeners.size, 0),
     restore: () => {
       for (const [name, value] of previous) {
         if (value === undefined) delete globals[name];

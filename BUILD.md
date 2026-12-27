@@ -833,6 +833,7 @@ Each probe, bench and window check has a section in
 - Checking the recent documents the shell is told about
 - Checking that a Save reaches the disk
 - Checking the menu bar
+- Checking the page after a change of the screen's scale factor
 - Checking that a lost web view closes the window
 - The command-line tool
 - The exit code of a spike run
