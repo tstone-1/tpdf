@@ -21,6 +21,10 @@ permission, or `screencapture` writes a picture of the desktop with no window
 in it --- which is why the size of every picture is checked against the
 window's. On Windows it has to run in the desktop session: over ssh there is no
 desktop to copy, so start it from a console there or a `/IT` scheduled task.
+The copy is as sharp as the monitor, which does not matter for the README: its
+pictures are the macOS ones. Sharper ones would need `Page.captureScreenshot`
+over the debugging port with a device scale factor, which gave pictures 2656 px
+wide without a visible window (2026-12-26).
 
 What it shows comes from three documents, all generated: `testdata/demo.pdf`,
 written here by `testdata/make_demo_pdf.py`; `testdata/incr-two-signers.pdf`

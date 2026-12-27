@@ -87,6 +87,8 @@ FIXTURES: list[tuple[str, list[str]]] = [
     ("testdata/outline-simple.pdf", ["testdata/make_outline_pdf.py", "testdata"]),
     ("testdata/outline-labels.pdf", ["testdata/make_outline_pdf.py", "testdata"]),
     ("testdata/outline-hostile.pdf", ["testdata/make_outline_pdf.py", "testdata"]),
+    # What the screen-reader walks redact to get a report that is not verified.
+    ("testdata/redact-pages.pdf", ["testdata/make_redact_pages_pdf.py"]),
     ("testdata/tagged.pdf", ["testdata/make_tagged_pdf.py", "testdata"]),
     ("testdata/rotated.pdf", ["testdata/make_rotated_pdf.py", "testdata"]),
     ("testdata/comments.pdf", ["testdata/make_comments_pdf.py", "testdata"]),

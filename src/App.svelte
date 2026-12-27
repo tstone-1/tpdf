@@ -836,7 +836,7 @@
     resultTone,
     type MessageTone,
   } from "./lib/messagelines";
-  import { whenHeard, windowClock } from "./lib/livetext";
+  import { SAID_MS, whenHeard, windowClock } from "./lib/livetext";
   import { releaseOrphans } from "./lib/orphans";
   import type { DocumentInfo, PageSize, PrintSettings } from "./lib/ipc";
   import { call } from "./lib/ipc";
@@ -1151,16 +1151,26 @@
   /** The message bar's lines (`messagelines.ts`), the reasons of a redaction among them. */
   const errorLines = $derived(error === null ? [] : messageLines(plainly(error)));
   // What the two regions hold, written when VoiceOver will hear it: a report
-  // made as the save sheet closes was dropped (`livetext.ts`).
+  // made as the save sheet closes was dropped. Emptied once it was heard, because
+  // the bar shows the same text to a reader who moves through the window
+  // (`livetext.ts`).
   const focusClock = windowClock();
   let heardAlert = $state("");
   let heardStatus = $state("");
-  const sayAlert = whenHeard((text) => {
-    heardAlert = text;
-  }, focusClock);
-  const sayStatus = whenHeard((text) => {
-    heardStatus = text;
-  }, focusClock);
+  const sayAlert = whenHeard(
+    (text) => {
+      heardAlert = text;
+    },
+    focusClock,
+    SAID_MS,
+  );
+  const sayStatus = whenHeard(
+    (text) => {
+      heardStatus = text;
+    },
+    focusClock,
+    SAID_MS,
+  );
   $effect(() => {
     sayAlert(heard.alert);
     sayStatus(heard.status);
@@ -9132,6 +9142,7 @@
         class:on={status?.search.options.matchCase}
         aria-pressed={status?.search.options.matchCase ?? false}
         title={TEXT().matchCase(label("find.matchCase"))}
+        aria-label={TEXT().matchCase(label("find.matchCase"))}
         onclick={() => toggleSearchOptionFromToolbar("matchCase")}
       >
         Aa
@@ -9141,6 +9152,7 @@
         class:on={status?.search.options.wholeWord}
         aria-pressed={status?.search.options.wholeWord ?? false}
         title={TEXT().wholeWords(label("find.wholeWord"))}
+        aria-label={TEXT().wholeWords(label("find.wholeWord"))}
         onclick={() => toggleSearchOptionFromToolbar("wholeWord")}
       >
         |ab|
@@ -9150,6 +9162,7 @@
         class:on={status?.search.options.regex}
         aria-pressed={status?.search.options.regex ?? false}
         title={TEXT().regex(label("find.regex"))}
+        aria-label={TEXT().regex(label("find.regex"))}
         onclick={() => toggleSearchOptionFromToolbar("regex")}
       >
         .*
@@ -9160,6 +9173,7 @@
         aria-pressed={status?.search.scoped ?? false}
         disabled={!status?.search.scoped && (status?.selected ?? 0) === 0}
         title={TEXT().searchSelection(label("find.inSelection"))}
+        aria-label={TEXT().searchSelection(label("find.inSelection"))}
         onclick={() => {
           toggleSearchScope();
           findField?.focus();

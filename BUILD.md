@@ -1439,8 +1439,11 @@ starts at 0 and increments within the month.
    through the palette and reads NVDA's speech log: the page named with its printed number,
    the question, the preview as a range is typed, a page turned from the field, nothing
    left over after Escape, the answer to a printed number typed as `ii`, and the report of an
-   extraction saved through the dialog. Before it existed every release record said *Not heard*, and 26.11.8
-   shipped three things NVDA did not say; run against that release it fails 7 of its 11 checks.
+   extraction saved through the dialog. It then redacts `redact-pages.pdf`, whose report
+   comes back not verified, and holds that each finding is announced once and met once more, with
+   each button, by a reader going down through the window. `--only report` runs that part
+   alone. Before it existed every release record said *Not heard*, and 26.11.8
+   shipped three things NVDA did not say; run against that release it failed 7 of the 11 checks it had then.
 
    **And with another program's WebView2 settings** (2026-12-16), on the same machine:
 
@@ -1464,7 +1467,7 @@ starts at 0 and increments within the month.
    `scripts/voiceover_check.py` reads VoiceOver's last phrase through AppleScript, which that
    Mac allows once *Allow VoiceOver to be controlled with AppleScript* is ticked in VoiceOver
    Utility. It found three things NVDA heard and VoiceOver did not; against the 26.11.8 build
-   it fails 7 of its 11 checks.
+   it failed 7 of the 11 checks it had then.
 6. <a id="release-step-6"></a>**Re-check `docs/THREAT-MODEL.md` against the code**, and correct the document before
    trusting anything else in this list — §3's boundary table, §5's sandbox policy and
    §6's macOS column especially. Every present-tense sentence there claims something is

@@ -13,6 +13,11 @@
  * rest of that. Only the latest text is kept: a region holds one message, and
  * a superseded one is not news. Clearing waits the same way, so an old text
  * is never cleared after a newer one was written.
+ *
+ * A region whose text is also on screen is emptied {@link SAID_MS} after it was
+ * written. The region stays in the page for a reader who moves through it, so
+ * until 26.12.8 the whole report of a redaction was met twice there: once in
+ * the hidden region, once in the message bar.
  */
 
 /** How long after the window gets the focus back a text is held. */
@@ -25,6 +30,13 @@ export const SETTLE_MS = 400;
  * 3 s, and a page announcement held for {@link SETTLE_MS} was lost under it.
  */
 export const OPENING_MS = 5000;
+
+/**
+ * How long a region keeps a text that the page also shows. The screen reader
+ * takes the text when the region changes, so emptying it does not cut the
+ * speech short; `nvda_check.py` and `voiceover_check.py` hear the whole report.
+ */
+export const SAID_MS = 3000;
 
 /** What the writer needs to know of the window, so a test can be the window. */
 export interface FocusClock {
@@ -63,9 +75,15 @@ export type Heard = ((text: string) => void) & {
 /**
  * `write`, held back as the header says: until {@link OPENING_MS} after the
  * page started, and {@link SETTLE_MS} after each time the window gets the
- * focus, whichever ends later.
+ * focus, whichever ends later. With `emptyAfter`, the region is emptied that
+ * many milliseconds after a text was written, unless a newer one was.
  */
-export function whenHeard(write: (text: string) => void, clock: FocusClock = windowClock()): Heard {
+export function whenHeard(
+  write: (text: string) => void,
+  clock: FocusClock = windowClock(),
+  emptyAfter?: number,
+): Heard {
+  let writes = 0;
   let focusedAt = -Infinity;
   let pending: string | null = null;
   let waiting = false;
@@ -79,8 +97,14 @@ export function whenHeard(write: (text: string) => void, clock: FocusClock = win
       clock.later(flush, rest);
       return;
     }
-    write(pending);
+    const text = pending;
     pending = null;
+    write(text);
+    const mine = ++writes;
+    if (emptyAfter === undefined || text === "") return;
+    clock.later(() => {
+      if (!stopped && mine === writes) write("");
+    }, emptyAfter);
   };
   const unlisten = clock.onFocus(() => {
     focusedAt = clock.now();

@@ -28,6 +28,10 @@ have the binary.)
   a passage whole at a comma or other small punctuation. Since 26.11.15 an address could be
   listed in two parts, and a single digit before the comma was left out: `4,250.00` under a
   black box was listed as `250.00`.
+- Someone going through the window with a screen reader meets a message once. It was there
+  a second time in a hidden region, so the report of a redaction was read twice.
+- A screen reader names the switches of the find bar, for example *Match case*. It read
+  their signs, such as `Aa` and `|ab|`.
 
 ## [26.12.7] - 2026-12-26
 

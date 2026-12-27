@@ -21,6 +21,10 @@ WHAT IT DOES. The walk of `nvda_check.py`, with its expected sentences:
   cancel        nothing naming *Extract* after the palette is left
   printed typed "Printed as ii: type 2"                       (typed `ii`)
   extracted     "Wrote 2 pages to extracted.pdf."             (`3-4`, saved)
+  report        a redaction that is not verified: the verdict, each group and
+                each finding, once each as it is announced
+  read through  the same, and each button of the message, once each as the
+                VoiceOver cursor goes through the window from its first item
 
 VoiceOver keeps no log, so its AppleScript `content of last phrase` is read
 five times a second, and each change is an utterance at the time it was read.
@@ -56,7 +60,16 @@ import time
 from pathlib import Path
 
 from mac_check_app import MacCheckApp
-from nvda_check import Step, judge
+from nvda_check import (
+    FIND_SWITCHES,
+    REDACTED,
+    REPORT,
+    REPORT_ACTIONS,
+    REPORT_PDF,
+    REPORT_WORD,
+    Step,
+    judge,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_APP = ROOT / "src-tauri/target/release/bundle/macos/tpdf Checks.app"
@@ -152,7 +165,99 @@ def running(name: str) -> bool:
     return subprocess.run(["pgrep", "-x", name], capture_output=True, check=False).returncode == 0
 
 
-def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> tuple[list[Step], float]:
+def choose_in_sheet(path: Path) -> None:
+    """Fills the save sheet that is opening with `path`; Enter then saves."""
+    # Waited for: Cmd-Shift-G pressed before the sheet is there is tpdf's own
+    # Find previous, and the walk would go on with nothing saved.
+    for _ in range(20):
+        time.sleep(0.5)
+        if (
+            osa(
+                'tell application "System Events" to tell process "tpdf" '
+                "to get exists sheet 1 of window 1"
+            )
+            == "true"
+        ):
+            break
+    else:
+        raise Lost("Enter opened no save sheet")
+    time.sleep(1)
+    # The sheet's Go to Folder takes a full path, file name included.
+    keystroke("g", " using {command down, shift down}")
+    time.sleep(2)
+    keystroke(str(path))
+    time.sleep(1)
+    key(ENTER)
+    time.sleep(2)
+
+
+def run_command(app: MacCheckApp, words: str) -> None:
+    """Runs the command the palette puts first for `words`."""
+    ensure_front(app)
+    keystroke("k", " using command down")
+    time.sleep(1.5)
+    keystroke(words)
+    time.sleep(1.5)
+    ensure_front(app)
+    key(ENTER)
+
+
+def cursor(move: str) -> str:
+    """Moves VoiceOver's cursor, and what it is on then."""
+    return osa(
+        "with timeout of 5 seconds",
+        'tell application "VoiceOver"',
+        f"tell vo cursor to move {move}",
+        "delay 0.15",
+        "return text under cursor of vo cursor",
+        "end tell",
+        "end timeout",
+        timeout=10,
+    )
+
+
+def report_walk(
+    app: MacCheckApp, scratch: Path, steps: list[Step]
+) -> tuple[float, list[tuple[float, str]]]:
+    """`nvda_check.report_walk` here: the end time, and what the cursor met reading through."""
+    pdf = scratch / f"report-{os.getpid()}-{int(time.time())}.pdf"
+    shutil.copyfile(REPORT_PDF, pdf)
+    steps.append(Step("open report", time.time(), expect=["Page 1 of 2"]))
+    app.start(pdf)
+    time.sleep(10)
+    if front() != str(app.pid):
+        app.activate()
+        time.sleep(3)
+    ensure_front(app)
+    steps.append(Step("mark", time.time()))
+    keystroke("f", " using command down")
+    time.sleep(1.5)
+    keystroke(REPORT_WORD)
+    time.sleep(3)
+    run_command(app, "redact every search result")
+    time.sleep(3)
+    run_command(app, "redact and save as")
+    choose_in_sheet(scratch / REDACTED)
+    steps.append(Step("report", time.time(), once=REPORT))
+    key(ENTER)
+    # The report is about a minute of speech; the phrase is there as it begins.
+    time.sleep(12)
+    ensure_front(app)
+    through = Step("read through", time.time(), once=FIND_SWITCHES + REPORT + REPORT_ACTIONS)
+    steps.append(through)
+    met: list[tuple[float, str]] = []
+    before = cursor("to first item")
+    met.append((time.time(), before))
+    for _ in range(120):
+        now = cursor("right")
+        if now == before:
+            break
+        met.append((time.time(), now))
+        before = now
+    return time.time(), met
+
+
+def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> list[Step]:
     steps: list[Step] = []
     steps.append(Step("open", time.time(), expect=["Page 1 of 8, printed as i"]))
     app.start(pdf)
@@ -222,34 +327,12 @@ def walk(app: MacCheckApp, pdf: Path, scratch: Path) -> tuple[list[Step], float]
     time.sleep(2)
     steps.append(Step("save dialog", time.time()))
     key(ENTER)
-    # Waited for: Cmd-Shift-G pressed before the sheet is there is tpdf's own
-    # Find previous, and the walk would go on with nothing saved.
-    for _ in range(20):
-        time.sleep(0.5)
-        if (
-            osa(
-                'tell application "System Events" to tell process "tpdf" '
-                "to get exists sheet 1 of window 1"
-            )
-            == "true"
-        ):
-            break
-    else:
-        raise Lost("Enter on 3-4 opened no save sheet")
-    time.sleep(1)
-    # The sheet's Go to Folder takes a full path, file name included.
-    keystroke("g", " using {command down, shift down}")
-    time.sleep(2)
-    keystroke(str(scratch / EXTRACTED))
-    time.sleep(1)
-    key(ENTER)
-    time.sleep(2)
+    choose_in_sheet(scratch / EXTRACTED)
     steps.append(Step("extracted", time.time(), expect=[f"Wrote 2 pages to {EXTRACTED}."]))
     key(ENTER)
     time.sleep(6)
     ensure_front(app)
-    end = time.time()
-    return steps, end
+    return steps
 
 
 def main() -> int:
@@ -276,7 +359,11 @@ def main() -> int:
     app = args.app.resolve()
     while app.suffix != ".app" and app != app.parent:
         app = app.parent
-    for path, what in ((app, "the tpdf app"), (args.pdf, "the fixture")):
+    for path, what in (
+        (app, "the tpdf app"),
+        (args.pdf, "the fixture"),
+        (REPORT_PDF, "the report's fixture"),
+    ):
         if not path.exists():
             print(f"[FAIL] {what} is not at {path}")
             return 2
@@ -308,8 +395,13 @@ def main() -> int:
             return 2
         owned = MacCheckApp(app)
         listener.start()
+        met: list[tuple[float, str]] = []
         try:
-            steps, end = walk(owned, pdf, scratch)
+            steps = walk(owned, pdf, scratch)
+            steps.append(Step("closing", time.time()))
+            owned.quit()
+            owned = MacCheckApp(app)
+            end, met = report_walk(owned, scratch, steps)
         except Lost as lost:
             print(f"[FAIL] the walk stopped: {lost}")
             return 2
@@ -317,7 +409,8 @@ def main() -> int:
             listener.stopping.set()
             listener.join(timeout=10)
             owned.quit()
-        said = listener.said
+        # The last step is what the cursor met; the phrases beside it repeat that.
+        said = [(at, text) for at, text in listener.said if at < steps[-1].at] + met
         if args.keep:
             args.keep.mkdir(parents=True, exist_ok=True)
             (args.keep / "voiceover.txt").write_text(
@@ -331,13 +424,15 @@ def main() -> int:
             failures.append("the document changed on disk, and the walk only extracts from it")
         if not (scratch / EXTRACTED).is_file():
             failures.append(f"extracted: no {EXTRACTED} was written")
+        if not (scratch / REDACTED).is_file():
+            failures.append(f"report: no {REDACTED} was written")
         print(
             f"[..]   {len(said)} phrases"
             + (f", kept in {args.keep / 'voiceover.txt'}" if args.keep else "")
         )
         for failure in failures:
             print(f"[FAIL] {failure}")
-        checks = sum(len(step.expect) + len(step.forbid) for step in steps) + 2
+        checks = sum(len(step.expect) + len(step.forbid) + len(step.once) for step in steps) + 3
         if failures:
             print(f"[FAIL] {len(failures)} of {checks} checks failed")
             return 1

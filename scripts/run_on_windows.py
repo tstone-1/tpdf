@@ -397,8 +397,8 @@ $shown | Set-Content "$run\\window-shown.txt"
 """
 
 
-# How long the NVDA walk may take: about a minute, and NVDA's own start.
-NVDA_LIMIT = 300
+# How long the NVDA walks may take: about three minutes, and NVDA's own start.
+NVDA_LIMIT = 420
 
 
 def nvda_check_task(clone: str) -> str:

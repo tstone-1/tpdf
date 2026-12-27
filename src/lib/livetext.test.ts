@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OPENING_MS, SETTLE_MS, whenHeard, type FocusClock } from "./livetext";
+import { OPENING_MS, SAID_MS, SETTLE_MS, whenHeard, type FocusClock } from "./livetext";
 
 /** A window whose focus and clock the test moves. */
 function fakeWindow(focused = true) {
@@ -172,5 +172,66 @@ describe("whenHeard", () => {
     focus();
     advance(SETTLE_MS);
     expect(written).toEqual([""]);
+  });
+});
+
+describe("a region whose text the page also shows", () => {
+  function shown() {
+    const win = fakeWindow();
+    win.advance(OPENING_MS);
+    const written: string[] = [];
+    return { ...win, written, say: whenHeard((text) => written.push(text), win.clock, SAID_MS) };
+  }
+
+  it("is emptied once the text was heard, and not before", () => {
+    const { advance, say, written } = shown();
+    say("Redaction not verified.");
+    advance(SAID_MS - 1);
+    expect(written).toEqual(["Redaction not verified."]);
+    advance(1);
+    expect(written).toEqual(["Redaction not verified.", ""]);
+    // Emptied once: an emptied region has nothing more to take away.
+    advance(SAID_MS * 3);
+    expect(written).toHaveLength(2);
+  });
+
+  it("keeps a newer text for its own time", () => {
+    const { advance, say, written } = shown();
+    say("first");
+    advance(SAID_MS - 100);
+    say("second");
+    advance(100);
+    expect(written).toEqual(["first", "second"]);
+    advance(SAID_MS - 100);
+    expect(written).toEqual(["first", "second", ""]);
+  });
+
+  it("counts from the writing, not from a text held for the focus", () => {
+    const { advance, blur, focus, say, written } = shown();
+    blur();
+    say("Redaction not verified.");
+    advance(SAID_MS * 2);
+    expect(written).toEqual([]);
+    focus();
+    advance(SETTLE_MS + SAID_MS - 1);
+    expect(written).toEqual(["Redaction not verified."]);
+    advance(1);
+    expect(written).toEqual(["Redaction not verified.", ""]);
+  });
+
+  it("writes nothing after it was stopped", () => {
+    const { advance, say, written } = shown();
+    say("Redaction not verified.");
+    say.stop();
+    advance(SAID_MS);
+    expect(written).toEqual(["Redaction not verified."]);
+  });
+
+  it("is only the one asked for: a page announcement stays", () => {
+    const { advance, say, written } = writer();
+    advance(OPENING_MS);
+    say("Page 2 of 8");
+    advance(SAID_MS * 2);
+    expect(written).toEqual(["Page 2 of 8"]);
   });
 });

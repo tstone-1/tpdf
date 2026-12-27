@@ -305,26 +305,30 @@ class Observations(unittest.TestCase):
                     else:
                         self.assertIs(stray._end(99, "test-app"), expected)
 
-    def test_nvda_walk_uses_an_isolated_session(self):
-        with tempfile.TemporaryDirectory() as room:
-            scratch = Path(room)
-            original = scratch / "original"
-            original.write_text("reader data")
-            with (
-                patch.dict(os.environ, TPDF_SESSION_FILE=str(original)),
-                patch.object(nvda_check, "running", return_value=True),
-                patch.object(nvda_check.time, "sleep"),
-                patch.object(nvda_check.subprocess, "run"),
-                patch.object(
-                    nvda_check.subprocess, "Popen", side_effect=InterruptedError
-                ) as launch,
-            ):
-                with self.assertRaises(InterruptedError):
-                    nvda_check.walk(Path("tpdf"), scratch / "sample.pdf", scratch)
-                env = launch.call_args.kwargs["env"]
-                Path(env["TPDF_SESSION_FILE"]).write_text("test session")
-                self.assertEqual(Path(env["TPDF_SESSION_FILE"]), scratch / "session.json")
-                self.assertEqual(original.read_text(), "reader data")
+    def test_nvda_walks_use_an_isolated_session(self):
+        # Each walk starts tpdf itself, so each is held to it.
+        for only in (None, "report"):
+            with self.subTest(only=only), tempfile.TemporaryDirectory() as room:
+                scratch = Path(room)
+                original = scratch / "original"
+                original.write_text("reader data")
+                with (
+                    patch.dict(os.environ, TPDF_SESSION_FILE=str(original)),
+                    patch.object(nvda_check, "running", return_value=True),
+                    patch.object(nvda_check.time, "sleep"),
+                    patch.object(nvda_check.shutil, "copyfile"),
+                    patch.object(nvda_check.subprocess, "run"),
+                    patch.object(
+                        nvda_check.subprocess, "Popen", side_effect=InterruptedError
+                    ) as launch,
+                ):
+                    with self.assertRaises(InterruptedError):
+                        nvda_check.walk(Path("tpdf"), scratch / "sample.pdf", scratch, only)
+                    session = Path(launch.call_args.kwargs["env"]["TPDF_SESSION_FILE"])
+                    session.write_text("test session")
+                    self.assertEqual(session.parent, scratch)
+                    self.assertNotEqual(session, original)
+                    self.assertEqual(original.read_text(), "reader data")
 
     def test_clipboard_filename_is_an_applescript_argument(self):
         icon = Path('folder "with quotes"/icon.png')

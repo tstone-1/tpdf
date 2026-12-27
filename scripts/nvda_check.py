@@ -29,6 +29,10 @@ to the step it fell in and checks:
   cancel        nothing naming *Extract* after the palette is left
   printed typed "Printed as ii: type 2"                       (typed `ii`)
   extracted     "Wrote 2 pages to extracted.pdf."             (`3-4`, saved)
+  report        a redaction that is not verified: the verdict, each group and
+                each finding, once each as it is announced
+  read through  the same, and each button of the message, once each as NVDA
+                reads the window from the top (Ctrl+Home, then Down)
 
 The extraction is written to the scratch folder, and that file must exist.
 The document itself is never written; its digest is compared before and after.
@@ -77,6 +81,32 @@ DEFAULT_BINARY = ROOT / "src-tauri" / "target" / "release" / "tpdf.exe"
 DEFAULT_PDF = ROOT / "testdata" / "outline-labels.pdf"
 # What the walk extracts pages 3-4 to, in the scratch folder.
 EXTRACTED = "extracted.pdf"
+# The report walk: `make_redact_pages_pdf.py`'s word that survives in a form both
+# pages draw, so the redacted copy comes back not verified, with five reasons in two groups.
+REPORT_PDF = ROOT / "testdata" / "redact-pages.pdf"
+REPORT_WORD = "MIKE-4400"
+REDACTED = "redacted.pdf"
+# The file each walk writes, by the walk's `--only` name.
+WRITES = {"extract": EXTRACTED, "report": REDACTED}
+# The verdict, each group and each finding, by words that name only that one.
+REPORT = (
+    "Redaction not verified.",
+    "Treat it as unredacted until you have checked it.",
+    "Still in the file",
+    "MIKE-4400 is still in the file",
+    "Pictures and drawings to review",
+    "page 1: object 5 is a reusable block",
+    "page 2: object 2 is a reusable block",
+    "page 1: the removed area could not be shown unreadable",
+    "page 2: the removed area could not be shown unreadable",
+    "An image-only copy removes everything inside the marked regions.",
+)
+# The find bar's switches, whose text is only a sign: `Aa`, `|ab|`, `.*`, `[ab]`.
+FIND_SWITCHES = ("Match case", "Whole words", "Regular expression", "Search the selection")
+# What stands below the message in the window: the tab strip's last button.
+REPORT_END = "Open PDFs in new tabs"
+# What the message bar offers beside it.
+REPORT_ACTIONS = ("Open saved copy", "Technical details", "Create image-only copy", "Dismiss")
 
 # No welcome dialog, no question about usage statistics, no update check: each
 # of those is a window that takes the focus from tpdf. The silence synthesizer,
@@ -102,6 +132,8 @@ class Step:
     at: float
     expect: list[str] = field(default_factory=list)
     forbid: list[str] = field(default_factory=list)
+    # Heard exactly once in the step, however the reader split it into utterances.
+    once: tuple[str, ...] = ()
 
 
 # --- Keys --------------------------------------------------------------------------------
@@ -146,12 +178,15 @@ VK = {
     "enter": 0x0D,
     "esc": 0x1B,
     "pgdn": 0x22,
+    "home": 0x24,
+    "down": 0x28,
+    "f": 0x46,
     "a": 0x41,
     "k": 0x4B,
     "f4": 0x73,
 }
-# Page Down is an extended key; sent without the flag it is the keypad's 3.
-EXTENDED_KEYS = {0x22}
+# Extended keys; sent without the flag Page Down is the keypad's 3.
+EXTENDED_KEYS = {0x22, 0x24, 0x28}
 
 
 def send(vk: int = 0, scan: int = 0, flags: int = 0) -> None:
@@ -261,6 +296,14 @@ def judge(steps: list[Step], said: list[tuple[float, str]], end: float) -> list[
                 )
             else:
                 print(f"[OK]   {step.name}: nothing naming {unwanted!r}")
+        # Joined, because a reader breaks a long paragraph where it likes.
+        whole = " ".join(" ".join(heard).split())
+        for wanted in step.once:
+            times = whole.count(wanted)
+            if times == 1:
+                print(f"[OK]   {step.name}: heard {wanted!r} once")
+            else:
+                failures.append(f"{step.name}: {wanted!r} heard {times} times, not once")
     return failures
 
 
@@ -281,7 +324,137 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Path]:
+def heard_since(log: Path, at: float) -> list[tuple[float, str]]:
+    """What the log holds from `at` on; nothing while NVDA has not made it."""
+    if not log.is_file():
+        return []
+    said = utterances(log.read_text(encoding="utf-8", errors="replace"), datetime.now())
+    return [(when, text) for when, text in said if when >= at]
+
+
+def wait_heard(log: Path, step: Step, wanted: str, limit: float) -> None:
+    deadline = time.monotonic() + limit
+    while time.monotonic() < deadline:
+        if any(wanted in text for _, text in heard_since(log, step.at)):
+            return
+        time.sleep(0.5)
+    raise Lost(f"NVDA did not announce {wanted!r} within {limit:.0f} seconds")
+
+
+def open_document(
+    steps: list[Step], name: str, page: str, binary: Path, pdf: Path, scratch: Path, log: Path
+) -> subprocess.Popen[bytes]:
+    """Starts tpdf on `pdf`, in front, and waits until NVDA has said `page`."""
+    opening = Step(name, time.time(), expect=[page])
+    steps.append(opening)
+    app = subprocess.Popen(
+        [str(binary), str(pdf)],
+        env={**os.environ, "TPDF_SESSION_FILE": str(scratch / f"session-{len(steps)}.json")},
+    )
+    try:
+        # A scheduled task can leave focus on Start. Give the app time to open
+        # on its own, then raise only this process on an idle desktop.
+        from desktop_quiet import wait_until_quiet
+        from mark_check import raise_window
+
+        ready = time.monotonic() + 5
+        while not foreground_title().startswith("tpdf") and time.monotonic() < ready:
+            time.sleep(0.1)
+        if not foreground_title().startswith("tpdf"):
+            reason = wait_until_quiet()
+            if reason:
+                raise Lost(reason)
+            print("[INFO] Raising the test window for NVDA")
+            raise_window(user32, app.pid)
+            ensure_front()
+        # A foreground window can still be loading. Sending the palette shortcut
+        # then loses it, and the subsequent Enter can open the page's text editor.
+        wait_heard(log, opening, page, 45)
+        ensure_front()
+    except BaseException:
+        app.kill()
+        raise
+    return app
+
+
+def close_app(app: subprocess.Popen[bytes]) -> None:
+    ensure_front()
+    press("alt", "f4")
+    try:
+        app.wait(timeout=8)
+    except subprocess.TimeoutExpired:
+        app.kill()
+
+
+def run_command(words: str) -> None:
+    """Runs the command the palette puts first for `words`."""
+    ensure_front()
+    press("ctrl", "k")
+    time.sleep(2)
+    type_text(words)
+    time.sleep(2)
+    ensure_front()
+    press("enter")
+
+
+def report_walk(steps: list[Step], binary: Path, scratch: Path, log: Path) -> float:
+    """Redacts a copy that comes back not verified, and hears its report twice:
+    once as the announcement, once by having NVDA read the window from the top."""
+    pdf = scratch / f"report-{os.getpid()}-{int(time.time())}.pdf"
+    shutil.copyfile(REPORT_PDF, pdf)
+    app = open_document(steps, "open report", "Page 1 of 2", binary, pdf, scratch, log)
+    try:
+        steps.append(Step("mark", time.time()))
+        press("ctrl", "f")
+        time.sleep(2)
+        type_text(REPORT_WORD)
+        time.sleep(3)
+        run_command("redact every search result")
+        time.sleep(3)
+        run_command("redact and save as")
+        time.sleep(4)
+        title = foreground_title()
+        if not title.startswith("Redact and save as"):
+            raise Lost(f"the foreground window is {title!r}, not the redaction's save dialog")
+        type_text(str(scratch / REDACTED))
+        time.sleep(1)
+        # The announcement is one alert, so each part of it is heard once.
+        report = Step("report", time.time(), once=REPORT)
+        steps.append(report)
+        press("enter")
+        wait_heard(log, report, REPORT[0], 30)
+        time.sleep(5)
+        ensure_front()
+        # The find field has the focus, so the first Escape is NVDA's own and goes to
+        # browse mode. Then the top, and down through every line of the window.
+        press("esc")
+        time.sleep(1)
+        press("ctrl", "home")
+        time.sleep(2)
+        steps.append(
+            Step("read through", time.time(), once=FIND_SWITCHES + REPORT + REPORT_ACTIONS)
+        )
+        # A line at a time: with the silence synthesizer say all (Insert+Down)
+        # stops after about ten lines. The tab strip follows the message.
+        for _ in range(150):
+            press("down")
+            time.sleep(0.2)
+            if any(REPORT_END in text for _, text in heard_since(log, steps[-1].at)):
+                break
+        else:
+            raise Lost(f"150 lines down, and NVDA has not come to {REPORT_END!r}")
+        ensure_front()
+        end = time.time()
+        close_app(app)
+        return end
+    finally:
+        if app.poll() is None:
+            app.kill()
+
+
+def walk(
+    binary: Path, pdf: Path, scratch: Path, only: str | None = None
+) -> tuple[list[Step], float, Path]:
     """Runs NVDA and tpdf through the steps. Returns the steps, the end time and the log."""
     config = scratch / "nvda-config"
     config.mkdir()
@@ -309,39 +482,9 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
         time.sleep(10)
         if not running("nvda.exe"):
             raise Lost("NVDA did not start")
-        steps.append(Step("open", time.time(), expect=["Page 1 of 8, printed as i"]))
-        app = subprocess.Popen(
-            [str(binary), str(pdf)],
-            env={**os.environ, "TPDF_SESSION_FILE": str(scratch / "session.json")},
-        )
-        # A scheduled task can leave focus on Start. Give the app time to open
-        # on its own, then raise only this process on an idle desktop.
-        from desktop_quiet import wait_until_quiet
-        from mark_check import raise_window
-
-        ready = time.monotonic() + 5
-        while not foreground_title().startswith("tpdf") and time.monotonic() < ready:
-            time.sleep(0.1)
-        if not foreground_title().startswith("tpdf"):
-            reason = wait_until_quiet()
-            if reason:
-                raise Lost(reason)
-            print("[INFO] Raising the test window for NVDA")
-            raise_window(user32, app.pid)
-            ensure_front()
-        # A foreground window can still be loading. Sending the palette shortcut
-        # then loses it, and the subsequent Enter can open the page's text editor.
-        opening = steps[-1]
-        deadline = time.monotonic() + 45
-        while time.monotonic() < deadline:
-            if log.is_file():
-                said = utterances(log.read_text(encoding="utf-8", errors="replace"), datetime.now())
-                if any(at >= opening.at and opening.expect[0] in text for at, text in said):
-                    break
-            time.sleep(0.5)
-        else:
-            raise Lost(f"NVDA did not announce {opening.expect[0]!r} within 45 seconds")
-        ensure_front()
+        if only == "report":
+            return steps, report_walk(steps, binary, scratch, log), log
+        app = open_document(steps, "open", "Page 1 of 8, printed as i", binary, pdf, scratch, log)
 
         steps.append(Step("palette", time.time(), expect=["Run a command"]))
         press("ctrl", "k")
@@ -412,11 +555,11 @@ def walk(binary: Path, pdf: Path, scratch: Path) -> tuple[list[Step], float, Pat
         press("enter")
         time.sleep(6)
         ensure_front()
+        steps.append(Step("closing", time.time()))
+        close_app(app)
         end = time.time()
-
-        ensure_front()
-        press("alt", "f4")
-        time.sleep(4)
+        if only is None:
+            end = report_walk(steps, binary, scratch, log)
         return steps, end, log
     finally:
         if app is not None and app.poll() is None:
@@ -435,6 +578,9 @@ def main() -> int:
         help="a document labelled i, ii, 1-4, App-A, App-B (the fixture)",
     )
     parser.add_argument("--keep", type=Path, help="keep the speech log and the copy in this folder")
+    parser.add_argument(
+        "--only", choices=("extract", "report"), help="one of the two walks; both when left out"
+    )
     args = parser.parse_args()
 
     if sys.platform != "win32":
@@ -444,6 +590,7 @@ def main() -> int:
         (NVDA, "NVDA (winget install NVAccess.NVDA)"),
         (args.binary, "the tpdf binary"),
         (args.pdf, "the fixture (scripts/ci_fixtures.py makes the testdata)"),
+        (REPORT_PDF, "the report's fixture (scripts/ci_fixtures.py makes the testdata)"),
     ):
         if not path.is_file():
             print(f"[FAIL] {what} is not at {path}")
@@ -463,7 +610,7 @@ def main() -> int:
         shutil.copyfile(args.pdf, pdf)
         before = digest(pdf)
         try:
-            steps, end, log = walk(args.binary.resolve(), pdf, scratch)
+            steps, end, log = walk(args.binary.resolve(), pdf, scratch, args.only)
         except Lost as lost:
             print(f"[FAIL] the walk stopped: {lost}")
             return 2
@@ -477,13 +624,14 @@ def main() -> int:
         failures = judge(steps, said, end)
         if digest(pdf) != before:
             failures.append("the document changed on disk, and the walk only extracts from it")
-        if not (scratch / EXTRACTED).is_file():
-            failures.append(f"extracted: no {EXTRACTED} was written")
+        written = [name for walk, name in WRITES.items() if args.only in (None, walk)]
+        failures += [f"no {name} was written" for name in written if not (scratch / name).is_file()]
         kept = f", the log kept in {args.keep / log.name}" if args.keep else ""
         print(f"[..]   {len(said)} utterances{kept}")
         for failure in failures:
             print(f"[FAIL] {failure}")
-        checks = sum(len(step.expect) + len(step.forbid) for step in steps) + 2
+        checks = sum(len(step.expect) + len(step.forbid) + len(step.once) for step in steps)
+        checks += 1 + len(written)
         if failures:
             print(f"[FAIL] {len(failures)} of {checks} checks failed")
             return 1

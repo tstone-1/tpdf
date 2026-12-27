@@ -344,6 +344,7 @@ hop through the index.
 - A WKWebView probe's evaluateJavaScript runs as a user gesture, so it measured a clipboard write the app is refused
 - Svelte drops a space written as the first text of an element, so the counter read 1 / 8(i)
 - A live region built together with its text is not announced, and the palette's preview was one
+- A live region that keeps its text is read again by a reader who moves through the window
 - VoiceOver drops what is announced while the window is not key, and does not speak a focused field's new name
 - A report nobody asked for, said through the message bar, replaces the one the reader has not read
 - A reply enum crosses the boundary as JSON, so the TypeScript union is a claim
@@ -27774,6 +27775,11 @@ The driver became `scripts/nvda_check.py`, which presses keys only in focus mode
 Escape until the field has lost the focus, and stops with exit 2 when the foreground window is
 not tpdf.
 
+2026-12-27, reading a whole window line by line: after a save dialog the focus returns to the
+find field, so NVDA is in focus mode and Ctrl+Home and Down stay inside the field. The first
+Escape goes to browse mode. Say all (Insert+Down) stopped after about ten lines with the
+silence synthesizer; the script presses Down until it comes to a control below the message.
+
 On 2026-11-29 the opening page announcement arrived after the driver's 12-second wait.
 The first palette shortcut was lost and Enter opened the text editor. NVDA duly read
 the replacement text while the check expected a page range. Wait for the opening page
@@ -28198,3 +28204,20 @@ differently, and a fresh canvas had been read fewer times than an old one. With
 
 When two pictures of one page differ at the edges only, compare the calls that drew them
 before looking for the defect in the application.
+
+### A live region that keeps its text is read again by a reader who moves through the window
+
+2026-12-27. The message bar has two hidden live regions beside it, `alert` and `status`, which
+hold the bar's own text so that it is announced (`messagelines.ts`). They kept it for as long as
+the bar was shown. The announcement was right, and every check of roles and text passed, but a
+person moving through the window met the whole report of a redaction in the hidden region and
+then again in the bar. NVDA and VoiceOver both did: 10 of 27 checks of the walk
+`nvda_check.py --only report` failed on the unfixed build, each with *heard 2 times, not once*.
+
+The regions are now emptied `SAID_MS` (3 s) after they were written (`livetext.ts`). A screen
+reader takes the text when the region changes, so this does not cut the speech short: both
+walks still hear all of the report in the announcement. The page announcement is not emptied.
+
+The same walk showed that a button whose text is a sign is read as that sign: the find bar's
+switches were *Aa* and *|ab|*, with the meaning only in `title`. They carry the title as their
+`aria-label` now.
