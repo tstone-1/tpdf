@@ -17,7 +17,20 @@
  *
  * **The scale is per page**, since the sheets of one drawing set are often at
  * different scales, and a scale carried silently onto another page would print a
- * wrong number that looks exactly like a right one.
+ * wrong number that looks exactly like a right one. So one crosses pages only when
+ * the reader asks for it, a page with a scale of its own keeps that, and every line
+ * read in another page's scale names that page.
+ *
+ * **A shared scale is a reference to its page, not a copy.** Correcting the scale
+ * there corrects every page that uses it; copies would go on showing the old
+ * numbers under the name of a page that says something else. It is given to the
+ * pages the document has at that moment, by id: a page inserted later starts in
+ * points, and a move or a turn changes nothing.
+ *
+ * **It is carried over as a size on paper.** A page may state how large its units
+ * are (`/UserUnit`), and a drawing at 1:50 is 1:50 by the paper, so the same number
+ * of page units is another real length on a page whose units are another size.
+ * Until both sizes are known the length is blank rather than a guess.
  */
 import { catalog, UI_LOCALE, type UiLocale } from "./i18n";
 import type { PageId } from "./pages";
@@ -25,12 +38,39 @@ import type { PageId } from "./pages";
 const TEXT = catalog({
   "en-US": {
     scaleMark: (length: string) => `${length} (scale)`,
+    sharedMark: (length: string, page: number | undefined) =>
+      `${length} (scale: ${page === undefined ? "other page" : `p. ${page}`})`,
+    noScale: (page: number) =>
+      `Page ${page} has no scale. This command takes the scale of the page in view.`,
+    shared: (page: number, using: number) =>
+      `The scale of page ${page} now applies to ${using === 1 ? "1 other page" : `${using} other pages`}.`,
+    sharedNone: (page: number) => `No other page uses the scale of page ${page}.`,
+    kept: (count: number) =>
+      count === 1 ? " 1 page kept its own scale." : ` ${count} pages kept their own scale.`,
   },
   "de-DE": {
     scaleMark: (length: string) => `${length} (Maßstab)`,
+    sharedMark: (length: string, page: number | undefined) =>
+      `${length} (Maßstab: ${page === undefined ? "andere Seite" : `S. ${page}`})`,
+    noScale: (page: number) =>
+      `Seite ${page} hat keinen Maßstab. Dieser Befehl übernimmt den Maßstab der angezeigten Seite.`,
+    shared: (page: number, using: number) =>
+      `Der Maßstab von Seite ${page} gilt jetzt auch für ${using === 1 ? "1 weitere Seite" : `${using} weitere Seiten`}.`,
+    sharedNone: (page: number) => `Keine andere Seite verwendet den Maßstab von Seite ${page}.`,
+    kept: (count: number) =>
+      count === 1
+        ? " 1 Seite behält ihren eigenen Maßstab."
+        : ` ${count} Seiten behalten ihren eigenen Maßstab.`,
   },
   "tr-TR": {
     scaleMark: (length) => `${length} (ölçek)`,
+    sharedMark: (length, page) =>
+      `${length} (ölçek: ${page === undefined ? "başka sayfa" : `s. ${page}`})`,
+    noScale: (page) =>
+      `${page}. sayfanın ölçeği yok. Bu komut görüntülenen sayfanın ölçeğini kullanır.`,
+    shared: (page, using) => `${page}. sayfanın ölçeği artık ${using} sayfada daha geçerli.`,
+    sharedNone: (page) => `${page}. sayfanın ölçeğini başka hiçbir sayfa kullanmıyor.`,
+    kept: (count) => ` ${count} sayfa kendi ölçeğini korudu.`,
   },
 });
 
@@ -58,11 +98,38 @@ export interface KnownLength {
 
 /** What one page's scale says. */
 export interface PageScale {
+  /** Real length per point of the page's own coordinates, before any `/UserUnit`. */
   unitsPerPoint: number;
   unit: string;
   decimals: number;
   /** The line the reader named. */
   line: number;
+}
+
+/** What giving one page's scale to the others came to, that page not counted. */
+export interface SharedScale {
+  /** Pages now read in it. */
+  using: number;
+  /** Pages with a scale of their own, which they kept. */
+  kept: number;
+}
+
+/** The number a page shows, or `undefined` for one no longer in the document. */
+type NumberOf = (page: PageId) => number | undefined;
+
+/** What the window says once page `page` was asked to share its scale; `null` if it has none. */
+export function sharedNotice(
+  page: number,
+  shared: SharedScale | null,
+  locale: UiLocale = UI_LOCALE,
+): string {
+  const text = TEXT(locale);
+  if (!shared) return text.noScale(page);
+  const { using, kept } = shared;
+  return (
+    (using > 0 ? text.shared(page, using) : text.sharedNone(page)) +
+    (kept > 0 ? text.kept(kept) : "")
+  );
 }
 
 /** The most digits a typed length keeps; `Intl` refuses more than 20 and nobody means 7. */
@@ -169,6 +236,8 @@ export function endTicks(
 export class Measurements {
   private lines: MeasureLine[] = [];
   private readonly scales = new Map<PageId, PageScale>();
+  /** Pages reading in another page's scale, by the page whose own scale it is. */
+  private readonly shared = new Map<PageId, PageId>();
   private nextId = 1;
   private readonly units = new Map<PageId, number | null>();
   private readonly loading = new Map<PageId, Promise<void>>();
@@ -241,26 +310,74 @@ export class Measurements {
     return true;
   }
 
-  /** Whether a page has a scale. */
+  /**
+   * Gives the scale `page` reads in to every other page of `pages` that has
+   * none of its own. `null` when `page` has no scale to give.
+   *
+   * A page that took a scale earlier takes this one instead: only a scale set on
+   * the page itself is its own. `page` may itself be reading in another page's
+   * scale, and then the others are pointed at that page, never at a chain.
+   */
+  shareScale(page: PageId, pages: readonly PageId[]): SharedScale | null {
+    const source = this.scaleSource(page);
+    if (source === undefined) return null;
+    const counted = { using: 0, kept: 0 };
+    for (const other of pages) {
+      if (other === page) continue;
+      if (other !== source && this.scales.has(other)) counted.kept++;
+      else {
+        this.shared.set(other, source);
+        counted.using++;
+      }
+    }
+    return counted;
+  }
+
+  /** The page whose scale `page` reads in: itself, another one, or none. */
+  scaleSource(page: PageId): PageId | undefined {
+    return this.scales.has(page) ? page : this.shared.get(page);
+  }
+
+  /** Whether a page has a scale, its own or another page's. */
   scaled(page: PageId): boolean {
-    return this.scales.has(page);
+    return this.scaleSource(page) !== undefined;
+  }
+
+  /** Whether any page has a scale. */
+  get anyScale(): boolean {
+    return this.scales.size > 0;
   }
 
   /**
-   * What a length on a page reads: in the page's unit once it has a scale, and in
-   * points until then. Worded in the window's language.
+   * What a length on a page reads: in the scale's unit once it has one, and in
+   * points until then. A scale taken from another page is named with that page's
+   * number. Worded in the window's language.
    */
-  lengthLabel(page: PageId, points: number, locale: UiLocale = UI_LOCALE): string {
-    const scale = this.scales.get(page);
-    if (scale)
-      return formatLength(points * scale.unitsPerPoint, scale.unit, scale.decimals, locale);
+  lengthLabel(
+    page: PageId,
+    points: number,
+    locale: UiLocale = UI_LOCALE,
+    numberOf: NumberOf = () => undefined,
+  ): string {
     const unit = this.units.get(page);
-    return unit === null ? "" : formatLength(points * (unit ?? 1), "pt", 1, locale);
+    const source = this.scaleSource(page);
+    const scale = source === undefined ? undefined : this.scales.get(source);
+    if (source === undefined || !scale)
+      return unit === null ? "" : formatLength(points * (unit ?? 1), "pt", 1, locale);
+    if (source === page)
+      return formatLength(points * scale.unitsPerPoint, scale.unit, scale.decimals, locale);
+    const sourceUnit = this.units.get(source);
+    if (unit == null || sourceUnit == null) return "";
+    const length = (points * unit * scale.unitsPerPoint) / sourceUnit;
+    return TEXT(locale).sharedMark(
+      formatLength(length, scale.unit, scale.decimals, locale),
+      numberOf(source),
+    );
   }
 
   /** What a line reads, with the reference named as the scale. */
-  label(line: MeasureLine, locale: UiLocale = UI_LOCALE): string {
-    const length = this.lengthLabel(line.page, distance(line.from, line.to), locale);
+  label(line: MeasureLine, locale: UiLocale = UI_LOCALE, numberOf?: NumberOf): string {
+    const length = this.lengthLabel(line.page, distance(line.from, line.to), locale, numberOf);
     return this.scales.get(line.page)?.line === line.id ? TEXT(locale).scaleMark(length) : length;
   }
 
@@ -268,5 +385,6 @@ export class Measurements {
   clear(): void {
     this.lines = [];
     this.scales.clear();
+    this.shared.clear();
   }
 }

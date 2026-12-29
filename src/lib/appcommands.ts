@@ -171,6 +171,7 @@ const TEXT = catalog({
     drawArrow: "Add an arrow...",
     measure: "Measure a distance",
     setScale: "Set the scale from the last measurement...",
+    shareScale: "Use this page's scale on all pages",
     clearMeasures: "Clear measurements",
     scalePlaceholder: "Real length of that line, such as 195 cm",
     notALength: (raw: string) =>
@@ -405,6 +406,7 @@ const TEXT = catalog({
     drawArrow: "Pfeil hinzufügen...",
     measure: "Abstand messen",
     setScale: "Maßstab aus der letzten Messung festlegen...",
+    shareScale: "Maßstab dieser Seite auf alle Seiten anwenden",
     clearMeasures: "Messungen entfernen",
     scalePlaceholder: "Tatsächliche Länge dieser Linie, zum Beispiel 195 cm",
     notALength: (raw: string) =>
@@ -633,6 +635,7 @@ const TEXT = catalog({
     drawArrow: "Ok ekle...",
     measure: "Mesafe ölç",
     setScale: "Ölçeği son ölçümden ayarla...",
+    shareScale: "Bu sayfanın ölçeğini tüm sayfalarda kullan",
     clearMeasures: "Ölçümleri temizle",
     scalePlaceholder: "O çizginin gerçek uzunluğu, örneğin 195 cm",
     notALength: (raw) => `“${raw}” bir uzunluk değil: bir sayı ve birim gerekir, örneğin 195 cm`,
@@ -3748,6 +3751,13 @@ export function registerAppCommands(
           if (known) actions.viewer()?.setMeasureScale(known);
         },
       },
+    },
+    {
+      // Every page without a scale of its own; what happened is said afterwards.
+      id: "view.measureScaleAll",
+      title: TEXT(locale).shareScale,
+      enabled: () => withDocument() && actions.viewer()?.canShareScale === true,
+      run: () => void actions.viewer()?.shareMeasureScale(),
     },
     {
       id: "view.measureClear",

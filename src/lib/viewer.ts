@@ -107,6 +107,7 @@ import {
   endTicks,
   keepOnPage,
   Measurements,
+  sharedNotice,
   straighten,
   type KnownLength,
   type MeasurePoint,
@@ -474,6 +475,11 @@ export interface ViewerStatus {
    * whether *Set scale* can be pressed when a line is drawn with the tool still armed.
    */
   measures: number;
+  /**
+   * How many pages have a measuring scale. Here for the reason above: setting one
+   * draws no line, and *Use this page's scale on all pages* waits for it.
+   */
+  scaledPages: number;
   /** State of the find-in-document scan. */
   search: SearchStatus;
 }
@@ -699,6 +705,11 @@ export interface ViewerOptions {
    * The canvas is not read aloud, so the window says the length as well.
    */
   onMeasured?: (label: string, scaled: boolean) => void;
+  /**
+   * The scale of the page in view was given to the other pages, or there was none
+   * to give. The words, which `measure.ts` owns.
+   */
+  onScaleShared?: (notice: string) => void;
   /**
    * The reader dragged one of their own marks somewhere else on its page.
    *
@@ -2377,7 +2388,10 @@ export class Viewer {
             this.pages.slotOfId(id) !== undefined &&
             measures.all.at(-1) === line
           ) {
-            this.opts.onMeasured?.(measures.label(line), measures.scaled(id));
+            this.opts.onMeasured?.(
+              measures.label(line, undefined, this.pageNumber),
+              measures.scaled(id),
+            );
           }
         });
       },
@@ -3034,6 +3048,7 @@ export class Viewer {
                     ? this.drawArmed
                     : null,
       measures: this.measures.count,
+      scaledPages: this.scaledPages,
       search: this.searchStatus(),
     };
     const summary = [
@@ -3069,6 +3084,7 @@ export class Viewer {
       status.erasing?.marks ?? null,
       status.armed,
       status.measures,
+      status.scaledPages,
       status.search.query,
       status.search.options.matchCase,
       status.search.options.wholeWord,
@@ -6205,7 +6221,7 @@ export class Viewer {
           slot,
           from: this.laidPointOn(slot, line.from),
           to: this.laidPointOn(slot, line.to),
-          label: this.measures.label(line),
+          label: this.measures.label(line, undefined, this.pageNumber),
         },
       ];
     });
@@ -6227,6 +6243,57 @@ export class Viewer {
     if (!line || !this.measures.setScale(line, known)) return false;
     this.wake();
     return true;
+  }
+
+  /** A page's number as the window shows it, or `undefined` once it is deleted. */
+  private readonly pageNumber = (page: PageId): number | undefined => {
+    const slot = this.pages.slotOfId(page);
+    return slot === undefined ? undefined : slot + 1;
+  };
+
+  /** How many pages in the document have a scale, their own or another page's. */
+  get scaledPages(): number {
+    if (!this.measures.anyScale) return 0;
+    let count = 0;
+    for (let slot = 0; slot < this.pages.length; slot++) {
+      const id = this.pages.idOf(slot);
+      if (id !== undefined && this.measures.scaled(id)) count++;
+    }
+    return count;
+  }
+
+  /**
+   * Whether *Use this page's scale on all pages* has anything to do: a scale on
+   * some page, and another page to use it. Not whether the page in view has one,
+   * which the command says itself: a greyed entry could not say why.
+   */
+  get canShareScale(): boolean {
+    return this.pages.length > 1 && this.scaledPages > 0;
+  }
+
+  /** Gives the scale of the page in view to every other page without its own. */
+  async shareMeasureScale(): Promise<void> {
+    const slot = this.currentPage();
+    const id = this.pages.idOf(slot);
+    if (id === undefined) return;
+    const measures = this.measures;
+    // The other pages convert from the size of this page's units. It was read when
+    // the line was drawn, and is read again only if that has not ended or failed.
+    const source = measures.scaleSource(id);
+    if (source !== undefined && measures.pageUnit(source) === undefined) {
+      if (!(await this.preparePageUnit(slot, source))) return;
+      if (this.life.ended || this.measures !== measures) return;
+    }
+    const number = this.pageNumber(id);
+    if (number === undefined) return;
+    const pages: PageId[] = [];
+    for (let at = 0; at < this.pages.length; at++) {
+      const page = this.pages.idOf(at);
+      if (page !== undefined) pages.push(page);
+    }
+    const shared = measures.shareScale(id, pages);
+    this.wake();
+    this.opts.onScaleShared?.(sharedNotice(number, shared));
   }
 
   get hasDrawingDraft(): boolean {
@@ -8498,7 +8565,12 @@ export class Viewer {
               slot: live.slot,
               from: live.from,
               to: live.to,
-              label: this.measures.lengthLabel(liveId, distance(live.from, live.to)),
+              label: this.measures.lengthLabel(
+                liveId,
+                distance(live.from, live.to),
+                undefined,
+                this.pageNumber,
+              ),
             },
           ]
         : []),

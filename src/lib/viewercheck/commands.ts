@@ -1763,6 +1763,19 @@ export async function appCommandChecks(
       then: () => viewer.clearMeasures(),
     },
     {
+      // From one scaled page to every page of the document. What the lines there
+      // then read is `measure.test.ts`'s and `viewerdraw.test.ts`'s.
+      id: "view.measureScaleAll",
+      unless: twoPages,
+      from: () => {
+        aMeasurement();
+        viewer.setMeasureScale({ value: 195, unit: "cm", decimals: 0 });
+      },
+      read: () => String(viewer.scaledPages),
+      moved: (before, after) => before === "1" && after === String(doc.page_count),
+      then: () => viewer.clearMeasures(),
+    },
+    {
       id: "view.measureClear",
       from: aMeasurement,
       read: () => String(viewer.measureCount),

@@ -3193,3 +3193,43 @@ it("uses the registry language for layout, swatch and nib titles and their Engli
     expect(command?.keywords).toContain(english);
   }
 });
+
+describe("view.measureScaleAll", () => {
+  /** The command against a viewer that can or cannot share, and how often it was asked to. */
+  function sharing(canShareScale: boolean) {
+    let shared = 0;
+    const viewer = { canShareScale, shareMeasureScale: async () => void shared++ };
+    const { registry } = harness(
+      true,
+      {},
+      {},
+      false,
+      false,
+      false,
+      {},
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      null,
+      null,
+      null,
+      { viewer: () => viewer as unknown as ReturnType<AppActions["viewer"]> },
+    );
+    return { registry, shared: () => shared };
+  }
+
+  it("shares the scale of the page in view", () => {
+    const { registry, shared } = sharing(true);
+    expect(registry.run("view.measureScaleAll")).toBe(true);
+    expect(shared()).toBe(1);
+  });
+
+  it("is withheld while no page has a scale to share", () => {
+    const { registry, shared } = sharing(false);
+    expect(registry.run("view.measureScaleAll")).toBe(false);
+    expect(shared()).toBe(0);
+  });
+});

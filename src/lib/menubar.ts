@@ -546,6 +546,7 @@ export const MENU_LAYOUT: LayoutSection[] = [
       SEPARATOR,
       "view.measure",
       "view.measureScale",
+      "view.measureScaleAll",
       "view.measureClear",
       SEPARATOR,
       "view.invertPages",

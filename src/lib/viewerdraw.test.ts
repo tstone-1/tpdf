@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as picture from "./picture";
 import { ICON_SIZE, INK_WIDTH, MIN_BOX } from "./markband";
+import { Measurements } from "./measure";
 import { pageId, type MarkKind, type MarkView, type PageView } from "./pages";
 import { FakeElement, installFakeDom, settle, type FakeDom } from "./testdom";
 import { Viewer, type ArmedTool, type Drawn } from "./viewer";
@@ -2410,6 +2411,190 @@ describe("the measure tool", () => {
 
     expect(seen.at(-1)).toBe(1);
     viewer.destroy();
+  });
+
+  describe("using one page's scale on the others", () => {
+    /** Three pages, the second in units of 2 pt; what the window is told is kept in `said`. */
+    async function three(said: string[] = [], errors: string[] = []): Promise<Viewer> {
+      core.invoke.mockImplementation(async (name: string, args?: { pages: number[] }) =>
+        name === "page_units" ? args!.pages.map((page) => (page === 1 ? 2 : 1)) : null,
+      );
+      // A frame asks for tiles, and nothing here is about them.
+      tiles.fetchTile.mockReturnValue(new Promise(() => {}));
+      const size = { width_pt: 600, height_pt: 800 };
+      const viewer = new Viewer(dom.root as unknown as HTMLElement, {
+        doc: 1,
+        pageCount: 3,
+        pages: [size, size, size],
+        onScaleShared: (notice) => said.push(notice),
+        onStatus: (status) => scales.push(status.scaledPages),
+        onError: (message) => errors.push(message),
+      });
+      viewer.setPages(pages(0, 1, 2));
+      await settle();
+      viewer.armMeasure();
+      return viewer;
+    }
+
+    /** The pages of the file in an order, each with the id it has as `page + 1`. */
+    const pages = (...order: number[]): PageView[] =>
+      order.map((page) => ({ id: pageId(page + 1), source: { baseline: page }, turns: 0 }));
+    let scales: number[] = [];
+    beforeEach(() => {
+      scales = [];
+    });
+
+    /** A line of `long` page units on the page in a slot, which is then the page in view. */
+    async function lineOn(viewer: Viewer, slot: number, long: number): Promise<void> {
+      viewer.goToPage(slot);
+      await settle();
+      const at = viewer.measureCount;
+      along(viewer, { x: 200, y: 300 }, { x: long, y: 0 });
+      await settle();
+      expect(viewer.measureCount).toBe(at + 1);
+      expect(viewer.measureLines.at(-1)!.slot).toBe(slot);
+    }
+
+    const labels = (viewer: Viewer) => viewer.measureLines.map((line) => line.label);
+    const metre = { value: 1, unit: "m", decimals: 0 };
+
+    it("gives it to every other page by the size on paper, and says so", async () => {
+      const said: string[] = [];
+      const viewer = await three(said);
+      await lineOn(viewer, 1, 100);
+      expect(labels(viewer)).toEqual(["200 pt"]);
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      await viewer.shareMeasureScale();
+
+      expect(said).toEqual(["The scale of page 1 now applies to 2 other pages."]);
+      expect(labels(viewer)).toEqual(["2 m (scale: p. 1)", "1 m (scale)"]);
+      viewer.destroy();
+    });
+
+    it("tells a reader who measures there whose scale it is, while dragging and after", async () => {
+      const viewer = await three();
+      const measured: [string, boolean][] = [];
+      viewer["opts"].onMeasured = (label, scaled) => measured.push([label, scaled]);
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      await viewer.shareMeasureScale();
+      await lineOn(viewer, 2, 50);
+
+      expect(measured.at(-1)).toEqual(["0.5 m (scale: p. 1)", true]);
+      const fillText = vi.fn();
+      const ctx = new Proxy(
+        { fillText, measureText: () => ({ width: 20 }) },
+        { get: (known, name) => Reflect.get(known, name) ?? (() => {}), set: () => true },
+      ) as unknown as CanvasRenderingContext2D;
+      const pointer = (dx: number) => ({
+        pointerId: 1,
+        clientX: 200 + dx * viewer.currentZoom,
+        clientY: 350,
+      });
+      dom.root.dispatch("pointerdown", { button: 0, target: dom.root, ...pointer(0) });
+      dom.root.dispatch("pointermove", pointer(80));
+      await settle();
+      viewer["paintMeasures"](ctx, 1, [2]);
+      expect(fillText.mock.lastCall?.[0]).toBe("0.8 m (scale: p. 1)");
+      viewer.destroy();
+    });
+
+    it("follows a move and a turn, and leaves a page inserted later in points", async () => {
+      const viewer = await three();
+      await lineOn(viewer, 2, 100);
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      await viewer.shareMeasureScale();
+      const [first, second, third] = pages(0, 1, 2);
+      viewer.setPages([
+        { id: pageId(9), source: { baseline: 0 }, turns: 0 },
+        { ...third!, turns: 1 },
+        second!,
+        first!,
+      ]);
+      await settle();
+      expect(labels(viewer)[0]).toBe("1 m (scale: p. 4)");
+      await lineOn(viewer, 0, 100);
+      expect(labels(viewer).at(-1)).toBe("100 pt");
+      viewer.destroy();
+    });
+
+    it("says that the page in view has no scale, and changes nothing", async () => {
+      const said: string[] = [];
+      const viewer = await three(said);
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      await lineOn(viewer, 2, 100);
+      expect(viewer.canShareScale).toBe(true);
+      await viewer.shareMeasureScale();
+
+      expect(said).toEqual([
+        "Page 3 has no scale. This command takes the scale of the page in view.",
+      ]);
+      expect(labels(viewer)).toEqual(["1 m (scale)", "100 pt"]);
+      viewer.destroy();
+    });
+
+    it("can be run once a page has a scale and there is another page, and the status says when", async () => {
+      const viewer = await three();
+      await lineOn(viewer, 0, 100);
+      dom.runFrames();
+      expect(viewer.canShareScale).toBe(false);
+      viewer.setMeasureScale(metre);
+      // No line was drawn and nothing scrolled: only the scale can have moved this.
+      dom.runFrames();
+      expect(viewer.canShareScale).toBe(true);
+      expect(scales.at(-1)).toBe(1);
+      await viewer.shareMeasureScale();
+      dom.runFrames();
+      expect(scales.at(-1)).toBe(3);
+      viewer.setPages(pages(0));
+      expect(viewer.canShareScale).toBe(false);
+      viewer.clearMeasures();
+      expect(viewer.scaledPages).toBe(0);
+      viewer.destroy();
+    });
+
+    it("reads the page's size again when that failed, and shares nothing without it", async () => {
+      const said: string[] = [];
+      const errors: string[] = [];
+      const viewer = await three(said, errors);
+      let works = false;
+      core.invoke.mockImplementation(async (name: string) => {
+        if (name === "page_units" && !works) throw new Error("no size");
+        return name === "page_units" ? [1] : null;
+      });
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      errors.length = 0;
+      await viewer.shareMeasureScale();
+      expect(errors).toEqual(["Error: no size"]);
+      expect(said).toEqual([]);
+      expect(viewer.scaledPages).toBe(1);
+
+      works = true;
+      await viewer.shareMeasureScale();
+      expect(said).toHaveLength(1);
+      expect(viewer.scaledPages).toBe(3);
+      viewer.destroy();
+    });
+
+    it("shares nothing when the tab's measurements were replaced while it waited", async () => {
+      const said: string[] = [];
+      const viewer = await three(said);
+      core.invoke.mockRejectedValueOnce(new Error("no size"));
+      await lineOn(viewer, 0, 100);
+      viewer.setMeasureScale(metre);
+      const before = viewer.measurements;
+      const asked = viewer.shareMeasureScale();
+      viewer.restoreMeasures(new Measurements());
+      await asked;
+
+      expect(said).toEqual([]);
+      expect(before.scaled(pageId(2))).toBe(false);
+      viewer.destroy();
+    });
   });
 });
 

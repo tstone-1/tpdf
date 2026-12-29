@@ -19,6 +19,14 @@ have the binary.)
 
 ## [26.12.8] - Unreleased
 
+### Added
+
+- **Use this page's scale on all pages.** Once a measurement has set the scale of a page, this
+  gives it to every other page that has no scale of its own, and says how many took it and
+  how many kept theirs. A line there names the page its scale comes from, such as
+  `82.4 cm (scale: p. 3)`, and follows when that scale is corrected. In the View menu, the
+  Draw menu and the palette.
+
 ### Fixed
 
 - The page is drawn again at the right resolution when the screen's scale factor changes,

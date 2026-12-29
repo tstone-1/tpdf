@@ -377,11 +377,17 @@ project conventions.
 - **Measure a distance**: drag along something on a page and the line shows its length, in
   points at first; hold Shift for a straight line. **Set the scale** takes the real length of
   the last line, such as `195 cm`, and every line on that page then reads in that unit.
-  A scale belongs to one page, because the sheets of a drawing set differ. Measurements are
+  A scale belongs to one page, because the sheets of a drawing set differ. When they do not,
+  **Use this page's scale on all pages** gives the scale of the page in view to every other
+  page that has none of its own, and says how many took it and how many kept theirs. A line
+  read in another page's scale names that page: `82.4 cm (scale: p. 3)`. Correct the scale on
+  page 3 and those lines follow; set a scale on their own page and it replaces the shared
+  one there. A page inserted afterwards starts in points again. Measurements are
   on screen only: they are not saved, printed or copied, and they change nothing in the file.
   They stay while you switch tabs and go when the document is closed, saved or reloaded,
-  all of which read the file afresh. **Clear measurements** removes them and the scale.
-  <!-- built: view.measure view.measureScale view.measureClear -->
+  all of which read the file afresh. **Clear measurements** removes them and every scale,
+  shared or not.
+  <!-- built: view.measure view.measureScale view.measureScaleAll view.measureClear -->
 - **Save an attachment** saves a file the document carries to a place you choose; with
   several, the command palette asks which, by number or by part of its name. The properties
   dialog lists them with the kind of file each name claims to be. tpdf never opens one, and

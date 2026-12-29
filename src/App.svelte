@@ -8287,6 +8287,7 @@
           // A pending redaction is held in exactly the space handed here.
           onRedacted: (page, area) => void applyEdit((e) => e.redact(page, area)),
           onMeasured: (label, scaled) => tell(scaled ? label : TEXT().measuredNoScale(label)),
+          onScaleShared: tell,
           onPageClick: (click) => void pickGraphic(click),
           onDoubleClickText: (target) => {
             if (!textEditor && !documentBusy && screen.mode !== "presenting")

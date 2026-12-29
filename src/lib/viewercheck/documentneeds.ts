@@ -169,9 +169,10 @@ export function needsMoreThanADocument(
     // Linux, document or not. Missing here from the day it was registered
     // until the release's macOS run of this check, 2026-11-03.
     ...(windows ? [] : ["edit.copyPageForPowerPoint"]),
-    // No measurement yet, so no line for a scale to name and none to clear.
-    // Both are driven below, from a line drawn with a real drag.
+    // No measurement yet, so no line for a scale to name, no scale to share and
+    // no line to clear. All are driven below, from a line drawn with a real drag.
     "view.measureScale",
+    "view.measureScaleAll",
     "view.measureClear",
   ];
 }
