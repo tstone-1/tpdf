@@ -1241,6 +1241,37 @@ ROWS += [
         "the_coordinator_does_not_parse_the_document_it_prints",
     ),
     Mutation(
+        # The four assertions of the test named here, one mutation each: the crop
+        # is there, it is on its page alone, and the same two for the mark. The
+        # test returned before all of them on a runner until 2026-12-29.
+        "save: leave the reader's crop out of a print job",
+        "src/save.rs",
+        "    crop_pages(&mut doc, &crops, &written)?;",
+        "    if !matches!(job, Job::Print { .. }) {\n        crop_pages(&mut doc, &crops, &written)?;\n    }",
+        "a_printed_job_carries_the_marks_and_the_crop",
+    ),
+    Mutation(
+        "save: crop every page of a print job like the first cropped one",
+        "src/save.rs",
+        "    let crops = agreed_crops(plan, &order)?;",
+        "    let mut crops = agreed_crops(plan, &order)?;\n    if let (Job::Print { .. }, Some(&(_, area))) = (job, crops.first()) {\n        crops = order.iter().map(|id| (*id, area)).collect();\n    }",
+        "a_printed_job_carries_the_marks_and_the_crop",
+    ),
+    Mutation(
+        "save: leave the marks out of a print job",
+        "src/save.rs",
+        "    let final_turns = agreed_turns(&turns)?;",
+        '    if matches!(job, Job::Print { .. }) {\n        for id in &order {\n            if let Ok(page) = doc.get_dictionary_mut(*id) {\n                page.remove(b"Annots");\n            }\n        }\n    }\n    let final_turns = agreed_turns(&turns)?;',
+        "a_printed_job_carries_the_marks_and_the_crop",
+    ),
+    Mutation(
+        "save: list a print job's marks on every page",
+        "src/save.rs",
+        "    let final_turns = agreed_turns(&turns)?;",
+        '    if matches!(job, Job::Print { .. }) {\n        let lists: Vec<Object> = order\n            .iter()\n            .filter_map(|id| doc.get_dictionary(*id).ok()?.get(b"Annots").ok().cloned())\n            .collect();\n        for id in &order {\n            if let (Ok(page), Some(list)) = (doc.get_dictionary_mut(*id), lists.first()) {\n                page.set("Annots", list.clone());\n            }\n        }\n    }\n    let final_turns = agreed_turns(&turns)?;',
+        "a_printed_job_carries_the_marks_and_the_crop",
+    ),
+    Mutation(
         # Parse a copy in the coordinator, which is what Save a copy, Extract
         # and Redact to a copy did until 2026-09-01. The bytes are identical
         # either way on a document that parses, so the only thing that can

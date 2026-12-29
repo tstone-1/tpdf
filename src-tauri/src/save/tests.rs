@@ -33,6 +33,7 @@ use crate::docmodel::MarkKind;
 use crate::edits::PlannedMark;
 use crate::protect::Protection;
 use crate::redaction_fill::Fill;
+use crate::testutil::two_blank_pages;
 use crate::textbox;
 
 // The marks module's own items, which `use super::*` cannot reach: `save::tests`
@@ -13140,33 +13141,6 @@ fn a_hard_link_to_the_source_is_the_same_file_and_a_copy_is_not() {
         ),
         "two spellings of a name not yet written are one"
     );
-}
-
-/// Two pages, each with one content stream that draws nothing.
-fn two_blank_pages() -> Vec<u8> {
-    use lopdf::{dictionary, Dictionary, Document, Stream};
-    let mut doc = Document::with_version("1.7");
-    let pages = doc.new_object_id();
-    let kids: Vec<Object> = (0..2)
-        .map(|_| {
-            let content = doc.add_object(Stream::new(Dictionary::new(), b"q Q".to_vec()));
-            Object::Reference(doc.add_object(dictionary! {
-                "Type" => "Page",
-                "Parent" => pages,
-                "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
-                "Contents" => content,
-            }))
-        })
-        .collect();
-    doc.objects.insert(
-        pages,
-        Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => 2 }),
-    );
-    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
-    doc.trailer.set("Root", catalog);
-    let mut bytes = Vec::new();
-    doc.save_to(&mut bytes).expect("serialised");
-    bytes
 }
 
 /// How many `Tj` operators each page of a saved document shows, in page order.

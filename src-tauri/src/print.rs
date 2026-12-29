@@ -974,8 +974,8 @@ mod tests {
         assert_ne!(got, unturned, "and not simply the rotations the file had");
     }
 
-    #[test]
-    fn a_printed_job_carries_the_marks_and_the_crop() {
+    /// The crop on page 1 and the mark on page 2, in a job built from `path`.
+    fn assert_marks_and_crop_in_the_job(path: &Path) {
         // **The measurement that found the defect, as an assertion.** A job built
         // from a plan with one mark and one crop came back with no page carrying
         // `/Annots` and none carrying `/CropBox`, because `build` had its own
@@ -986,11 +986,6 @@ mod tests {
         // asserted is the structural presence of two keys that were entirely
         // absent, which a loader cannot hallucinate. Where the mark actually
         // lands is `save.rs`'s own tests and `annot-probe`'s pixels.
-        let path = Path::new("../testdata/text-heavy.pdf");
-        if !path.exists() {
-            crate::fixtures::missing("[SKIP] text-heavy.pdf: fixture not generated");
-            return;
-        }
         let edits = crate::edits::Edits::default();
         let source = std::fs::read(path).expect("read");
         let count = Document::load_mem(&source).expect("load").get_pages().len();
@@ -1025,6 +1020,28 @@ mod tests {
         // about presence anywhere in the file.
         assert!(!has(2, b"CropBox"), "and the crop is on page 1 alone");
         assert!(!has(1, b"Annots"), "and the mark is on page 2 alone");
+    }
+
+    /// On a document made here, so the assertions run on every checkout.
+    /// `text-heavy.pdf` is supplied by hand: until 2026-12-29 it was the only
+    /// input, and a runner returned before the first assertion.
+    #[test]
+    fn a_printed_job_carries_the_marks_and_the_crop() {
+        let dir = TempDir::new("print-marks-and-crop");
+        let path = dir.join("two-pages.pdf");
+        std::fs::write(&path, crate::testutil::two_blank_pages()).expect("write");
+        assert_marks_and_crop_in_the_job(&path);
+    }
+
+    /// The same on a real document, where there is one.
+    #[test]
+    fn a_printed_job_of_a_real_document_carries_the_marks_and_the_crop() {
+        let path = Path::new("../testdata/text-heavy.pdf");
+        if !path.exists() {
+            crate::fixtures::missing("[SKIP] text-heavy.pdf: fixture not generated");
+            return;
+        }
+        assert_marks_and_crop_in_the_job(path);
     }
 
     #[test]

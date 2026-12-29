@@ -1,6 +1,7 @@
 //! Helpers shared by this crate's own tests, compiled only under `cfg(test)`.
 //!
-//! One thing lives here so far: [`TempDir`]. It existed four times --- in
+//! Two things live here: [`two_blank_pages`], a document the save and the print
+//! tests build on, and [`TempDir`]. The latter existed four times --- in
 //! `diag.rs`, `print.rs`, `session.rs` and `worker_shm.rs` --- with the same
 //! shape each time (create under the system temp directory, remove the tree on
 //! drop) and three different naming rules, one of which is a real difference
@@ -74,4 +75,36 @@ impl Drop for TempDir {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
     }
+}
+
+/// Two pages, each with one content stream that draws nothing.
+///
+/// # Panics
+///
+/// The document cannot be serialised.
+#[must_use]
+pub fn two_blank_pages() -> Vec<u8> {
+    use lopdf::{dictionary, Dictionary, Document, Object, Stream};
+    let mut doc = Document::with_version("1.7");
+    let pages = doc.new_object_id();
+    let kids: Vec<Object> = (0..2)
+        .map(|_| {
+            let content = doc.add_object(Stream::new(Dictionary::new(), b"q Q".to_vec()));
+            Object::Reference(doc.add_object(dictionary! {
+                "Type" => "Page",
+                "Parent" => pages,
+                "MediaBox" => vec![0.into(), 0.into(), 600.into(), 800.into()],
+                "Contents" => content,
+            }))
+        })
+        .collect();
+    doc.objects.insert(
+        pages,
+        Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => 2 }),
+    );
+    let catalog = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
+    doc.trailer.set("Root", catalog);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).expect("serialised");
+    bytes
 }
