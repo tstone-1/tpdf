@@ -169,12 +169,15 @@ def check_minimum_rust(metadata: dict) -> str:
     return declared
 
 
-def cargo_metadata() -> dict:
-    """The locked dependencies of the application, for the targets it is built for."""
+def cargo_metadata(target: str) -> dict:
+    """The locked dependencies of the application for one target.
+
+    One target per call: with all four in one, `cargo metadata` 1.100.1 panics on
+    Linux ("no entry found for key"), and answers on Windows and macOS.
+    """
     argv = ["cargo", "metadata", "--locked", "--format-version", "1"]
     argv += ["--manifest-path", str(ROOT / "src-tauri/Cargo.toml")]
-    for target in TARGETS:
-        argv += ["--filter-platform", target]
+    argv += ["--filter-platform", target]
     out = subprocess.run(argv, cwd=ROOT, check=True, capture_output=True, encoding="utf-8")
     return json.loads(out.stdout)
 
@@ -317,7 +320,7 @@ def main() -> int:
             return 1
 
     try:
-        lowest = check_minimum_rust(cargo_metadata())
+        lowest, *_ = [check_minimum_rust(cargo_metadata(target)) for target in TARGETS]
     except subprocess.CalledProcessError as error:
         print(f"[FAIL] cargo metadata: {error.stderr.strip()}", file=sys.stderr)
         return 1
