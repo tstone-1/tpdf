@@ -1358,6 +1358,11 @@ overlapping runs and visible letters outside every run make a hit ambiguous and 
 unchanged. Count the resulting Unicode scalars before constructing a draft. Checking only
 after assembly would allocate the replacement once per hit before rejecting an oversized line.
 
+`tabs_check.py --phase find-replace` runs both in the window: the whole document, and only the
+selected second match, which is read back from a saved copy and undone in the original. An undo
+releases a search confined to a selection, because the old range no longer fits the text; the
+words have to be searched again.
+
 ## Unusual spacing
 
 A run whose spacing cannot be edited stays in place. The scan measures it without the spacing,

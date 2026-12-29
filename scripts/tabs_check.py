@@ -29,7 +29,8 @@ testdata PDF it is generated rather than committed:
   python3 testdata/make_textedit_push.py
   uv run scripts/tabs_check.py <app> testdata/textedit-push.pdf --phase textedit-push
 --phase find-replace types in the find bar's own fields and presses Replace and Replace all:
-one match and then the next, each with its own undo, every match with one undo, a
+one match and then the next, each with its own undo, every match with one undo, only the
+match in a selection, read back from a saved copy and undone in the original, a
 replacement with no room refused with its reason, and both off for a regular expression:
   uv run scripts/tabs_check.py <app> testdata/textedit-push.pdf --phase find-replace
 For --phase thumbnail-menu, pass a PDF with four textually distinct pages.
@@ -327,7 +328,7 @@ def main() -> int:
             scan.write_bytes(scan_bytes)
             long.write_bytes(scan_pdf(picture.read_bytes(), 200, 6))
             copies = [scan, long, copied]
-        if args.phase in ("protect", "add-text"):
+        if args.phase in ("protect", "add-text", "find-replace"):
             copied = room / "copies"
             copied.mkdir()
             copies = [first, copied]

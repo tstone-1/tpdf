@@ -27,6 +27,30 @@ function textEditDone(): HTMLButtonElement | null {
   );
 }
 
+/** Double-clicks a point of a page, in points from its top left, once its text is read. */
+async function doubleClick(host: OpenCheckHost, page: number, x: number, y: number): Promise<void> {
+  const viewer = host.viewer()!;
+  await viewer.loadText(page);
+  const surface = viewer.markNoteField.closest<HTMLElement>(".surface")!;
+  const bounds = surface.getBoundingClientRect();
+  const at = viewer.screenPoint(page, x, y);
+  for (let i = 0; i < 2; i++) {
+    for (const kind of ["pointerdown", "pointerup"]) {
+      surface.dispatchEvent(
+        new PointerEvent(kind, {
+          bubbles: true,
+          cancelable: true,
+          pointerType: "mouse",
+          pointerId: 1,
+          button: 0,
+          clientX: bounds.left + at.x,
+          clientY: bounds.top + at.y,
+        }),
+      );
+    }
+  }
+}
+
 /** The `import` phase. */
 export async function importCheck(host: OpenCheckHost, expected: string): Promise<void> {
   // `edit.insertPages`, end to end but the dialog: `first` is the opened
@@ -959,28 +983,9 @@ export async function textEditCheck(
     );
   if (pushes) {
     // Use the ordinary viewer gesture here. The remaining phases enter via the command.
-    const viewer = host.viewer()!;
-    await viewer.loadText(page);
-    const surface = viewer.markNoteField.closest<HTMLElement>(".surface")!;
-    const bounds = surface.getBoundingClientRect();
-    const at = viewer.screenPoint(page, 44, 56);
     const changed = host.run("edit.doubleClickEdit");
     try {
-      for (let i = 0; i < 2; i++) {
-        for (const kind of ["pointerdown", "pointerup"]) {
-          surface.dispatchEvent(
-            new PointerEvent(kind, {
-              bubbles: true,
-              cancelable: true,
-              pointerType: "mouse",
-              pointerId: 1,
-              button: 0,
-              clientX: bounds.left + at.x,
-              clientY: bounds.top + at.y,
-            }),
-          );
-        }
-      }
+      await doubleClick(host, page, 44, 56);
       if (!(await settle(() => !!field() && document.activeElement === field(), SETTLE_MS)))
         throw new Error("Double-click did not open the text editor");
     } finally {
@@ -1465,11 +1470,15 @@ export async function textEditCheck(
  * The `find-replace` phase: the find bar's own field and buttons, on
  * `testdata/textedit-push.pdf`, whose words SYNTHETIC and SECOND are each
  * there twice, on two lines.
+ *
+ * `expected` is `document|directory`, the second an empty one for the copy
+ * that *Replace all* within a selection is read back from.
  */
 export async function findReplaceCheck(host: OpenCheckHost, expected: string): Promise<void> {
   const check = (name: string, ok: boolean) => report.check(name, ok, "find and replace");
-  const [first] = expected.split("|");
-  if (!first) throw new Error("a disposable text fixture is required");
+  const [first, directory] = expected.split("|");
+  if (!first || !directory)
+    throw new Error("a disposable text fixture and a directory are required");
   await host.open(first);
   await host.idle();
   const at = <T extends HTMLElement>(id: string) =>
@@ -1531,7 +1540,61 @@ export async function findReplaceCheck(host: OpenCheckHost, expected: string): P
     !host.edits()!.state.dirty && (await read()).includes("SYNTHETIC FIRST"),
   );
 
-  // More than the line has room for: said, and nothing changed.
+  // Only the second SYNTHETIC selected, at 40 to 108 pt on the line 90 pt down.
+  await until("the matches of the whole document", matched(2));
+  await doubleClick(host, 0, 44, 86);
+  host.run("find.inSelection");
+  await until("the match in the selection", matched(1));
+  const scope = host.viewer()!.searchScopeRanges ?? [];
+  const letters = [...(await read())];
+  const confined = scope.map((range) => letters.slice(range.from, range.to).join(""));
+  const starts = letters.join("").lastIndexOf("SYNTHETIC");
+  check(
+    "the search is confined to the second match, which is selected",
+    confined.join("|") === "SYNTHETIC" && scope[0]?.from === starts && starts > 0,
+  );
+  await press("replace-all");
+  await until("the replacement in the selection", () => !!host.edits()!.state.text_edits?.length);
+  await host.idle();
+  const within = await read();
+  check(
+    "Replace all within a selection leaves the match outside it",
+    within.includes("SYNTHETIC FIRST") && within.includes("EDITED SECOND"),
+  );
+  const original = host.tabs().find((tab) => tab.path === first);
+  if (!original) throw new Error("the fixture has no tab");
+  const copy = `${directory}/replaced.pdf`;
+  host.answerSave(copy);
+  host.run("file.saveCopy");
+  await host.idle();
+  await host.open(copy);
+  await host.idle();
+  const saved = await read();
+  check(
+    "the saved copy has that one replacement when it is opened",
+    host.tabs().length === 2 &&
+      !host.edits()!.state.dirty &&
+      saved.includes("SYNTHETIC FIRST") &&
+      saved.includes("EDITED SECOND"),
+  );
+  await host.activate(original.id);
+  await host.idle();
+  check("the original is still unsaved", host.edits()!.state.dirty);
+  host.run("edit.undo");
+  await host.idle();
+  const undone = await read();
+  check(
+    "one undo restores both lines of the original and clears its unsaved mark",
+    !host.edits()!.state.dirty &&
+      undone.includes("SYNTHETIC FIRST") &&
+      undone.includes("SYNTHETIC SECOND"),
+  );
+
+  // More than the line has room for: said, and nothing changed. The undo let
+  // go of the selection and of its search, so the words are searched again.
+  host.run("find.open");
+  await until("the find bar again", () => at("replace-with") !== null);
+  type(document.querySelector<HTMLInputElement>("input.find")!, "synthetic");
   await until("the matches once more", matched(2));
   type(at<HTMLInputElement>("replace-with")!, "W".repeat(400));
   await press("replace-all");
