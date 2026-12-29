@@ -424,7 +424,8 @@ Its honest limit is that a type-check is not a test — a wrong *value* passes i
 rather than the account.** `docs/RATIONALE.md` has the full version of every one:
 
 - `toolchain` — `RUSTUP_TOOLCHAIN` silently overrides `rust-toolchain.toml`, which is what a
-  CI action installing its own toolchain may set.
+  CI action installing its own toolchain may set. It also holds `rust-version` in
+  `src-tauri/Cargo.toml` to what the locked dependencies declare.
 - `checkout` — `scripts/sync_checkout.py --check`: the installed packages, PDFium and the
   generated fixtures match the commit. On 2026-12-09 a fast-forward of 15 commits left all
   three behind and failed five gates whose messages described code defects.

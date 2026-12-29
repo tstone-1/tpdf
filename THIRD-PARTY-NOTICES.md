@@ -3214,7 +3214,7 @@ SOFTWARE.
 | fax | 0.3.0 | MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
 | ff | 0.14.0 | MIT/Apache-2.0 |
-| field-offset | 0.3.7 | MIT OR Apache-2.0 |
+| field-offset | 0.3.8 | MIT OR Apache-2.0 |
 | filetime | 0.2.30 | MIT/Apache-2.0 |
 | flagset | 0.4.7 | Apache-2.0 |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 |

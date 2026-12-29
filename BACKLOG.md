@@ -1,5 +1,11 @@
 # Backlog
 
+## If the macOS window check fails again
+
+Before restarting, capture the owners and bounds of the visible windows to
+identify anything covering the test window. The same releases passed all 13
+checks on 16 December, so collect this evidence only if the failure recurs.
+
 ## Post-quantum key exchange for the network connections
 
 Since 26.12.3 both TLS clients use rustls's `aws-lc-rs` provider: `tsa::install_provider`

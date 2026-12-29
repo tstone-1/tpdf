@@ -4,14 +4,16 @@ version = "26.12.7"
 description = "Fast, lightweight PDF viewer and editor"
 authors = ["tstone-1"]
 edition = "2021"
-# 1.86 for `OnceLock::wait`, which `edits.rs` uses to let an open return before
-# the document's fingerprint has been hashed. Raised from 1.85 on 2026-08-19,
-# and clippy is what noticed: `incompatible_msrv` compares this line against
-# the APIs actually called, so the claim cannot drift from the code. Nothing
-# builds against the minimum in practice --- `rust-toolchain.toml` pins the build compiler
-# and the `toolchain` gate asserts it --- which is exactly why the claim needs
-# something checking it rather than somebody remembering.
-rust-version = "1.86"
+# 1.95 for `parking_lot` 0.13. Cargo refuses an older compiler before it compiles
+# anything. Measured on Linux on 2026-12-29: `cargo check --locked` passes on 1.95.0,
+# and 1.94.0 is refused for `parking_lot`, `parking_lot_core` and `lock_api`.
+#
+# This line said 1.86 until then, for `OnceLock::wait` in `edits.rs`. Two things hold
+# it now, because nothing builds against the minimum in practice: clippy's
+# `incompatible_msrv` compares it with the standard library APIs this code calls, and
+# the `toolchain` gate with what each locked dependency declares. Only the first
+# existed, and the dependencies had passed 1.86 without anything saying so.
+rust-version = "1.95"
 # The benchmark bins make `cargo run` ambiguous, and `tauri dev` shells out to a
 # bare `cargo run`.
 default-run = "tpdf"
@@ -39,6 +41,13 @@ checks = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+
+# Clippy offers these two only from the Rust version that has the method they name, so
+# raising `rust-version` to 1.95 turned them on over code nobody had changed: 113 sites
+# on 2026-12-29, all style. Rewriting them is a change of its own.
+[lints.clippy]
+chunks_exact_to_as_chunks = "allow"
+manual_is_multiple_of = "allow"
 
 [dependencies]
 # The OCR control uses Unicode Script data already shipped through ICU4X.

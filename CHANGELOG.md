@@ -33,6 +33,15 @@ have the binary.)
 - A screen reader names the switches of the find bar, for example *Match case*. It read
   their signs, such as `Aa` and `|ab|`.
 
+### Changed
+
+- `field-offset` 0.3.8 replaces 0.3.7, which was yanked. Only the Linux build uses it.
+- Building tpdf needs Rust 1.95 or newer. `src-tauri/Cargo.toml` said 1.86, which the
+  locked dependencies no longer accept. The `toolchain` gate now compares the two.
+- The window check of find and replace covers *Replace all* within a selection, including
+  the saved copy and the undo. The check of a printed crop and highlight runs on every
+  checkout; it needed a document that only some machines have.
+
 ## [26.12.7] - 2026-12-26
 
 The Turkish interface and the editing and PDF reader improvements below are based on contributions by

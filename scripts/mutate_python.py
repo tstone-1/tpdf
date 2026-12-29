@@ -330,6 +330,16 @@ MUTATIONS = [
         red=True,
         says="Cargo and Tauri macOS deployment targets must match",
     ),
+    # Below what the locked dependencies declare, as the line was until 2026-12-29.
+    Mutation(
+        "toolchain: a minimum Rust the locked dependencies refuse",
+        "toolchain",
+        "src-tauri/Cargo.toml",
+        'rust-version = "1.95"',
+        'rust-version = "1.86"',
+        red=True,
+        says="src-tauri/Cargo.toml says Rust 1.86, but ",
+    ),
     # --- the PDFium pin, and the second thing this harness found --------------
     #
     # `--check` printed `TAG` and never compared it against the tree. On

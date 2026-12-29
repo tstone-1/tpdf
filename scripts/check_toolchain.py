@@ -12,6 +12,9 @@ nothing at all. A pin nothing verifies is indistinguishable from no pin.
 So this is the gate that makes the pin real, and it runs first: if the compiler
 is not the one we think, every result after it is about a different toolchain.
 
+It also compares the minimum Rust in `src-tauri/Cargo.toml` with what the locked
+dependencies declare.
+
 Usage:
     scripts/check_toolchain.py
 """
@@ -134,6 +137,46 @@ def check_macos_bundle(bundle: Path, minimum: str) -> None:
         minimum,
         [contents / "MacOS" / info["CFBundleExecutable"], contents / "MacOS/tpdf-cli", engine],
     )
+
+
+# The targets a build is made for. Cargo compares `rust-version` only with the
+# packages it compiles, so a crate for another platform has no say.
+TARGETS = (
+    "aarch64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+)
+
+
+def check_minimum_rust(metadata: dict) -> str:
+    """Returns the application's `rust-version`, or raises if a dependency needs more.
+
+    Clippy's `incompatible_msrv` compares that line with the standard library APIs the
+    code calls, and nothing compared it with the dependencies: it said 1.86 until
+    2026-12-29, when Cargo refused every compiler below 1.95 (`src-tauri/Cargo.toml`).
+    """
+    built = {node["id"] for node in metadata["resolve"]["nodes"]}
+    packages = [package for package in metadata["packages"] if package["id"] in built]
+    (declared,) = [p["rust_version"] for p in packages if p["name"] == "tpdf"]
+    newer = sorted(
+        f"{p['name']} {p['version']} needs {p['rust_version']}"
+        for p in packages
+        if p["rust_version"] and version_tuple(p["rust_version"]) > version_tuple(declared)
+    )
+    if newer:
+        raise ValueError(f"src-tauri/Cargo.toml says Rust {declared}, but {'; '.join(newer)}")
+    return declared
+
+
+def cargo_metadata() -> dict:
+    """The locked dependencies of the application, for the targets it is built for."""
+    argv = ["cargo", "metadata", "--locked", "--format-version", "1"]
+    argv += ["--manifest-path", str(ROOT / "src-tauri/Cargo.toml")]
+    for target in TARGETS:
+        argv += ["--filter-platform", target]
+    out = subprocess.run(argv, cwd=ROOT, check=True, capture_output=True, encoding="utf-8")
+    return json.loads(out.stdout)
 
 
 def main() -> int:
@@ -273,7 +316,17 @@ def main() -> int:
             )
             return 1
 
+    try:
+        lowest = check_minimum_rust(cargo_metadata())
+    except subprocess.CalledProcessError as error:
+        print(f"[FAIL] cargo metadata: {error.stderr.strip()}", file=sys.stderr)
+        return 1
+    except ValueError as error:
+        print(f"[FAIL] {error}", file=sys.stderr)
+        return 1
+
     print(f"[OK] toolchain is the pinned {pin}, with clippy and rustfmt to match.")
+    print(f"[OK] no locked dependency needs more than the declared Rust {lowest}.")
     return 0
 
 

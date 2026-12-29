@@ -1172,6 +1172,10 @@ starts at 0 and increments within the month.
      three-day minimum publish age: on 2026-12-12 (26.12.4) `ecdsa` 0.17.0 was yanked and
      the locked 0.17.1 was three days old, so both `cargo update` commands above exited 101.
      The by-name update, with `ecdsa` and `tpdf` left out, took the rest in both lockfiles.
+     To take the young version itself, once its diff is read and the exception decided, name
+     it alone: `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p field-offset
+     --precise 0.3.8` in `src-tauri` and in `src-tauri/fuzz` (2026-12-29), after which each
+     lockfile's diff was that one package.
 2. <a id="release-step-2"></a>Bump **all four** version files so they agree:
    - `package.json`
    - `package-lock.json` (top-level *and* the root package entry — `npm version <v> --no-git-tag-version` does both)

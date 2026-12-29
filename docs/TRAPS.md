@@ -635,6 +635,7 @@ hop through the index.
 - A fix written for the reported spelling leaves the neighbouring spellings open
 - An anchor that begins with spaces matches inside a deeper copy of its line, and the row moves there unseen
 - A rule held in two places lets the mutation of either copy survive
+- Clippy holds the declared minimum Rust to the code, and nothing held it to the dependencies
 
 ## Harnesses: running checks and reading what they print
 
@@ -26865,6 +26866,13 @@ whatever its verdict` as SURVIVED.
   `[SKIP]` lines is the measurement; on a machine with every fixture, what remains are the skips a
   test explains.
 
+One more was left until 2026-12-29: `a_printed_job_carries_the_marks_and_the_crop` read only
+`text-heavy.pdf`, which nothing generates, so on a runner it returned before its four assertions
+while `ok` stood in the log. It builds a two-page document now (`testutil::two_blank_pages`), the
+real one is a test of its own, and four mutations of `save.rs`, one for each assertion, turn it red
+on a checkout without that file. **A document supplied by hand can be a second input, never the
+only one.**
+
 ### A two-page fixture with every size known cannot show a size that moves every other page
 
 The window check *a page cropped by a drag is rendered under its crop* failed on the second Mac
@@ -28221,3 +28229,22 @@ walks still hear all of the report in the announcement. The page announcement is
 The same walk showed that a button whose text is a sign is read as that sign: the find bar's
 switches were *Aa* and *|ab|*, with the meaning only in `title`. They carry the title as their
 `aria-label` now.
+
+### Clippy holds the declared minimum Rust to the code, and nothing held it to the dependencies
+
+`src-tauri/Cargo.toml` said `rust-version = "1.86"`, with a comment that the claim could not drift,
+because clippy's `incompatible_msrv` compares it with the APIs the code calls. That lint reads the
+standard library calls of this crate and no dependency. On 2026-12-29, on Linux, `cargo check
+--locked` with 1.86.0 stopped before compiling anything and listed every locked package that
+declares more: GTK, Tauri and wry 1.92, the dialog and file plugins 1.94, `parking_lot` 0.13 1.95.
+1.94.0 is refused for `parking_lot`, `parking_lot_core` and `lock_api`, and with
+`--ignore-rust-version` it fails to compile `lock_api` (E0658, `ptr_as_ref_unchecked`), so the
+declarations are right. 1.95.0 passes, for all targets and for the fuzz package.
+
+It came to light through a yanked crate that declares 1.87. `check_toolchain.py` now reads the
+locked packages of the four targets with `cargo metadata` and fails when one declares more than
+`rust-version`. An update that raises the minimum therefore needs the line raised with it. Raising
+it also turns on every clippy lint whose method is newer than the old minimum: this time two, at
+113 places, allowed in `Cargo.toml` until they are taken on their own. The gate reads declarations:
+a crate that needs more than it declares, or declares nothing, is found only by building with the
+minimum.
