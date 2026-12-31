@@ -21,7 +21,15 @@ and in WSL `git fetch /mnt/c/<the Windows clone> refs/tpdf-check/linux` and a de
 then `npm ci`, `fetch_pdfium.py` and `fetch_tessdata.py` there. Building in `/mnt/c` instead
 would share `node_modules`, `vendor` and `target` with the Windows tree. `open_check.py` runs the
 same way and passed every phase there, the running handover included; the cold double-click
-skips, as on Windows. Add `--debug` for a
+skips, as on Windows. To exercise the Linux file association too, give the checks build a
+temporary `.desktop` entry (`Exec` with the absolute binary path and `%F`) and select it for
+`application/pdf` in a private XDG configuration. Run `gio open` under the same isolated
+`dbus-run-session` and Xvfb for each PDF. Check the owner PID of
+`com.timostein.tpdf.checks.SingleInstance` and the active path and page count in a scratch
+`TPDF_SESSION_FILE` after each open. On 2026-12-31 the PID stayed the same across three
+PDFs including a path with spaces and an umlaut, then changed after a restart.
+
+Add `--debug` for a
 development build in `src-tauri/target/debug/`. It has a separate application identifier;
 normal `npm run tauri build` excludes the frontend harness. Existing probe commands
 below refer to this checks executable when they drive the UI. Run

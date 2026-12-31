@@ -19,6 +19,13 @@ have the binary.)
 
 ## [26.12.8] - Unreleased
 
+### Security
+
+- On Linux, tpdf uses D-Bus to pass PDFs to an already running instance.
+  Updated `zbus` to 5.19.2 to fix two denial-of-service vulnerabilities in message handling
+  ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) and
+  [RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740.html)).
+
 ### Added
 
 - **Use this page's scale on all pages.** Once a measurement has set the scale of a page, this
