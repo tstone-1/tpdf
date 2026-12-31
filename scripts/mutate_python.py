@@ -68,6 +68,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -151,6 +152,9 @@ def _workflow_paths() -> int:
 
 
 WORKFLOW_PATHS = _workflow_paths()
+RUST_MINIMUM = tomllib.loads((ROOT / "src-tauri/Cargo.toml").read_text(encoding="utf-8"))[
+    "package"
+]["rust-version"]
 
 #: The table-of-contents bullet in `docs/TRAPS.md` the two `traps` rows edit.
 #: Written out here because both name it and the trailing newline is part of the
@@ -335,7 +339,7 @@ MUTATIONS = [
         "toolchain: a minimum Rust the locked dependencies refuse",
         "toolchain",
         "src-tauri/Cargo.toml",
-        'rust-version = "1.95"',
+        f'rust-version = "{RUST_MINIMUM}"',
         'rust-version = "1.86"',
         red=True,
         says="src-tauri/Cargo.toml says Rust 1.86, but ",
