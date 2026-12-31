@@ -22,8 +22,9 @@ The viewer follows the scale factor since 26.12.8 (`src/lib/screenscale.ts`), an
 `scripts/scale_check.py` holds the pixels on Windows while the scale of the one monitor changes
 through 100, 125, 150 and 175 %. Left:
 
-- Drag the window between two monitors of different scale, on Windows and on macOS: the page
-  turns sharp by itself, and the zoom and the place stay.
+- Repeat the two-monitor check on macOS. Move the window back and forth between displays
+  of different scale. Check the same lines of text, zoom and sharpness. Windows results
+  are in `docs/TRAPS.md` under "An emulated scale factor changes the ratio and tells the page nothing".
 
 ## zbus 6 migration
 

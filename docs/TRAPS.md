@@ -28200,6 +28200,17 @@ A real change, made on a monitor through `win_display_scale.py`, fired the media
 `resize` at each of eight steps, the first `resize` with the CSS size still the old one. Change
 the display's scale when the question is whether the page hears of it.
 
+Moving the checks window between two Windows monitors at 100 and 150 % on
+2026-12-31 kept page 7 and 186 % zoom but moved the text by 170 CSS pixels per
+round trip. Width and height can change in different frames. Read the centre
+before changing the viewport and restore it using the new height after fitting.
+After the fix the page pixels matched on both returns. Compare the painted
+page, not the canvas rectangle, which fills the same viewport at every offset.
+`scale_check.py` puts its window on the primary display at every reading. For a
+monitor move, position it on the target display instead and check the window DPI.
+At 200 % the visible canvases measured 588 by 180 CSS pixels. A 200 px height
+threshold discarded both, so select visible canvases inside the viewer surface.
+
 ### Reading a canvas back changes how the next picture is drawn
 
 `scale_check.py` compared canvases by the digest of `getImageData`. A tpdf that had followed a

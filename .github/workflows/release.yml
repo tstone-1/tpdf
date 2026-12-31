@@ -595,6 +595,13 @@ jobs:
           file was already sent, assume it can still hold what was redacted.
           Details: https://github.com/tstone-1/tpdf/blob/main/SECURITY.md#redactions-made-with-261111
 
+          **New in 26.12.8.** Apply one page's measurement scale to all pages
+          that have no scale of their own. Text stays sharp and in place when
+          you move the window between screens with different scaling. The hidden
+          text check keeps numbers such as `4,250.00` together. This release
+          also improves screen reader support and fixes two security issues
+          in the Linux component that passes PDFs to a running instance.
+
           **New in 26.12.7.** Find and replace text in a document or a selection.
           To edit text with a double-click, choose *Double-click text to edit*
           in the command palette. The default still selects a word. This

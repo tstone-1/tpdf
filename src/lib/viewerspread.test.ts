@@ -383,6 +383,26 @@ describe("One page at a time in the viewer", () => {
     expect(viewer.position).toEqual({ page: 2, top: 0 });
   });
 
+  it("keeps the reading position through intermediate sizes on a monitor change", () => {
+    const viewer = build();
+    viewer.goToPage(5);
+    wheel(100, 1000);
+    const before = viewer.offset;
+    const zoom = viewer.currentZoom;
+    const { clientWidth, clientHeight } = dom.root;
+    const resize = (width: number, height: number) => {
+      dom.root.clientWidth = width;
+      dom.root.clientHeight = height;
+      (viewer as unknown as { onResize(): void }).onResize();
+    };
+    resize(clientWidth - 200, clientHeight - 200);
+    expect(viewer.currentZoom).toBeLessThan(zoom);
+    resize(clientWidth - 200, clientHeight);
+    resize(clientWidth, clientHeight);
+    expect(viewer.currentZoom).toBe(zoom);
+    expect(viewer.offset).toBeCloseTo(before);
+  });
+
   it("keeps the point on a tall page when a sidebar narrows the window", () => {
     const viewer = build();
     viewer.setZoomFixed(3);

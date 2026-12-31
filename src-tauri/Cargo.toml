@@ -1,19 +1,18 @@
 [package]
 name = "tpdf"
-version = "26.12.7"
+version = "26.12.8"
 description = "Fast, lightweight PDF viewer and editor"
 authors = ["tstone-1"]
 edition = "2021"
-# 1.95 for `parking_lot` 0.13. Cargo refuses an older compiler before it compiles
-# anything. Measured on Linux on 2026-12-29: `cargo check --locked` passes on 1.95.0,
-# and 1.94.0 is refused for `parking_lot`, `parking_lot_core` and `lock_api`.
+# cargo-platform 0.3.5 requires 1.97. Before that update, parking_lot 0.13
+# set the minimum at 1.95 (checked on Linux on 2026-12-29).
 #
-# This line said 1.86 until then, for `OnceLock::wait` in `edits.rs`. Two things hold
+# This line used to say 1.86 for `OnceLock::wait` in `edits.rs`. Two things hold
 # it now, because nothing builds against the minimum in practice: clippy's
 # `incompatible_msrv` compares it with the standard library APIs this code calls, and
 # the `toolchain` gate with what each locked dependency declares. Only the first
 # existed, and the dependencies had passed 1.86 without anything saying so.
-rust-version = "1.95"
+rust-version = "1.97"
 # The benchmark bins make `cargo run` ambiguous, and `tauri dev` shells out to a
 # bare `cargo run`.
 default-run = "tpdf"

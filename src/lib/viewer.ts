@@ -3444,7 +3444,7 @@ export class Viewer {
     const scaled = inGap
       ? this.scroller.pagePitchOf(row) - PAGE_GAP + (offset - rowHeight)
       : inRow * this.zoom;
-    const target = top + scaled - half;
+    const target = top + scaled - this.viewportSize().height / 2;
     this.scrollTop = continuous
       ? Math.max(0, Math.min(target, this.scroller.maxScroll))
       : Math.max(top, Math.min(target, this.scroller.rowSpan(top).bottom));
@@ -4159,8 +4159,25 @@ export class Viewer {
   private onResize(): void {
     // Identify the row while both the viewport and its row slots still have
     // their old geometry. A larger midpoint can already lie on the next row.
-    const row = this.scroller.spread.continuous ? null : this.currentPage();
-    const down = row === null ? 0 : (this.scrollTop - this.scroller.pageTopOf(row)) / this.zoom;
+    const row = this.currentPage();
+    if (this.scroller.spread.continuous) {
+      // A monitor change can deliver width and height in different frames.
+      // Anchor before either changes, even when only the height changes.
+      if (this.scrollTop === 0) {
+        this.resizeSurface(row);
+        this.scrollTo(0);
+      } else {
+        this.keepCentre(() => this.resizeSurface(row));
+      }
+      return;
+    }
+    const down = (this.scrollTop - this.scroller.pageTopOf(row)) / this.zoom;
+    this.resizeSurface(row);
+    const top = this.scroller.pageTopOf(row);
+    this.scrollTo(Math.min(top + down * this.zoom, this.scroller.rowSpan(top).bottom));
+  }
+
+  private resizeSurface(row: number): void {
     // The one place the element is measured on purpose: this is the event that
     // says the answer has changed, and everything else reads what is left here.
     this.viewport = this.measureViewport();
@@ -4171,12 +4188,7 @@ export class Viewer {
     this.sizeOverlay();
     // A window drag delivers one of these per frame, so the fit it recomputes is
     // the same stream of zooms a pinch is --- see {@link setZoom}.
-    this.applyFit(true, row ?? undefined);
-    if (row !== null) {
-      const top = this.scroller.pageTopOf(row);
-      this.scrollTo(Math.min(top + down * this.zoom, this.scroller.rowSpan(top).bottom));
-    }
-    this.scrollTo(Math.min(this.scrollTop, this.scroller.maxScroll));
+    this.applyFit(true, row);
     this.wake();
   }
 

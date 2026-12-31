@@ -56,9 +56,9 @@ CLIENT = (1200, 850)
 #: how many pixels are dark and how many are painted at all.
 READ = """async () => {
   const out = [];
-  for (const canvas of document.querySelectorAll('canvas')) {
+  for (const canvas of document.querySelectorAll('.surface canvas')) {
     const box = canvas.getBoundingClientRect();
-    if (box.width < 400 || box.height < 200) continue;
+    if (!box.width || !box.height) continue;
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
     let dark = 0, painted = 0;
@@ -72,7 +72,7 @@ READ = """async () => {
       digest: [...hash].map((b) => b.toString(16).padStart(2, '0')).join(''), dark, painted,
     });
   }
-  return { ratio: devicePixelRatio, canvases: out, text: document.body.innerText };
+  return { ratio: devicePixelRatio, canvases: out, text: Array.from(document.querySelectorAll('button'), b => b.textContent).join(' ') };
 }"""
 
 failures = 0
@@ -118,15 +118,20 @@ def fit(window: int) -> None:
     assert sys.platform == "win32"
     user32, handle = ctypes.WinDLL("user32"), ctypes.c_void_p(window)
     outer, inner = (ctypes.c_long * 4)(), (ctypes.c_long * 4)()
-    user32.GetWindowRect(handle, outer)
-    user32.GetClientRect(handle, inner)
-    width = CLIENT[0] + outer[2] - outer[0] - inner[2]
-    height = CLIENT[1] + outer[3] - outer[1] - inner[3]
-    # SWP_NOZORDER | SWP_NOACTIVATE
-    user32.SetWindowPos(handle, None, 0, 0, width, height, 0x0004 | 0x0010)
-    user32.GetClientRect(handle, inner)
-    if (inner[2], inner[3]) != CLIENT:
-        raise SystemExit(f"[FAIL] the window's inside is {inner[2]} x {inner[3]}, not {CLIENT}")
+    # Windows can update the non-client area after a DPI change. Recompute
+    # the frame from the new measurements until the client size holds.
+    for _ in range(12):
+        if not user32.GetWindowRect(handle, outer) or not user32.GetClientRect(handle, inner):
+            raise SystemExit("[FAIL] cannot measure the checks window")
+        width = CLIENT[0] + outer[2] - outer[0] - inner[2]
+        height = CLIENT[1] + outer[3] - outer[1] - inner[3]
+        # SWP_NOZORDER | SWP_NOACTIVATE
+        if not user32.SetWindowPos(handle, None, 0, 0, width, height, 0x0004 | 0x0010):
+            raise SystemExit("[FAIL] cannot position the checks window")
+        time.sleep(0.1)
+        if user32.GetClientRect(handle, inner) and (inner[2], inner[3]) == CLIENT:
+            return
+    raise SystemExit(f"[FAIL] the window's inside is {inner[2]} x {inner[3]}, not {CLIENT}")
 
 
 class App:
@@ -149,6 +154,7 @@ class App:
         while time.monotonic() < deadline:
             now = self.page.evaluate(READ)
             ready = len(now["canvases"]) == 2 and abs(now["ratio"] * 100 - percent) < 0.1
+            ready = ready and page_shown(now) != "no page number"
             same = same + 1 if ready and now == last else 0
             last = now
             if same >= 2:
@@ -304,12 +310,21 @@ def main() -> int:
                 )
 
             app.scroll(9000)
-            before = page_shown(app.settled(100))
+            scrolled = app.settled(100)
+            before = page_shown(scrolled)
             check("control: the document was scrolled", not before.startswith("1 /"), before)
             for percent in (top, 125, 100):
                 display.set(percent)
-                now = page_shown(app.settled(percent))
+                seen = app.settled(percent)
+                now = page_shown(seen)
                 check(f"scrolled down, at {percent} % the same page is shown", now == before, now)
+                if percent == 100:
+                    # The page number alone can hide a shift of several lines.
+                    check(
+                        "back at 100 % the same part of the page is visible",
+                        seen["canvases"][0]["digest"] == scrolled["canvases"][0]["digest"],
+                        differences(seen["canvases"][0], scrolled["canvases"][0]),
+                    )
     print(f"[{'FAIL' if failures else 'PASS'}] {failures} failed")
     return 1 if failures else 0
 

@@ -17,7 +17,7 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
-## [26.12.8] - Unreleased
+## [26.12.8] - 2026-12-31
 
 ### Security
 
@@ -38,7 +38,9 @@ have the binary.)
 
 - The page is drawn again at the right resolution when the screen's scale factor changes,
   for example when the window moves to a monitor with another scale. It stayed soft until
-  the document was opened again.
+  the document was opened again. Moving the window back and forth also moved the text
+  by several lines even though the page number and zoom stayed the same. The same text
+  now stays in the middle of the window.
 - The check for text the pages do not show, `tpdf hidden` and its list in the window, keeps
   a passage whole at a comma or other small punctuation. Since 26.11.15 an address could be
   listed in two parts, and a single digit before the comma was left out: `4,250.00` under a
@@ -51,7 +53,7 @@ have the binary.)
 ### Changed
 
 - `field-offset` 0.3.8 replaces 0.3.7, which was yanked. Only the Linux build uses it.
-- Building tpdf needs Rust 1.95 or newer. `src-tauri/Cargo.toml` said 1.86, which the
+- Building tpdf needs Rust 1.97 or newer. `src-tauri/Cargo.toml` said 1.86, which the
   locked dependencies no longer accept. The `toolchain` gate now compares the two.
 - The window check of find and replace covers *Replace all* within a selection, including
   the saved copy and the undo. The check of a printed crop and highlight runs on every
