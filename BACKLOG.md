@@ -25,11 +25,29 @@ through 100, 125, 150 and 175 %. Left:
 - Drag the window between two monitors of different scale, on Windows and on macOS: the page
   turns sharp by itself, and the zoom and the place stay.
 
-## zbus 6 for the Linux second launch, open since 2026-12-27
+## High priority - patch zbus for the Linux second launch
 
-`.cargo/audit.toml` accepts RUSTSEC-2026-0724, a denial of service in `zbus` 5, with the
-reasons. Left:
+Both lockfiles still have 5.19.0. The fixes for
+[RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724.html) and
+[RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740.html)
+are available together on the 5.x line. A failure to forward PDFs in tpdf has
+not been reproduced. Allow 30-60 minutes including checks.
 
-- Update `tauri-plugin-single-instance` once a release uses `zbus` 6.9 or later
-  (tauri-apps/plugins-workspace#3759), and take the entry out, with those for `zvariant`,
-  `zbus_names` and `zvariant_derive`. Look at the pull request at each release.
+- [ ] Update only `zbus` to 5.19.2 or a later patched 5.x in `src-tauri/Cargo.lock`
+  and `src-tauri/fuzz/Cargo.lock`. Use the security update procedure in BUILD.md.
+- [ ] Remove the 0724 exception and its comment from `.cargo/audit.toml`.
+- [ ] Keep 0740 visible to the audit.
+- [ ] Regenerate the notices with `python scripts/third_party_notices.py` and include
+  any changes to `THIRD-PARTY-NOTICES.md`.
+- [ ] Run `python scripts/check_cargo_audit.py --self-test`, then run the same
+  script with both lockfile paths and check the audit workflow.
+- [ ] On Linux, open several PDFs in succession through the file manager, including
+  paths with spaces and Unicode. Check each document in the existing instance,
+  then quit and reopen.
+
+## zbus 6 migration
+
+Check tauri-apps/plugins-workspace#3759 at each release. When the single-instance
+plugin supports a patched 6.x release (6.10.0 or later), revisit the separate
+unmaintained-crate exceptions for `zvariant`, `zbus_names` and `zvariant_derive`.
+Keep them while the audit still reports them.
