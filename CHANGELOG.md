@@ -19,6 +19,12 @@ have the binary.)
 
 ## [27.1.0] - Unreleased
 
+### Security
+
+- Updated `zbus`, which tpdf uses on Linux to pass PDFs to a running instance, to 5.19.3.
+  It fixes a deadlock that could stop a D-Bus service from answering
+  ([RUSTSEC-2026-0752](https://rustsec.org/advisories/RUSTSEC-2026-0752.html)).
+
 ### Fixed
 
 - The page no longer turns blurry when scrolling stops between two screen pixels, as it could
