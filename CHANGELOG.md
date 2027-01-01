@@ -17,6 +17,13 @@ as *downloadable*, while the release sat as a draft that GitHub showed to nobody
 are given now because they are different facts, and only the second one means a reader can
 have the binary.)
 
+## [27.1.0] - Unreleased
+
+### Fixed
+
+- The page no longer turns blurry when scrolling stops between two screen pixels, as it could
+  with a precise mouse wheel or a touchpad. Pages are now always drawn on whole pixels.
+
 ## [26.12.8] - 2026-12-31
 
 ### Security

@@ -1128,8 +1128,8 @@ describe("Scroller when the page order changes", () => {
   });
 
   it("fills a page tpdf made rather than leaving the surround through it", () => {
-    // The painter itself cannot be tested here --- the fake DOM's `getContext`
-    // answers `null`, so no `paint*` method runs under vitest --- so the
+    // The fake DOM's `getContext` answers `null`, so no `paint*` method runs
+    // unless a test supplies a context, as "Scroller painting" below does. The
     // decision is a function and this is what tests it. What it does not prove
     // is that the painter uses the answer.
     const made = {
@@ -1282,5 +1282,70 @@ describe("displayedSize", () => {
     expect(displayedSize(portrait, -1)).toEqual(landscape);
     expect(displayedSize(portrait, -2)).toEqual(portrait);
     expect(displayedSize(portrait, -3)).toEqual(landscape);
+  });
+});
+
+describe("Scroller painting", () => {
+  it("keeps every page on whole device pixels at any scroll offset", async () => {
+    const dom = installFakeDom();
+    let rid = 0;
+    tiles.nextRequestId.mockImplementation(() => ++rid);
+    tiles.fetchTile.mockImplementation((req: { width: number; height: number }) =>
+      Promise.resolve({
+        bitmap: { width: req.width, height: req.height, close() {} },
+        bytes: 4,
+        renderUs: 1,
+        decodeMs: 1,
+      }),
+    );
+    // At this scale, and in a window this wide, neither the gap between two pages
+    // nor the left edge is a whole number of pixels.
+    const dpr = 1.1;
+    const scroller = new Scroller(dom.root as unknown as HTMLElement, {
+      ...options(),
+      pageCount: 3,
+      pages: [1, 2, 3].map(() => ({ width_pt: 300.3, height_pt: 200.3 })) as [PageSize],
+      dpr,
+      maxInFlight: 20,
+      // Lower than the document, or nothing scrolls, yet with all pages in view.
+      viewport: { width: 901, height: 500 },
+    });
+    scroller.setPages([
+      { id: pageId(1), source: { baseline: 0 }, turns: 0 },
+      { id: pageId(9), source: { blank: { width: 300.3, height: 200.3 } }, turns: 0 },
+      { id: pageId(2), source: { baseline: 1 }, turns: 0 },
+    ]);
+    // The fake DOM has no 2D context, so the painter needs one to run at all.
+    let drawn: { x: number; y: number }[] = [];
+    const at = (x: number, y: number): void => void drawn.push({ x, y });
+    Object.assign(scroller, {
+      surfaceCtx: {
+        fillRect: at,
+        drawImage: (_image: unknown, x: number, y: number) => at(x, y),
+      },
+    });
+    for (let round = 0; round < 5; round++) {
+      scroller.frame(0);
+      await settle();
+    }
+    const paint = (scrollTop: number): { x: number; y: number }[] => {
+      drawn = [];
+      scroller.frame(scrollTop);
+      return drawn.slice(1); // without the surround
+    };
+
+    const still = paint(0);
+    // Placeholder and tile of two pages, and the fill of the blank one.
+    expect(still).toHaveLength(5);
+    for (const scrollTop of [0.3, 33.333, 50.7, 101.1]) {
+      const moved = paint(scrollTop);
+      for (const { x, y } of moved) expect([x % 1, Math.abs(y % 1)]).toEqual([0, 0]);
+      // All pages move together: a gap that changed by a pixel while scrolling
+      // would make the page below it jump.
+      const steps = moved.map(({ y }, i) => (still[i]?.y ?? NaN) - y);
+      expect(new Set(steps)).toEqual(new Set([Math.round(scrollTop * dpr)]));
+    }
+    scroller.destroy();
+    dom.restore();
   });
 });

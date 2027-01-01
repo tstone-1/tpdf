@@ -2300,11 +2300,16 @@ export class Scroller {
     ctx.fillStyle = this.surround;
     ctx.fillRect(0, 0, surface.width, surface.height);
 
+    // Whole device pixels. Between two of them the browser interpolates every
+    // tile, and the text of the page is blurred until the next scroll. The
+    // offset and a page's place are rounded apart, so the pages keep their
+    // distance from each other at every offset.
+    const scrolled = Math.round(this.scrollTop * dpr);
     for (const page of this.pagesIn(this.scrollTop, this.scrollTop + viewport.height)) {
       const box = this.boxes[page];
       if (!box) continue;
-      const left = this.pageLeftCss(page);
-      const top = box.top - this.scrollTop;
+      const left = Math.round(this.pageLeftCss(page) * dpr);
+      const top = Math.round(box.top * dpr) - scrolled;
 
       // **A page tpdf made is painted here or not at all.** Nothing renders one
       // --- `sourceOf` answers `undefined` for it precisely so that no tile is
@@ -2315,13 +2320,13 @@ export class Scroller {
       const blank = blankFill(this.order[page], this.opts.invert);
       if (blank) {
         ctx.fillStyle = blank;
-        ctx.fillRect(left * dpr, top * dpr, box.widthCss * dpr, box.heightCss * dpr);
+        ctx.fillRect(left, top, box.widthCss * dpr, box.heightCss * dpr);
         this.drawnThisFrame++;
       }
 
       const placeholder = this.placeholders.get(page);
       if (placeholder) {
-        ctx.drawImage(placeholder, left * dpr, top * dpr, box.widthCss * dpr, box.heightCss * dpr);
+        ctx.drawImage(placeholder, left, top, box.widthCss * dpr, box.heightCss * dpr);
         this.drawnThisFrame++;
       }
 
@@ -2329,7 +2334,7 @@ export class Scroller {
         for (let col = 0; col < box.cols; col++) {
           const entry = this.tiles.get(keyOf({ page, col, row }));
           if (!entry?.bitmap) continue;
-          ctx.drawImage(entry.bitmap, left * dpr + entry.rect.x, top * dpr + entry.rect.y);
+          ctx.drawImage(entry.bitmap, left + entry.rect.x, top + entry.rect.y);
           this.drawnThisFrame++;
         }
       }
